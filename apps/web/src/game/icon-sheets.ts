@@ -43,6 +43,14 @@ export const CHARACTER_SHEET: IconSheet = {
   keys: GAME_DATA.characters.map((c) => characterSprite(c.id)),
 };
 
+/** Boss của từng giới, theo thứ tự giới; khóa là mã yêu thú. Ô 34 vì boss có viền 1 pixel. */
+export const BOSS_SHEET: IconSheet = {
+  file: "bosses.png",
+  cell: 34,
+  columns: 9,
+  keys: GAME_DATA.zones.map((z) => z.boss.id),
+};
+
 /** Bí tịch theo mã công pháp: dáng theo loại, màu và ấn theo hệ. */
 export const TECHNIQUE_SHEET: IconSheet = {
   file: "techniques.png",
@@ -82,6 +90,7 @@ export const ICON_SHEETS: readonly IconSheet[] = [
   ITEM_SHEET,
   SKILL_SHEET,
   CHARACTER_SHEET,
+  BOSS_SHEET,
   TECHNIQUE_SHEET,
   ALCHEMY_SHEET,
   SMALL_SHEET,

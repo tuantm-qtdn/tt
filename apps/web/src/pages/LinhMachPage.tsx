@@ -5,6 +5,7 @@ import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { TreeView } from "../components/tree/TreeView.tsx";
 import { nodeState, type TreeNode } from "../components/tree/tree-layout.ts";
@@ -53,35 +54,40 @@ export function LinhMachPage() {
     api<{ level: number; cost: number }>("POST", "/meta/upgrade", { nodeId: m.id })
       .then(async (r) => {
         await refresh();
-        setMsg(`${m.name} lên cấp ${r.level} (−${vnd(r.cost)} linh thạch).`);
+        setMsg(`Đã lên cấp ${r.level}, trừ ${vnd(r.cost)} linh thạch.`);
       })
       .catch((e: unknown) => setMsg(errText(e)))
       .finally(() => setBusy(false));
   };
 
+  const bought = player.meta.reduce((sum, m) => sum + m.level, 0);
+  const total = GAME_DATA.metaNodes.reduce((sum, m) => sum + m.maxLevel, 0);
+
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <header className="flex items-baseline justify-between">
-        <h1 className="m-0 text-3xl text-gold">
+    <div className="flex h-full min-h-[480px] flex-col gap-2 p-3 pb-0">
+      <header className="flex items-center gap-3">
+        <h1 className="m-0 whitespace-nowrap text-2xl font-normal text-gold">
           <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
             ‹{" "}
           </Link>
           Linh mạch
         </h1>
-        <span className="flex items-center gap-1 text-lg">
-          <SmallIcon icon="linh-thach" label="Linh thạch" />
-          {vnd(stones)}
+        <div className="flex-1">
+          <ProgressBar value={bought / total} label="Linh mạch đã khai" color="var(--color-qi)" />
+        </div>
+        <span className="text-lg text-muted">
+          {bought}/{total}
         </span>
       </header>
-      <p className="m-0 text-lg text-muted">
-        Dùng chung cho mọi tu sĩ, tác dụng từ trận kế tiếp. Kéo để xem, chụm hai ngón hoặc bấm +/−.
-      </p>
-
       <TreeView
+        className="flex-1"
         nodes={nodes}
         focusId={GAME_DATA.metaNodes[0]?.id}
         selectedId={sel}
-        onSelect={setSel}
+        onSelect={(id) => {
+          setSel(id);
+          setMsg(null);
+        }}
         renderIcon={(n) => {
           const m = byId.get(n.id);
           if (!m) return null;
@@ -102,10 +108,10 @@ export function LinhMachPage() {
           busy={busy}
           locked={metaBlocker(node, player.meta) === "LOCKED"}
           requires={node.requires.map((r) => byId.get(r)?.name ?? r)}
+          msg={msg}
           onBuy={() => buy(node)}
         />
       ) : null}
-      {msg ? <Card className="text-lg text-gold">{msg}</Card> : null}
     </div>
   );
 }
@@ -117,13 +123,14 @@ function NodeCard(props: {
   busy: boolean;
   locked: boolean;
   requires: string[];
+  msg: string | null;
   onBuy: () => void;
 }) {
   const { node, level } = props;
   const max = level >= node.maxLevel;
   const cost = metaCost(node, level);
   return (
-    <Card className="flex flex-col gap-1 text-lg">
+    <Card className="flex flex-col gap-1.5 text-lg">
       <div className="flex items-baseline justify-between">
         <span className="text-2xl text-gold">{node.name}</span>
         <span className="text-muted">
@@ -131,19 +138,29 @@ function NodeCard(props: {
         </span>
       </div>
       <p className="m-0 text-muted">{node.desc}</p>
-      {level > 0 ? <p className="m-0">Hiện tại: {metaEffectText(node.effect, level)}</p> : null}
-      {!max ? (
-        <p className="m-0 text-jade">Cấp sau: {metaEffectText(node.effect, level + 1)}</p>
-      ) : null}
-      {props.locked ? (
-        <p className="m-0 text-muted">Cần mở trước: {props.requires.join(", ")}</p>
-      ) : null}
+      <p className="m-0">
+        {metaEffectText(node.effect, level) || "Chưa có"}
+        {max ? null : (
+          <span className="text-jade"> → {metaEffectText(node.effect, level + 1)}</span>
+        )}
+      </p>
+      <p role="status" className="m-0 min-h-6 text-base text-gold">
+        {props.msg ?? (props.locked ? `Cần mở trước: ${props.requires.join(", ")}` : "")}
+      </p>
       <Button
         variant="primary"
+        className="flex items-center justify-center gap-2"
         disabled={props.busy || max || props.locked || props.stones < cost}
         onClick={props.onBuy}
       >
-        {max ? "Đã tối đa" : `Mua: ${vnd(cost)} linh thạch`}
+        {max ? (
+          "Đã tối đa"
+        ) : (
+          <>
+            {level > 0 ? "Nâng cấp" : "Khai mở"} <SmallIcon icon="linh-thach" label="linh thạch" />
+            {vnd(cost)}
+          </>
+        )}
       </Button>
     </Card>
   );

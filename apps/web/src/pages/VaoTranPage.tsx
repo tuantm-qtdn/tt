@@ -11,10 +11,11 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
-import { useSelectedCharacter } from "../app/selected-character.ts";
+import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
+import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
+import { StagePicker } from "../components/ui/StagePicker.tsx";
 import { clearRunLog } from "../game/run-store.ts";
 import { MODES, rulesText } from "./mode-text.ts";
 import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
@@ -28,7 +29,7 @@ export function VaoTranPage() {
   const zones = GAME_DATA.zones;
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
   const unlocked = player?.characters.filter((c) => c.unlocked) ?? [];
-  const [characterId, setCharacterId] = useState(useSelectedCharacter(player));
+  const characterId = useSelectedCharacter(player);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<RunMode>(
@@ -76,116 +77,134 @@ export function VaoTranPage() {
       .finally(() => setBusy(false));
   };
 
+  const zone = zones.find((z) => z.id === zoneId);
+  const lockOf = (z: (typeof zones)[number]): string | null =>
+    player.realmLevel < z.unlockRealm
+      ? `Mở ở ${REALMS[z.unlockRealm]?.name}`
+      : mode === "tam-ma" && !cleared(z.id)
+        ? "Cần phá đảo ở Lịch luyện trước"
+        : null;
+  const stages = zones.map((z) => ({
+    zoneId: z.id,
+    boss: z.boss.id,
+    name: z.name,
+    note: `${mode === "vo-tan" ? "Không giới hạn giờ" : `${Math.round((mode === "tu-tao" ? custom.durationSec : z.durationSec) / 60)} phút`}${cleared(z.id) ? " · đã phá đảo" : ""}`,
+    done: cleared(z.id),
+    locked: lockOf(z),
+  }));
+  const rules = mode === "ngay" ? [] : rulesText(modeRules(mode, custom));
+  const ready =
+    mode === "ngay"
+      ? daily !== null
+      : mode === "leo-thap"
+        ? characterId !== "" &&
+          towerRows(player.zones).some((r) => r.zoneId === towerZone && r.open)
+        : characterId !== "" && zone !== undefined && lockOf(zone) === null;
+
   return (
-    <div className="flex flex-col gap-4 p-5">
-      <h1 className="m-0 text-3xl text-gold">Vào trận</h1>
+    <div className="flex min-h-full flex-col gap-3 p-3 pb-0">
+      <h1 className="sr-only">Vào trận</h1>
       <section aria-label="Chế độ" className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
               aria-pressed={m.id === mode}
               onClick={() => setMode(m.id)}
-              className={`px-frame min-h-11 px-3 text-lg ${
-                m.id === mode ? "bg-panel-2 text-gold [--px-c:var(--color-gold)]" : "bg-panel"
+              className={`px-frame flex h-[62px] flex-col items-center justify-center whitespace-nowrap text-base leading-none ${
+                m.id === mode ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel"
               }`}
             >
+              <ItemIcon item={m.icon} />
               {m.name}
             </button>
           ))}
         </div>
         <p className="m-0 text-lg text-muted">{MODES.find((m) => m.id === mode)?.desc}</p>
-        {mode !== "ngay" && rulesText(modeRules(mode, custom)).length > 0 ? (
-          <p className="m-0 text-lg text-gold">{rulesText(modeRules(mode, custom)).join(" · ")}</p>
-        ) : null}
+        {rules.length > 0 ? <p className="m-0 text-lg text-gold">{rules.join(" · ")}</p> : null}
       </section>
-      {mode === "ngay" ? <DailyCard daily={daily} /> : null}
-      {mode === "tu-tao" ? <CustomForm value={custom} onChange={setCustom} /> : null}
-      {mode === "leo-thap" ? (
+
+      {mode === "ngay" ? (
+        <DailyCard daily={daily} />
+      ) : mode === "leo-thap" ? (
         <ThapPanel zones={player.zones} value={towerZone} onChange={setTowerPick} />
-      ) : null}
-      <section
-        className={`flex flex-col gap-2 ${mode === "ngay" || mode === "leo-thap" ? "hidden" : ""}`}
-      >
-        <h2 className="m-0 text-xl text-muted">Giới</h2>
-        {zones.map((z) => {
-          const open = player.realmLevel >= z.unlockRealm && (mode !== "tam-ma" || cleared(z.id));
-          const progress = player.zones.find(
-            (p) => p.zoneId === z.id && p.mode !== "leo-thap" && p.cleared,
-          );
-          return (
-            <button
-              key={z.id}
-              type="button"
-              disabled={!open}
-              onClick={() => setZoneId(z.id)}
-              className={`px-frame p-3 text-left text-xl disabled:opacity-50 ${
-                z.id === zoneId ? "bg-panel-2 [--px-c:var(--color-jade)]" : "bg-panel"
-              }`}
-            >
-              <span className="text-gold">{z.name}</span>{" "}
-              <span className="text-muted">
-                · {Math.round(z.durationSec / 60)} phút
-                {player.realmLevel < z.unlockRealm
-                  ? ` · mở ở ${REALMS[z.unlockRealm]?.name}`
-                  : mode === "tam-ma" && !cleared(z.id)
-                    ? " · cần phá đảo trước"
-                    : ""}
-                {progress?.cleared ? " · đã phá đảo" : ""}
-              </span>
-              {z.mechanicDesc ? (
-                <span className="block text-lg text-muted">{z.mechanicDesc}</span>
-              ) : null}
-            </button>
-          );
-        })}
-      </section>
-      <section className={`flex flex-col gap-2 ${mode === "ngay" ? "hidden" : ""}`}>
-        <h2 className="m-0 text-xl text-muted">Tu sĩ</h2>
-        {unlocked.map((c) => {
-          const def = GAME_DATA.characters.find((d) => d.id === c.id);
-          if (!def) return null;
-          const skill = GAME_DATA.activeSkills.find((s) => s.id === def.startSkill);
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setCharacterId(c.id)}
-              className={`px-frame flex items-center gap-3 p-3 text-left text-lg ${
-                c.id === characterId ? "bg-panel-2 [--px-c:var(--color-jade)]" : "bg-panel"
-              }`}
-            >
-              <CharacterIcon character={def.id} zoom={2} />
-              <span>
-                <span className="text-xl text-gold">{def.name}</span>
-                <span className="block text-muted">
-                  {skill?.name} · {def.talentDesc}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </section>
-      {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
-      <Button
-        variant="primary"
-        disabled={
-          busy ||
-          (mode === "ngay"
-            ? !daily
-            : mode === "leo-thap"
-              ? !characterId
-              : !zoneId ||
-                !characterId ||
-                (mode === "tam-ma" && !cleared(zoneId)) ||
-                player.realmLevel < (zones.find((z) => z.id === zoneId)?.unlockRealm ?? 0))
-        }
-        onClick={start}
-      >
-        Bắt đầu
-      </Button>
+      ) : (
+        <StagePicker label="Giới" stages={stages} value={zoneId} onChange={setZoneId}>
+          {zone ? (
+            <>
+              <p className="m-0 text-muted">
+                Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
+              </p>
+              {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
+            </>
+          ) : null}
+        </StagePicker>
+      )}
+      {mode === "tu-tao" ? <CustomForm value={custom} onChange={setCustom} /> : null}
+      {mode === "ngay" ? null : (
+        <CharacterPicker
+          ids={unlocked.map((c) => c.id)}
+          value={characterId}
+          onChange={selectCharacter}
+        />
+      )}
+
+      <div className="sticky -bottom-6 -mb-6 mt-auto flex flex-col gap-2 bg-ink pb-7 pt-2">
+        {error ? (
+          <p role="alert" className="m-0 text-lg text-[#ff8f85]">
+            {error}
+          </p>
+        ) : null}
+        <Button
+          variant="danger"
+          className="min-h-13 text-2xl"
+          disabled={busy || !ready}
+          onClick={start}
+        >
+          Bắt đầu
+        </Button>
+      </div>
     </div>
+  );
+}
+
+/** Hàng tu sĩ đã mở khóa; chọn ở đây cũng là chọn cho màn Tu sĩ và Hành trang. */
+function CharacterPicker(props: {
+  ids: readonly string[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const def = GAME_DATA.characters.find((c) => c.id === props.value);
+  const skill = GAME_DATA.activeSkills.find((s) => s.id === def?.startSkill);
+  return (
+    <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
+      <div className="grid grid-cols-5 gap-1.5">
+        {props.ids.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-label={GAME_DATA.characters.find((c) => c.id === id)?.name ?? id}
+            aria-pressed={id === props.value}
+            onClick={() => props.onChange(id)}
+            className={`px-frame grid h-12 place-items-center ${
+              id === props.value ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel-2"
+            }`}
+          >
+            <CharacterIcon character={id} />
+          </button>
+        ))}
+      </div>
+      {def ? (
+        <p className="m-0 px-1 text-lg">
+          <span className="text-gold">{def.name}</span>
+          <span className="text-muted">
+            {" "}
+            · {skill?.name} · {def.talentDesc}
+          </span>
+        </p>
+      ) : null}
+    </section>
   );
 }
 
