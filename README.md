@@ -55,7 +55,13 @@ Sửa `apps/api/src/db/schema.ts` thì chạy `pnpm db:generate` để tạo mig
 
 ## Bản chạy thật
 
-Một web service trên Render (Frankfurt) phục vụ cả web lẫn API, dữ liệu nằm ở Supabase (project `tutien`). Merge vào `main` là Render tự deploy.
+Một web service trên Render (Frankfurt) phục vụ cả web lẫn API, dữ liệu nằm ở Supabase (project `tutien`).
+
+Render **chưa tự deploy** khi merge vào `main`, vì service được tạo từ link repo công khai. Mỗi lần merge phải vào service `tutien` trên Render, bấm Manual Deploy → Deploy latest commit. Muốn tự động thì nối tài khoản GitHub cho service trong Settings.
+
+Sau khi deploy, kiểm tra `/health` trả 200 và `POST /api/v1/dev/grant` trả 404. Nếu bản deploy lỗi thì Render giữ nguyên bản đang chạy.
+
+Database dùng tài khoản riêng `tt_api`, cũng là chủ của mọi bảng. Migration không được `GRANT` cho `anon` hay `authenticated`, để khóa API công khai của Supabase không đọc được dữ liệu game.
 
 - Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @tt/web build`
 - Start: `pnpm db:migrate && pnpm --filter @tt/api start` (chạy migration rồi mới mở server)
