@@ -4,14 +4,44 @@ import { ElementId, Id, RunStat, SecretEffect } from "../data/schema.ts";
 import { ItemView } from "./items.ts";
 import { RunResult } from "./run.ts";
 
-/** Chế độ chơi (mục 1.8c). Giai đoạn 2 chỉ có trận thường. */
-export const RunMode = z.enum(["thuong"]);
+/**
+ * Chế độ chơi (mục 1.8c): thuong là Lịch luyện, vo-tan là Thiên kiếp vô tận, ngay là Thử thách ngày,
+ * tu-tao là Tự tạo, tam-ma là Tâm ma.
+ */
+export const RunMode = z.enum(["thuong", "vo-tan", "ngay", "tu-tao", "tam-ma"]);
 export type RunMode = z.infer<typeof RunMode>;
+
+/** Quy tắc một trận theo chế độ. Server tính lúc vào trận, client và kiểm tra kết quả dùng chung. */
+export const ModeRules = z.object({
+  /** Nhân máu, sát thương, tốc độ yêu thú. */
+  hpMult: z.number().min(0.25).max(5),
+  damageMult: z.number().min(0.25).max(5),
+  speedMult: z.number().min(0.25).max(3),
+  /** Nhân số yêu thú sinh ra mỗi giây. */
+  densityMult: z.number().min(0.25).max(5),
+  /** Thời lượng trận; null là thời lượng của giới. */
+  durationSec: z.number().int().min(60).max(3600).nullable(),
+  /** Không có kết thúc thắng: sống càng lâu càng tốt. */
+  endless: z.boolean(),
+  /** Nhân thưởng sau trận; 0 là trận luyện tập không thưởng. */
+  rewardMult: z.number().min(0).max(5),
+});
+export type ModeRules = z.infer<typeof ModeRules>;
+
+/** Tùy chỉnh của chế độ Tự tạo. */
+export const CustomRules = z.object({
+  hpMult: z.number().min(0.25).max(5).default(1),
+  speedMult: z.number().min(0.25).max(3).default(1),
+  densityMult: z.number().min(0.25).max(5).default(1),
+  durationSec: z.number().int().min(60).max(1800).default(900),
+});
+export type CustomRules = z.infer<typeof CustomRules>;
 
 export const StartRunRequest = z.object({
   zoneId: Id,
   characterId: Id,
   mode: RunMode.default("thuong"),
+  custom: CustomRules.optional(),
 });
 export type StartRunRequest = z.infer<typeof StartRunRequest>;
 
@@ -69,8 +99,21 @@ export const ActiveRun = z.object({
   /** Chỉ số server tính lúc vào trận, kể cả buff đã dùng cho trận này. */
   stats: PlayerRunStatsSchema,
   buffs: z.array(z.object({ code: Id, value: z.number() })),
+  rules: ModeRules,
 });
 export type ActiveRun = z.infer<typeof ActiveRun>;
+
+/** GET /daily: Thử thách ngày, cùng ngày luôn cùng seed. */
+export const DailyView = z.object({
+  date: z.string(),
+  seed: z.string(),
+  zoneId: Id,
+  characterId: Id,
+  rules: ModeRules,
+  /** Đã hoàn thành hôm nay (thưởng riêng chỉ nhận một lần). */
+  completed: z.boolean(),
+});
+export type DailyView = z.infer<typeof DailyView>;
 
 export const FinishRunRequest = z.object({ result: RunResult });
 export type FinishRunRequest = z.infer<typeof FinishRunRequest>;

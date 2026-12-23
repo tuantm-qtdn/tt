@@ -138,7 +138,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
               characterId,
               viewW,
               viewH,
-              ...(run ? { stats: run.stats } : {}),
+              ...(run ? { stats: run.stats, rules: run.rules } : {}),
             };
             return {
               world: new World(start),

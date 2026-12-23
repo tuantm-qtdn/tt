@@ -35,7 +35,7 @@ import { craftPills, usePill } from "../services/alchemy.ts";
 import { upgradeMeta } from "../services/meta.ts";
 import { openMeridian } from "../services/meridians.ts";
 import { unlockCharacter } from "../services/characters.ts";
-import { endRun, startRun } from "../services/runs.ts";
+import { endRun, getDaily, startRun } from "../services/runs.ts";
 import {
   equipTechnique,
   learnTechnique,
@@ -221,8 +221,10 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
 
       api.post("/runs", async (req, reply) => {
         const body = parse(StartRunRequest, req.body);
-        return reply.code(201).send(ok(await startRun(deps.db, body, deps.seed())));
+        return reply.code(201).send(ok(await startRun(deps.db, body, deps.seed(), deps.now())));
       });
+
+      api.get("/daily", async () => ok(await getDaily(deps.db, deps.now())));
 
       api.post<{ Params: { id: string } }>("/runs/:id/finish", async (req) => {
         const body = parse(z.object({ result: z.unknown() }), req.body);

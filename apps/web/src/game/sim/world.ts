@@ -13,6 +13,9 @@ import {
   hitDamage,
   type LevelUpChoice,
   computeStats,
+  type ModeRules,
+  modeZone,
+  NORMAL_RULES,
   type PlayerRunStats,
   makeCatalog,
   type Monster,
@@ -46,6 +49,8 @@ export interface RunStart {
   readonly viewH: number;
   /** Chỉ số server trả ở POST /runs. Bỏ trống thì dùng chỉ số gốc (chơi thử không lưu). */
   readonly stats?: PlayerRunStats | undefined;
+  /** Quy tắc chế độ chơi server trả ở POST /runs. Bỏ trống là Lịch luyện. */
+  readonly rules?: ModeRules | undefined;
 }
 
 export const GEM_CAPACITY = 600;
@@ -64,6 +69,7 @@ const Gem = { Free: 0, Idle: 1, Flying: 2 } as const;
 export class World {
   readonly data: GameData;
   readonly zone: Zone;
+  readonly rules: ModeRules;
   readonly monsterTypes: readonly Monster[];
   private readonly monsterById: ReadonlyMap<string, Monster>;
   private readonly typeIndex: ReadonlyMap<string, number>;
@@ -185,8 +191,10 @@ export class World {
 
   constructor(start: RunStart, data: GameData = GAME_DATA) {
     this.data = data;
-    const zone = data.zones.find((z) => z.id === start.zoneId);
-    if (!zone) throw new RangeError(`không có giới "${start.zoneId}"`);
+    const baseZone = data.zones.find((z) => z.id === start.zoneId);
+    if (!baseZone) throw new RangeError(`không có giới "${start.zoneId}"`);
+    this.rules = start.rules ?? NORMAL_RULES;
+    const zone = start.rules ? modeZone(baseZone, start.rules) : baseZone;
     this.zone = zone;
     this.obstacles = new Obstacles(zone.id);
     this.monsterTypes = data.monsters;
@@ -460,7 +468,8 @@ export class World {
         this.cat.actives.get(out.id)?.name ?? this.cat.passives.get(out.id)?.name ?? out.id;
       this.notice = `Rương: ${name} lên cấp ${out.level}`;
     } else this.notice = "Rương: đã đạt tối đa";
-    if (boss) this.status = "victory";
+    // Thiên kiếp vô tận không kết thúc khi hạ boss: sống tiếp tới khi chết hoặc rút lui.
+    if (boss && !this.rules.endless) this.status = "victory";
   }
 
   get ended(): boolean {
@@ -563,7 +572,7 @@ export class World {
     const i = this.freeMonsters[--this.freeMonsterTop] ?? -1;
     this.mx[i] = x;
     this.my[i] = y;
-    this.mhp[i] = m.hp * hpScale;
+    this.mhp[i] = m.hp * hpScale * this.rules.hpMult;
     this.mtype[i] = this.typeIndex.get(m.id) ?? 0;
     this.malive[i] = 1;
     this.mtraits[i] = 0;
@@ -619,7 +628,7 @@ export class World {
       const stunned = (this.mstun[i] ?? 0) > 0;
       if (stunned) this.mstun[i] = (this.mstun[i] ?? 0) - dt;
       if (d > 0.001 && !stunned) {
-        const sp = m.speed * (this.mspeed[i] ?? 1);
+        const sp = m.speed * (this.mspeed[i] ?? 1) * this.rules.speedMult;
         x += (dx / d) * sp * dt;
         y += (dy / d) * sp * dt;
         this.mflip[i] = dx < 0 ? 1 : 0;
@@ -668,7 +677,7 @@ export class World {
     if (!telegraphed && this.invuln > 0) return;
     this.invuln = this.data.runRules.player.invulnSec;
     if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
-    this.hp -= Math.max(1, (dmg - this.mods.armor) * this.damageTakenMult);
+    this.hp -= Math.max(1, (dmg * this.rules.damageMult - this.mods.armor) * this.damageTakenMult);
     this.hitsTaken++;
     this.checkDeath();
   }
