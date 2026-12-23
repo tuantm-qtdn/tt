@@ -5,6 +5,7 @@ import {
   sheetRows,
   SKILL_SHEET,
   SMALL_SHEET,
+  TECHNIQUE_SHEET,
 } from "../../game/icon-sheets.ts";
 
 /** Bội số nguyên để pixel không nhòe. */
@@ -45,6 +46,11 @@ export const ItemIcon = ({ item, ...rest }: IconProps & { item: string }) => (
 /** Thần thông và bị động 32×32, theo mã trong dữ liệu. */
 export const SkillIcon = ({ skill, ...rest }: IconProps & { skill: string }) => (
   <SheetIcon sheet={SKILL_SHEET} id={skill} {...rest} />
+);
+
+/** Bí tịch 32×32 của một công pháp, theo mã trong dữ liệu. Khung phẩm chất do nơi dùng tự bọc. */
+export const TechniqueIcon = ({ technique, ...rest }: IconProps & { technique: string }) => (
+  <SheetIcon sheet={TECHNIQUE_SHEET} id={technique} {...rest} />
 );
 
 /** Icon 16×16: tài nguyên, `he-<mã hệ>`, `stat-<mã chỉ số>`. */
