@@ -49,3 +49,33 @@ canvas {
     2px 0 0 0 var(--px-c);
   margin: 2px;
 }
+
+/* Lò đan đang luyện (T24). */
+@keyframes lo-dan {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #f8717100;
+    transform: translateY(0);
+  }
+  25% {
+    box-shadow: 0 0 18px 4px #f87171aa;
+    transform: translateY(-1px);
+  }
+  50% {
+    box-shadow: 0 0 10px 2px #f3d98baa;
+    transform: translateY(1px);
+  }
+  75% {
+    box-shadow: 0 0 22px 6px #f87171cc;
+    transform: translateY(-1px);
+  }
+}
+.lo-dan-chay {
+  animation: lo-dan 0.25s steps(2) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lo-dan-chay {
+    animation: none;
+    box-shadow: 0 0 14px 3px #f87171aa;
+  }
+}

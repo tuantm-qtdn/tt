@@ -1,12 +1,42 @@
+import { Link } from "react-router";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 
+const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
+  {
+    to: "/them/luyen-dan",
+    name: "Luyện đan",
+    desc: "Luyện tu vi đan, đột phá đan, buff đan từ thảo dược.",
+  },
+  { to: null, name: "Linh mạch", desc: "Sắp có." },
+  { to: null, name: "Kỷ lục", desc: "Sắp có." },
+  { to: null, name: "Nhật ký", desc: "Sắp có." },
+  { to: null, name: "Cài đặt", desc: "Sắp có." },
+];
+
+/** Tab Thêm (mục 2.7): các màn phụ. */
 export function ThemPage() {
   return (
-    <div className="flex flex-col gap-3 p-5">
+    <div className="flex flex-col gap-3 p-4">
       <h1 className="m-0 text-3xl text-gold">Thêm</h1>
+      {ITEMS.map((it) =>
+        it.to ? (
+          <Link
+            key={it.name}
+            to={it.to}
+            className="px-frame block bg-panel p-3 text-text no-underline"
+          >
+            <span className="block text-2xl text-gold">{it.name}</span>
+            <span className="text-lg text-muted">{it.desc}</span>
+          </Link>
+        ) : (
+          <div key={it.name} className="px-frame bg-panel p-3 opacity-50" aria-disabled>
+            <span className="block text-2xl">{it.name}</span>
+            <span className="text-lg text-muted">{it.desc}</span>
+          </div>
+        ),
+      )}
       <h2 className="m-0 text-2xl">Âm thanh</h2>
       <AudioToggles />
-      <p className="m-0 text-muted">Các mục khác sẽ có ở những bản sau.</p>
     </div>
   );
 }

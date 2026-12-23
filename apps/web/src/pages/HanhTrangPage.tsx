@@ -23,6 +23,7 @@ import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { QualityBadge } from "../components/ui/QualityBadge.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { DanDuocList } from "./DanDuocList.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const quality = (id: string) => QUALITIES.find((q) => q.id === id);
@@ -57,6 +58,7 @@ export function HanhTrangPage() {
   const [q, setQ] = useState<QualityId | "">("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [view, setView] = useState<"gear" | "pills">("gear");
 
   const load = useCallback(async () => {
     try {
@@ -98,93 +100,121 @@ export function HanhTrangPage() {
         </span>
       </header>
 
-      <div className="flex gap-2" role="tablist" aria-label="Tu sĩ">
-        {unlocked.map((c) => (
+      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Mục">
+        {(
+          [
+            ["gear", "Trang bị"],
+            ["pills", "Đan dược"],
+          ] as const
+        ).map(([id, name]) => (
           <button
-            key={c.id}
+            key={id}
             type="button"
             role="tab"
-            aria-selected={c.id === characterId}
-            onClick={() => setCharacterId(c.id)}
-            className={`px-frame min-h-11 flex-1 text-xl ${
-              c.id === characterId
-                ? "bg-panel-2 text-gold [--px-c:var(--color-gold)]"
-                : "bg-panel text-muted"
-            }`}
+            aria-selected={view === id}
+            onClick={() => setView(id)}
+            className={`min-h-11 border-b-2 text-xl ${view === id ? "border-gold text-gold" : "border-transparent text-muted"}`}
           >
-            {GAME_DATA.characters.find((d) => d.id === c.id)?.name ?? c.id}
+            {name}
           </button>
         ))}
       </div>
 
-      <section aria-label="Đang mặc" className="grid grid-cols-5 gap-2">
-        {GEAR_SLOTS.map((s) => {
-          const it = worn.find((i) => i.slot === s.id);
-          return it ? (
-            <ItemCell key={s.id} item={it} onClick={() => setOpenId(it.id)} />
-          ) : (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setSlot(s.id)}
-              className="px-frame grid aspect-square place-items-center bg-panel"
-              aria-label={`${s.name}: trống, lọc túi theo nhóm này`}
-            >
-              <span style={{ filter: "brightness(0) invert(1)", opacity: 0.15 }}>
-                <ItemIcon item={GAME_DATA.gearTemplates.find((t) => t.slot === s.id)?.id ?? ""} />
-              </span>
-            </button>
-          );
-        })}
-      </section>
-
-      <div className="flex gap-2">
-        <select
-          aria-label="Lọc theo nhóm"
-          value={slot}
-          onChange={(e) => setSlot(e.target.value as GearSlot | "")}
-          className="px-frame min-h-11 flex-1 bg-panel px-2 text-lg text-text"
-        >
-          <option value="">Mọi nhóm</option>
-          {GEAR_SLOTS.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Lọc theo phẩm"
-          value={q}
-          onChange={(e) => setQ(e.target.value as QualityId | "")}
-          className="px-frame min-h-11 flex-1 bg-panel px-2 text-lg text-text"
-        >
-          <option value="">Mọi phẩm</option>
-          {QUALITIES.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.name}
-            </option>
-          ))}
-        </select>
-        <Button onClick={() => setBulkOpen(true)} className="whitespace-nowrap px-3">
-          Phân giải
-        </Button>
-      </div>
-
-      {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
-      {items === null ? (
-        <p className="m-0 text-muted">Đang mở túi…</p>
-      ) : bag.length === 0 ? (
-        <p className="m-0 text-lg text-muted">
-          {items.length === 0
-            ? "Túi trống. Hạ tinh anh, boss hoặc mở rương để có đồ."
-            : "Không có món nào khớp bộ lọc."}
-        </p>
+      {view === "pills" ? (
+        <DanDuocList />
       ) : (
-        <section aria-label="Túi đồ" className="grid grid-cols-5 gap-2">
-          {bag.map((it) => (
-            <ItemCell key={it.id} item={it} onClick={() => setOpenId(it.id)} />
-          ))}
-        </section>
+        <>
+          <div className="flex gap-2" role="tablist" aria-label="Tu sĩ">
+            {unlocked.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="tab"
+                aria-selected={c.id === characterId}
+                onClick={() => setCharacterId(c.id)}
+                className={`px-frame min-h-11 flex-1 text-xl ${
+                  c.id === characterId
+                    ? "bg-panel-2 text-gold [--px-c:var(--color-gold)]"
+                    : "bg-panel text-muted"
+                }`}
+              >
+                {GAME_DATA.characters.find((d) => d.id === c.id)?.name ?? c.id}
+              </button>
+            ))}
+          </div>
+
+          <section aria-label="Đang mặc" className="grid grid-cols-5 gap-2">
+            {GEAR_SLOTS.map((s) => {
+              const it = worn.find((i) => i.slot === s.id);
+              return it ? (
+                <ItemCell key={s.id} item={it} onClick={() => setOpenId(it.id)} />
+              ) : (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSlot(s.id)}
+                  className="px-frame grid aspect-square place-items-center bg-panel"
+                  aria-label={`${s.name}: trống, lọc túi theo nhóm này`}
+                >
+                  <span style={{ filter: "brightness(0) invert(1)", opacity: 0.15 }}>
+                    <ItemIcon
+                      item={GAME_DATA.gearTemplates.find((t) => t.slot === s.id)?.id ?? ""}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </section>
+
+          <div className="flex gap-2">
+            <select
+              aria-label="Lọc theo nhóm"
+              value={slot}
+              onChange={(e) => setSlot(e.target.value as GearSlot | "")}
+              className="px-frame min-h-11 flex-1 bg-panel px-2 text-lg text-text"
+            >
+              <option value="">Mọi nhóm</option>
+              {GEAR_SLOTS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Lọc theo phẩm"
+              value={q}
+              onChange={(e) => setQ(e.target.value as QualityId | "")}
+              className="px-frame min-h-11 flex-1 bg-panel px-2 text-lg text-text"
+            >
+              <option value="">Mọi phẩm</option>
+              {QUALITIES.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+            <Button onClick={() => setBulkOpen(true)} className="whitespace-nowrap px-3">
+              Phân giải
+            </Button>
+          </div>
+
+          {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
+          {items === null ? (
+            <p className="m-0 text-muted">Đang mở túi…</p>
+          ) : bag.length === 0 ? (
+            <p className="m-0 text-lg text-muted">
+              {items.length === 0
+                ? "Túi trống. Hạ tinh anh, boss hoặc mở rương để có đồ."
+                : "Không có món nào khớp bộ lọc."}
+            </p>
+          ) : (
+            <section aria-label="Túi đồ" className="grid grid-cols-5 gap-2">
+              {bag.map((it) => (
+                <ItemCell key={it.id} item={it} onClick={() => setOpenId(it.id)} />
+              ))}
+            </section>
+          )}
+        </>
       )}
 
       {open ? (
