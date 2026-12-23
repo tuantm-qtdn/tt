@@ -105,6 +105,12 @@ export function CaiDatPage() {
         </Link>
         Cài đặt
       </h1>
+      <Link
+        to="/huong-dan"
+        className="px-btn flex min-h-11 items-center justify-center bg-panel pb-1 text-xl text-text no-underline"
+      >
+        Hướng dẫn chơi
+      </Link>
       {msg ? <Card className="text-lg text-gold">{msg}</Card> : null}
 
       <section aria-label="Sao lưu" className="flex flex-col gap-2">

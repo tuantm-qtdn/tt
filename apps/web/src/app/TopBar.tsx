@@ -6,7 +6,6 @@ import { useSelectedCharacter } from "./selected-character.ts";
 
 const CURRENCIES = [
   ["linh-thach", "Linh thạch"],
-  ["ngo-dao", "Ngộ đạo"],
   ["tinh-thiet", "Tinh thiết"],
 ] as const;
 
@@ -24,7 +23,7 @@ export const hasMeridianPoints = (player: Player): boolean =>
     (c) => c.unlocked && meridianPoints(c.id, c.masteryExp, c.meridians, GAME_DATA) > 0,
   );
 
-/** Thanh trên mọi màn: tu sĩ đang chọn, đạo hiệu, cảnh giới, tài nguyên. */
+/** Thanh trên mọi màn. Ngộ đạo chỉ tiêu ở Công pháp nên hiện ở đó, chừa chỗ cho tên cảnh giới. */
 export function TopBar({ player }: { player: Player }) {
   const character = useSelectedCharacter(player);
   return (
@@ -37,8 +36,10 @@ export function TopBar({ player }: { player: Player }) {
         <CharacterIcon character={character} />
       </Link>
       <div className="min-w-0 flex-1 leading-none">
-        <div className="truncate text-[22px] text-gold">{player.name}</div>
-        <div className="mt-0.5 truncate text-lg text-muted">{REALMS[player.realmLevel]?.name}</div>
+        <div className="truncate text-xl leading-none text-gold">{player.name}</div>
+        <div className="mt-0.5 truncate text-base leading-none text-muted">
+          {REALMS[player.realmLevel]?.name}
+        </div>
       </div>
       {CURRENCIES.map(([code, name]) => {
         const n = player.currencies[code] ?? 0;

@@ -147,7 +147,7 @@ function Unlocked({
         const it = items?.find((i) => i.equippedBy === c.id && i.slot === s.id);
         const go = () => void navigate(`/hanh-trang?slot=${s.id}`);
         return (
-          <div key={s.id} className="w-12">
+          <div key={s.id} className="grid w-12">
             {it ? (
               <ItemCell item={it} onClick={go} />
             ) : (
@@ -155,7 +155,7 @@ function Unlocked({
                 type="button"
                 onClick={go}
                 aria-label={`${s.name}: trống, mở túi đồ`}
-                className="px-frame grid aspect-square w-11 place-items-center bg-panel-2"
+                className="px-frame grid aspect-square place-items-center bg-panel-2"
               >
                 <span className="opacity-20 brightness-0 invert">
                   <ItemIcon item={GAME_DATA.gearTemplates.find((t) => t.slot === s.id)?.id ?? ""} />

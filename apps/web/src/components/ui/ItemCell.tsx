@@ -9,10 +9,18 @@ export interface ItemCellProps {
   better?: boolean;
   /** Hiện nhãn "mặc" (trong túi); ở bảng đang mặc thì thừa. */
   showWorn?: boolean;
+  /** Hình to, cho ô từ 60 px. */
+  large?: boolean;
 }
 
 /** Ô trang bị vuông: nền và viền theo phẩm, góc hiện cường hóa, khóa, đang mặc, mũi tên tốt hơn. */
-export function ItemCell({ item, onClick, better = false, showWorn = false }: ItemCellProps) {
+export function ItemCell({
+  item,
+  onClick,
+  better = false,
+  showWorn = false,
+  large = false,
+}: ItemCellProps) {
   const q = QUALITIES.find((x) => x.id === item.quality);
   const name = GAME_DATA.gearTemplates.find((t) => t.id === item.templateId)?.name;
   const notes = [
@@ -33,7 +41,7 @@ export function ItemCell({ item, onClick, better = false, showWorn = false }: It
         backgroundColor: `color-mix(in srgb, ${q?.color} 16%, var(--color-panel-2))`,
       }}
     >
-      <ItemIcon item={item.templateId} />
+      <ItemIcon item={item.templateId} zoom={large ? 1.5 : 1} />
       {item.enhanceLevel > 0 ? (
         <span className="absolute right-0.5 top-0 text-lg leading-none text-gold [text-shadow:1px_1px_#000,-1px_0_#000]">
           +{item.enhanceLevel}

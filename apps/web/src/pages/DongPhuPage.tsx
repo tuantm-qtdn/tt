@@ -18,6 +18,7 @@ import { Card } from "../components/ui/Card.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
+import { HuongDanCard } from "./HuongDanPage.tsx";
 import { RootView } from "./GateScreens.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -38,28 +39,39 @@ export function DongPhuPage() {
           imageRendering: "pixelated",
         }}
       >
-        <p className="absolute inset-x-0 bottom-0 m-0 bg-[#0a0d14cc] px-4 py-1.5 text-lg">
+        <p className="absolute inset-x-0 bottom-0 m-0 bg-[#0a0d14cc] px-3 py-1.5 text-base">
           <RootView elements={player.spiritRoot.elements} />
         </p>
       </div>
       <div className="flex flex-col gap-3 p-3">
         <RerollRoot player={player} />
+        <HuongDanCard />
         <Cultivation player={player} />
         <nav aria-label="Lối tắt" className="grid grid-cols-4 gap-2">
           {SHORTCUTS.map((s) => (
             <Link
               key={s.to}
               to={s.to}
-              className="px-btn flex h-[84px] flex-col items-center justify-center gap-1 whitespace-nowrap bg-panel text-lg leading-none text-text no-underline"
+              className="px-btn relative flex h-[86px] flex-col items-center justify-center gap-1 whitespace-nowrap bg-panel text-base leading-none text-text no-underline"
             >
-              <ItemIcon item={s.icon} />
+              <ItemIcon item={s.icon} zoom={1.5} />
               {s.name}
+              <Badge count={s.badge?.(player) ?? 0} />
             </Link>
           ))}
         </nav>
         <RunEntry player={player} />
       </div>
     </div>
+  );
+}
+
+function Badge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="absolute -right-1 -top-1 min-w-5 bg-cinnabar px-1 text-center text-lg leading-5 text-[#fff4d6]">
+      {count}
+    </span>
   );
 }
 

@@ -209,6 +209,7 @@ export function HanhTrangPage() {
                   key={it.id}
                   item={it}
                   showWorn
+                  large
                   better={!it.equippedBy && power(it) > (powers?.now ?? Infinity)}
                   onClick={() => setOpenId(it.id)}
                 />
@@ -434,7 +435,7 @@ function ItemDetail({
         <div className="grid grid-cols-3 gap-2">
           <Button
             variant="gold"
-            className="px-1"
+            className="whitespace-nowrap px-0 text-lg"
             disabled={busy || item.locked || maxed || !canPay}
             onClick={() =>
               run(async () => {
@@ -448,7 +449,7 @@ function ItemDetail({
             Cường hóa
           </Button>
           <Button
-            className="px-1"
+            className="whitespace-nowrap px-0 text-lg"
             disabled={busy}
             onClick={() =>
               run(async () => {
@@ -460,7 +461,7 @@ function ItemDetail({
             {item.locked ? "Mở khóa" : "Khóa"}
           </Button>
           <Button
-            className="px-1"
+            className="whitespace-nowrap px-0 text-lg"
             variant={confirmSalvage ? "danger" : "secondary"}
             disabled={busy || item.locked || item.equippedBy !== null}
             onClick={() => {

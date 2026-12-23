@@ -1,0 +1,400 @@
+import {
+  ALCHEMY_RULES,
+  BREAKTHROUGH_RULES,
+  ELEMENT_COUNTERS,
+  ELEMENT_MULTIPLIER,
+  ELEMENTS,
+  ENHANCE_FAIL_PER_LEVEL,
+  ENHANCE_MAIN_PER_LEVEL,
+  ENHANCE_SAFE_BELOW,
+  GAME_DATA,
+  MAX_ENHANCE,
+  QUALITIES,
+  REALMS,
+  RUN_REWARDS,
+  RUN_RULES,
+  SPIRIT_ROOTS,
+  TECHNIQUE_KINDS,
+  TECHNIQUE_RULES,
+} from "@tt/shared";
+import type { ReactNode } from "react";
+import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { MODES } from "./mode-text.ts";
+
+/**
+ * Nội dung hướng dẫn chơi. Số liệu, tên giới, chế độ và công thức lấy thẳng từ dữ liệu game, nên
+ * cân bằng lại hoặc thêm giới, chế độ thì hướng dẫn tự đúng theo.
+ */
+export interface GuideSection {
+  /** Dùng làm #hash của trang /huong-dan. */
+  readonly id: string;
+  readonly title: string;
+  /** Cũng hiện khi tạm dừng giữa trận. */
+  readonly inRun: boolean;
+  readonly body: () => ReactNode;
+}
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const num = (v: number) => v.toLocaleString("vi-VN");
+const skillName = (id: string) =>
+  [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
+
+const P = ({ children }: { children: ReactNode }) => <p className="m-0">{children}</p>;
+const B = ({ children }: { children: ReactNode }) => <span className="text-gold">{children}</span>;
+const List = ({ children, ordered }: { children: ReactNode; ordered?: boolean }) => {
+  const Tag = ordered ? "ol" : "ul";
+  return <Tag className="m-0 flex flex-col gap-2 pl-6">{children}</Tag>;
+};
+
+function Element({ id }: { id: string }) {
+  const el = ELEMENTS.find((e) => e.id === id);
+  return (
+    <span className="whitespace-nowrap" style={{ color: el?.color }}>
+      <SmallIcon icon={`he-${id}`} /> {el?.name}
+    </span>
+  );
+}
+
+function BatDau() {
+  return (
+    <List ordered>
+      <li>
+        Xem linh căn ở <B>Động phủ</B>. Càng ít hệ thì tu vi càng nhanh. Chưa ưng thì roll lại, chỉ
+        được trước trận đầu tiên.
+      </li>
+      <li>
+        Bấm <B>Vào trận</B>, chọn {GAME_DATA.zones[0]?.name} và một tu sĩ.
+      </li>
+      <li>Sống hết giờ, hạ boss rồi nhặt rương boss để phá đảo. Chưa thắng vẫn có thưởng.</li>
+      <li>
+        Mặc đồ vừa nhặt ở <B>Hành trang</B>, học bí tịch ở <B>Công pháp</B>.
+      </li>
+      <li>
+        Tiêu linh thạch ở <B>Linh mạch</B>: mạnh lên vĩnh viễn, dùng chung cho mọi tu sĩ.
+      </li>
+      <li>
+        Tu vi đầy ở {REALMS.find((r) => r.level + 1 === FIRST_GATE?.level)?.name} thì luyện{" "}
+        {FIRST_GATE?.majorName} Đan rồi đột phá để mở giới và tu sĩ mới.
+      </li>
+    </List>
+  );
+}
+const FIRST_GATE = REALMS.find((r) => r.breakthrough);
+
+function TrongTran() {
+  const r = RUN_RULES;
+  return (
+    <>
+      <P>
+        <B>Di chuyển:</B> chạm giữ chỗ nào trên màn hình cũng được rồi kéo. Trên máy tính dùng WASD
+        hoặc phím mũi tên. Thần thông tự đánh, bạn chỉ lo né và nhặt.
+      </P>
+      <P>
+        <B>Lên cấp:</B> nhặt linh khí yêu thú rơi ra. Mỗi cấp chọn 1 trong {r.levelUpChoices}. Mang
+        tối đa {r.maxActiveSkills} thần thông và {r.maxPassiveSkills} bị động. “Làm mới” đổi cả
+        bảng, “Cấm” loại hẳn một thứ khỏi trận này.
+      </P>
+      <P>
+        <B>Đồ trên đất:</B> đan hồi {pct(r.drops.healFraction)} sinh lực, nam châm hút hết linh khí,
+        bom quét yêu thú quanh người, rương nâng một thần thông hoặc bị động.
+      </P>
+      <P>
+        <B>Tinh anh</B> rơi rương và mạnh hơn hẳn yêu thú thường. Có con chạy nhanh, có khiên, tách
+        thành {r.eliteTraits.splitCount} con hoặc nổ khi chết.
+      </P>
+      <P>
+        <B>Linh đàn:</B> hiện lần đầu ở giây {r.shrines.firstAtSec}. Bước vào sẽ nhận thử thách:
+        diệt {r.shrines.killCount} yêu thú trong {r.shrines.killWithinSec} giây, đứng trong vòng{" "}
+        {r.shrines.standSec} giây, hoặc {r.shrines.noHitSec} giây không trúng đòn. Xong thì được hồi
+        đầy máu, tăng sát thương hoặc một rương.
+      </P>
+      <P>
+        <B>Boss</B> ra khi hết giờ. Bạn có {r.bossFightMaxSec / 60} phút để hạ, quá giờ tính là rút
+        lui. Hạ xong nhớ nhặt rương thì trận mới thắng.
+      </P>
+      <P>
+        <B>Chết hoặc rút lui</B> vẫn giữ tu vi, linh thạch và đồ đã kiếm, chỉ mất thưởng phá đảo (
+        {RUN_REWARDS.completion.spiritStones} linh thạch nhân cấp giới và{" "}
+        {RUN_REWARDS.completion.insight} Ngộ đạo). Thoát giữa chừng thì mở lại chơi tiếp được.
+      </P>
+    </>
+  );
+}
+
+function DungHop() {
+  return (
+    <>
+      <P>
+        Nâng thần thông lên <B>cấp tối đa</B>, có bị động đi kèm (cấp mấy cũng được), rồi{" "}
+        <B>mở một rương</B>. Thần thông sẽ tiến hóa thành bản mạnh hơn hẳn.
+      </P>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {GAME_DATA.fusions.map((f) => (
+          <li key={f.id} className="px-frame flex items-center gap-2 bg-panel-2 p-2">
+            <SkillIcon skill={f.skill} />
+            <span className="text-muted">+</span>
+            <SkillIcon skill={f.passive} />
+            <span className="min-w-0 flex-1 leading-tight">
+              {skillName(f.skill)} + {skillName(f.passive)}
+              <span className="block text-gold">{skillName(f.result)}</span>
+            </span>
+            <SkillIcon skill={f.result} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function NguHanh() {
+  return (
+    <>
+      <P>
+        Đánh yêu thú bằng hệ khắc nó thì sát thương ×{num(ELEMENT_MULTIPLIER.counters)}. Dùng hệ bị
+        nó khắc thì chỉ còn ×{num(ELEMENT_MULTIPLIER.countered)}.
+      </P>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {ELEMENTS.map((e) => (
+          <li key={e.id}>
+            <Element id={e.id} /> khắc <Element id={ELEMENT_COUNTERS[e.id]} />
+          </li>
+        ))}
+      </ul>
+      <P>Hệ chính của từng giới ghi ở mục “Các giới” bên dưới.</P>
+    </>
+  );
+}
+
+function CanhGioi() {
+  const b = BREAKTHROUGH_RULES;
+  const gates = REALMS.filter((r) => r.breakthrough);
+  return (
+    <>
+      <P>
+        <B>Tu vi</B> nhận sau mỗi trận theo thời gian sống, số tinh anh, boss và cấp giới. Đủ tu vi
+        thì tự lên bậc nhỏ, chỉ số gốc tăng theo.
+      </P>
+      <P>
+        <B>Linh căn</B> nhân tu vi nhận được:{" "}
+        {SPIRIT_ROOTS.map((r) => `${r.name} ×${num(r.cultivationMultiplier)}`).join(", ")}.
+      </P>
+      <P>
+        <B>Đột phá</B> cần khi sang đại cảnh giới mới. Lúc tu vi đầy, phần dư sẽ mất, nên hãy luyện
+        sẵn đan. Đan phẩm cao hơn thì mỗi bậc phẩm thêm {pct(b.pillQualityBonus)}, tối đa{" "}
+        {pct(b.maxChance)}.
+      </P>
+      <P>
+        Tỉ lệ với đan Phàm phẩm:{" "}
+        {gates.map((g) => `${g.majorName} ${pct(g.breakthrough?.baseChance ?? 0)}`).join(", ")}.
+      </P>
+      <P>
+        Thất bại thì mất đan, mất {pct(b.failExpLoss)} tu vi và bị Tâm ma: sát thương{" "}
+        {b.heartDemon.damagePct}% trong {b.heartDemon.runs} trận kế tiếp.
+      </P>
+    </>
+  );
+}
+
+function TrangBi() {
+  return (
+    <>
+      <P>
+        Đồ rơi từ tinh anh, boss và rương, chết vẫn giữ. Mỗi tu sĩ mặc riêng 10 ô. Giới cấp cao và
+        Cơ duyên cao thì dễ ra phẩm tốt.
+      </P>
+      <P>
+        Phẩm từ thấp tới cao:{" "}
+        {QUALITIES.map((q, i) => (
+          <span key={q.id}>
+            {i > 0 ? ", " : ""}
+            <span style={{ color: q.color }}>{q.name}</span>
+          </span>
+        ))}
+        .
+      </P>
+      <P>
+        <B>Cường hóa</B> tới +{MAX_ENHANCE} bằng tinh thiết và linh thạch, mỗi cấp tăng{" "}
+        {pct(ENHANCE_MAIN_PER_LEVEL)} chỉ số chính. Lên tới +{ENHANCE_SAFE_BELOW} thì chắc chắn
+        thành công. Từ đó trở đi có thể thất bại, bắt đầu từ {pct(ENHANCE_FAIL_PER_LEVEL)} và tăng
+        dần; thất bại chỉ mất nguyên liệu, đồ vẫn còn nguyên cấp.
+      </P>
+      <P>
+        <B>Phân giải</B> đồ thừa để lấy tinh thiết. Món nào muốn giữ thì khóa lại trước khi phân
+        giải hàng loạt.
+      </P>
+      <P>
+        <B>Pháp bảo</B> cho thêm một thần thông có sẵn từ đầu trận.
+      </P>
+    </>
+  );
+}
+
+function CongPhap() {
+  const t = TECHNIQUE_RULES;
+  return (
+    <>
+      <P>
+        Boss chắc chắn rơi bí tịch, tinh anh thỉnh thoảng. Học rồi phải <B>lắp vào ô</B> mới có tác
+        dụng. Nâng tầng bằng Ngộ đạo, tối đa tầng {t.maxLayer}.
+      </P>
+      <List>
+        {TECHNIQUE_KINDS.map((k) => (
+          <li key={k.id}>
+            <B>{k.name}</B> ({t.slots[k.id]} ô): {k.desc}
+          </li>
+        ))}
+      </List>
+      <P>
+        Công pháp cùng hệ với linh căn mạnh thêm {pct(t.sameElementBonus)}, nên ưu tiên học trước.
+      </P>
+    </>
+  );
+}
+
+function LuyenDan() {
+  const a = ALCHEMY_RULES;
+  return (
+    <>
+      <P>
+        Thảo dược nhận sau trận: sống càng lâu, hạ càng nhiều tinh anh thì càng nhiều. Vào{" "}
+        <B>Luyện đan</B> để luyện.
+      </P>
+      <List>
+        <li>
+          <B>Tu vi đan:</B> cộng thẳng tu vi. Uống nhiều sẽ tích đan độc; quá {a.toxicity.threshold}{" "}
+          thì đan kém tác dụng dần. Mỗi trận giảm {a.toxicity.decayPerRun}.
+        </li>
+        <li>
+          <B>Đột phá đan:</B> bắt buộc có khi đột phá.
+        </li>
+        <li>
+          <B>Buff đan:</B> tăng sức cho một hai trận kế tiếp. Uống trước khi đánh giới khó.
+        </li>
+        <li>
+          <B>Tẩy Tủy Đan:</B> roll lại linh căn.
+        </li>
+      </List>
+      <P>
+        Luyện hỏng vẫn được kinh nghiệm Đan thuật, mỗi cấp thêm {pct(a.perLevel)} tỉ lệ thành công.
+        Phẩm của đan theo thảo dược kém nhất bỏ vào, nên đừng trộn cây tốt với cây thường.
+      </P>
+    </>
+  );
+}
+
+function ManhLen() {
+  return (
+    <List>
+      <li>
+        <B>Linh mạch:</B> mua bằng linh thạch, mọi tu sĩ cùng hưởng. Nên mua sớm.
+      </li>
+      <li>
+        <B>Kinh mạch:</B> của riêng từng tu sĩ, mở ở tab Tu sĩ. Chơi tu sĩ nào thì tu sĩ đó lên cấp
+        thông thạo và có điểm.
+      </li>
+      <li>
+        <B>Đạo tâm:</B> mỗi tu sĩ có 5 thử thách, xong thì được Ngộ đạo và chỉ số vĩnh viễn.
+      </li>
+      <li>
+        <B>Chỉ số:</B> xem ở tab Tu sĩ, bấm một dòng để biết nó đến từ đâu.
+      </li>
+      <li>
+        <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa.
+      </li>
+    </List>
+  );
+}
+
+function CacGioi() {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {GAME_DATA.zones.map((z) => (
+        <li key={z.id}>
+          <span className="flex items-baseline justify-between gap-2">
+            <B>{z.name}</B>
+            <Element id={z.element} />
+          </span>
+          <span className="text-muted">
+            {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
+            {z.mechanicDesc}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CheDo() {
+  return (
+    <List>
+      {MODES.map((m) => (
+        <li key={m.id}>
+          <B>{m.name}:</B> {m.desc}
+        </li>
+      ))}
+    </List>
+  );
+}
+
+function MacKet() {
+  return (
+    <List>
+      <li>
+        <B>Chết sớm:</B> đừng đứng yên, đi vòng quanh bầy yêu thú để gom linh khí. Mặc đủ đồ và mua
+        nút sinh lực ở Linh mạch.
+      </li>
+      <li>
+        <B>Đánh không đau:</B> dồn vài thần thông lên cấp tối đa để dung hợp, thay vì cái nào cũng
+        nâng một ít. Để ý hệ khắc.
+      </li>
+      <li>
+        <B>Tu vi không tăng:</B> bạn đang ở bình cảnh, cần đột phá.
+      </li>
+      <li>
+        <B>Thiếu tinh thiết:</B> phân giải đồ phẩm thấp ở Hành trang.
+      </li>
+      <li>
+        <B>Sợ mất save:</B> game tự sao lưu mỗi ngày; vào Cài đặt để tải file save về máy.
+      </li>
+    </List>
+  );
+}
+
+export const GUIDE: readonly GuideSection[] = [
+  { id: "bat-dau", title: "Bắt đầu từ đâu", inRun: false, body: BatDau },
+  { id: "trong-tran", title: "Trong trận", inRun: true, body: TrongTran },
+  { id: "dung-hop", title: "Dung hợp thần thông", inRun: true, body: DungHop },
+  { id: "ngu-hanh", title: "Ngũ hành tương khắc", inRun: true, body: NguHanh },
+  { id: "canh-gioi", title: "Tu vi và đột phá", inRun: false, body: CanhGioi },
+  { id: "trang-bi", title: "Trang bị", inRun: false, body: TrangBi },
+  { id: "cong-phap", title: "Công pháp", inRun: false, body: CongPhap },
+  { id: "luyen-dan", title: "Luyện đan", inRun: false, body: LuyenDan },
+  { id: "manh-len", title: "Mạnh lên lâu dài", inRun: false, body: ManhLen },
+  { id: "cac-gioi", title: "Các giới", inRun: true, body: CacGioi },
+  { id: "che-do", title: "Chế độ chơi", inRun: false, body: CheDo },
+  { id: "mac-ket", title: "Khi bị kẹt", inRun: false, body: MacKet },
+];
+
+/** Danh sách mục gập mở được; `openId` là mục mở sẵn. */
+export function GuideSections({
+  sections,
+  openId,
+}: {
+  sections: readonly GuideSection[];
+  openId?: string | undefined;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      {sections.map((s) => (
+        <details key={s.id} id={s.id} open={s.id === openId} className="px-frame bg-panel">
+          <summary className="min-h-11 cursor-pointer content-center px-3 text-2xl text-gold">
+            {s.title}
+          </summary>
+          <div className="flex flex-col gap-3 px-3 pb-3 text-lg">
+            <s.body />
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}
