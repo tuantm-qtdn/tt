@@ -7,6 +7,7 @@ import { RunResult } from "./run.ts";
 /**
  * Chế độ chơi (mục 1.8c): thuong là Lịch luyện, vo-tan là Thiên kiếp vô tận, ngay là Thử thách ngày,
  * tu-tao là Tự tạo. Tâm ma tới Hỗn Độn là các bậc độ khó của giới (data/difficulties.ts).
+ * leo-thap là Tháp Cửu Trọng.
  */
 export const RunMode = z.enum([
   "thuong",
@@ -17,6 +18,7 @@ export const RunMode = z.enum([
   "tuyet-dia",
   "thien-phat",
   "hon-don",
+  "leo-thap",
 ]);
 export type RunMode = z.infer<typeof RunMode>;
 
@@ -42,6 +44,8 @@ export const ModeRules = z.object({
   /** Cộng vào Cơ duyên và cấp đồ khi rút phần thưởng. */
   lootLuck: z.number().min(0).max(100).default(0),
   itemLevelBonus: z.number().int().min(0).max(10).default(0),
+  /** Leo tháp: đi từng tầng, giới quyết định trọng. Có default để loadout cũ vẫn đọc được. */
+  tower: z.boolean().default(false),
 });
 export type ModeRules = z.infer<typeof ModeRules>;
 
@@ -176,6 +180,17 @@ export const RunOutcome = z.object({
   daoTam: z
     .array(z.object({ id: Id, name: z.string(), insight: z.number().int().min(0) }))
     .default([]),
+  /** Leo tháp: tầng tính từ chân tháp và thưởng vượt tầng lần đầu (đã cộng trong rewards). */
+  tower: z
+    .object({
+      floor: z.number().int().min(0),
+      bestFloor: z.number().int().min(0),
+      newFloors: z.number().int().min(0),
+      spiritStones: z.number().int().min(0),
+      insight: z.number().int().min(0),
+    })
+    .nullable()
+    .default(null),
 });
 export type RunOutcome = z.infer<typeof RunOutcome>;
 

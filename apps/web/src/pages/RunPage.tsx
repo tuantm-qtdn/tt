@@ -1,4 +1,11 @@
-import { type ActiveRun, GAME_DATA, type RunOutcome, type RunResult } from "@tt/shared";
+import {
+  type ActiveRun,
+  GAME_DATA,
+  type RunOutcome,
+  type RunResult,
+  towerFloorNo,
+  towerStage,
+} from "@tt/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client.ts";
@@ -6,6 +13,7 @@ import { useGame } from "../api/game.tsx";
 import { audio } from "../audio/audio.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -14,6 +22,7 @@ import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
 import type { RunSceneOptions } from "../game/RunScene.ts";
 import { newLog, Recorder, replay } from "../game/sim/replay.ts";
 import { World } from "../game/sim/world.ts";
+import { GUIDE, GuideSections } from "./huong-dan-noi-dung.tsx";
 import { LevelUpPanel } from "./LevelUpPanel.tsx";
 import { RunSummary, type ServerSubmit } from "./RunSummary.tsx";
 
@@ -26,6 +35,24 @@ const fmtTime = (sec: number) => {
 const PRACTICE_ZONE = "thanh-van-son";
 const PRACTICE_CHARACTER = "kiem-tu";
 const DT = GAME_DATA.runRules.fixedStep;
+
+/** Gợi ý điều khiển hiện mấy giây đầu của trận đầu tiên trên máy này. */
+const HINT_KEY = "tt-goi-y-tran";
+const HINT_SEC = 12;
+const hintSeen = () => {
+  try {
+    return localStorage.getItem(HINT_KEY) !== null;
+  } catch {
+    return true;
+  }
+};
+const markHintSeen = () => {
+  try {
+    localStorage.setItem(HINT_KEY, "1");
+  } catch {
+    // Trình duyệt chặn lưu trữ thì thôi, trận vẫn chơi được.
+  }
+};
 
 const skillName = (id: string) =>
   [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
@@ -53,6 +80,8 @@ export function RunPage() {
   return <RunScreen run={run} />;
 }
 
+const FALL_MS = 900;
+
 function Loading() {
   return <p className="m-0 grid h-full place-items-center text-muted">Đang mở bí cảnh…</p>;
 }
@@ -66,6 +95,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const characterId = run?.characterId ?? PRACTICE_CHARACTER;
   const bossId = GAME_DATA.zones.find((z) => z.id === zoneId)?.boss.id;
   const bossName = GAME_DATA.monsters.find((m) => m.id === bossId)?.name ?? "Boss";
+  const floorNo = (floor: number) => towerFloorNo(towerStage(GAME_DATA.zones, zoneId), floor);
   const [server, setServer] = useState<ServerSubmit | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef(new RunBridge());
@@ -75,6 +105,9 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const [levelUp, setLevelUp] = useState<LevelUpView | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
+  const [showSummary, setShowSummary] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [hint, setHint] = useState(() => !hintSeen());
   const seed = run?.seed ?? `dev-${runKey}`;
 
   const submit = useCallback(
@@ -104,6 +137,16 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     else audio.music(bossAlive ? "boss" : "tran");
   }, [ended, bossAlive]);
 
+  // Chờ tu sĩ ngã xuống xong mới mở bảng kết quả.
+  useEffect(() => {
+    if (!result) {
+      setShowSummary(false);
+      return;
+    }
+    const t = setTimeout(() => setShowSummary(true), ended === "dead" ? FALL_MS : 0);
+    return () => clearTimeout(t);
+  }, [result, ended]);
+
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), 2500);
@@ -130,6 +173,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         const resume = run && saved?.runId === run.id ? saved : null;
         const opts: RunSceneOptions = {
           zoneId,
+          characterId,
           prepare: (viewW, viewH) => {
             if (resume) return { world: replay(resume, DT), recorder: new Recorder(resume) };
             const start = {
@@ -161,6 +205,13 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     };
   }, [runKey]);
 
+  const hintOver = hint && hud !== null && hud.t >= HINT_SEC;
+  useEffect(() => {
+    if (!hintOver) return;
+    markHintSeen();
+    setHint(false);
+  }, [hintOver]);
+
   const cmd = () => bridgeRef.current.commands;
 
   return (
@@ -172,10 +223,12 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <ProgressBar value={hud.xp / hud.xpNext} label="Linh khí" color="var(--color-qi)" />
           <div className="flex items-center justify-between text-lg leading-none">
             <span className="text-gold">Cấp {hud.level}</span>
-            <span className="text-2xl">{fmtTime(hud.t)}</span>
+            <span className="text-2xl">
+              {hud.tower ? `Tầng ${floorNo(hud.tower.floor)}` : fmtTime(hud.t)}
+            </span>
             <span className="flex items-center gap-1 text-muted">
-              <SmallIcon icon="stat-critDmg" label="Diệt" />
-              {hud.kills}
+              <SmallIcon icon="stat-critDmg" label={hud.tower ? "Còn lại" : "Diệt"} />
+              {hud.tower ? `còn ${hud.tower.left}` : hud.kills}
             </span>
           </div>
           <div className="flex items-center gap-1">
@@ -186,7 +239,12 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           </div>
           {hud.boss !== null ? (
             <div className="mt-1">
-              <span className="text-lg text-[#c084fc]">
+              <span className="block pr-14 text-lg leading-tight text-[#c084fc]">
+                {hud.tower?.boss === "elite"
+                  ? "Tinh anh "
+                  : hud.tower?.boss === "mid"
+                    ? "Phân thân "
+                    : ""}
                 {bossName} · pha {hud.bossPhase}
               </span>
               <ProgressBar value={hud.boss} label="Máu boss" color="#c084fc" />
@@ -210,9 +268,29 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         <p className="absolute inset-0 m-0 grid place-items-center text-muted">Đang mở bí cảnh…</p>
       )}
 
+      {hud?.tower?.resting && !hud.status && !levelUp ? (
+        <p className="pointer-events-none absolute inset-x-6 top-1/3 m-0 text-center text-4xl text-gold [text-shadow:2px_2px_0_#000]">
+          Tầng {floorNo(hud.tower.floor)}
+          <span className="block text-2xl text-text">
+            {hud.tower.boss === "elite"
+              ? "Boss tinh anh"
+              : hud.tower.boss === "mid"
+                ? "Boss"
+                : `${hud.tower.left} yêu thú`}
+          </span>
+        </p>
+      ) : null}
+
       {notice ? (
         <p className="px-frame pointer-events-none absolute inset-x-6 top-24 m-0 bg-panel/90 p-2 text-center text-xl text-gold">
           {notice}
+        </p>
+      ) : null}
+
+      {hint && hud && !hud.status && !hud.paused && !levelUp ? (
+        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-28 m-0 bg-panel/90 p-2 text-center text-xl">
+          Chạm giữ và kéo để di chuyển.
+          <span className="block text-muted">Thần thông tự đánh. Nhặt linh khí để lên cấp.</span>
         </p>
       ) : null}
 
@@ -242,11 +320,16 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
             Tiếp tục
           </Button>
           <AudioToggles />
+          <Button onClick={() => setGuide(true)}>Hướng dẫn</Button>
           <Button onClick={() => cmd()?.retreat()}>Rút lui</Button>
         </Overlay>
       ) : null}
 
-      {result ? (
+      <Modal open={guide} title="Hướng dẫn" onClose={() => setGuide(false)}>
+        <GuideSections sections={GUIDE.filter((s) => s.inRun)} />
+      </Modal>
+
+      {result && showSummary ? (
         <RunSummary
           result={result}
           zoneId={zoneId}
@@ -255,7 +338,11 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           rules={run?.rules}
           server={server}
           onRetry={() => void submit(result)}
-          onRestart={() => (run ? void navigate("/vao-tran") : setRunKey((k) => k + 1))}
+          onRestart={() =>
+            run
+              ? void navigate(run.mode === "leo-thap" ? "/vao-tran?mode=leo-thap" : "/vao-tran")
+              : setRunKey((k) => k + 1)
+          }
         />
       ) : null}
 

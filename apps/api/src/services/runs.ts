@@ -29,6 +29,10 @@ import {
   modeZone,
   vnDate,
   newDaoCompletions,
+  towerFirstClear,
+  towerFloorNo,
+  towerStage,
+  towerUnlocked,
 } from "@tt/shared";
 import { and, eq, gt, lte, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -162,7 +166,22 @@ export async function startRun(
     }
     const zone = GAME_DATA.zones.find((z) => z.id === req.zoneId);
     if (!zone) throw new AppError("BAD_REQUEST", 400, `Không có giới "${req.zoneId}"`);
-    if (p.realmLevel < zone.unlockRealm)
+    if (input.mode === "leo-thap") {
+      // Trọng mở theo tháp, không theo cảnh giới.
+      const rows = await tx
+        .select({ zoneId: zoneProgress.zoneId })
+        .from(zoneProgress)
+        .where(
+          and(
+            eq(zoneProgress.playerId, p.id),
+            eq(zoneProgress.mode, "leo-thap"),
+            eq(zoneProgress.cleared, true),
+          ),
+        );
+      const cleared = rows.map((r) => r.zoneId);
+      if (!towerUnlocked(GAME_DATA.zones, cleared, zone.id))
+        throw new AppError("MODE_LOCKED", 403, "Cần phá trọng tháp bên dưới trước");
+    } else if (p.realmLevel < zone.unlockRealm)
       throw new AppError("ZONE_LOCKED", 403, `${zone.name} chưa mở ở cảnh giới hiện tại`);
     const [ch] = await tx
       .select()
@@ -331,28 +350,43 @@ export async function endRun(
       insight: Math.round(raw.insight * mult),
     };
 
+    const [prev] = await tx
+      .select()
+      .from(zoneProgress)
+      .where(
+        and(
+          eq(zoneProgress.playerId, p.id),
+          eq(zoneProgress.zoneId, run.zoneId),
+          eq(zoneProgress.mode, run.mode),
+        ),
+      );
     // Phá đảo lần đầu một bậc độ khó: thưởng một lần cho mỗi giới, nhân cấp giới.
     const bonus = result?.status === "victory" ? difficultyOf(run.mode)?.firstClear : undefined;
     let firstClear: RunOutcome["firstClear"] = null;
-    if (bonus) {
-      const [had] = await tx
-        .select({ cleared: zoneProgress.cleared })
-        .from(zoneProgress)
-        .where(
-          and(
-            eq(zoneProgress.playerId, p.id),
-            eq(zoneProgress.zoneId, run.zoneId),
-            eq(zoneProgress.mode, run.mode),
-          ),
-        );
-      if (!had?.cleared) {
-        firstClear = {
-          insight: bonus.insight * zone.tier,
-          spiritStones: bonus.spiritStones * zone.tier,
-        };
-        rewards.insight += firstClear.insight;
-        rewards.spiritStones += firstClear.spiritStones;
-      }
+    if (bonus && !prev?.cleared) {
+      firstClear = {
+        insight: bonus.insight * zone.tier,
+        spiritStones: bonus.spiritStones * zone.tier,
+      };
+      rewards.insight += firstClear.insight;
+      rewards.spiritStones += firstClear.spiritStones;
+    }
+    // Leo tháp: mỗi tầng vượt lần đầu được thưởng một lần, chết hay rút lui vẫn giữ.
+    const floors = rules.tower && result ? (result.floorsCleared ?? 0) : null;
+    let tower: RunOutcome["tower"] = null;
+    if (floors !== null) {
+      const before = prev?.bestFloor ?? 0;
+      const first = towerFirstClear(zone, before, floors);
+      const stage = towerStage(GAME_DATA.zones, run.zoneId);
+      rewards.spiritStones += first.spiritStones;
+      rewards.insight += first.insight;
+      tower = {
+        floor: towerFloorNo(stage, floors),
+        bestFloor: towerFloorNo(stage, Math.max(before, floors)),
+        newFloors: first.floors,
+        spiritStones: first.spiritStones,
+        insight: first.insight,
+      };
     }
 
     // Đạo tâm (mục 1.8b): xét trên trận này của đúng tu sĩ, thưởng Ngộ đạo, ghi vào characters.
@@ -408,6 +442,7 @@ export async function endRun(
       items: await addItems(tx, p.id, rewards.items),
       firstClear,
       daoTam: completed.map((c) => ({ id: c.id, name: c.name, insight: c.reward.insight })),
+      tower,
     };
     for (const d of drops) {
       await tx
@@ -445,16 +480,6 @@ export async function endRun(
         .update(characters)
         .set({ masteryExp: sql`${characters.masteryExp} + ${Math.floor(result.survivedSec)}` })
         .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
-      const [prev] = await tx
-        .select()
-        .from(zoneProgress)
-        .where(
-          and(
-            eq(zoneProgress.playerId, p.id),
-            eq(zoneProgress.zoneId, run.zoneId),
-            eq(zoneProgress.mode, run.mode),
-          ),
-        );
       const won = result.status === "victory";
       // Vô tận: kỷ lục là sống lâu nhất; các chế độ khác là phá đảo nhanh nhất.
       const endless = rules.endless;
@@ -468,6 +493,7 @@ export async function endRun(
           cleared: won,
           bestTimeSec: time,
           bestKills: result.kills,
+          bestFloor: floors,
         })
         .onConflictDoUpdate({
           target: [zoneProgress.playerId, zoneProgress.zoneId, zoneProgress.mode],
@@ -477,6 +503,7 @@ export async function endRun(
               ? sql`greatest(${zoneProgress.bestTimeSec}, excluded.best_time_sec)`
               : sql`least(${zoneProgress.bestTimeSec}, excluded.best_time_sec)`,
             bestKills: sql`greatest(${zoneProgress.bestKills}, excluded.best_kills)`,
+            bestFloor: sql`greatest(${zoneProgress.bestFloor}, excluded.best_floor)`,
           },
         });
       // Kỷ lục mới cho Nhật ký: lần đầu phá đảo, nhanh hơn (hoặc sống lâu hơn ở Vô tận).
@@ -485,7 +512,8 @@ export async function endRun(
         time !== null &&
         prev?.bestTimeSec != null &&
         (endless ? time > prev.bestTimeSec : time < prev.bestTimeSec);
-      if (firstClear || better)
+      const higher = floors !== null && floors > (prev?.bestFloor ?? 0);
+      if (firstClear || better || higher)
         await tx.insert(eventLog).values({
           playerId: p.id,
           type: "record.new",
@@ -496,6 +524,7 @@ export async function endRun(
             firstClear,
             timeSec: time,
             previousSec: prev?.bestTimeSec ?? null,
+            ...(tower ? { floor: tower.bestFloor, higher } : {}),
           },
         });
     }

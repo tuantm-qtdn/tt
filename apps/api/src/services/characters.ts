@@ -5,7 +5,7 @@ import {
   type RecordsView,
   type UnlockContext,
 } from "@tt/shared";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { characters, eventLog, players, runs, zoneProgress } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
@@ -32,7 +32,14 @@ export async function playerRecords(
   const zones = await db
     .selectDistinct({ zoneId: zoneProgress.zoneId })
     .from(zoneProgress)
-    .where(and(eq(zoneProgress.playerId, playerId), eq(zoneProgress.cleared, true)));
+    .where(
+      and(
+        eq(zoneProgress.playerId, playerId),
+        eq(zoneProgress.cleared, true),
+        // Phá một trọng tháp không phải phá đảo giới.
+        ne(zoneProgress.mode, "leo-thap"),
+      ),
+    );
   return {
     elitesKilled: Number(r?.elites ?? 0),
     wins: Number(r?.wins ?? 0),
@@ -114,6 +121,7 @@ export async function getRecords(db: Db): Promise<RecordsView> {
         cleared: z.cleared,
         bestTimeSec: z.bestTimeSec,
         bestKills: z.bestKills,
+        bestFloor: z.bestFloor,
       }))
       .sort((a, b) => (zoneOrder.get(a.zoneId) ?? 99) - (zoneOrder.get(b.zoneId) ?? 99)),
     characters: rows

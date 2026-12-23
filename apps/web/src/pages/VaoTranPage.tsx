@@ -8,27 +8,34 @@ import {
   type RunMode,
 } from "@tt/shared";
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
+import { useSelectedCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { clearRunLog } from "../game/run-store.ts";
 import { MODES, rulesText } from "./mode-text.ts";
+import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
 export function VaoTranPage() {
   const player = usePlayer();
   const { refresh } = useGame();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const zones = GAME_DATA.zones;
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
   const unlocked = player?.characters.filter((c) => c.unlocked) ?? [];
-  const [characterId, setCharacterId] = useState(unlocked[0]?.id ?? "");
+  const [characterId, setCharacterId] = useState(useSelectedCharacter(player));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<RunMode>("thuong");
+  const [mode, setMode] = useState<RunMode>(
+    // Leo xong một lượt thì quay lại đúng chế độ tháp.
+    params.get("mode") === "leo-thap" ? "leo-thap" : "thuong",
+  );
+  const [towerPick, setTowerPick] = useState<string | null>(null);
   const [daily, setDaily] = useState<DailyView | null>(null);
   const [custom, setCustom] = useState<CustomRules>({
     hpMult: 1,
@@ -47,6 +54,7 @@ export function VaoTranPage() {
   if (!player) return null;
   const cleared = (id: string) =>
     player.zones.some((p) => p.zoneId === id && p.mode === "thuong" && p.cleared);
+  const towerZone = towerPick ?? nextTowerZone(towerRows(player.zones));
   if (player.activeRun) return <Navigate to="/run" replace />;
 
   const start = () => {
@@ -55,7 +63,9 @@ export function VaoTranPage() {
     const body =
       mode === "ngay" && daily
         ? { zoneId: daily.zoneId, characterId: daily.characterId, mode }
-        : { zoneId, characterId, mode, ...(mode === "tu-tao" ? { custom } : {}) };
+        : mode === "leo-thap"
+          ? { zoneId: towerZone, characterId, mode }
+          : { zoneId, characterId, mode, ...(mode === "tu-tao" ? { custom } : {}) };
     api<ActiveRun>("POST", "/runs", body)
       .then(async () => {
         await clearRunLog();
@@ -92,11 +102,18 @@ export function VaoTranPage() {
       </section>
       {mode === "ngay" ? <DailyCard daily={daily} /> : null}
       {mode === "tu-tao" ? <CustomForm value={custom} onChange={setCustom} /> : null}
-      <section className={`flex flex-col gap-2 ${mode === "ngay" ? "hidden" : ""}`}>
+      {mode === "leo-thap" ? (
+        <ThapPanel zones={player.zones} value={towerZone} onChange={setTowerPick} />
+      ) : null}
+      <section
+        className={`flex flex-col gap-2 ${mode === "ngay" || mode === "leo-thap" ? "hidden" : ""}`}
+      >
         <h2 className="m-0 text-xl text-muted">Giới</h2>
         {zones.map((z) => {
           const open = player.realmLevel >= z.unlockRealm && (mode !== "tam-ma" || cleared(z.id));
-          const progress = player.zones.find((p) => p.zoneId === z.id);
+          const progress = player.zones.find(
+            (p) => p.zoneId === z.id && p.mode !== "leo-thap" && p.cleared,
+          );
           return (
             <button
               key={z.id}
@@ -157,10 +174,12 @@ export function VaoTranPage() {
           busy ||
           (mode === "ngay"
             ? !daily
-            : !zoneId ||
-              !characterId ||
-              (mode === "tam-ma" && !cleared(zoneId)) ||
-              player.realmLevel < (zones.find((z) => z.id === zoneId)?.unlockRealm ?? 0))
+            : mode === "leo-thap"
+              ? !characterId
+              : !zoneId ||
+                !characterId ||
+                (mode === "tam-ma" && !cleared(zoneId)) ||
+                player.realmLevel < (zones.find((z) => z.id === zoneId)?.unlockRealm ?? 0))
         }
         onClick={start}
       >

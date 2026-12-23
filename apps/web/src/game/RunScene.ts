@@ -4,18 +4,21 @@ import { audio } from "../audio/audio.ts";
 import { Ambience } from "./ambience.ts";
 import { DIGIT_CELL, drawVignette, makeDigits } from "./art.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
+import {
+  DOLL_ACTIONS,
+  DOLL_FRAME,
+  type DollAction,
+  dollAnim,
+  dollFrames,
+  dollSheet,
+} from "./doll-anim.ts";
+import { type Gait, gaitAt, gaitOf, type Motion } from "./gaits.ts";
 import { MoveInput } from "./input.ts";
 import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim/arsenal.ts";
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
 import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
 import { GEM_CAPACITY, type World } from "./sim/world.ts";
-import {
-  characterSprite,
-  GROUNDS,
-  groundTexture,
-  spriteFacing,
-  spriteScale,
-} from "./sprite-manifest.ts";
+import { GROUNDS, groundTexture, spriteFacing, spriteScale } from "./sprite-manifest.ts";
 import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
@@ -27,6 +30,8 @@ const SAVE_EVERY_MS = 10_000;
 export interface RunSceneOptions {
   /** Chỉ nạp nền của giới này. */
   zoneId: string;
+  /** Chỉ nạp động tác của tu sĩ này. */
+  characterId: string;
   /** Dựng World theo kích thước khung nhìn (trận mới) hoặc từ nhật ký (chơi tiếp). */
   prepare: (viewW: number, viewH: number) => { world: World; recorder: Recorder | null };
   /** Lưu nhật ký; chỉ có ở trận qua server. */
@@ -38,6 +43,18 @@ const ONE_SHOT_POOL = 48;
 const NUMBER_LIFE = 0.6;
 const ATLAS = "sprites";
 const FLASH_SEC = 0.08;
+const BORN_SEC = 0.22;
+const CORPSE_SEC = 0.28;
+const CORPSE_POOL = 64;
+/** Yêu thú cách tu sĩ chừng này (cộng bán kính) thì chồm tới. */
+const LUNGE_RANGE = 26;
+const LUNGE_PX = 5;
+const HURT_SEC = 0.2;
+/** Mất máu liên tục (độc, dung nham) thì lâu lâu mới giật mình một lần. */
+const HURT_GAP_SEC = 0.8;
+const FALL_SEC = 0.4;
+/** Cuối trận thần thông nổ liên tục; giãn ra để tay không vung như giật. */
+const ATTACK_GAP_SEC = 0.45;
 /** Mỗi ô đất cạnh này có tối đa một đạo cụ nền. */
 /** Khung nhìn trượt chừng này pixel thì đặt lại đạo cụ; `within` đã nới sẵn một ô 150. */
 const PROP_SYNC = 60;
@@ -67,7 +84,8 @@ const GROUNDED = new Set(FX_MANIFEST.filter((f) => f.grounded).map((f) => f.key)
 export class RunScene extends Phaser.Scene {
   private world!: World;
   private input2!: MoveInput;
-  private player!: Phaser.GameObjects.Image;
+  private player!: Phaser.GameObjects.Sprite;
+  private playerFeel = { hp: 0, casts: 0, hurt: 0, nextHurt: 0, nextAttack: 0, fall: 0 };
   private playerShadow!: Phaser.GameObjects.Ellipse;
   private ground!: Phaser.GameObjects.TileSprite;
   private ambience: Ambience | null = null;
@@ -75,6 +93,14 @@ export class RunScene extends Phaser.Scene {
   private monsterTex!: Int16Array;
   private monsterHp!: Float32Array;
   private monsterFlash!: Float32Array;
+  /** Cỡ gốc, dáng đi và thời gian còn lại của động tác hiện ra. */
+  private monsterScale!: Float32Array;
+  private monsterGait: Gait[] = [];
+  private monsterBorn!: Float32Array;
+  private readonly motion: Motion = { lift: 0, sx: 1, sy: 1, rot: 0 };
+  private corpses: Phaser.GameObjects.Image[] = [];
+  private corpseLife = new Float32Array(CORPSE_POOL);
+  private corpseNext = 0;
   private props: Phaser.GameObjects.Image[] = [];
   private propCell = "";
   private gemSprites: Phaser.GameObjects.Image[] = [];
@@ -104,6 +130,8 @@ export class RunScene extends Phaser.Scene {
   private speed = 1;
   private god = false;
   private shownLevelUp = false;
+  /** Số tầng tháp đã báo; đổi thì lóe sáng lên tầng. */
+  private shownFloor = 0;
   /** Trị số khung trước, để biết lúc nào cần phát tiếng. */
   private heard = { hp: 0, xp: 0, boss: -1 };
   private readonly hud: HudSnapshot = {
@@ -125,6 +153,7 @@ export class RunScene extends Phaser.Scene {
     paused: false,
     boss: null,
     bossPhase: 0,
+    tower: null,
     shrine: null,
     status: null,
   };
@@ -142,6 +171,11 @@ export class RunScene extends Phaser.Scene {
 
   preload(): void {
     this.load.atlas(ATLAS, "/sprites/atlas.png", "/sprites/atlas.json");
+    const doll = dollSheet(this.opts.characterId);
+    this.load.spritesheet(doll, `/sprites/${doll}.png`, {
+      frameWidth: DOLL_FRAME.w,
+      frameHeight: DOLL_FRAME.h,
+    });
     const ground = groundTexture(this.opts.zoneId);
     this.load.image(ground, `/sprites/${ground}.png`);
     const kind = GAME_DATA.zones.find((z) => z.id === this.opts.zoneId)?.mechanic?.kind;
@@ -186,6 +220,7 @@ export class RunScene extends Phaser.Scene {
     this.world = prepared.world;
     this.recorder = prepared.recorder;
     const w = this.world;
+    this.shownFloor = w.floorsCleared;
 
     this.ground = this.add
       .tileSprite(0, 0, cam.width, cam.height, groundTexture(w.zone.id))
@@ -206,6 +241,11 @@ export class RunScene extends Phaser.Scene {
     this.monsterTex = new Int16Array(w.capacity).fill(-1);
     this.monsterHp = new Float32Array(w.capacity);
     this.monsterFlash = new Float32Array(w.capacity);
+    this.monsterBorn = new Float32Array(w.capacity);
+    this.monsterScale = new Float32Array(w.capacity).fill(1);
+    this.monsterGait = new Array<Gait>(w.capacity).fill("walk");
+    for (let k = 0; k < CORPSE_POOL; k++)
+      this.corpses.push(this.add.image(0, 0, ATLAS, "gem").setVisible(false).setDepth(9));
     for (let i = 0; i < w.capacity; i++) {
       this.monsterSprites.push(
         this.add
@@ -249,7 +289,9 @@ export class RunScene extends Phaser.Scene {
       );
     this.shrine = this.add.image(0, 0, ATLAS, "shrine").setVisible(false).setDepth(6);
     this.playerShadow = this.add.ellipse(0, 0, 24, 9, 0x000000, 0.45).setDepth(8);
-    this.player = this.add.image(0, 0, ATLAS, characterSprite(w.character.id)).setDepth(20);
+    this.createDoll(this.opts.characterId);
+    this.playerFeel.hp = w.hp;
+    this.playerFeel.casts = w.arsenal.casts;
     cam.startFollow(this.player, true);
     this.input2 = new MoveInput(this);
 
@@ -412,6 +454,11 @@ export class RunScene extends Phaser.Scene {
 
     this.sync(delta / 1000);
     this.listen();
+    if (w.floorsCleared !== this.shownFloor) {
+      this.shownFloor = w.floorsCleared;
+      this.cameras.main.flash(350, 243, 217, 139);
+      audio.play("len-cap");
+    }
 
     if (w.notice) {
       this.bridge.emitNotice(w.notice);
@@ -448,6 +495,15 @@ export class RunScene extends Phaser.Scene {
           ? (w.mhp[enc.bossIndex] ?? 0) / enc.bossMaxHp
           : null;
       h.bossPhase = enc.bossPhase + 1;
+      const floor = w.floor;
+      h.tower = floor
+        ? {
+            floor: floor.floor,
+            left: w.floorLeft,
+            resting: w.floorBreak > 0,
+            boss: floor.boss ? (floor.boss.elite ? "elite" : "mid") : null,
+          }
+        : null;
       h.shrine =
         enc.shrineState === "active"
           ? {
@@ -478,6 +534,101 @@ export class RunScene extends Phaser.Scene {
     this.heard.hp = w.hp;
     this.heard.xp = w.xp;
     this.heard.boss = boss;
+  }
+
+  private createDoll(id: string): void {
+    const sheet = dollSheet(id);
+    for (const action of DOLL_ACTIONS) {
+      const key = `${sheet}-${action}`;
+      if (this.anims.exists(key)) continue;
+      const { fps, loop } = dollAnim(id, action);
+      this.anims.create({
+        key,
+        frames: this.anims.generateFrameNumbers(sheet, { frames: dollFrames(id, action) }),
+        frameRate: fps,
+        repeat: loop ? -1 : 0,
+      });
+    }
+    this.player = this.add.sprite(0, 0, sheet).setDepth(20);
+    this.player.setDisplayOrigin(DOLL_FRAME.ox + 16, DOLL_FRAME.oy + 16);
+    this.playDoll("idle");
+  }
+
+  private playDoll(action: DollAction): void {
+    this.player.play(`${dollSheet(this.opts.characterId)}-${action}`, true);
+  }
+
+  /** Chọn động tác: ngã, trúng đòn, ra chiêu, rồi mới tới đi và đứng. */
+  private syncPlayer(dt: number): void {
+    const w = this.world;
+    const p = this.player;
+    const feel = this.playerFeel;
+    const casts = w.arsenal.casts;
+    const cast = casts !== feel.casts;
+    feel.casts = casts;
+    if (w.hp < feel.hp && w.t >= feel.nextHurt) {
+      feel.hurt = HURT_SEC;
+      feel.nextHurt = w.t + HURT_GAP_SEC;
+    }
+    feel.hp = w.hp;
+    feel.hurt -= dt;
+
+    p.setPosition(w.px, w.py);
+    this.playerShadow.setPosition(w.px, w.py + 15);
+    // Hình gốc cầm vũ khí bên trái.
+    p.setFlipX(w.facing > 0);
+    p.setAlpha(w.invuln > 0 && !w.dead && Math.floor(w.t * 20) % 2 === 0 ? 0.5 : 1);
+
+    if (w.dead) {
+      this.playDoll("hurt");
+      feel.fall = Math.min(FALL_SEC, feel.fall + dt);
+      const k = (feel.fall / FALL_SEC) ** 2;
+      p.setRotation((w.facing > 0 ? -1 : 1) * k * (Math.PI / 2)).setY(w.py + k * 9);
+      return;
+    }
+    feel.fall = 0;
+    p.setRotation(0);
+    if (feel.hurt > 0) {
+      this.playDoll("hurt");
+      return;
+    }
+    const walking = !w.ended && (this.input2.x !== 0 || this.input2.y !== 0);
+    if (cast && w.t >= feel.nextAttack) {
+      feel.nextAttack = w.t + ATTACK_GAP_SEC;
+      this.playDoll(walking ? "strike" : "attack");
+      return;
+    }
+    const playing = p.anims.isPlaying && p.anims.currentAnim?.repeat === 0;
+    if (!playing) this.playDoll(walking ? "walk" : "idle");
+  }
+
+  private dropCorpse(from: Phaser.GameObjects.Image, scale: number): void {
+    const k = this.corpseNext;
+    const c = this.corpses[k];
+    this.corpseNext = (k + 1) % CORPSE_POOL;
+    if (!c) return;
+    c.setFrame(from.frame.name).setPosition(from.x, from.y).setFlipX(from.flipX);
+    c.setScale(scale).setVisible(true).setData("y", from.y).setData("scale", scale);
+    this.corpseLife[k] = CORPSE_SEC;
+  }
+
+  /** Yêu thú chết thì bẹp xuống rồi mờ đi. */
+  private syncCorpses(dt: number): void {
+    for (let k = 0; k < CORPSE_POOL; k++) {
+      const left = this.corpseLife[k] ?? 0;
+      const c = this.corpses[k];
+      if (left <= 0 || !c) continue;
+      this.corpseLife[k] = left - dt;
+      if (left - dt <= 0) {
+        c.setVisible(false);
+        continue;
+      }
+      const f = (left - dt) / CORPSE_SEC;
+      const scale = c.getData("scale") as number;
+      const sy = 0.25 + 0.75 * f;
+      c.setScale(scale * (1.3 - 0.3 * f), scale * sy).setAlpha(Math.min(1, f * 1.6));
+      c.setY((c.getData("y") as number) + (c.height * scale * (1 - sy)) / 2);
+    }
   }
 
   private playOnce(key: string, x: number, y: number, size: number): void {
@@ -511,14 +662,8 @@ export class RunScene extends Phaser.Scene {
   private sync(dt: number): void {
     const w = this.world;
     const ars = w.arsenal;
-    // Hình không có khung bước chân nên nhún nhẹ khi đang đi.
-    const walking = this.input2.x !== 0 || this.input2.y !== 0;
-    const hop = walking ? Math.abs(Math.sin(w.t * 12)) * 2 : 0;
-    this.player.setPosition(w.px, w.py).setDisplayOrigin(16, 16 + hop);
-    this.playerShadow.setPosition(w.px, w.py + 15);
-    // Hình gốc cầm vũ khí bên trái.
-    this.player.setFlipX(w.facing > 0);
-    this.player.setAlpha(w.invuln > 0 && Math.floor(w.t * 20) % 2 === 0 ? 0.5 : 1);
+    this.syncPlayer(dt);
+    this.syncCorpses(dt);
     const cam = this.cameras.main;
     this.ground.setTilePosition(cam.scrollX, cam.scrollY);
     this.syncProps(cam);
@@ -532,7 +677,9 @@ export class RunScene extends Phaser.Scene {
         const type = w.mtype[i] ?? 0;
         if (this.monsterTex[i] !== type) {
           const id = types[type]?.id ?? "gem";
-          s.setFrame(id).setScale(spriteScale(id));
+          s.setFrame(id);
+          this.monsterScale[i] = spriteScale(id);
+          this.monsterGait[i] = gaitOf(id);
           this.monsterTex[i] = type;
         }
         const hp = w.mhp[i] ?? 0;
@@ -548,12 +695,33 @@ export class RunScene extends Phaser.Scene {
           shake = flash > FLASH_SEC / 2 ? 2 : -2;
           if (flash - dt <= 0) s.clearTint();
         }
-        const hop = Math.abs(Math.sin(w.t * 8 + i)) * 2;
-        s.setPosition((w.mx[i] ?? 0) + shake, (w.my[i] ?? 0) - hop);
+        if (!s.visible) this.monsterBorn[i] = BORN_SEC;
+        const born = Math.max(0, this.monsterBorn[i] ?? 0);
+        if (born > 0) this.monsterBorn[i] = born - dt;
+        const grow = 1 - born / BORN_SEC;
+        const m = this.motion;
+        gaitAt(this.monsterGait[i] ?? "walk", w.t, i * 0.7, m);
+        const mx = w.mx[i] ?? 0;
+        const my = w.my[i] ?? 0;
+        // Sát tu sĩ thì chồm tới từng nhịp.
+        const dx = w.px - mx;
+        const dy = w.py - my;
+        const d = Math.hypot(dx, dy);
+        const reach = LUNGE_RANGE + (types[type]?.radius ?? 0);
+        const lunge = d > 1 && d < reach ? Math.max(0, Math.sin(w.t * 12 + i)) * LUNGE_PX : 0;
+        const scale = this.monsterScale[i] ?? 1;
+        const sy = m.sy * grow;
+        s.setScale(scale * m.sx * grow, scale * sy).setRotation(m.rot);
+        s.setPosition(
+          mx + shake + (lunge > 0 ? (dx / d) * lunge : 0),
+          // Co giãn quanh chân chứ không quanh tâm hình.
+          my - m.lift + (s.height * scale * (1 - sy)) / 2 + (lunge > 0 ? (dy / d) * lunge : 0),
+        );
         // Yêu thú trong bộ hình đều quay mặt sang trái.
         s.setFlipX(w.mflip[i] !== 1);
         if (!s.visible) s.setVisible(true);
       } else if (s.visible) {
+        this.dropCorpse(s, this.monsterScale[i] ?? 1);
         s.setVisible(false).clearTint();
         this.monsterFlash[i] = 0;
       }
@@ -673,6 +841,14 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(1, 0x4fd1a1, 0.7).strokeCircle(enc.shrineX, enc.shrineY, sr);
     } else if (this.shrine.visible) {
       this.shrine.setVisible(false);
+    }
+    if (enc.bossElite && enc.bossIndex >= 0) {
+      // Hào quang boss tinh anh: vòng ngoài sáng khi còn khiên.
+      const b = enc.bossIndex;
+      const r = w.monsterRadius(b) + 6 + 2 * Math.sin(w.t * 5);
+      warn.lineStyle(2, 0xf3d98b, 0.9).strokeCircle(w.mx[b] ?? 0, w.my[b] ?? 0, r);
+      if ((w.mshield[b] ?? 0) > 0)
+        warn.lineStyle(2, 0x7dd3fc, 0.9).strokeCircle(w.mx[b] ?? 0, w.my[b] ?? 0, r + 6);
     }
     for (let k = 0; k < TELEGRAPH_CAPACITY; k++) {
       const left = enc.tleft[k] ?? 0;

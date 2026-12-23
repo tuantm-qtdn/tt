@@ -14,7 +14,8 @@ export interface DaoRun {
 export function daoGoalMet(c: DaoChallenge, run: DaoRun): boolean {
   if (run.mode === "tu-tao" || run.characterId !== c.characterId) return false;
   const r = run.result;
-  const won = r.status === "victory";
+  // Phá một trọng tháp không phải phá đảo giới.
+  const won = r.status === "victory" && run.mode !== "leo-thap";
   const g = c.goal;
   switch (g.kind) {
     case "clear":

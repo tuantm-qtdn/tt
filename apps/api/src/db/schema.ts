@@ -89,6 +89,8 @@ export const zoneProgress = pgTable(
     cleared: boolean("cleared").notNull().default(false),
     bestTimeSec: integer("best_time_sec"),
     bestKills: integer("best_kills").notNull().default(0),
+    /** Leo tháp: số tầng cao nhất đã vượt trong trọng ứng với giới này. */
+    bestFloor: integer("best_floor"),
   },
   (t) => [primaryKey({ columns: [t.playerId, t.zoneId, t.mode] })],
 );
@@ -210,6 +212,20 @@ export const metaUpgrades = pgTable(
     level: integer("level").notNull(),
   },
   (t) => [primaryKey({ columns: [t.playerId, t.nodeId] })],
+);
+
+/** Thưởng thành tựu đã nhận: `tier` là số bậc đã nhận. Tiến độ tính lại từ các bảng khác. */
+export const achievementClaims = pgTable(
+  "achievement_claims",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    achievementId: text("achievement_id").notNull(),
+    tier: integer("tier").notNull(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.achievementId] })],
 );
 
 /** Bản sao lưu toàn bộ dữ liệu người chơi (T31): tự tạo mỗi ngày, giữ 14 bản. */

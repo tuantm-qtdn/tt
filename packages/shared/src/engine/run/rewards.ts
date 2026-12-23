@@ -56,7 +56,10 @@ export function computeRunRewards(
     c.perElite * result.elitesKilled +
     c.perBoss * (result.bossKilled ? 1 : 0);
   const cultivationExp = Math.floor(
-    cultivationBase * ctx.zone.tier ** c.tierExponent * root.cultivationMultiplier * (1 + ctx.cultivationBonus),
+    cultivationBase *
+      ctx.zone.tier ** c.tierExponent *
+      root.cultivationMultiplier *
+      (1 + ctx.cultivationBonus),
   );
 
   const s = rules.spiritStones;

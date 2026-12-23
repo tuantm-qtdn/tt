@@ -1,40 +1,73 @@
 import { useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { audio } from "../audio/audio.ts";
-import { useGame } from "../api/game.tsx";
+import { type Player, useGame, usePlayer } from "../api/game.tsx";
+import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { CreatePlayerScreen, LoginScreen, OfflineScreen } from "../pages/GateScreens.tsx";
-import { PixelIcon } from "../components/ui/PixelIcon.tsx";
+import { useSelectedCharacter } from "./selected-character.ts";
 import { TABS } from "./tabs.ts";
+import { hasMeridianPoints, TopBar } from "./TopBar.tsx";
 
 /** Khung dọc rộng tối đa 430 px, căn giữa trên máy tính. */
 export function MobileLayout() {
   useEffect(() => audio.music("dong-phu"), []);
+  const player = usePlayer();
+  const { pathname } = useLocation();
   return (
-    <div className="mx-auto flex h-dvh max-w-[430px] flex-col border-x-2 border-line bg-ink">
-      <main className="flex-1 overflow-y-auto">
+    <div className="mx-auto flex h-dvh max-w-[430px] flex-col bg-ink">
+      {player && !pathname.startsWith("/dev/") ? <TopBar player={player} /> : null}
+      <main className="flex-1 overflow-y-auto pb-6">
         <Gate />
       </main>
-      <nav
-        aria-label="Điều hướng chính"
-        className="grid grid-cols-5 border-t-2 border-line bg-[#12141a] pb-[max(8px,env(safe-area-inset-bottom))]"
-      >
-        {TABS.map((tab) => (
-          <NavLink
-            key={tab.path}
-            to={tab.path}
-            end={tab.path === "/"}
-            className={({ isActive }) =>
-              `flex min-h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-[16px] no-underline ${
-                isActive ? "text-jade" : "text-muted"
-              }`
-            }
-          >
-            <PixelIcon name={tab.icon} />
-            {tab.label}
-          </NavLink>
-        ))}
-      </nav>
+      <BottomNav player={player} />
     </div>
+  );
+}
+
+function BottomNav({ player }: { player: Player | null }) {
+  const character = useSelectedCharacter(player);
+  return (
+    <nav
+      aria-label="Điều hướng chính"
+      className="relative grid shrink-0 grid-cols-5 bg-bar pb-[env(safe-area-inset-bottom)] shadow-[inset_0_2px_var(--color-line)]"
+    >
+      {TABS.map((tab) => (
+        <NavLink
+          key={tab.path}
+          to={tab.path}
+          end={tab.path === "/"}
+          className={({ isActive }) =>
+            `relative flex h-[76px] flex-col items-center gap-1 whitespace-nowrap text-[17px] leading-none no-underline ${
+              tab.main ? "text-gold" : "justify-center"
+            } ${
+              isActive && !tab.main
+                ? "bg-panel text-gold shadow-[inset_0_4px_var(--color-gold)]"
+                : tab.main
+                  ? ""
+                  : "text-muted"
+            }`
+          }
+        >
+          {tab.main ? (
+            <span className="px-btn -mt-4 grid size-[60px] place-items-center bg-cinnabar [--px-c:var(--color-gold)]">
+              <ItemIcon item={tab.item ?? ""} />
+            </span>
+          ) : tab.item ? (
+            <ItemIcon item={tab.item} />
+          ) : (
+            <CharacterIcon character={character} />
+          )}
+          {tab.label}
+          {tab.path === "/tu-si" && player && hasMeridianPoints(player) ? (
+            <span
+              role="img"
+              aria-label="Có điểm kinh mạch chưa dùng"
+              className="absolute right-3 top-2 size-2.5 bg-cinnabar"
+            />
+          ) : null}
+        </NavLink>
+      ))}
+    </nav>
   );
 }
 

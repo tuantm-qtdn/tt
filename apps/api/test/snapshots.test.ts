@@ -28,6 +28,8 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     delete p.version;
     delete p.records;
     delete p.activeRun;
+    // Tiến độ thành tựu đo từ lịch sử trận như records, chỉ số bậc đã nhận được khôi phục.
+    for (const a of p.achievements) delete a.progress;
     return p;
   };
   const q = (query: ReturnType<typeof sql>) =>

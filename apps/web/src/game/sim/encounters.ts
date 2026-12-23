@@ -1,4 +1,4 @@
-import type { Boss, BossAttack, EliteTrait } from "@tt/shared";
+import type { Boss, BossAttack, EliteTrait, TowerFloor } from "@tt/shared";
 import type { World } from "./world.ts";
 
 export const ITEM_CAPACITY = 32;
@@ -18,6 +18,9 @@ export const TRAIT_BIT: Readonly<Record<EliteTrait, number>> = {
   split: 4,
   explode: 8,
 };
+
+const traitBits = (traits: readonly EliteTrait[]): number =>
+  traits.reduce((bits, t) => bits | TRAIT_BIT[t], 0);
 
 export type ShrineKind = "kill" | "stand" | "noHit";
 export const SHRINE_LABEL: Readonly<Record<ShrineKind, string>> = {
@@ -56,6 +59,10 @@ export class Encounters {
   bossMaxHp = 1;
   bossPhase = 0;
   private bossCd = 2;
+  /** Boss tinh anh của tháp: đòn mạnh hơn, dồn hơn. */
+  bossElite = false;
+  private bossDamage = 1;
+  private bossCooldown = 1;
   private readonly boss: Boss | undefined;
 
   // Linh đàn
@@ -84,7 +91,7 @@ export class Encounters {
   update(dt: number): void {
     const w = this.w;
     this.spawnElites();
-    if (w.timeUp && !this.bossSpawned) this.spawnBoss();
+    if (w.timeUp && !this.bossSpawned && !w.floors) this.spawnBoss();
     this.updateBoss(dt);
     this.updateTelegraphs(dt);
     this.updateItems();
@@ -105,8 +112,7 @@ export class Encounters {
       const e = list[this.eliteNext++];
       const m = e ? w.monsterTypes.find((x) => x.id === e.id) : undefined;
       if (!e || !m) continue;
-      let bits = 0;
-      for (const t of e.traits) bits |= TRAIT_BIT[t];
+      const bits = traitBits(e.traits);
       for (let k = 0; k < e.count; k++) {
         const a = w.rngMisc.float(0, TAU);
         const i = w.addMonster(
@@ -127,14 +133,38 @@ export class Encounters {
     w.mshield[i] = bits & TRAIT_BIT.shield ? (w.mhp[i] ?? 0) * t.shieldFraction : 0;
   }
 
-  private spawnBoss(): void {
+  /** Boss của một tầng tháp cùng hộ vệ. */
+  spawnFloorBoss(f: TowerFloor): void {
+    const w = this.w;
+    const b = f.boss;
+    if (!b) return;
+    this.bossElite = b.elite;
+    this.bossDamage = b.damageMult;
+    this.bossCooldown = b.cooldownMult;
+    this.bossPhase = 0;
+    this.spawnBoss(b.hpMult);
+    if (this.bossIndex >= 0) this.applyTraits(this.bossIndex, traitBits(b.traits));
+    for (const g of f.guards) {
+      const m = w.monsterTypes.find((x) => x.id === g.id);
+      if (!m) continue;
+      const a = w.rngMisc.float(0, TAU);
+      const i = w.addMonster(
+        m,
+        w.px + Math.cos(a) * w.spawnRadius,
+        w.py + Math.sin(a) * w.spawnRadius,
+      );
+      if (i >= 0) this.applyTraits(i, traitBits(g.traits));
+    }
+  }
+
+  private spawnBoss(hpScale = 1): void {
     const w = this.w;
     this.bossSpawned = true;
     const m = w.monsterTypes.find((x) => x.id === w.zone.boss.id);
     if (!m) return;
     const a = w.rngMisc.float(0, TAU);
-    this.bossIndex = w.addMonster(m, w.px + Math.cos(a) * 180, w.py + Math.sin(a) * 180);
-    this.bossMaxHp = m.hp * w.rules.hpMult;
+    this.bossIndex = w.addMonster(m, w.px + Math.cos(a) * 180, w.py + Math.sin(a) * 180, hpScale);
+    this.bossMaxHp = m.hp * hpScale * w.rules.hpMult;
     this.bossCd = 2;
     w.fx.push(
       w.fxIndex("poof"),
@@ -162,7 +192,7 @@ export class Encounters {
     w.mspeed[b] = ph.speedScale;
     this.bossCd -= dt;
     if (this.bossCd > 0) return;
-    this.bossCd = ph.cooldown * w.rules.bossCooldownMult;
+    this.bossCd = ph.cooldown * this.bossCooldown * w.rules.bossCooldownMult;
     this.bossAttack(w.rngMisc.pick(ph.attacks));
   }
 
@@ -180,12 +210,12 @@ export class Encounters {
           w.py + Math.sin(ang) * off,
           a.radius,
           a.delay,
-          a.damage,
+          a.damage * this.bossDamage,
           false,
         );
       }
     } else if (a.kind === "nova") {
-      this.telegraph(bx, by, a.radius, a.delay, a.damage, true);
+      this.telegraph(bx, by, a.radius, a.delay, a.damage * this.bossDamage, true);
     } else {
       const m = w.monsterTypes.find((x) => x.id === a.monster);
       if (!m) return;
@@ -255,6 +285,14 @@ export class Encounters {
     const x = w.mx[i] ?? 0;
     const y = w.my[i] ?? 0;
     if (m.tier === "boss") {
+      // Ô của boss sẽ được dùng lại cho yêu thú khác, nên không giữ chỉ số nữa.
+      this.bossIndex = -1;
+      if (w.floor?.boss && !w.floor.boss.elite) {
+        w.elitesKilled++;
+        this.dropItem(Item.Chest, x, y);
+        w.notice = "Phân thân boss đã tan!";
+        return;
+      }
       w.bossKilled = true;
       this.dropItem(Item.BossChest, x, y);
       w.notice = "Đã hạ boss! Nhặt rương để kết thúc";
@@ -339,6 +377,8 @@ export class Encounters {
   private updateShrine(dt: number): void {
     const w = this.w;
     const s = w.data.runRules.shrines;
+    // Tầng tháp ít yêu thú nên không có linh đàn.
+    if (w.floors) return;
     if (this.shrineState === "none") {
       if (w.t < this.nextShrineAt || w.timeUp) return;
       const a = w.rngMisc.float(0, TAU);

@@ -107,8 +107,8 @@ export function LuyenDanPage() {
     <div className="flex flex-col gap-3 p-4">
       <header className="flex items-baseline justify-between gap-2">
         <h1 className="m-0 text-3xl text-gold">Luyện đan</h1>
-        <Link to="/them" className="text-lg text-muted">
-          ← Thêm
+        <Link to="/" className="text-lg text-muted">
+          ← Động phủ
         </Link>
       </header>
       <Card className="flex flex-col gap-1 text-lg">

@@ -31,6 +31,9 @@ import {
   type RunSkillState,
   type SkillStats,
   spawnBudget,
+  TOWER,
+  towerFloors,
+  type TowerFloor,
   xpToNext,
   type Zone,
 } from "@tt/shared";
@@ -134,6 +137,17 @@ export class World {
   timeUp = false;
   /** Kết thúc trận; null là đang đánh. */
   status: RunResult["status"] | null = null;
+
+  // Leo tháp: các tầng của trọng này; null là chế độ khác.
+  readonly floors: readonly TowerFloor[] | null;
+  /** Số tầng đã vượt, cũng là chỉ số tầng đang đánh trong `floors`. */
+  floorsCleared = 0;
+  /** Yêu thú thường đã sinh ở tầng này. */
+  floorSpawned = 0;
+  /** Giây còn nghỉ trước khi tầng kế bắt đầu. */
+  floorBreak = 0;
+  private floorSec = 0;
+  private floorBossOut = false;
   /** Thông báo ngắn cho HUD; Phaser đọc rồi xóa. */
   notice: string | null = null;
 
@@ -208,6 +222,7 @@ export class World {
     this.rules = start.rules ?? NORMAL_RULES;
     const zone = start.rules ? modeZone(baseZone, start.rules) : baseZone;
     this.zone = zone;
+    this.floors = this.rules.tower ? towerFloors(baseZone) : null;
     this.obstacles = new Obstacles(zone.id);
     this.monsterTypes = data.monsters;
     this.monsterById = new Map(data.monsters.map((m) => [m.id, m]));
@@ -499,7 +514,10 @@ export class World {
       this.notice = `Rương: ${name} lên cấp ${out.level}`;
     } else this.notice = "Rương: đã đạt tối đa";
     // Thiên kiếp vô tận không kết thúc khi hạ boss: sống tiếp tới khi chết hoặc rút lui.
-    if (boss && !this.rules.endless) this.status = "victory";
+    if (boss && !this.rules.endless) {
+      if (this.floors) this.floorsCleared = this.floors.length;
+      this.status = "victory";
+    }
   }
 
   get ended(): boolean {
@@ -527,6 +545,7 @@ export class World {
       })),
       damageBySkill: Object.fromEntries(this.damageBySkill),
       healsPicked: this.healsPicked,
+      ...(this.floors ? { floorsCleared: this.floorsCleared } : {}),
     };
   }
 
@@ -567,7 +586,8 @@ export class World {
       if (this.wardTimer <= 0) this.ward = 1;
     }
 
-    this.spawn();
+    if (this.floors) this.climb(this.floors, dt);
+    else this.spawn();
     this.rebuildHash();
     this.moveMonsters(dt);
     this.arsenal.update(dt);
@@ -607,6 +627,59 @@ export class World {
         dmgScale,
       );
     }
+  }
+
+  /** Tầng đang đánh khi leo tháp. */
+  get floor(): TowerFloor | null {
+    return this.floors?.[this.floorsCleared] ?? null;
+  }
+
+  /** Yêu thú còn phải diệt ở tầng này, gồm cả con chưa ra. */
+  get floorLeft(): number {
+    const f = this.floor;
+    return f ? f.count - this.floorSpawned + this.alive : 0;
+  }
+
+  /** Leo tháp: sinh đủ số yêu thú của tầng, diệt hết thì nghỉ một nhịp rồi lên tầng kế. */
+  private climb(floors: readonly TowerFloor[], dt: number): void {
+    const f = floors[this.floorsCleared];
+    if (!f) return;
+    if (this.floorBreak > 0) {
+      this.floorBreak -= dt;
+      return;
+    }
+    if (f.boss && !this.floorBossOut) {
+      this.floorBossOut = true;
+      this.encounters.spawnFloorBoss(f);
+    }
+    // Boss tinh anh ngã thì đám còn lại tan theo, chỉ còn nhặt rương.
+    if (this.bossKilled) {
+      if (this.alive > 0) this.killWithin(Infinity);
+      return;
+    }
+    this.floorSec += dt;
+    const due = Math.min(f.count, Math.floor(this.floorSec * f.perSec + 1e-9));
+    while (this.floorSpawned < due) {
+      this.floorSpawned++;
+      const m = this.monsterById.get(this.rngSpawn.weighted(f.monsters, (x) => x.weight).id);
+      if (!m) continue;
+      const a = this.rngSpawn.float(0, TAU);
+      this.addMonster(
+        m,
+        this.px + Math.cos(a) * this.spawnRadius,
+        this.py + Math.sin(a) * this.spawnRadius,
+        f.hpMult,
+      );
+    }
+    if (this.floorSpawned < f.count || this.alive > 0 || f.boss?.elite) return;
+    this.floorsCleared++;
+    this.floorSpawned = 0;
+    this.floorSec = 0;
+    this.floorBossOut = false;
+    this.floorBreak = TOWER.breakSec;
+    const heal = f.boss ? TOWER.bossHealPct : TOWER.healPct;
+    this.hp = Math.min(this.maxHp, this.hp + (this.maxHp * heal) / 100);
+    this.magnetizeAll();
   }
 
   /** Thêm một yêu thú bất kỳ (tinh anh, boss ở T09 cũng dùng hàm này). Trả chỉ số ô hoặc -1. */

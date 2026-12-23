@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Button } from "./Button.tsx";
+import { PixelIcon } from "./PixelIcon.tsx";
 
 export interface ModalProps {
   open: boolean;
@@ -8,7 +8,7 @@ export interface ModalProps {
   children: ReactNode;
 }
 
-/** Dùng <dialog> gốc: có bẫy focus, phím Esc và nền mờ sẵn. */
+/** Bảng trượt từ đáy màn, vừa tầm ngón cái. <dialog> gốc: có bẫy focus, phím Esc và nền mờ sẵn. */
 export function Modal({ open, title, onClose, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -24,13 +24,25 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       ref={ref}
       aria-label={title}
       onClose={onClose}
-      className="px-frame m-auto w-[min(360px,90vw)] bg-panel p-4 text-text backdrop:bg-black/70"
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      className="mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-[430px] overflow-y-auto border-0 bg-panel p-0 text-text shadow-[0_-3px_var(--color-gold)] backdrop:bg-black/70"
     >
-      <h2 className="m-0 mb-3 text-2xl text-gold">{title}</h2>
-      <div className="mb-4">{children}</div>
-      <Button onClick={onClose} className="w-full">
-        Đóng
-      </Button>
+      <div className="p-4 pb-[max(20px,env(safe-area-inset-bottom))]">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="m-0 min-w-0 text-[28px] leading-none text-gold">{title}</h2>
+          <button
+            type="button"
+            aria-label="Đóng"
+            onClick={onClose}
+            className="px-btn grid size-11 shrink-0 place-items-center bg-panel"
+          >
+            <PixelIcon name="close" />
+          </button>
+        </div>
+        {children}
+      </div>
     </dialog>
   );
 }
