@@ -411,6 +411,16 @@ export async function endRun(
         .update(characters)
         .set({ masteryExp: sql`${characters.masteryExp} + ${Math.floor(result.survivedSec)}` })
         .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
+      const [prev] = await tx
+        .select()
+        .from(zoneProgress)
+        .where(
+          and(
+            eq(zoneProgress.playerId, p.id),
+            eq(zoneProgress.zoneId, run.zoneId),
+            eq(zoneProgress.mode, run.mode),
+          ),
+        );
       const won = result.status === "victory";
       // Vô tận: kỷ lục là sống lâu nhất; các chế độ khác là phá đảo nhanh nhất.
       const endless = rules.endless;
@@ -433,6 +443,25 @@ export async function endRun(
               ? sql`greatest(${zoneProgress.bestTimeSec}, excluded.best_time_sec)`
               : sql`least(${zoneProgress.bestTimeSec}, excluded.best_time_sec)`,
             bestKills: sql`greatest(${zoneProgress.bestKills}, excluded.best_kills)`,
+          },
+        });
+      // Kỷ lục mới cho Nhật ký: lần đầu phá đảo, nhanh hơn (hoặc sống lâu hơn ở Vô tận).
+      const firstClear = won && !prev?.cleared;
+      const better =
+        time !== null &&
+        prev?.bestTimeSec != null &&
+        (endless ? time > prev.bestTimeSec : time < prev.bestTimeSec);
+      if (firstClear || better)
+        await tx.insert(eventLog).values({
+          playerId: p.id,
+          type: "record.new",
+          payload: {
+            zoneId: run.zoneId,
+            mode: run.mode,
+            characterId: run.characterId,
+            firstClear,
+            timeSec: time,
+            previousSec: prev?.bestTimeSec ?? null,
           },
         });
     }
