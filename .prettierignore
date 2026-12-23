@@ -3,3 +3,4 @@ dist
 coverage
 apps/api/src/db/migrations
 apps/web/public/fx
+apps/web/public/sprites

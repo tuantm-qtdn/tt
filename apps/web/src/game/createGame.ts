@@ -3,9 +3,9 @@ import type { RunBridge } from "./bridge.ts";
 import { RunScene, type RunSceneOptions } from "./RunScene.ts";
 
 /** Chiều ngang mục tiêu của màn trận theo pixel game (mục 5.1). */
-const TARGET_W = 240;
+const TARGET_W = 360;
 
-/** Phóng nguyên lần gần 240 px nhất để pixel luôn vuông và sắc. */
+/** Phóng nguyên lần gần 360 px nhất để pixel luôn vuông và sắc. */
 export function fitPixels(
   cssW: number,
   cssH: number,

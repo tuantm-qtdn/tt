@@ -3,8 +3,8 @@ import type { World } from "./world.ts";
 
 export const ITEM_CAPACITY = 32;
 export const TELEGRAPH_CAPACITY = 24;
-const PICKUP_RADIUS = 10;
-const SHRINE_TOUCH = 12;
+const PICKUP_RADIUS = 20;
+const SHRINE_TOUCH = 24;
 const SHRINE_TIMEOUT_SEC = 45;
 const TAU = Math.PI * 2;
 
@@ -129,7 +129,7 @@ export class Encounters {
     const m = w.monsterTypes.find((x) => x.id === w.zone.boss.id);
     if (!m) return;
     const a = w.rngMisc.float(0, TAU);
-    this.bossIndex = w.addMonster(m, w.px + Math.cos(a) * 90, w.py + Math.sin(a) * 90);
+    this.bossIndex = w.addMonster(m, w.px + Math.cos(a) * 180, w.py + Math.sin(a) * 180);
     this.bossMaxHp = m.hp;
     this.bossCd = 2;
     w.fx.push(
@@ -187,7 +187,7 @@ export class Encounters {
       if (!m) return;
       for (let k = 0; k < a.count; k++) {
         const ang = (k / a.count) * TAU;
-        const i = w.addMonster(m, bx + Math.cos(ang) * 30, by + Math.sin(ang) * 30);
+        const i = w.addMonster(m, bx + Math.cos(ang) * 60, by + Math.sin(ang) * 60);
         if (i >= 0) w.mminion[i] = 1;
       }
     }
@@ -251,7 +251,7 @@ export class Encounters {
       if (bits & TRAIT_BIT.split) {
         for (let k = 0; k < t.splitCount; k++) {
           const a = (k / t.splitCount) * TAU;
-          const j = w.addMonster(m, x + Math.cos(a) * 10, y + Math.sin(a) * 10, t.splitHpFraction);
+          const j = w.addMonster(m, x + Math.cos(a) * 20, y + Math.sin(a) * 20, t.splitHpFraction);
           // Phân thân không thả rương, không tách tiếp, không tính là tinh anh.
           if (j >= 0) w.mminion[j] = 1;
         }
@@ -296,7 +296,7 @@ export class Encounters {
     const d = w.data.runRules.drops;
     if (type === Item.Heal) {
       w.hp = Math.min(w.maxHp, w.hp + w.maxHp * d.healFraction);
-      w.fx.push(w.fxIndex("potion"), w.px, w.py, 10);
+      w.fx.push(w.fxIndex("potion"), w.px, w.py, 20);
     } else if (type === Item.Magnet) {
       w.magnetizeAll();
     } else if (type === Item.Bomb) {
@@ -363,7 +363,7 @@ export class Encounters {
       w.notice = this.lastShrineResult;
       return;
     }
-    w.fx.push(w.fxIndex("level-up"), this.shrineX, this.shrineY, 20);
+    w.fx.push(w.fxIndex("level-up"), this.shrineX, this.shrineY, 40);
     const canChest = this.bonusChests < w.data.runRules.maxBonusChests;
     const roll = w.rngMisc.int(0, canChest ? 2 : 1);
     if (roll === 0) {

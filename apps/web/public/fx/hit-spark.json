@@ -1,7 +1,7 @@
 {
  "frames": [
   {
-   "filename": "hit-spark 0",
+   "filename": "0",
    "frame": {
     "x": 0,
     "y": 0,
@@ -23,7 +23,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 1",
+   "filename": "1",
    "frame": {
     "x": 136,
     "y": 0,
@@ -45,7 +45,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 2",
+   "filename": "2",
    "frame": {
     "x": 272,
     "y": 0,
@@ -67,7 +67,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 3",
+   "filename": "3",
    "frame": {
     "x": 408,
     "y": 0,
@@ -89,7 +89,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 4",
+   "filename": "4",
    "frame": {
     "x": 0,
     "y": 80,
@@ -111,7 +111,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 5",
+   "filename": "5",
    "frame": {
     "x": 136,
     "y": 80,
@@ -133,7 +133,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 6",
+   "filename": "6",
    "frame": {
     "x": 272,
     "y": 80,
@@ -155,7 +155,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 7",
+   "filename": "7",
    "frame": {
     "x": 408,
     "y": 80,
@@ -177,7 +177,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 8",
+   "filename": "8",
    "frame": {
     "x": 0,
     "y": 160,
@@ -199,7 +199,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 9",
+   "filename": "9",
    "frame": {
     "x": 136,
     "y": 160,
@@ -221,7 +221,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 10",
+   "filename": "10",
    "frame": {
     "x": 272,
     "y": 160,
@@ -243,7 +243,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 11",
+   "filename": "11",
    "frame": {
     "x": 408,
     "y": 160,
@@ -265,7 +265,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 12",
+   "filename": "12",
    "frame": {
     "x": 0,
     "y": 240,
@@ -287,7 +287,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 13",
+   "filename": "13",
    "frame": {
     "x": 136,
     "y": 240,
@@ -309,7 +309,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 14",
+   "filename": "14",
    "frame": {
     "x": 272,
     "y": 240,
@@ -331,7 +331,7 @@
    "duration": 33
   },
   {
-   "filename": "hit-spark 15",
+   "filename": "15",
    "frame": {
     "x": 408,
     "y": 240,

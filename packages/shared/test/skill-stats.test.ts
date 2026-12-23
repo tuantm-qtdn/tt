@@ -11,8 +11,8 @@ describe("skillStatsAt", () => {
       damage: 1.9,
       cooldown: 1.1,
       amount: 4,
-      area: 6,
-      speed: 220,
+      area: 12,
+      speed: 440,
       duration: 1.5,
       pierce: 3,
     });

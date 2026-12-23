@@ -71,6 +71,8 @@ export class World {
   private readonly rngLevel: Rng;
   private readonly rngChest: Rng;
   readonly spawnRadius: number;
+  /** Bán kính yêu thú lớn nhất: phần nới thêm khi tìm yêu thú chạm vào một vùng. */
+  readonly maxMonsterRadius: number;
   readonly viewW: number;
   readonly viewH: number;
 
@@ -179,7 +181,7 @@ export class World {
     this.rngChest = root.fork("chest");
     this.viewW = start.viewW;
     this.viewH = start.viewH;
-    this.spawnRadius = Math.hypot(start.viewW / 2, start.viewH / 2) + 16;
+    this.spawnRadius = Math.hypot(start.viewW / 2, start.viewH / 2) + 32;
     this.damageNumbers = new DamageQueue(data.runRules.maxDamageNumbers);
 
     const p = data.runRules.player;
@@ -215,8 +217,8 @@ export class World {
     for (let i = 0; i < GEM_CAPACITY; i++) this.freeGems[i] = GEM_CAPACITY - 1 - i;
     this.freeGemTop = GEM_CAPACITY;
 
-    const biggest = data.monsters.reduce((m, x) => Math.max(m, x.radius), 0);
-    this.hash = new SpatialHash(cap, Math.max(16, biggest * 2));
+    this.maxMonsterRadius = data.monsters.reduce((m, x) => Math.max(m, x.radius), 0);
+    this.hash = new SpatialHash(cap, Math.max(32, this.maxMonsterRadius * 2));
 
     this.arsenal = new Arsenal(this);
     this.encounters = new Encounters(this);
@@ -597,7 +599,7 @@ export class World {
       if (!minion) this.kills++;
     }
     if (m.tier === "elite" && !minion) this.elitesKilled++;
-    if (m.tier !== "boss" && m.radius >= 5)
+    if (m.tier !== "boss" && m.radius >= 10)
       this.fx.push(this.fxIndex("poof"), this.mx[i] ?? 0, this.my[i] ?? 0, m.radius);
     if (m.xp > 0 && !minion) this.dropGem(this.mx[i] ?? 0, this.my[i] ?? 0, m.xp);
   }
@@ -620,7 +622,7 @@ export class World {
 
   private updateGems(dt: number): void {
     const m2 = this.magnet * this.magnet;
-    const pickR = this.playerRadius + 2;
+    const pickR = this.playerRadius + 4;
     for (let g = 0; g < GEM_CAPACITY; g++) {
       const s = this.gstate[g];
       if (s === Gem.Free) continue;
@@ -636,7 +638,7 @@ export class World {
         continue;
       }
       // Bay về phía người chơi, tăng tốc dần để luôn đuổi kịp.
-      const sp = (this.gspeed[g] ?? 0) + 400 * dt;
+      const sp = (this.gspeed[g] ?? 0) + 800 * dt;
       this.gspeed[g] = sp;
       const d = Math.sqrt(d2);
       const stepLen = Math.min(d, sp * dt);

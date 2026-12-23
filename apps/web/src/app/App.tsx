@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { CongPhapPage } from "../pages/CongPhapPage.tsx";
 import { DevFxPage } from "../pages/DevFxPage.tsx";
+import { DevSpritesPage } from "../pages/DevSpritesPage.tsx";
 import { DevUiPage } from "../pages/DevUiPage.tsx";
 import { DongPhuPage } from "../pages/DongPhuPage.tsx";
 import { HanhTrangPage } from "../pages/HanhTrangPage.tsx";
@@ -29,6 +30,7 @@ export function App() {
             <Route path="them" element={<ThemPage />} />
             <Route path="dev/ui" element={<DevUiPage />} />
             <Route path="dev/fx" element={<DevFxPage />} />
+            <Route path="dev/sprites" element={<DevSpritesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

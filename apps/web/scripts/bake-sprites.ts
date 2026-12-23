@@ -1,0 +1,241 @@
+/**
+ * Ghép hình gốc trong apps/web/art/ thành atlas cho màn trận theo sprite-manifest.ts.
+ *
+ *   pnpm bake:sprites           ghi vào apps/web/public/sprites/
+ *   pnpm bake:sprites --check   chỉ báo lỗi nếu file đã commit khác với bản bake lại
+ */
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { PNG } from "pngjs";
+import {
+  GROUND_TILES,
+  GROUNDS,
+  groundTexture,
+  type Recolor,
+  type SpriteEntry,
+  SPRITES,
+} from "../src/game/sprite-manifest.ts";
+
+const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ART = join(WEB, "art");
+const OUT = join(WEB, "public", "sprites");
+const ATLAS_W = 512;
+const TILE = 32;
+const check = process.argv.includes("--check");
+
+const SOURCES: Readonly<Record<string, { name: string; url: string; note: string }>> = {
+  dcss: {
+    name: "Dungeon Crawl Stone Soup tiles (bản Nov-2015)",
+    url: "https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0",
+    note: "Các tác giả của Dungeon Crawl Stone Soup, CC0 1.0",
+  },
+  "tu-ve": {
+    name: "Tự vẽ cho game này",
+    url: "apps/web/art/tu-ve/",
+    note: "Hình gốc của dự án",
+  },
+};
+
+const used = new Set<string>();
+
+/** Vài hình gốc có hai khối IEND liền nhau; pngjs không nhận nên cắt khối thừa. */
+const IEND = Buffer.from("0000000049454e44ae426082", "hex");
+const decode = (buf: Buffer) => PNG.sync.read(buf.subarray(0, buf.indexOf(IEND) + IEND.length));
+
+function load(path: string): PNG {
+  used.add(path);
+  const file = join(ART, path);
+  if (!existsSync(file)) throw new Error(`thiếu hình gốc: apps/web/art/${path}`);
+  return decode(readFileSync(file));
+}
+
+const blank = (width: number, height: number) => new PNG({ width, height });
+
+/** Chồng src lên dst tại (ox, oy), có tính độ trong. */
+function over(dst: PNG, src: PNG, ox: number, oy: number): void {
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) {
+      const s = (y * src.width + x) * 4;
+      const a = (src.data[s + 3] ?? 0) / 255;
+      if (a === 0) continue;
+      const d = ((y + oy) * dst.width + x + ox) * 4;
+      const da = (dst.data[d + 3] ?? 0) / 255;
+      const oa = a + da * (1 - a);
+      for (let c = 0; c < 3; c++) {
+        const mixed = ((src.data[s + c] ?? 0) * a + (dst.data[d + c] ?? 0) * da * (1 - a)) / oa;
+        dst.data[d + c] = Math.round(mixed);
+      }
+      dst.data[d + 3] = Math.round(oa * 255);
+    }
+  }
+}
+
+const hex = (s: string): [number, number, number] => {
+  const n = Number.parseInt(s.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+function drawRows(art: NonNullable<SpriteEntry["draw"]>): PNG {
+  const out = blank(Math.max(...art.rows.map((r) => r.length)), art.rows.length);
+  art.rows.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      const color = art.palette[ch];
+      if (color) out.data.set([...hex(color), 255], (y * out.width + x) * 4);
+    });
+  });
+  return out;
+}
+
+/** Giữ độ sáng từng pixel, thay sắc độ và độ đậm. */
+function recolor(img: PNG, r: Recolor): void {
+  for (let i = 0; i < img.data.length; i += 4) {
+    const rgb = [img.data[i] ?? 0, img.data[i + 1] ?? 0, img.data[i + 2] ?? 0];
+    const l = Math.min(1, ((Math.max(...rgb) + Math.min(...rgb)) / 510) * (r.light ?? 1));
+    const a = r.saturation * Math.min(l, 1 - l);
+    [0, 8, 4].forEach((n, c) => {
+      const k = (n + r.hue / 30) % 12;
+      img.data[i + c] = Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    });
+  }
+}
+
+/** Nới ảnh mỗi cạnh 1 pixel rồi tô viền quanh phần đặc; bóng đổ đen không tính là phần đặc. */
+function outline(img: PNG, color: string): PNG {
+  const out = blank(img.width + 2, img.height + 2);
+  const solid = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= img.width || y >= img.height) return false;
+    const i = (y * img.width + x) * 4;
+    const sum = (img.data[i] ?? 0) + (img.data[i + 1] ?? 0) + (img.data[i + 2] ?? 0);
+    return (img.data[i + 3] ?? 0) > 127 && sum > 24;
+  };
+  const rgb = hex(color);
+  for (let y = -1; y <= img.height; y++) {
+    for (let x = -1; x <= img.width; x++) {
+      if (solid(x, y)) continue;
+      if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))
+        out.data.set([...rgb, 255], ((y + 1) * out.width + x + 1) * 4);
+    }
+  }
+  const body = blank(img.width, img.height);
+  for (let y = 0; y < img.height; y++) {
+    for (let x = 0; x < img.width; x++) {
+      const i = (y * img.width + x) * 4;
+      if (solid(x, y)) body.data.set(img.data.subarray(i, i + 4), i);
+    }
+  }
+  over(out, body, 1, 1);
+  return out;
+}
+
+function compose(e: SpriteEntry): PNG {
+  let img: PNG;
+  if (e.draw) img = drawRows(e.draw);
+  else {
+    const layers = (e.layers ?? []).map(load);
+    const first = layers[0];
+    if (!first) throw new Error(`${e.key}: cần layers hoặc draw`);
+    img = blank(first.width, first.height);
+    for (const l of layers) over(img, l, 0, 0);
+  }
+  if (e.recolor) recolor(img, e.recolor);
+  return e.outline ? outline(img, e.outline) : img;
+}
+
+// Atlas: xếp theo hàng, cách nhau 2 pixel để không lem khi phóng.
+const frames: Record<string, unknown> = {};
+const placed: { img: PNG; x: number; y: number }[] = [];
+let cx = 2;
+let cy = 2;
+let rowH = 0;
+for (const e of SPRITES) {
+  if (frames[e.key]) throw new Error(`trùng khóa ${e.key}`);
+  const img = compose(e);
+  if (cx + img.width + 2 > ATLAS_W) {
+    cx = 2;
+    cy += rowH + 2;
+    rowH = 0;
+  }
+  placed.push({ img, x: cx, y: cy });
+  const size = { w: img.width, h: img.height };
+  frames[e.key] = {
+    frame: { x: cx, y: cy, ...size },
+    rotated: false,
+    trimmed: false,
+    spriteSourceSize: { x: 0, y: 0, ...size },
+    sourceSize: size,
+  };
+  cx += img.width + 2;
+  rowH = Math.max(rowH, img.height);
+}
+const atlas = blank(ATLAS_W, cy + rowH + 2);
+for (const p of placed) over(atlas, p.img, p.x, p.y);
+
+const images = new Map<string, PNG>([["atlas.png", atlas]]);
+for (const g of GROUNDS) {
+  const tiles = g.tiles.map(load);
+  const img = blank(GROUND_TILES * TILE, GROUND_TILES * TILE);
+  for (let i = 0; i < GROUND_TILES * GROUND_TILES; i++) {
+    const h = Math.imul(i + 7, 2654435761) >>> 0;
+    const tile = tiles[(h >>> 12) % tiles.length];
+    if (tile) over(img, tile, (i % GROUND_TILES) * TILE, Math.floor(i / GROUND_TILES) * TILE);
+  }
+  for (let i = 0; i < img.data.length; i++) {
+    if (i % 4 !== 3) img.data[i] = Math.min(255, Math.round((img.data[i] ?? 0) * g.light));
+  }
+  images.set(`${groundTexture(g.zoneId)}.png`, img);
+}
+
+const texts = new Map<string, string>();
+texts.set(
+  "atlas.json",
+  JSON.stringify(
+    {
+      frames,
+      meta: { image: "atlas.png", size: { w: atlas.width, h: atlas.height }, scale: "1" },
+    },
+    null,
+    1,
+  ) + "\n",
+);
+let credits = "# Nguồn hình trong thư mục này\n\nFile do `pnpm bake:sprites` tạo, đừng sửa tay.\n";
+for (const [dir, s] of Object.entries(SOURCES)) {
+  const list = [...used].filter((p) => p.startsWith(`${dir}/`)).sort();
+  if (!list.length) continue;
+  credits += `\n## ${s.name}\n\n${s.note}\n${s.url}\n\n${list.map((p) => `- ${p}`).join("\n")}\n`;
+}
+const own = SPRITES.filter((e) => e.draw).map((e) => e.key);
+credits += `\n## Tự vẽ trong sprite-manifest.ts\n\n${own.map((k) => `- ${k}`).join("\n")}\n`;
+texts.set("CREDITS.md", credits);
+
+/** So theo pixel vì cùng một ảnh có thể nén ra byte khác nhau giữa các bản zlib. */
+function samePng(path: string, img: PNG): boolean {
+  if (!existsSync(path)) return false;
+  const old = PNG.sync.read(readFileSync(path));
+  return old.width === img.width && old.height === img.height && old.data.equals(img.data);
+}
+
+if (check) {
+  const bad = [
+    ...[...images].filter(([n, img]) => !samePng(join(OUT, n), img)).map(([n]) => n),
+    ...[...texts]
+      .filter(([n, t]) => !existsSync(join(OUT, n)) || readFileSync(join(OUT, n), "utf8") !== t)
+      .map(([n]) => n),
+  ];
+  const stale = existsSync(OUT)
+    ? readdirSync(OUT).filter((f) => !images.has(f) && !texts.has(f))
+    : [];
+  if (bad.length || stale.length) {
+    console.error("public/sprites lệch với sprite-manifest. Chạy pnpm bake:sprites rồi commit.");
+    for (const n of bad) console.error(`  khác: ${n}`);
+    for (const n of stale) console.error(`  thừa: ${n}`);
+    process.exit(1);
+  }
+  console.log("public/sprites khớp với sprite-manifest.");
+} else {
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(OUT, { recursive: true });
+  for (const [n, img] of images) writeFileSync(join(OUT, n), PNG.sync.write(img));
+  for (const [n, t] of texts) writeFileSync(join(OUT, n), t);
+  console.log(`${SPRITES.length} hình, atlas ${atlas.width}×${atlas.height}, ghi vào ${OUT}`);
+}

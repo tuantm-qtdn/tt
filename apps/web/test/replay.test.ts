@@ -8,8 +8,8 @@ const START = {
   seed: "replay",
   zoneId: "thanh-van-son",
   characterId: "kiem-tu",
-  viewW: 240,
-  viewH: 520,
+  viewW: 480,
+  viewH: 1040,
   stats: { maxHp: 400, atk: 14, damagePct: 0 },
 };
 
