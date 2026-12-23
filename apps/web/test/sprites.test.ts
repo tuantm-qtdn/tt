@@ -1,6 +1,8 @@
 import { GAME_DATA } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import atlas from "../public/sprites/atlas.json" with { type: "json" };
+import { DOLL_ACTIONS, dollAnim, dollFrames, DOLLS } from "../src/game/doll-anim.ts";
+import { GAIT_IDS } from "../src/game/gaits.ts";
 import { ICON_SHEETS, ITEM_SHEET } from "../src/game/icon-sheets.ts";
 import {
   characterSprite,
@@ -38,6 +40,25 @@ describe("sprite-manifest", () => {
   it("phi kiếm xoay theo hướng bay, cầu lửa thì không", () => {
     expect(spriteFacing("proj-sword")).toBeCloseTo(0);
     expect(spriteFacing("proj-fire")).toBeNull();
+  });
+});
+
+describe("động tác", () => {
+  it("mọi tu sĩ trong dữ liệu đều có dải động tác", () => {
+    expect([...DOLLS].sort()).toEqual(GAME_DATA.characters.map((c) => c.id).sort());
+  });
+
+  it("các động tác nối nhau kín dải, không trùng khung", () => {
+    for (const id of DOLLS) {
+      const all = DOLL_ACTIONS.flatMap((a) => dollFrames(id, a));
+      expect(all).toEqual(all.map((_, i) => i));
+      expect(dollAnim(id, "strike").poses).toHaveLength(dollAnim(id, "attack").poses.length);
+    }
+  });
+
+  it("dáng đi chỉ ghi mã yêu thú có thật, mỗi mã một dáng", () => {
+    const ids = new Set(GAME_DATA.monsters.map((m) => m.id));
+    expect(GAIT_IDS.filter((id) => !ids.has(id))).toEqual([]);
   });
 });
 

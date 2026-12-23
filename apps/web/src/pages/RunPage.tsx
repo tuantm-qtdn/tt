@@ -80,6 +80,8 @@ export function RunPage() {
   return <RunScreen run={run} />;
 }
 
+const FALL_MS = 900;
+
 function Loading() {
   return <p className="m-0 grid h-full place-items-center text-muted">Đang mở bí cảnh…</p>;
 }
@@ -103,6 +105,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const [levelUp, setLevelUp] = useState<LevelUpView | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
+  const [showSummary, setShowSummary] = useState(false);
   const [guide, setGuide] = useState(false);
   const [hint, setHint] = useState(() => !hintSeen());
   const seed = run?.seed ?? `dev-${runKey}`;
@@ -134,6 +137,16 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     else audio.music(bossAlive ? "boss" : "tran");
   }, [ended, bossAlive]);
 
+  // Chờ tu sĩ ngã xuống xong mới mở bảng kết quả.
+  useEffect(() => {
+    if (!result) {
+      setShowSummary(false);
+      return;
+    }
+    const t = setTimeout(() => setShowSummary(true), ended === "dead" ? FALL_MS : 0);
+    return () => clearTimeout(t);
+  }, [result, ended]);
+
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), 2500);
@@ -160,6 +173,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         const resume = run && saved?.runId === run.id ? saved : null;
         const opts: RunSceneOptions = {
           zoneId,
+          characterId,
           prepare: (viewW, viewH) => {
             if (resume) return { world: replay(resume, DT), recorder: new Recorder(resume) };
             const start = {
@@ -315,7 +329,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         <GuideSections sections={GUIDE.filter((s) => s.inRun)} />
       </Modal>
 
-      {result ? (
+      {result && showSummary ? (
         <RunSummary
           result={result}
           zoneId={zoneId}
