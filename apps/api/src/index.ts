@@ -19,8 +19,11 @@ const app = buildServer({
     secureCookie: env.NODE_ENV === "production",
     now: () => Date.now(),
     seed: newSeed,
+    devRoutes: env.NODE_ENV === "development",
   },
 });
+if (env.NODE_ENV === "development")
+  app.log.warn("NODE_ENV=development: bật POST /api/v1/dev/grant. Bản deploy phải đặt production.");
 if (!env.APP_PASSWORD)
   app.log.warn("APP_PASSWORD chưa đặt hoặc ngắn hơn 8 ký tự: không đăng nhập được vào game.");
 

@@ -5,7 +5,7 @@ import { buildServer } from "../../src/server.ts";
 export const PASSWORD = "mat-khau-thu";
 
 /** Server thật trên database test, đã đăng nhập sẵn. */
-export async function loggedInClient(db: Db) {
+export async function loggedInClient(db: Db, opts: { devRoutes?: boolean } = {}) {
   let seedNo = 0;
   const forced: string[] = [];
   const app = buildServer({
@@ -16,6 +16,7 @@ export async function loggedInClient(db: Db) {
       secureCookie: false,
       now: () => Date.now(),
       seed: () => forced.shift() ?? `seed-${++seedNo}`,
+      devRoutes: opts.devRoutes ?? false,
     },
   });
   const login = await app.inject({

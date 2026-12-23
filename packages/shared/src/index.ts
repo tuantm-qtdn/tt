@@ -17,3 +17,4 @@ export * from "./engine/itemgen.ts";
 export * from "./engine/enhance.ts";
 export * from "./data/run-rewards.ts";
 export * from "./data/spirit-roots.ts";
+export * from "./contracts/dev.ts";
