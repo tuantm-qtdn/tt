@@ -1,4 +1,4 @@
-import { FX_MANIFEST, GAME_DATA, maxLevelOf } from "@tt/shared";
+import { FX_MANIFEST, GAME_DATA, maxLevelOf, type ZoneMechanic } from "@tt/shared";
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
 import { Ambience } from "./ambience.ts";
@@ -43,8 +43,8 @@ const FLASH_SEC = 0.08;
 const PROP_SYNC = 60;
 const PROP_POOL = 64;
 
-/** Hiệu ứng cần nạp: hiệu ứng của mọi thần thông và tia trúng chung. */
-const FX_KEYS = [
+/** Hiệu ứng mọi trận đều nạp: hiệu ứng của mọi thần thông và tia trúng chung. */
+const COMMON_FX = [
   ...new Set([
     "hit-spark",
     "poof",
@@ -54,6 +54,14 @@ const FX_KEYS = [
     ...GAME_DATA.activeSkills.flatMap((s) => (s.fx ? [s.fx] : [])),
   ]),
 ];
+
+const RIFT_FX = "khe-khong-gian";
+/** Hiệu ứng chỉ giới có cơ chế đó mới nạp. */
+const MECHANIC_FX: Readonly<Partial<Record<ZoneMechanic["kind"], string>>> = {
+  rifts: RIFT_FX,
+  reviveOnce: "hon-day",
+};
+const GROUNDED = new Set(FX_MANIFEST.filter((f) => f.grounded).map((f) => f.key));
 
 /** Vẽ World bằng Phaser. Mọi sprite tạo sẵn một lần; mỗi frame chỉ đổi vị trí và ẩn hiện. */
 export class RunScene extends Phaser.Scene {
@@ -86,6 +94,10 @@ export class RunScene extends Phaser.Scene {
   private numberLife = new Float32Array(0);
   private numberNext = 0;
   private loops = new Set<string>();
+  private fxKeys: readonly string[] = [];
+  /** Điểm chạm đất của hiệu ứng, theo tỉ lệ khung. */
+  private fxOrigin = new Map<string, readonly [number, number]>();
+  private riftSprites: Phaser.GameObjects.Sprite[] = [];
   private fxKeyByIndex: readonly string[] = FX_MANIFEST.map((f) => f.key);
   private acc = 0;
   private hudAt = 0;
@@ -132,16 +144,26 @@ export class RunScene extends Phaser.Scene {
     this.load.atlas(ATLAS, "/sprites/atlas.png", "/sprites/atlas.json");
     const ground = groundTexture(this.opts.zoneId);
     this.load.image(ground, `/sprites/${ground}.png`);
-    for (const key of FX_KEYS) this.load.aseprite(key, `/fx/${key}.png`, `/fx/${key}.json`);
+    const kind = GAME_DATA.zones.find((z) => z.id === this.opts.zoneId)?.mechanic?.kind;
+    const extra = kind && MECHANIC_FX[kind];
+    this.fxKeys = extra ? [...COMMON_FX, extra] : COMMON_FX;
+    for (const key of this.fxKeys) this.load.aseprite(key, `/fx/${key}.png`, `/fx/${key}.json`);
   }
 
   create(): void {
     makeDigits(this);
-    for (const key of FX_KEYS) {
+    for (const key of this.fxKeys) {
       this.anims.createFromAseprite(key);
-      const json = this.cache.json.get(key) as
-        { meta?: { pixelfx?: { loop?: boolean } } } | undefined;
-      if (json?.meta?.pixelfx?.loop) this.loops.add(key);
+      const json = this.cache.json.get(key) as { meta?: { pixelfx?: FxMeta } } | undefined;
+      const meta = json?.meta?.pixelfx;
+      if (!meta) continue;
+      if (meta.loop) this.loops.add(key);
+      if (GROUNDED.has(key)) {
+        this.fxOrigin.set(key, [
+          meta.pivot[0] / meta.frameSize[0],
+          meta.pivot[1] / meta.frameSize[1],
+        ]);
+      }
     }
     this.cache.bitmapFont.add(
       "digits",
@@ -216,6 +238,11 @@ export class RunScene extends Phaser.Scene {
       );
 
     this.warnGfx = this.add.graphics().setDepth(4);
+    for (let k = 0; k < w.hazards.riftCount; k++) {
+      const s = this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(7);
+      this.startFx(s, RIFT_FX, RIFT_FX_RADIUS);
+      this.riftSprites.push(s);
+    }
     for (let k = 0; k < ITEM_CAPACITY; k++)
       this.itemSprites.push(
         this.add.image(0, 0, ATLAS, "item-chest").setVisible(false).setDepth(6),
@@ -458,8 +485,14 @@ export class RunScene extends Phaser.Scene {
     const s = this.oneShots[this.oneShotNext];
     this.oneShotNext = (this.oneShotNext + 1) % ONE_SHOT_POOL;
     if (!s) return;
-    s.setVisible(true).setPosition(x, y).play(key);
-    s.setScale(fitScale(s, size));
+    s.setVisible(true).setPosition(x, y);
+    this.startFx(s, key, size);
+  }
+
+  private startFx(s: Phaser.GameObjects.Sprite, key: string, radius: number): void {
+    const [ox, oy] = this.fxOrigin.get(key) ?? [0.5, 0.5];
+    s.play(key).setOrigin(ox, oy);
+    s.setScale(fitScale(s, radius));
   }
 
   /** Đặt đạo cụ nền quanh khung nhìn, chỉ làm lại khi khung nhìn sang ô mới. */
@@ -580,8 +613,8 @@ export class RunScene extends Phaser.Scene {
       if (fresh) this.areaSerial[a] = ars.aserial[a] ?? 0;
       if (skill.fx && this.loops.has(skill.fx)) {
         if (fresh || !sp.visible) {
-          sp.setVisible(true).play(skill.fx);
-          sp.setScale(fitScale(sp, r));
+          sp.setVisible(true);
+          this.startFx(sp, skill.fx, r);
         }
         sp.setPosition(x, y).setAlpha(Math.min(0.6, k * 3));
       } else {
@@ -667,9 +700,12 @@ export class RunScene extends Phaser.Scene {
       }
     } else if (mech?.kind === "rifts") {
       for (let k = 0; k < hz.riftCount; k++) {
-        if ((hz.riftLife[k] ?? 0) <= 0) continue;
+        const open = (hz.riftLife[k] ?? 0) > 0;
         const x = hz.riftX[k] ?? 0;
         const y = hz.riftY[k] ?? 0;
+        // Vòng dưới đất là vùng kéo thật; cổng chỉ để dễ nhận ra.
+        this.riftSprites[k]?.setVisible(open).setPosition(x, y + mech.radius / 2);
+        if (!open) continue;
         const spin = w.t * 4 + k;
         warn.fillStyle(0x581c87, 0.35).fillCircle(x, y, mech.radius);
         warn
@@ -721,6 +757,14 @@ const ITEM_TEXTURE: Readonly<Record<number, string>> = {
   [Item.Chest]: "item-chest",
   [Item.BossChest]: "item-boss-chest",
 };
+
+const RIFT_FX_RADIUS = 34;
+
+interface FxMeta {
+  loop: boolean;
+  frameSize: [number, number];
+  pivot: [number, number];
+}
 
 /** Phóng hiệu ứng pixelfx (khung thường 100 đến 260 px) cho vừa bán kính đòn trong trận. */
 function fitScale(sprite: Phaser.GameObjects.Sprite, radius: number): number {
