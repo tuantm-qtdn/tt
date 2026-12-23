@@ -1,0 +1,39 @@
+import { useSyncExternalStore } from "react";
+import type { Player } from "../api/game.tsx";
+
+const KEY = "tt.tu-si";
+const listeners = new Set<() => void>();
+let current: string | null = null;
+
+function read(): string | null {
+  if (current === null) {
+    try {
+      current = localStorage.getItem(KEY);
+    } catch {
+      // Chế độ riêng tư chặn localStorage: chỉ nhớ trong phiên.
+    }
+  }
+  return current;
+}
+
+export function selectCharacter(id: string): void {
+  current = id;
+  try {
+    localStorage.setItem(KEY, id);
+  } catch {
+    // Như trên.
+  }
+  listeners.forEach((f) => f());
+}
+
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+};
+
+/** Tu sĩ đang chọn, dùng chung cho mọi màn. Luôn là một tu sĩ đã mở khóa. */
+export function useSelectedCharacter(player: Player | null): string {
+  const saved = useSyncExternalStore(subscribe, read, () => null);
+  const unlocked = player?.characters.filter((c) => c.unlocked) ?? [];
+  return unlocked.find((c) => c.id === saved)?.id ?? unlocked[0]?.id ?? "kiem-tu";
+}

@@ -296,6 +296,9 @@ function ManhLen() {
         <B>Đạo tâm:</B> mỗi tu sĩ có 5 thử thách, xong thì được Ngộ đạo và chỉ số vĩnh viễn.
       </li>
       <li>
+        <B>Chỉ số:</B> xem ở tab Tu sĩ, bấm một dòng để biết nó đến từ đâu.
+      </li>
+      <li>
         <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa.
       </li>
     </List>

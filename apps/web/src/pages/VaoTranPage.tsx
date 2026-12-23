@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
+import { useSelectedCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
@@ -25,7 +26,7 @@ export function VaoTranPage() {
   const zones = GAME_DATA.zones;
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
   const unlocked = player?.characters.filter((c) => c.unlocked) ?? [];
-  const [characterId, setCharacterId] = useState(unlocked[0]?.id ?? "");
+  const [characterId, setCharacterId] = useState(useSelectedCharacter(player));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<RunMode>("thuong");

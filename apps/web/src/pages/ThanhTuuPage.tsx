@@ -56,7 +56,7 @@ export function ThanhTuuPage() {
     <div className="flex flex-col gap-3 p-4">
       <header className="flex items-baseline justify-between">
         <h1 className="m-0 text-3xl text-gold">
-          <Link to="/them" className="text-muted no-underline" aria-label="Quay lại Thêm">
+          <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
             ‹{" "}
           </Link>
           Thành tựu

@@ -3,18 +3,34 @@
 @import "@fontsource/vt323/latin.css";
 @import "@fontsource/vt323/latin-ext.css";
 
-/* Màu lấy từ mockup (nền mực tối, nhấn xanh ngọc, chữ vàng cho cảnh giới). */
+/* Màu lấy từ mockup mobile: nền chàm, khung đá, chữ vàng, xanh ngọc cho lợi, son cho vào trận. */
 @theme {
   --font-pixel: "VT323", ui-monospace, monospace;
-  --color-ink: #0e1014;
-  --color-panel: #161920;
-  --color-panel-2: #1e222a;
-  --color-line: #262a33;
-  --color-text: #edeae2;
-  --color-muted: #a3a7ae;
+  --color-ink: #111722;
+  --color-panel: #232c3d;
+  --color-panel-2: #161c28;
+  --color-on: #3a3320;
+  --color-bar: #1a2130;
+  --color-line: #46546f;
+  --color-text: #f4ecd8;
+  --color-muted: #b4bdd0;
   --color-jade: #4fd1a1;
   --color-jade-ink: #0b1f17;
-  --color-gold: #f3d98b;
+  --color-gold: #f3c969;
+  --color-cinnabar: #c8402f;
+  /* VT323 trông nhỏ hơn cỡ ghi, nên không dùng dưới 16 px; dòng khít cho màn điện thoại. */
+  --text-sm: 16px;
+  --text-sm--line-height: 1.15;
+  --text-base: 18px;
+  --text-base--line-height: 1.15;
+  --text-lg: 20px;
+  --text-lg--line-height: 1.2;
+  --text-xl: 22px;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 25px;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 1.1;
   --color-qi: #7dd3fc;
 }
 
@@ -24,12 +40,14 @@ body {
   background: var(--color-ink);
   color: var(--color-text);
   font-family: var(--font-pixel);
-  /* VT323 sắc nét ở bội số 4 px; 20 px là cỡ chữ thân. */
-  font-size: 20px;
   line-height: 1.15;
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: unset;
   font-smooth: never;
+}
+/* Chỉ đặt ở body: rem giữ 16 px để min-h-11 đúng 44 px. */
+body {
+  font-size: 20px;
 }
 
 img,
@@ -46,8 +64,35 @@ canvas {
     0 -2px 0 0 var(--px-c),
     0 2px 0 0 var(--px-c),
     -2px 0 0 0 var(--px-c),
-    2px 0 0 0 var(--px-c);
+    2px 0 0 0 var(--px-c),
+    inset 0 -3px 0 0 rgb(0 0 0 / 0.22);
   margin: 2px;
+}
+
+/* Nút: gờ sáng trên, gờ tối dưới, lún xuống khi bấm. */
+@utility px-btn {
+  --px-c: var(--color-line);
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    0 -2px 0 0 var(--px-c),
+    0 2px 0 0 var(--px-c),
+    -2px 0 0 0 var(--px-c),
+    2px 0 0 0 var(--px-c),
+    inset 0 2px 0 0 rgb(255 255 255 / 0.22),
+    inset 0 -4px 0 0 rgb(0 0 0 / 0.3);
+  margin: 2px;
+  &:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+}
+
+/* Ô chìm: số liệu, thanh tiến độ. */
+@utility px-inset {
+  background: var(--color-panel-2);
+  box-shadow:
+    inset 0 2px 0 0 #0a0d14,
+    0 2px 0 0 #36425a;
 }
 
 /* Lò đan đang luyện (T24). */

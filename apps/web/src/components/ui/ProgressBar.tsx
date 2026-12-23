@@ -15,7 +15,7 @@ export function ProgressBar({ value, label, color = "var(--color-jade)" }: Progr
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className="px-frame h-3 bg-panel-2"
+      className="px-inset h-3 py-0.5"
     >
       <div
         className="h-full"

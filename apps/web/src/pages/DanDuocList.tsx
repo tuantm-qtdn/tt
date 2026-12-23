@@ -4,7 +4,7 @@ import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { ItemIcon } from "../components/ui/SheetIcon.tsx";
+import { AlchemyIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { herbName, pillEffectText, recipeOf } from "./pill-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -17,8 +17,8 @@ function resultText(r: UsePillResult): string {
   return "Linh căn đã đổi.";
 }
 
-/** Mục Đan dược trong Hành trang: dùng đan, xem thảo dược đang có. */
-export function DanDuocList() {
+/** Hai mục Đan dược (dùng đan) và Thảo dược trong Hành trang. */
+export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
   const player = usePlayer();
   const { refresh } = useGame();
   const [busy, setBusy] = useState(false);
@@ -42,6 +42,26 @@ export function DanDuocList() {
       .finally(() => setBusy(false));
   };
 
+  if (show === "herbs")
+    return herbs.length === 0 ? (
+      <p className="m-0 text-lg text-muted">Chưa có thảo dược. Đánh trận để nhặt.</p>
+    ) : (
+      <section aria-label="Thảo dược" className="grid grid-cols-4 gap-2">
+        {herbs.map((h) => (
+          <div
+            key={`${h.code}-${h.quality}`}
+            className="px-frame flex flex-col items-center gap-1 bg-panel p-1.5 text-center text-base leading-none"
+            style={{ ["--px-c" as string]: q(h.quality)?.color }}
+          >
+            <AlchemyIcon code={h.code} />
+            {herbName(h.code)}
+            <span className="text-lg leading-none text-gold">×{h.qty}</span>
+            <span style={{ color: q(h.quality)?.color }}>{q(h.quality)?.name}</span>
+          </div>
+        ))}
+      </section>
+    );
+
   return (
     <div className="flex flex-col gap-2">
       {msg ? <Card className="text-lg text-gold">{msg}</Card> : null}
@@ -54,7 +74,7 @@ export function DanDuocList() {
         </p>
       ) : null}
       {pills.length === 0 ? (
-        <p className="m-0 text-lg text-muted">Chưa có đan. Luyện ở tab Thêm → Luyện đan.</p>
+        <p className="m-0 text-lg text-muted">Chưa có đan. Luyện ở Động phủ, mục Luyện đan.</p>
       ) : (
         pills.map((s) => {
           const r = recipeOf(s.code);
@@ -84,19 +104,6 @@ export function DanDuocList() {
           );
         })
       )}
-      {herbs.length > 0 ? (
-        <>
-          <h2 className="m-0 mt-2 text-xl text-muted">Thảo dược</h2>
-          <p className="m-0 text-lg">
-            {herbs.map((h, i) => (
-              <span key={`${h.code}-${h.quality}`} style={{ color: q(h.quality)?.color }}>
-                {i > 0 ? ", " : ""}
-                {herbName(h.code)} ×{h.qty}
-              </span>
-            ))}
-          </p>
-        </>
-      ) : null}
     </div>
   );
 }

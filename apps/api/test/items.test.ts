@@ -1,4 +1,12 @@
-import { GAME_DATA, Rng, type RunResult, computeStats, generateItem } from "@tt/shared";
+import {
+  GAME_DATA,
+  type ItemView,
+  Rng,
+  type RunResult,
+  computeStats,
+  generateItem,
+  statsInputOf,
+} from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { items, players } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
@@ -96,6 +104,16 @@ describe.skipIf(!DATABASE_URL)("trang bị qua server", () => {
     expect((await startStats("hoa-phap-tu")).atk).toBe(
       computeStats({ realmLevel, buffs: [] }, GAME_DATA).atk,
     );
+  });
+
+  it("bảng chỉ số dựng từ GET /state và túi đồ khớp với POST /runs", async () => {
+    const player = (await call("GET", "/state")).json().data.player;
+    const gear = (await call("GET", "/inventory"))
+      .json()
+      .data.filter((i: ItemView) => i.equippedBy === "kiem-tu");
+    expect(gear.length).toBeGreaterThan(0);
+    const sheet = computeStats(statsInputOf(player, "kiem-tu", gear), GAME_DATA);
+    expect(JSON.parse(JSON.stringify(sheet))).toEqual(await startStats());
   });
 
   it("một món chỉ được một tu sĩ mặc; mặc món khác cùng nhóm thì món cũ về túi", async () => {
