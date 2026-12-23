@@ -1,0 +1,147 @@
+import { ELEMENTS, GAME_DATA, type JournalEntry, QUALITIES, REALMS, stackName } from "@tt/shared";
+import { fmtDuration } from "./KyLucPage.tsx";
+import { MODES } from "./mode-text.ts";
+
+export type Tone = "gold" | "jade" | "red" | "text";
+
+export interface JournalLine {
+  readonly text: string;
+  readonly tone: Tone;
+  /** Dòng phụ nhỏ hơn, ví dụ đồ hiếm rơi. */
+  readonly detail?: string;
+}
+
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
+const num = (v: unknown): number => (typeof v === "number" ? v : 0);
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const vn = (n: number) => n.toLocaleString("vi-VN");
+
+const realm = (l: unknown) => REALMS[num(l)]?.name ?? `bậc ${num(l)}`;
+const elems = (v: unknown) =>
+  arr(v)
+    .map((e) => ELEMENTS.find((x) => x.id === e)?.name ?? str(e))
+    .join(", ");
+const zoneName = (id: unknown) => GAME_DATA.zones.find((z) => z.id === id)?.name ?? str(id);
+const charName = (id: unknown) => GAME_DATA.characters.find((c) => c.id === id)?.name ?? str(id);
+const quality = (id: unknown) => QUALITIES.find((q) => q.id === id);
+/** Từ Địa phẩm trở lên tính là đồ hiếm. */
+const RARE_TIER = 4;
+
+const STATUS: Record<string, string> = {
+  victory: "Thắng trận",
+  dead: "Tử trận",
+  retreat: "Rút lui",
+  abandoned: "Bỏ trận",
+};
+
+/** Viết một sự kiện thành chữ; null là không hiện. */
+export function journalLine(e: JournalEntry): JournalLine | null {
+  const p = obj(e.payload);
+  switch (e.type) {
+    case "player.created":
+      return {
+        text: `Nhập đạo với đạo hiệu ${str(p.name)}, linh căn ${elems(obj(p.spiritRoot).elements)}.`,
+        tone: "gold",
+      };
+    case "player.spirit_root_rerolled":
+      return { text: `Tẩy linh căn: ${elems(p.from)} thành ${elems(p.to)}.`, tone: "text" };
+    case "cultivation.breakthrough":
+      return { text: `Đột phá thành công, lên ${realm(p.realmAfter)}!`, tone: "gold" };
+    case "cultivation.breakthrough_failed":
+      return {
+        text: `Đột phá thất bại, mất ${vn(num(p.lostExp))} tu vi, bị Tâm ma quấy nhiễu.`,
+        tone: "red",
+      };
+    case "run.finished":
+    case "run.abandoned": {
+      const r = obj(p.rewards);
+      const rare = arr(p.items)
+        .map(obj)
+        .filter((it) => (quality(it.quality)?.tier ?? 0) >= RARE_TIER)
+        .map((it) => {
+          const name = GAME_DATA.gearTemplates.find((t) => t.id === it.templateId)?.name;
+          return `${name ?? str(it.templateId)} (${quality(it.quality)?.name ?? ""})`;
+        });
+      const dao = arr(p.daoTam).map((d) => str(obj(d).name));
+      const extra = [
+        rare.length > 0 ? `Đồ hiếm: ${rare.join(", ")}` : "",
+        dao.length > 0 ? `Đạo tâm: ${dao.join(", ")}` : "",
+        num(p.levelsGained) > 0 ? `Lên ${realm(p.realmAfter)}` : "",
+      ].filter(Boolean);
+      return {
+        text: `${STATUS[str(p.status)] ?? "Kết thúc trận"}: tu vi +${vn(num(r.cultivationExp))}, linh thạch +${vn(num(r.spiritStones))}.`,
+        tone: p.status === "victory" ? "jade" : "text",
+        ...(extra.length > 0 ? { detail: extra.join(" · ") } : {}),
+      };
+    }
+    case "record.new": {
+      const mode = MODES.find((m) => m.id === p.mode)?.name ?? str(p.mode);
+      const where = `${zoneName(p.zoneId)} (${mode}) bằng ${charName(p.characterId)}`;
+      if (p.firstClear) return { text: `Lần đầu phá đảo ${where}!`, tone: "gold" };
+      const label = p.mode === "vo-tan" ? "sống lâu nhất" : "nhanh nhất";
+      return {
+        text: `Kỷ lục mới ở ${where}: ${label} ${fmtDuration(num(p.timeSec))} (trước ${fmtDuration(num(p.previousSec))}).`,
+        tone: "gold",
+      };
+    }
+    case "item.enhanced":
+      return { text: `Cường hóa thành công lên +${num(p.to)}.`, tone: "jade" };
+    case "item.enhance_failed":
+      return { text: `Cường hóa thất bại, còn +${num(p.to)}.`, tone: "red" };
+    case "item.salvaged":
+      return {
+        text: `Phân giải ${num(p.count)} món, nhận ${vn(num(p.tinhThiet))} tinh thiết.`,
+        tone: "text",
+      };
+    case "technique.learned": {
+      const t = GAME_DATA.techniques.find((x) => x.id === p.techniqueId);
+      const q = quality(p.quality)?.name ?? "";
+      return {
+        text: p.from
+          ? `Nâng ${t?.name ?? ""} lên ${q}.`
+          : `Học được công pháp ${t?.name ?? ""} (${q}).`,
+        tone: "jade",
+      };
+    }
+    case "technique.upgraded": {
+      const t = GAME_DATA.techniques.find((x) => x.id === p.techniqueId);
+      return { text: `${t?.name ?? ""} lên tầng ${num(p.to)}.`, tone: "text" };
+    }
+    case "alchemy.crafted": {
+      const req = obj(p.req);
+      const res = obj(p.result);
+      const recipe = GAME_DATA.recipes.find((r) => r.id === req.recipeId);
+      const ok = num(res.succeeded);
+      const total = ok + num(res.failed);
+      return {
+        text: `Luyện ${total} lò ${recipe?.name ?? str(req.recipeId)}: thành ${ok}.`,
+        tone: ok > 0 ? "jade" : "red",
+      };
+    }
+    case "pill.used": {
+      const req = obj(p.req);
+      const res = obj(p.result);
+      const name = stackName(str(req.code));
+      const gain = num(res.cultivationExp);
+      return {
+        text: `Dùng ${num(res.used)} viên ${name}${gain > 0 ? `, tu vi +${vn(gain)}` : ""}.`,
+        tone: "text",
+      };
+    }
+    case "meta.upgraded": {
+      const n = GAME_DATA.metaNodes.find((m) => m.id === p.nodeId);
+      return { text: `Nâng Linh mạch: ${n?.name ?? ""} cấp ${num(p.to)}.`, tone: "text" };
+    }
+    case "meridian.opened": {
+      const tree = GAME_DATA.meridianTrees.find((t) => t.characterId === p.characterId);
+      const n = tree?.nodes.find((x) => x.id === p.nodeId);
+      return { text: `${charName(p.characterId)} đả thông huyệt ${n?.name ?? ""}.`, tone: "text" };
+    }
+    case "character.unlocked":
+      return { text: `${charName(p.characterId)} nhập môn.`, tone: "gold" };
+    default:
+      return null;
+  }
+}

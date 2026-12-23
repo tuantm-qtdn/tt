@@ -17,7 +17,11 @@ const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
     name: "Kỷ lục",
     desc: "Kỷ lục cá nhân theo giới, chế độ và tu sĩ.",
   },
-  { to: null, name: "Nhật ký", desc: "Sắp có." },
+  {
+    to: "/them/nhat-ky",
+    name: "Nhật ký",
+    desc: "Đột phá, đồ hiếm, kỷ lục mới và mọi việc đã làm.",
+  },
   { to: null, name: "Cài đặt", desc: "Sắp có." },
 ];
 
