@@ -1,0 +1,204 @@
+import { z } from "zod";
+
+/** Zod schema cho mọi file dữ liệu game. Dữ liệu sai thì test đỏ, không đợi tới lúc chơi. */
+
+export const Id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "id dạng kebab-case không dấu");
+
+export const ElementId = z.enum(["kim", "moc", "thuy", "hoa", "tho"]);
+export type ElementId = z.infer<typeof ElementId>;
+
+/** Kiểu đòn trong trận (T08 viết một hệ thống cho mỗi kiểu). */
+export const SkillKind = z.enum([
+  "homing", // phi kiếm đuổi mục tiêu
+  "explosion", // vùng nổ tại mục tiêu, có thể đọng lại theo duration
+  "aura", // hào quang hoặc đòn quanh người
+  "lightning", // sét đánh ngẫu nhiên
+  "arc", // ném theo vòng cung, nổ khi chạm đất
+  "summon", // triệu hồi đánh theo
+]);
+export type SkillKind = z.infer<typeof SkillKind>;
+
+export const SkillStats = z.object({
+  /** Hệ số nhân với ATK. */
+  damage: z.number().positive(),
+  /** Giây giữa hai lần ra chiêu. */
+  cooldown: z.number().positive(),
+  /** Số đạn, số kiếm, số tia sét, số linh thú. */
+  amount: z.number().int().min(1),
+  /** Bán kính vùng ảnh hưởng, pixel. */
+  area: z.number().positive(),
+  /** Tốc độ đạn, pixel mỗi giây (0 với đòn không bay). */
+  speed: z.number().min(0),
+  /** Giây đòn tồn tại hoặc vùng đọng lại. */
+  duration: z.number().min(0),
+  /** Số yêu thú đòn xuyên qua trước khi biến mất. */
+  pierce: z.number().int().min(1),
+});
+export type SkillStats = z.infer<typeof SkillStats>;
+
+/** Mức thay đổi khi lên cấp; được âm (vd giảm hồi chiêu), kết quả cộng dồn phải hợp lệ theo SkillStats. */
+export const SkillStatsDelta = z
+  .object({
+    damage: z.number(),
+    cooldown: z.number(),
+    amount: z.number().int(),
+    area: z.number(),
+    speed: z.number(),
+    duration: z.number(),
+    pierce: z.number().int(),
+  })
+  .partial();
+export type SkillStatsDelta = z.infer<typeof SkillStatsDelta>;
+
+export const ActiveSkill = z
+  .object({
+    id: Id,
+    name: z.string().min(1),
+    desc: z.string().min(1),
+    kind: SkillKind,
+    element: ElementId,
+    /** Khóa trong FX_MANIFEST; T08 gán đủ theo bảng mục 5.3. */
+    fx: z.string().nullable(),
+    base: SkillStats,
+    /** Mức tăng khi lên cấp 2..8, cộng dồn vào base. Thần thông dung hợp không có. */
+    upgrades: z.array(SkillStatsDelta),
+    evolved: z.boolean(),
+  })
+  .refine((s) => s.upgrades.length === (s.evolved ? 0 : 7), {
+    message: "thần thông thường có đúng 7 lần nâng (cấp 1 đến 8), thần thông dung hợp không có",
+  });
+export type ActiveSkill = z.infer<typeof ActiveSkill>;
+
+/** Chỉ số chỉ dùng trong trận mà bị động tác động (mục 1.9). */
+export const RunStat = z.enum([
+  "might", // % sát thương
+  "maxHp", // % sinh lực
+  "moveSpeed", // % tốc độ di chuyển
+  "magnet", // % tầm hút
+  "area", // % diện tích
+  "cooldown", // % giảm hồi chiêu
+  "amount", // + số đạn
+  "regen", // HP hồi mỗi giây
+  "armor", // giảm sát thương phẳng
+  "growth", // % linh khí nhận
+  "luck", // + cơ duyên
+  "duration", // % thời lượng
+]);
+export type RunStat = z.infer<typeof RunStat>;
+
+export const PassiveSkill = z.object({
+  id: Id,
+  name: z.string().min(1),
+  desc: z.string().min(1),
+  stat: RunStat,
+  /** Giá trị cộng dồn ở cấp 1..8 (không phải mức tăng mỗi cấp). */
+  values: z.array(z.number()).length(8),
+});
+export type PassiveSkill = z.infer<typeof PassiveSkill>;
+
+export const Fusion = z.object({
+  id: Id,
+  /** Thần thông công kích phải đạt cấp tối đa. */
+  skill: Id,
+  /** Bị động phải có trong trận (cấp nào cũng được). */
+  passive: Id,
+  /** Thần thông dung hợp thay thế skill. */
+  result: Id,
+});
+export type Fusion = z.infer<typeof Fusion>;
+
+export const MonsterTier = z.enum(["normal", "elite", "boss"]);
+
+export const Monster = z.object({
+  id: Id,
+  name: z.string().min(1),
+  tier: MonsterTier,
+  element: ElementId,
+  hp: z.number().positive(),
+  /** Sát thương mỗi lần chạm. */
+  damage: z.number().min(0),
+  def: z.number().min(0),
+  /** Pixel mỗi giây. */
+  speed: z.number().min(0),
+  /** Bán kính va chạm, pixel. */
+  radius: z.number().positive(),
+  /** Linh khí rơi ra. */
+  xp: z.number().min(0),
+});
+export type Monster = z.infer<typeof Monster>;
+
+export const SpawnWave = z.object({
+  fromSec: z.number().int().min(0),
+  toSec: z.number().int().positive(),
+  /** Số yêu thú sinh ra mỗi giây trong đợt này. */
+  perSec: z.number().positive(),
+  /** Nhân máu yêu thú trong đợt. */
+  hpScale: z.number().positive(),
+  monsters: z.array(z.object({ id: Id, weight: z.number().positive() })).min(1),
+});
+export type SpawnWave = z.infer<typeof SpawnWave>;
+
+export const Zone = z.object({
+  id: Id,
+  name: z.string().min(1),
+  element: ElementId,
+  /** Cấp giới, nhân vào tu vi sau trận (mục 1.3). */
+  tier: z.number().int().min(1),
+  /** Bậc cảnh giới L tối thiểu để vào. */
+  unlockRealm: z.number().int().min(0),
+  durationSec: z.number().int().positive(),
+  waves: z.array(SpawnWave).min(1),
+  elites: z.array(
+    z.object({ atSec: z.number().int().min(0), id: Id, count: z.number().int().min(1) }),
+  ),
+  boss: z.object({ atSec: z.number().int().min(0), id: Id }),
+});
+export type Zone = z.infer<typeof Zone>;
+
+export const CharacterTalent = z.discriminatedUnion("kind", [
+  /** Mỗi `every` cấp trong trận, thần thông khởi đầu +amount đạn. */
+  z.object({
+    kind: z.literal("amountPerLevels"),
+    every: z.number().int().min(1),
+    amount: z.number().int().min(1),
+  }),
+  /** Cộng thẳng vào một chỉ số trận. */
+  z.object({ kind: z.literal("stat"), stat: RunStat, value: z.number() }),
+]);
+
+export const Character = z.object({
+  id: Id,
+  name: z.string().min(1),
+  desc: z.string().min(1),
+  startSkill: Id,
+  talent: CharacterTalent,
+  talentDesc: z.string().min(1),
+  unlock: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("default") }),
+    z.object({ kind: z.literal("realm"), level: z.number().int().min(0) }),
+  ]),
+});
+export type Character = z.infer<typeof Character>;
+
+export const RunRules = z.object({
+  fixedStep: z.number().positive(),
+  maxActiveSkills: z.number().int().min(1),
+  maxPassiveSkills: z.number().int().min(1),
+  maxSkillLevel: z.number().int().min(1),
+  levelUpChoices: z.number().int().min(2),
+  /** Từ mức cơ duyên này thì có thêm một lựa chọn. */
+  extraChoiceLuck: z.number().min(0),
+  baseRerolls: z.number().int().min(0),
+  baseBanishes: z.number().int().min(0),
+  maxAliveMonsters: z.number().int().min(1),
+  maxDamageNumbers: z.number().int().min(1),
+  /** Linh khí cần để lên cấp kế: first + step·(cấp − 1). */
+  xpCurve: z.object({ first: z.number().positive(), step: z.number().min(0) }),
+  player: z.object({
+    moveSpeed: z.number().positive(),
+    magnet: z.number().positive(),
+    radius: z.number().positive(),
+    invulnSec: z.number().min(0),
+  }),
+});
+export type RunRules = z.infer<typeof RunRules>;
