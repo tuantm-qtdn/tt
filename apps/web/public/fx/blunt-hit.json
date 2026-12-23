@@ -1,7 +1,7 @@
 {
  "frames": [
   {
-   "filename": "blunt-hit 0",
+   "filename": "0",
    "frame": {
     "x": 0,
     "y": 0,
@@ -23,7 +23,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 1",
+   "filename": "1",
    "frame": {
     "x": 128,
     "y": 0,
@@ -45,7 +45,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 2",
+   "filename": "2",
    "frame": {
     "x": 256,
     "y": 0,
@@ -67,7 +67,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 3",
+   "filename": "3",
    "frame": {
     "x": 384,
     "y": 0,
@@ -89,7 +89,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 4",
+   "filename": "4",
    "frame": {
     "x": 0,
     "y": 88,
@@ -111,7 +111,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 5",
+   "filename": "5",
    "frame": {
     "x": 128,
     "y": 88,
@@ -133,7 +133,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 6",
+   "filename": "6",
    "frame": {
     "x": 256,
     "y": 88,
@@ -155,7 +155,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 7",
+   "filename": "7",
    "frame": {
     "x": 384,
     "y": 88,
@@ -177,7 +177,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 8",
+   "filename": "8",
    "frame": {
     "x": 0,
     "y": 176,
@@ -199,7 +199,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 9",
+   "filename": "9",
    "frame": {
     "x": 128,
     "y": 176,
@@ -221,7 +221,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 10",
+   "filename": "10",
    "frame": {
     "x": 256,
     "y": 176,
@@ -243,7 +243,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 11",
+   "filename": "11",
    "frame": {
     "x": 384,
     "y": 176,
@@ -265,7 +265,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 12",
+   "filename": "12",
    "frame": {
     "x": 0,
     "y": 264,
@@ -287,7 +287,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 13",
+   "filename": "13",
    "frame": {
     "x": 128,
     "y": 264,
@@ -309,7 +309,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 14",
+   "filename": "14",
    "frame": {
     "x": 256,
     "y": 264,
@@ -331,7 +331,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 15",
+   "filename": "15",
    "frame": {
     "x": 384,
     "y": 264,
@@ -353,7 +353,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 16",
+   "filename": "16",
    "frame": {
     "x": 0,
     "y": 352,
@@ -375,7 +375,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 17",
+   "filename": "17",
    "frame": {
     "x": 128,
     "y": 352,
@@ -397,7 +397,7 @@
    "duration": 50
   },
   {
-   "filename": "blunt-hit 18",
+   "filename": "18",
    "frame": {
     "x": 256,
     "y": 352,

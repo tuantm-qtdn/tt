@@ -1,7 +1,7 @@
 {
  "frames": [
   {
-   "filename": "xp-orb 0",
+   "filename": "0",
    "frame": {
     "x": 0,
     "y": 0,
@@ -23,7 +23,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 1",
+   "filename": "1",
    "frame": {
     "x": 72,
     "y": 0,
@@ -45,7 +45,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 2",
+   "filename": "2",
    "frame": {
     "x": 144,
     "y": 0,
@@ -67,7 +67,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 3",
+   "filename": "3",
    "frame": {
     "x": 216,
     "y": 0,
@@ -89,7 +89,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 4",
+   "filename": "4",
    "frame": {
     "x": 288,
     "y": 0,
@@ -111,7 +111,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 5",
+   "filename": "5",
    "frame": {
     "x": 360,
     "y": 0,
@@ -133,7 +133,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 6",
+   "filename": "6",
    "frame": {
     "x": 432,
     "y": 0,
@@ -155,7 +155,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 7",
+   "filename": "7",
    "frame": {
     "x": 0,
     "y": 56,
@@ -177,7 +177,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 8",
+   "filename": "8",
    "frame": {
     "x": 72,
     "y": 56,
@@ -199,7 +199,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 9",
+   "filename": "9",
    "frame": {
     "x": 144,
     "y": 56,
@@ -221,7 +221,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 10",
+   "filename": "10",
    "frame": {
     "x": 216,
     "y": 56,
@@ -243,7 +243,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 11",
+   "filename": "11",
    "frame": {
     "x": 288,
     "y": 56,
@@ -265,7 +265,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 12",
+   "filename": "12",
    "frame": {
     "x": 360,
     "y": 56,
@@ -287,7 +287,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 13",
+   "filename": "13",
    "frame": {
     "x": 432,
     "y": 56,
@@ -309,7 +309,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 14",
+   "filename": "14",
    "frame": {
     "x": 0,
     "y": 112,
@@ -331,7 +331,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 15",
+   "filename": "15",
    "frame": {
     "x": 72,
     "y": 112,
@@ -353,7 +353,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 16",
+   "filename": "16",
    "frame": {
     "x": 144,
     "y": 112,
@@ -375,7 +375,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 17",
+   "filename": "17",
    "frame": {
     "x": 216,
     "y": 112,
@@ -397,7 +397,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 18",
+   "filename": "18",
    "frame": {
     "x": 288,
     "y": 112,
@@ -419,7 +419,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 19",
+   "filename": "19",
    "frame": {
     "x": 360,
     "y": 112,
@@ -441,7 +441,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 20",
+   "filename": "20",
    "frame": {
     "x": 432,
     "y": 112,
@@ -463,7 +463,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 21",
+   "filename": "21",
    "frame": {
     "x": 0,
     "y": 168,
@@ -485,7 +485,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 22",
+   "filename": "22",
    "frame": {
     "x": 72,
     "y": 168,
@@ -507,7 +507,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 23",
+   "filename": "23",
    "frame": {
     "x": 144,
     "y": 168,
@@ -529,7 +529,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 24",
+   "filename": "24",
    "frame": {
     "x": 216,
     "y": 168,
@@ -551,7 +551,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 25",
+   "filename": "25",
    "frame": {
     "x": 288,
     "y": 168,
@@ -573,7 +573,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 26",
+   "filename": "26",
    "frame": {
     "x": 360,
     "y": 168,
@@ -595,7 +595,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 27",
+   "filename": "27",
    "frame": {
     "x": 432,
     "y": 168,
@@ -617,7 +617,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 28",
+   "filename": "28",
    "frame": {
     "x": 0,
     "y": 224,
@@ -639,7 +639,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 29",
+   "filename": "29",
    "frame": {
     "x": 72,
     "y": 224,
@@ -661,7 +661,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 30",
+   "filename": "30",
    "frame": {
     "x": 144,
     "y": 224,
@@ -683,7 +683,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 31",
+   "filename": "31",
    "frame": {
     "x": 216,
     "y": 224,
@@ -705,7 +705,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 32",
+   "filename": "32",
    "frame": {
     "x": 288,
     "y": 224,
@@ -727,7 +727,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 33",
+   "filename": "33",
    "frame": {
     "x": 360,
     "y": 224,
@@ -749,7 +749,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 34",
+   "filename": "34",
    "frame": {
     "x": 432,
     "y": 224,
@@ -771,7 +771,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 35",
+   "filename": "35",
    "frame": {
     "x": 0,
     "y": 280,
@@ -793,7 +793,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 36",
+   "filename": "36",
    "frame": {
     "x": 72,
     "y": 280,
@@ -815,7 +815,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 37",
+   "filename": "37",
    "frame": {
     "x": 144,
     "y": 280,
@@ -837,7 +837,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 38",
+   "filename": "38",
    "frame": {
     "x": 216,
     "y": 280,
@@ -859,7 +859,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 39",
+   "filename": "39",
    "frame": {
     "x": 288,
     "y": 280,
@@ -881,7 +881,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 40",
+   "filename": "40",
    "frame": {
     "x": 360,
     "y": 280,
@@ -903,7 +903,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 41",
+   "filename": "41",
    "frame": {
     "x": 432,
     "y": 280,
@@ -925,7 +925,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 42",
+   "filename": "42",
    "frame": {
     "x": 0,
     "y": 336,
@@ -947,7 +947,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 43",
+   "filename": "43",
    "frame": {
     "x": 72,
     "y": 336,
@@ -969,7 +969,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 44",
+   "filename": "44",
    "frame": {
     "x": 144,
     "y": 336,
@@ -991,7 +991,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 45",
+   "filename": "45",
    "frame": {
     "x": 216,
     "y": 336,
@@ -1013,7 +1013,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 46",
+   "filename": "46",
    "frame": {
     "x": 288,
     "y": 336,
@@ -1035,7 +1035,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 47",
+   "filename": "47",
    "frame": {
     "x": 360,
     "y": 336,
@@ -1057,7 +1057,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 48",
+   "filename": "48",
    "frame": {
     "x": 432,
     "y": 336,
@@ -1079,7 +1079,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 49",
+   "filename": "49",
    "frame": {
     "x": 0,
     "y": 392,
@@ -1101,7 +1101,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 50",
+   "filename": "50",
    "frame": {
     "x": 72,
     "y": 392,
@@ -1123,7 +1123,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 51",
+   "filename": "51",
    "frame": {
     "x": 144,
     "y": 392,
@@ -1145,7 +1145,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 52",
+   "filename": "52",
    "frame": {
     "x": 216,
     "y": 392,
@@ -1167,7 +1167,7 @@
    "duration": 33
   },
   {
-   "filename": "xp-orb 53",
+   "filename": "53",
    "frame": {
     "x": 288,
     "y": 392,

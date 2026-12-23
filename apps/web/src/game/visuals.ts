@@ -32,8 +32,3 @@ export const ELEMENT_TINT: Readonly<Record<ElementId, number>> = {
   hoa: 0xf2701f,
   tho: 0xb88a52,
 };
-
-/** Hình đạn có xoay theo hướng bay không (vòng tròn thì không cần). */
-export function rotates(texture: string): boolean {
-  return texture === "proj-sword" || texture === "proj-water";
-}

@@ -6,18 +6,18 @@ const START = {
   seed: "test",
   zoneId: "thanh-van-son",
   characterId: "kiem-tu",
-  viewW: 200,
-  viewH: 400,
+  viewW: 400,
+  viewH: 800,
 };
 const DT = GAME_DATA.runRules.fixedStep;
 
-/** Chạy trận bằng input đi vòng tròn và một "vũ khí" giả diệt mọi thứ trong 28 px. */
+/** Chạy trận bằng input đi vòng tròn và một "vũ khí" giả diệt mọi thứ trong 56 px. */
 function play(world: World, seconds: number, onStep?: (w: World) => void) {
   const steps = Math.round(seconds / DT);
   for (let s = 0; s < steps; s++) {
     const a = s / 600;
     world.step(DT, Math.cos(a), Math.sin(a));
-    if (s % 6 === 0) world.killWithin(28);
+    if (s % 6 === 0) world.killWithin(56);
     world.hp = world.maxHp; // giữ sống để chạy đủ 15 phút
     onStep?.(world);
   }

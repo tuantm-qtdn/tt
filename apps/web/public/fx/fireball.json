@@ -1,7 +1,7 @@
 {
  "frames": [
   {
-   "filename": "fireball 0",
+   "filename": "0",
    "frame": {
     "x": 0,
     "y": 0,
@@ -23,7 +23,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 1",
+   "filename": "1",
    "frame": {
     "x": 136,
     "y": 0,
@@ -45,7 +45,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 2",
+   "filename": "2",
    "frame": {
     "x": 272,
     "y": 0,
@@ -67,7 +67,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 3",
+   "filename": "3",
    "frame": {
     "x": 408,
     "y": 0,
@@ -89,7 +89,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 4",
+   "filename": "4",
    "frame": {
     "x": 0,
     "y": 56,
@@ -111,7 +111,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 5",
+   "filename": "5",
    "frame": {
     "x": 136,
     "y": 56,
@@ -133,7 +133,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 6",
+   "filename": "6",
    "frame": {
     "x": 272,
     "y": 56,
@@ -155,7 +155,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 7",
+   "filename": "7",
    "frame": {
     "x": 408,
     "y": 56,
@@ -177,7 +177,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 8",
+   "filename": "8",
    "frame": {
     "x": 0,
     "y": 112,
@@ -199,7 +199,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 9",
+   "filename": "9",
    "frame": {
     "x": 136,
     "y": 112,
@@ -221,7 +221,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 10",
+   "filename": "10",
    "frame": {
     "x": 272,
     "y": 112,
@@ -243,7 +243,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 11",
+   "filename": "11",
    "frame": {
     "x": 408,
     "y": 112,
@@ -265,7 +265,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 12",
+   "filename": "12",
    "frame": {
     "x": 0,
     "y": 168,
@@ -287,7 +287,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 13",
+   "filename": "13",
    "frame": {
     "x": 136,
     "y": 168,
@@ -309,7 +309,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 14",
+   "filename": "14",
    "frame": {
     "x": 272,
     "y": 168,
@@ -331,7 +331,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 15",
+   "filename": "15",
    "frame": {
     "x": 408,
     "y": 168,
@@ -353,7 +353,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 16",
+   "filename": "16",
    "frame": {
     "x": 0,
     "y": 224,
@@ -375,7 +375,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 17",
+   "filename": "17",
    "frame": {
     "x": 136,
     "y": 224,
@@ -397,7 +397,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 18",
+   "filename": "18",
    "frame": {
     "x": 272,
     "y": 224,
@@ -419,7 +419,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 19",
+   "filename": "19",
    "frame": {
     "x": 408,
     "y": 224,
@@ -441,7 +441,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 20",
+   "filename": "20",
    "frame": {
     "x": 0,
     "y": 280,
@@ -463,7 +463,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 21",
+   "filename": "21",
    "frame": {
     "x": 136,
     "y": 280,
@@ -485,7 +485,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 22",
+   "filename": "22",
    "frame": {
     "x": 272,
     "y": 280,
@@ -507,7 +507,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 23",
+   "filename": "23",
    "frame": {
     "x": 408,
     "y": 280,
@@ -529,7 +529,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 24",
+   "filename": "24",
    "frame": {
     "x": 0,
     "y": 336,
@@ -551,7 +551,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 25",
+   "filename": "25",
    "frame": {
     "x": 136,
     "y": 336,
@@ -573,7 +573,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 26",
+   "filename": "26",
    "frame": {
     "x": 272,
     "y": 336,
@@ -595,7 +595,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 27",
+   "filename": "27",
    "frame": {
     "x": 408,
     "y": 336,
@@ -617,7 +617,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 28",
+   "filename": "28",
    "frame": {
     "x": 0,
     "y": 392,
@@ -639,7 +639,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 29",
+   "filename": "29",
    "frame": {
     "x": 136,
     "y": 392,
@@ -661,7 +661,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 30",
+   "filename": "30",
    "frame": {
     "x": 272,
     "y": 392,
@@ -683,7 +683,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 31",
+   "filename": "31",
    "frame": {
     "x": 408,
     "y": 392,
@@ -705,7 +705,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 32",
+   "filename": "32",
    "frame": {
     "x": 0,
     "y": 448,
@@ -727,7 +727,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 33",
+   "filename": "33",
    "frame": {
     "x": 136,
     "y": 448,
@@ -749,7 +749,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 34",
+   "filename": "34",
    "frame": {
     "x": 272,
     "y": 448,
@@ -771,7 +771,7 @@
    "duration": 33
   },
   {
-   "filename": "fireball 35",
+   "filename": "35",
    "frame": {
     "x": 408,
     "y": 448,

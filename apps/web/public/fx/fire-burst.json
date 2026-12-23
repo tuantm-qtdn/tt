@@ -1,7 +1,7 @@
 {
  "frames": [
   {
-   "filename": "fire-burst 0",
+   "filename": "0",
    "frame": {
     "x": 0,
     "y": 0,
@@ -23,7 +23,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 1",
+   "filename": "1",
    "frame": {
     "x": 224,
     "y": 0,
@@ -45,7 +45,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 2",
+   "filename": "2",
    "frame": {
     "x": 448,
     "y": 0,
@@ -67,7 +67,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 3",
+   "filename": "3",
    "frame": {
     "x": 672,
     "y": 0,
@@ -89,7 +89,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 4",
+   "filename": "4",
    "frame": {
     "x": 896,
     "y": 0,
@@ -111,7 +111,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 5",
+   "filename": "5",
    "frame": {
     "x": 1120,
     "y": 0,
@@ -133,7 +133,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 6",
+   "filename": "6",
    "frame": {
     "x": 0,
     "y": 200,
@@ -155,7 +155,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 7",
+   "filename": "7",
    "frame": {
     "x": 224,
     "y": 200,
@@ -177,7 +177,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 8",
+   "filename": "8",
    "frame": {
     "x": 448,
     "y": 200,
@@ -199,7 +199,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 9",
+   "filename": "9",
    "frame": {
     "x": 672,
     "y": 200,
@@ -221,7 +221,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 10",
+   "filename": "10",
    "frame": {
     "x": 896,
     "y": 200,
@@ -243,7 +243,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 11",
+   "filename": "11",
    "frame": {
     "x": 1120,
     "y": 200,
@@ -265,7 +265,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 12",
+   "filename": "12",
    "frame": {
     "x": 0,
     "y": 400,
@@ -287,7 +287,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 13",
+   "filename": "13",
    "frame": {
     "x": 224,
     "y": 400,
@@ -309,7 +309,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 14",
+   "filename": "14",
    "frame": {
     "x": 448,
     "y": 400,
@@ -331,7 +331,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 15",
+   "filename": "15",
    "frame": {
     "x": 672,
     "y": 400,
@@ -353,7 +353,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 16",
+   "filename": "16",
    "frame": {
     "x": 896,
     "y": 400,
@@ -375,7 +375,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 17",
+   "filename": "17",
    "frame": {
     "x": 1120,
     "y": 400,
@@ -397,7 +397,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 18",
+   "filename": "18",
    "frame": {
     "x": 0,
     "y": 600,
@@ -419,7 +419,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 19",
+   "filename": "19",
    "frame": {
     "x": 224,
     "y": 600,
@@ -441,7 +441,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 20",
+   "filename": "20",
    "frame": {
     "x": 448,
     "y": 600,
@@ -463,7 +463,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 21",
+   "filename": "21",
    "frame": {
     "x": 672,
     "y": 600,
@@ -485,7 +485,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 22",
+   "filename": "22",
    "frame": {
     "x": 896,
     "y": 600,
@@ -507,7 +507,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 23",
+   "filename": "23",
    "frame": {
     "x": 1120,
     "y": 600,
@@ -529,7 +529,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 24",
+   "filename": "24",
    "frame": {
     "x": 0,
     "y": 800,
@@ -551,7 +551,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 25",
+   "filename": "25",
    "frame": {
     "x": 224,
     "y": 800,
@@ -573,7 +573,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 26",
+   "filename": "26",
    "frame": {
     "x": 448,
     "y": 800,
@@ -595,7 +595,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 27",
+   "filename": "27",
    "frame": {
     "x": 672,
     "y": 800,
@@ -617,7 +617,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 28",
+   "filename": "28",
    "frame": {
     "x": 896,
     "y": 800,
@@ -639,7 +639,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 29",
+   "filename": "29",
    "frame": {
     "x": 1120,
     "y": 800,
@@ -661,7 +661,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 30",
+   "filename": "30",
    "frame": {
     "x": 0,
     "y": 1000,
@@ -683,7 +683,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 31",
+   "filename": "31",
    "frame": {
     "x": 224,
     "y": 1000,
@@ -705,7 +705,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 32",
+   "filename": "32",
    "frame": {
     "x": 448,
     "y": 1000,
@@ -727,7 +727,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 33",
+   "filename": "33",
    "frame": {
     "x": 672,
     "y": 1000,
@@ -749,7 +749,7 @@
    "duration": 50
   },
   {
-   "filename": "fire-burst 34",
+   "filename": "34",
    "frame": {
     "x": 896,
     "y": 1000,

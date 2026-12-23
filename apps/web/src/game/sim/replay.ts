@@ -1,3 +1,4 @@
+import { LOG_VERSION } from "./log-version.ts";
 import type { RunStart } from "./world.ts";
 import { World } from "./world.ts";
 
@@ -7,7 +8,7 @@ import { World } from "./world.ts";
  * trận rồi mở lại vẫn chơi tiếp đúng phút (mục 2.8).
  */
 export interface RunLog {
-  readonly v: 1;
+  readonly v: typeof LOG_VERSION;
   readonly runId: string;
   readonly start: RunStart;
   /** Số bước đã chạy lúc lưu. */
@@ -25,7 +26,7 @@ export type CmdCode = (typeof Cmd)[keyof typeof Cmd];
 export const quantize = (v: number): number => Math.round(v * 32) / 32;
 
 export function newLog(runId: string, start: RunStart): RunLog {
-  return { v: 1, runId, start, steps: 0, moves: [], cmds: [] };
+  return { v: LOG_VERSION, runId, start, steps: 0, moves: [], cmds: [] };
 }
 
 /** Ghi nhật ký trong lúc chơi. Gọi `move` trước mỗi bước, `cmd` khi người chơi chọn. */

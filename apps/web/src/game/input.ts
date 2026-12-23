@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 
-const RADIUS = 28;
+const RADIUS = 56;
 
 /**
  * Hướng di chuyển từ bàn phím (WASD, phím mũi tên) và joystick ảo: chạm ở đâu thì gốc joystick
@@ -87,10 +87,10 @@ export class MoveInput {
 
     this.gfx.clear();
     if (this.pointerId !== -1) {
-      this.gfx.lineStyle(1, 0xedeae2, 0.35).strokeCircle(this.ox, this.oy, RADIUS);
+      this.gfx.lineStyle(2, 0xedeae2, 0.35).strokeCircle(this.ox, this.oy, RADIUS);
       this.gfx
         .fillStyle(0x4fd1a1, 0.6)
-        .fillCircle(this.ox + this.jx * RADIUS, this.oy + this.jy * RADIUS, 7);
+        .fillCircle(this.ox + this.jx * RADIUS, this.oy + this.jy * RADIUS, 14);
     }
   }
 }

@@ -20,7 +20,7 @@ function botDirection(w: World, step: number): [number, number] {
     for (let g = 0; g < GEM_CAPACITY; g++) {
       if (!w.gstate[g]) continue;
       const d = Math.hypot((w.gx[g] ?? 0) - w.px, (w.gy[g] ?? 0) - w.py);
-      if (d < best && d < 150) [best, tx, ty] = [d, w.gx[g] ?? 0, w.gy[g] ?? 0];
+      if (d < best && d < 300) [best, tx, ty] = [d, w.gx[g] ?? 0, w.gy[g] ?? 0];
     }
   }
   if (best === Infinity) return [Math.cos(step / 400), Math.sin(step / 400)];
@@ -45,8 +45,8 @@ describe("trọn một trận Thanh Vân Sơn", () => {
       seed: "tron-tran",
       zoneId: "thanh-van-son",
       characterId: "kiem-tu",
-      viewW: 200,
-      viewH: 400,
+      viewW: 400,
+      viewH: 800,
     });
     let step = 0;
     let shrines = 0;
@@ -86,18 +86,18 @@ describe("trọn một trận Thanh Vân Sơn", () => {
       seed: "elite",
       zoneId: "thanh-van-son",
       characterId: "kiem-tu",
-      viewW: 200,
-      viewH: 400,
+      viewW: 400,
+      viewH: 800,
     });
     const lang = w.monsterTypes.find((m) => m.id === "lang-vuong")!;
-    const i = w.addMonster(lang, w.px + 30, w.py);
+    const i = w.addMonster(lang, w.px + 60, w.py);
     w.encounters.applyTraits(i, 4 | 2); // split + shield
     expect(w.mshield[i]).toBeGreaterThan(0);
     const before = w.alive;
     w.killMonster(i);
     expect(w.elitesKilled).toBe(1);
     expect(w.alive).toBe(before - 1 + GAME_DATA.runRules.eliteTraits.splitCount);
-    w.killWithin(100);
+    w.killWithin(200);
     expect(w.elitesKilled).toBe(1);
   });
 
@@ -106,8 +106,8 @@ describe("trọn một trận Thanh Vân Sơn", () => {
       seed: "r",
       zoneId: "thanh-van-son",
       characterId: "kiem-tu",
-      viewW: 200,
-      viewH: 400,
+      viewW: 400,
+      viewH: 800,
     });
     for (let s = 0; s < 600; s++) w.step(DT, 0, 0);
     w.retreat();

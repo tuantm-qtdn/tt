@@ -1,7 +1,7 @@
 {
  "frames": [
   {
-   "filename": "claw-swipe 0",
+   "filename": "0",
    "frame": {
     "x": 0,
     "y": 0,
@@ -23,7 +23,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 1",
+   "filename": "1",
    "frame": {
     "x": 128,
     "y": 0,
@@ -45,7 +45,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 2",
+   "filename": "2",
    "frame": {
     "x": 256,
     "y": 0,
@@ -67,7 +67,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 3",
+   "filename": "3",
    "frame": {
     "x": 384,
     "y": 0,
@@ -89,7 +89,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 4",
+   "filename": "4",
    "frame": {
     "x": 0,
     "y": 96,
@@ -111,7 +111,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 5",
+   "filename": "5",
    "frame": {
     "x": 128,
     "y": 96,
@@ -133,7 +133,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 6",
+   "filename": "6",
    "frame": {
     "x": 256,
     "y": 96,
@@ -155,7 +155,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 7",
+   "filename": "7",
    "frame": {
     "x": 384,
     "y": 96,
@@ -177,7 +177,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 8",
+   "filename": "8",
    "frame": {
     "x": 0,
     "y": 192,
@@ -199,7 +199,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 9",
+   "filename": "9",
    "frame": {
     "x": 128,
     "y": 192,
@@ -221,7 +221,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 10",
+   "filename": "10",
    "frame": {
     "x": 256,
     "y": 192,
@@ -243,7 +243,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 11",
+   "filename": "11",
    "frame": {
     "x": 384,
     "y": 192,
@@ -265,7 +265,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 12",
+   "filename": "12",
    "frame": {
     "x": 0,
     "y": 288,
@@ -287,7 +287,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 13",
+   "filename": "13",
    "frame": {
     "x": 128,
     "y": 288,
@@ -309,7 +309,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 14",
+   "filename": "14",
    "frame": {
     "x": 256,
     "y": 288,
@@ -331,7 +331,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 15",
+   "filename": "15",
    "frame": {
     "x": 384,
     "y": 288,
@@ -353,7 +353,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 16",
+   "filename": "16",
    "frame": {
     "x": 0,
     "y": 384,
@@ -375,7 +375,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 17",
+   "filename": "17",
    "frame": {
     "x": 128,
     "y": 384,
@@ -397,7 +397,7 @@
    "duration": 50
   },
   {
-   "filename": "claw-swipe 18",
+   "filename": "18",
    "frame": {
     "x": 256,
     "y": 384,

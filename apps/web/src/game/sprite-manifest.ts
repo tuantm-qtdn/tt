@@ -1,0 +1,272 @@
+/**
+ * Bảng hình của màn trận. `pnpm bake:sprites` đọc bảng này, ghép các lớp trong `apps/web/art/`
+ * thành một atlas ở `apps/web/public/sprites/`. Thêm hoặc đổi hình thì sửa ở đây rồi bake lại.
+ */
+
+/** Đổi màu: đặt lại sắc độ (0 đến 360) và độ đậm (0 đến 1), nhân độ sáng. */
+export interface Recolor {
+  readonly hue: number;
+  readonly saturation: number;
+  readonly light?: number;
+}
+
+export interface SpriteEntry {
+  readonly key: string;
+  readonly name: string;
+  /** File PNG trong `apps/web/art/`, chồng từ dưới lên. */
+  readonly layers?: readonly string[];
+  /** Hình tự vẽ bằng lưới ký tự, mỗi ký tự một pixel, "." là trong suốt. */
+  readonly draw?: { readonly rows: readonly string[]; readonly palette: Record<string, string> };
+  readonly recolor?: Recolor;
+  /** Viền 1 pixel để tinh anh, boss và vật phẩm nổi khỏi nền tối. */
+  readonly outline?: string;
+  /** Bội số nguyên khi vẽ trong trận. */
+  readonly scale?: 1 | 2 | 3;
+  /** Đạn xoay theo hướng bay; giá trị là góc (độ) của hình gốc so với hướng sang phải. */
+  readonly facing?: number;
+}
+
+const DOLL = "dcss/player";
+const MON = "dcss/mon";
+const TREE = "dcss/dngn/trees";
+const COLUMN = "dcss/dngn/statues/crumbled_column";
+
+export const SPRITES: readonly SpriteEntry[] = [
+  // Tu sĩ: khóa là "tu-" + mã trong shared/data/characters.
+  {
+    key: "tu-kiem-tu",
+    name: "Kiếm tu",
+    layers: [
+      `${DOLL}/cloak/white.png`,
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/robe_white_blue.png`,
+      `${DOLL}/hair/elf_black.png`,
+      `${DOLL}/hand1/long_sword_slant.png`,
+    ],
+  },
+  {
+    key: "tu-hoa-phap-tu",
+    name: "Hỏa pháp tu",
+    layers: [
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/robe_red_gold.png`,
+      `${DOLL}/hair/arwen.png`,
+      `${DOLL}/hand1/misc/fire_red.png`,
+    ],
+  },
+
+  // Yêu thú: khóa trùng mã trong shared/data/monsters.
+  { key: "moc-yeu", name: "Mộc yêu", layers: [`${MON}/fungi_plants/vine_stalker.png`] },
+  { key: "doc-nhen", name: "Độc nhện", layers: [`${MON}/animals/spider.png`] },
+  { key: "dang-xa", name: "Đằng xà", layers: [`${MON}/animals/adder.png`] },
+  { key: "thanh-lang", name: "Thanh lang", layers: [`${MON}/animals/wolf.png`] },
+  { key: "son-tinh", name: "Sơn tinh", layers: [`${MON}/stone_giant.png`] },
+  {
+    key: "lang-vuong",
+    name: "Thanh Lang Vương",
+    layers: [`${MON}/animals/wolf.png`],
+    recolor: { hue: 205, saturation: 0.45, light: 0.95 },
+    outline: "#60a5fa",
+    scale: 2,
+  },
+  {
+    key: "thu-linh",
+    name: "Thụ linh ngàn năm",
+    layers: [`${MON}/fungi_plants/treant.png`],
+    recolor: { hue: 28, saturation: 0.6, light: 1.1 },
+    outline: "#f3d98b",
+    scale: 2,
+  },
+  {
+    key: "thanh-van-lao-thu",
+    name: "Thanh Vân Lão Thụ",
+    layers: [`${MON}/fungi_plants/treant.png`],
+    outline: "#c084fc",
+    scale: 3,
+  },
+
+  // Linh thú
+  {
+    key: "linh-ho",
+    name: "Linh hồ",
+    layers: [`${MON}/animals/jackal.png`],
+    recolor: { hue: 165, saturation: 0.55, light: 1.5 },
+    outline: "#4fd1a1",
+  },
+
+  // Đạn thần thông
+  { key: "proj-sword", name: "Phi kiếm", layers: ["tu-ve/phi-kiem.png"], facing: 0 },
+  { key: "proj-water", name: "Thủy tiễn", layers: ["dcss/effect/icicle2.png"], facing: 0 },
+  { key: "proj-fire", name: "Cầu lửa", layers: ["dcss/effect/flame0.png"] },
+  { key: "proj-orb", name: "Thạch cầu", layers: ["dcss/effect/stone0.png"] },
+  {
+    key: "proj-talisman",
+    name: "Phù",
+    draw: {
+      palette: { k: "#1a1208", a: "#d9b35c", b: "#f3d98b", r: "#b3261e" },
+      rows: [
+        "kkkkkkkkk",
+        "kbbbbbbak",
+        "kbbrrrbak",
+        "kbbbrbbak",
+        "kbrrrrrak",
+        "kbbbrbbak",
+        "kbbrbrbak",
+        "kbrbbbrak",
+        "kbbrrrbak",
+        "kbbbrbbak",
+        "kbbbrbbak",
+        "kaaaaaaak",
+        "kkkkkkkkk",
+      ],
+    },
+  },
+  {
+    key: "proj-pill",
+    name: "Độc đan",
+    draw: {
+      palette: { k: "#0d1a0c", a: "#2c5a28", b: "#5e9e3a", c: "#d6f59a" },
+      rows: [
+        "..kkkk..",
+        ".kbbbbk.",
+        "kbccbbbk",
+        "kbcbbbak",
+        "kbbbbbak",
+        "kbbbbaak",
+        ".kaaaak.",
+        "..kkkk..",
+      ],
+    },
+  },
+  {
+    key: "proj-leaf",
+    name: "Phi diệp",
+    draw: {
+      palette: { k: "#0d1a0c", a: "#357530", b: "#7cc048", c: "#c8f08a" },
+      rows: [
+        ".......kkk",
+        ".....kkbbk",
+        "...kkbbcbk",
+        "..kbbbcbk.",
+        ".kbbbcbbk.",
+        ".kbbcbak..",
+        ".kbcbaak..",
+        ".kcaakk...",
+        "kckkk.....",
+        "kk........",
+      ],
+    },
+  },
+
+  // Trên mặt đất
+  {
+    key: "gem",
+    name: "Linh khí",
+    draw: {
+      palette: { k: "#0b2030", a: "#2f7fb0", b: "#7dd3fc", c: "#e0f2fe" },
+      rows: [
+        "...k...",
+        "..kbk..",
+        ".kbcbk.",
+        "kbccbak",
+        "kbcbaak",
+        ".kbaak.",
+        "..kak..",
+        "...k...",
+      ],
+    },
+  },
+  {
+    key: "item-heal",
+    name: "Hồi huyết đan",
+    layers: ["tu-ve/hoi-huyet-dan.png"],
+    outline: "#f87171",
+  },
+  {
+    key: "item-magnet",
+    name: "Tụ linh châu",
+    layers: ["tu-ve/tu-linh-chau.png"],
+    outline: "#7dd3fc",
+  },
+  {
+    key: "item-bomb",
+    name: "Bạo phá châu",
+    layers: ["tu-ve/bao-pha-chau.png"],
+    outline: "#fb923c",
+  },
+  {
+    key: "item-chest",
+    name: "Rương",
+    layers: ["tu-ve/ruong.png"],
+    outline: "#f3d98b",
+  },
+  {
+    key: "item-boss-chest",
+    name: "Rương boss",
+    layers: ["tu-ve/ruong-boss.png"],
+    outline: "#facc15",
+    scale: 2,
+  },
+  {
+    key: "shrine",
+    name: "Linh đàn",
+    layers: ["dcss/dngn/altars/generic.png"],
+    outline: "#4fd1a1",
+  },
+
+  // Đạo cụ nền, chỉ để nhìn, không va chạm.
+  { key: "prop-tree-1", name: "Cổ thụ 1", layers: [`${TREE}/mangrove1.png`], scale: 2 },
+  { key: "prop-tree-2", name: "Cổ thụ 2", layers: [`${TREE}/mangrove2.png`], scale: 2 },
+  { key: "prop-tree-3", name: "Cổ thụ 3", layers: [`${TREE}/mangrove3.png`], scale: 2 },
+  { key: "prop-bush-1", name: "Bụi cây 1", layers: [`${MON}/fungi_plants/bush2.png`] },
+  { key: "prop-bush-2", name: "Bụi cây 2", layers: [`${MON}/fungi_plants/bush4.png`] },
+  { key: "prop-column-1", name: "Trụ đổ 1", layers: [`${COLUMN}_2.png`] },
+  { key: "prop-column-2", name: "Trụ đổ 2", layers: [`${COLUMN}_4.png`] },
+  { key: "prop-column-3", name: "Trụ đổ 3", layers: [`${COLUMN}_6.png`] },
+];
+
+/** Nền từng giới: các ô 32×32 rải theo hàm băm cố định thành một ảnh lặp 8×8 ô. */
+export interface GroundEntry {
+  readonly zoneId: string;
+  readonly tiles: readonly string[];
+  /** Nhân độ sáng để hợp với tông tối. */
+  readonly light: number;
+  readonly props: readonly string[];
+}
+
+export const GROUND_TILES = 8;
+
+export const GROUNDS: readonly GroundEntry[] = [
+  {
+    zoneId: "thanh-van-son",
+    tiles: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `dcss/dngn/floor/lair${i}.png`),
+    light: 1.35,
+    props: [
+      "prop-tree-1",
+      "prop-tree-2",
+      "prop-tree-3",
+      "prop-bush-1",
+      "prop-bush-2",
+      "prop-bush-1",
+      "prop-bush-2",
+      "prop-column-1",
+      "prop-column-2",
+      "prop-column-3",
+    ],
+  },
+];
+
+const byKey = new Map(SPRITES.map((s) => [s.key, s]));
+
+export const hasSprite = (key: string): boolean => byKey.has(key);
+
+export const spriteScale = (key: string): number => byKey.get(key)?.scale ?? 1;
+
+/** Góc cộng thêm (radian) khi xoay đạn theo hướng bay; null là không xoay. */
+export function spriteFacing(key: string): number | null {
+  const deg = byKey.get(key)?.facing;
+  return deg === undefined ? null : (-deg * Math.PI) / 180;
+}
+
+export const characterSprite = (id: string): string => `tu-${id}`;
+export const groundTexture = (zoneId: string): string => `ground-${zoneId}`;

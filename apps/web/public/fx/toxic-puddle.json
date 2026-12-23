@@ -1,7 +1,7 @@
 {
  "frames": [
   {
-   "filename": "toxic-puddle 0",
+   "filename": "0",
    "frame": {
     "x": 0,
     "y": 0,
@@ -23,7 +23,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 1",
+   "filename": "1",
    "frame": {
     "x": 176,
     "y": 0,
@@ -45,7 +45,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 2",
+   "filename": "2",
    "frame": {
     "x": 352,
     "y": 0,
@@ -67,7 +67,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 3",
+   "filename": "3",
    "frame": {
     "x": 528,
     "y": 0,
@@ -89,7 +89,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 4",
+   "filename": "4",
    "frame": {
     "x": 704,
     "y": 0,
@@ -111,7 +111,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 5",
+   "filename": "5",
    "frame": {
     "x": 880,
     "y": 0,
@@ -133,7 +133,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 6",
+   "filename": "6",
    "frame": {
     "x": 0,
     "y": 100,
@@ -155,7 +155,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 7",
+   "filename": "7",
    "frame": {
     "x": 176,
     "y": 100,
@@ -177,7 +177,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 8",
+   "filename": "8",
    "frame": {
     "x": 352,
     "y": 100,
@@ -199,7 +199,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 9",
+   "filename": "9",
    "frame": {
     "x": 528,
     "y": 100,
@@ -221,7 +221,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 10",
+   "filename": "10",
    "frame": {
     "x": 704,
     "y": 100,
@@ -243,7 +243,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 11",
+   "filename": "11",
    "frame": {
     "x": 880,
     "y": 100,
@@ -265,7 +265,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 12",
+   "filename": "12",
    "frame": {
     "x": 0,
     "y": 200,
@@ -287,7 +287,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 13",
+   "filename": "13",
    "frame": {
     "x": 176,
     "y": 200,
@@ -309,7 +309,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 14",
+   "filename": "14",
    "frame": {
     "x": 352,
     "y": 200,
@@ -331,7 +331,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 15",
+   "filename": "15",
    "frame": {
     "x": 528,
     "y": 200,
@@ -353,7 +353,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 16",
+   "filename": "16",
    "frame": {
     "x": 704,
     "y": 200,
@@ -375,7 +375,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 17",
+   "filename": "17",
    "frame": {
     "x": 880,
     "y": 200,
@@ -397,7 +397,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 18",
+   "filename": "18",
    "frame": {
     "x": 0,
     "y": 300,
@@ -419,7 +419,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 19",
+   "filename": "19",
    "frame": {
     "x": 176,
     "y": 300,
@@ -441,7 +441,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 20",
+   "filename": "20",
    "frame": {
     "x": 352,
     "y": 300,
@@ -463,7 +463,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 21",
+   "filename": "21",
    "frame": {
     "x": 528,
     "y": 300,
@@ -485,7 +485,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 22",
+   "filename": "22",
    "frame": {
     "x": 704,
     "y": 300,
@@ -507,7 +507,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 23",
+   "filename": "23",
    "frame": {
     "x": 880,
     "y": 300,
@@ -529,7 +529,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 24",
+   "filename": "24",
    "frame": {
     "x": 0,
     "y": 400,
@@ -551,7 +551,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 25",
+   "filename": "25",
    "frame": {
     "x": 176,
     "y": 400,
@@ -573,7 +573,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 26",
+   "filename": "26",
    "frame": {
     "x": 352,
     "y": 400,
@@ -595,7 +595,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 27",
+   "filename": "27",
    "frame": {
     "x": 528,
     "y": 400,
@@ -617,7 +617,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 28",
+   "filename": "28",
    "frame": {
     "x": 704,
     "y": 400,
@@ -639,7 +639,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 29",
+   "filename": "29",
    "frame": {
     "x": 880,
     "y": 400,
@@ -661,7 +661,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 30",
+   "filename": "30",
    "frame": {
     "x": 0,
     "y": 500,
@@ -683,7 +683,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 31",
+   "filename": "31",
    "frame": {
     "x": 176,
     "y": 500,
@@ -705,7 +705,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 32",
+   "filename": "32",
    "frame": {
     "x": 352,
     "y": 500,
@@ -727,7 +727,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 33",
+   "filename": "33",
    "frame": {
     "x": 528,
     "y": 500,
@@ -749,7 +749,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 34",
+   "filename": "34",
    "frame": {
     "x": 704,
     "y": 500,
@@ -771,7 +771,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 35",
+   "filename": "35",
    "frame": {
     "x": 880,
     "y": 500,
@@ -793,7 +793,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 36",
+   "filename": "36",
    "frame": {
     "x": 0,
     "y": 600,
@@ -815,7 +815,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 37",
+   "filename": "37",
    "frame": {
     "x": 176,
     "y": 600,
@@ -837,7 +837,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 38",
+   "filename": "38",
    "frame": {
     "x": 352,
     "y": 600,
@@ -859,7 +859,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 39",
+   "filename": "39",
    "frame": {
     "x": 528,
     "y": 600,
@@ -881,7 +881,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 40",
+   "filename": "40",
    "frame": {
     "x": 704,
     "y": 600,
@@ -903,7 +903,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 41",
+   "filename": "41",
    "frame": {
     "x": 880,
     "y": 600,
@@ -925,7 +925,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 42",
+   "filename": "42",
    "frame": {
     "x": 0,
     "y": 700,
@@ -947,7 +947,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 43",
+   "filename": "43",
    "frame": {
     "x": 176,
     "y": 700,
@@ -969,7 +969,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 44",
+   "filename": "44",
    "frame": {
     "x": 352,
     "y": 700,
@@ -991,7 +991,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 45",
+   "filename": "45",
    "frame": {
     "x": 528,
     "y": 700,
@@ -1013,7 +1013,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 46",
+   "filename": "46",
    "frame": {
     "x": 704,
     "y": 700,
@@ -1035,7 +1035,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 47",
+   "filename": "47",
    "frame": {
     "x": 880,
     "y": 700,
@@ -1057,7 +1057,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 48",
+   "filename": "48",
    "frame": {
     "x": 0,
     "y": 800,
@@ -1079,7 +1079,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 49",
+   "filename": "49",
    "frame": {
     "x": 176,
     "y": 800,
@@ -1101,7 +1101,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 50",
+   "filename": "50",
    "frame": {
     "x": 352,
     "y": 800,
@@ -1123,7 +1123,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 51",
+   "filename": "51",
    "frame": {
     "x": 528,
     "y": 800,
@@ -1145,7 +1145,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 52",
+   "filename": "52",
    "frame": {
     "x": 704,
     "y": 800,
@@ -1167,7 +1167,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 53",
+   "filename": "53",
    "frame": {
     "x": 880,
     "y": 800,
@@ -1189,7 +1189,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 54",
+   "filename": "54",
    "frame": {
     "x": 0,
     "y": 900,
@@ -1211,7 +1211,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 55",
+   "filename": "55",
    "frame": {
     "x": 176,
     "y": 900,
@@ -1233,7 +1233,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 56",
+   "filename": "56",
    "frame": {
     "x": 352,
     "y": 900,
@@ -1255,7 +1255,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 57",
+   "filename": "57",
    "frame": {
     "x": 528,
     "y": 900,
@@ -1277,7 +1277,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 58",
+   "filename": "58",
    "frame": {
     "x": 704,
     "y": 900,
@@ -1299,7 +1299,7 @@
    "duration": 67
   },
   {
-   "filename": "toxic-puddle 59",
+   "filename": "59",
    "frame": {
     "x": 880,
     "y": 900,

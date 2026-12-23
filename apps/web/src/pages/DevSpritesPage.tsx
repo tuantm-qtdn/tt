@@ -1,0 +1,63 @@
+import { GROUNDS, groundTexture, SPRITES } from "../game/sprite-manifest.ts";
+import { useEffect, useState } from "react";
+
+interface Atlas {
+  frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }>;
+}
+
+const ZOOM = 2;
+
+/** Trang xem mọi hình trong atlas trên nền thật của giới: /dev/sprites. */
+export function DevSpritesPage() {
+  const [atlas, setAtlas] = useState<Atlas | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/sprites/atlas.json")
+      .then((r) => r.json() as Promise<Atlas>)
+      .then((a) => {
+        if (!cancelled) setAtlas(a);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const ground = GROUNDS[0] ? `url(/sprites/${groundTexture(GROUNDS[0].zoneId)}.png)` : undefined;
+
+  return (
+    <div className="flex flex-col gap-3 p-5">
+      <h1 className="m-0 text-3xl text-gold">Hình màn trận</h1>
+      <p className="m-0 text-muted">{atlas ? `${SPRITES.length} hình` : "Đang tải…"}</p>
+      <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
+        {SPRITES.map((e) => {
+          const f = atlas?.frames[e.key]?.frame;
+          return (
+            <li key={e.key} className="flex flex-col items-center gap-1 text-center leading-none">
+              <div
+                className="grid h-24 w-full place-items-center"
+                style={{ backgroundImage: ground, imageRendering: "pixelated" }}
+              >
+                {f ? (
+                  <div
+                    role="img"
+                    aria-label={e.name}
+                    style={{
+                      width: f.w,
+                      height: f.h,
+                      transform: `scale(${ZOOM})`,
+                      background: `url(/sprites/atlas.png) -${f.x}px -${f.y}px`,
+                      imageRendering: "pixelated",
+                    }}
+                  />
+                ) : null}
+              </div>
+              <span>{e.name}</span>
+              <span className="text-sm text-muted">{e.key}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

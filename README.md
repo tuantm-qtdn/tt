@@ -43,6 +43,14 @@ pnpm bake:fx      # xuất sprite sheet vào apps/web/public/fx, xem ở /dev/fx
 
 Thêm hoặc đổi màu hiệu ứng trong `packages/shared/src/data/fx-manifest.ts` rồi bake lại và commit. CI báo đỏ nếu quên bake.
 
+Hình màn trận (32×32, CC0; nguồn từng file ghi ở `apps/web/public/sprites/CREDITS.md`):
+
+```sh
+pnpm bake:sprites   # ghép apps/web/art thành atlas ở apps/web/public/sprites, xem ở /dev/sprites
+```
+
+Thêm hoặc đổi hình trong `apps/web/src/game/sprite-manifest.ts` rồi bake lại và commit. CI cũng báo đỏ nếu quên bake.
+
 Sửa `apps/api/src/db/schema.ts` thì chạy `pnpm db:generate` để tạo migration mới.
 
 ## Bản chạy thật

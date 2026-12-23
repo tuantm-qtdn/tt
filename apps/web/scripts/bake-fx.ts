@@ -29,7 +29,7 @@ interface FxLib {
     fx: unknown,
     r: Rendered,
     name: string,
-  ): { png: Uint8Array; json: { meta: { image: string } } };
+  ): { png: Uint8Array; json: { frames: { filename: string }[]; meta: { image: string } } };
 }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -51,6 +51,8 @@ for (const e of FX_MANIFEST) {
     ...(e.options ? { options: e.options } : {}),
   });
   const sheet = lib.spriteSheet(fx, r, e.key);
+  // Phaser tìm khung Aseprite theo số thứ tự; để tên gốc "<key> 0" thì hoạt ảnh không có khung nào.
+  sheet.json.frames.forEach((f, i) => (f.filename = String(i)));
   files.set(`${e.key}.png`, sheet.png);
   files.set(`${e.key}.json`, JSON.stringify(sheet.json, null, 1) + "\n");
   console.log(`${e.key.padEnd(18)} ${e.id.padEnd(28)} ${r.n} khung`);

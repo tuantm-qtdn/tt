@@ -1,7 +1,7 @@
 {
  "frames": [
   {
-   "filename": "potion 0",
+   "filename": "0",
    "frame": {
     "x": 0,
     "y": 0,
@@ -23,7 +23,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 1",
+   "filename": "1",
    "frame": {
     "x": 56,
     "y": 0,
@@ -45,7 +45,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 2",
+   "filename": "2",
    "frame": {
     "x": 112,
     "y": 0,
@@ -67,7 +67,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 3",
+   "filename": "3",
    "frame": {
     "x": 168,
     "y": 0,
@@ -89,7 +89,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 4",
+   "filename": "4",
    "frame": {
     "x": 224,
     "y": 0,
@@ -111,7 +111,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 5",
+   "filename": "5",
    "frame": {
     "x": 280,
     "y": 0,
@@ -133,7 +133,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 6",
+   "filename": "6",
    "frame": {
     "x": 336,
     "y": 0,
@@ -155,7 +155,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 7",
+   "filename": "7",
    "frame": {
     "x": 392,
     "y": 0,
@@ -177,7 +177,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 8",
+   "filename": "8",
    "frame": {
     "x": 448,
     "y": 0,
@@ -199,7 +199,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 9",
+   "filename": "9",
    "frame": {
     "x": 504,
     "y": 0,
@@ -221,7 +221,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 10",
+   "filename": "10",
    "frame": {
     "x": 0,
     "y": 72,
@@ -243,7 +243,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 11",
+   "filename": "11",
    "frame": {
     "x": 56,
     "y": 72,
@@ -265,7 +265,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 12",
+   "filename": "12",
    "frame": {
     "x": 112,
     "y": 72,
@@ -287,7 +287,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 13",
+   "filename": "13",
    "frame": {
     "x": 168,
     "y": 72,
@@ -309,7 +309,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 14",
+   "filename": "14",
    "frame": {
     "x": 224,
     "y": 72,
@@ -331,7 +331,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 15",
+   "filename": "15",
    "frame": {
     "x": 280,
     "y": 72,
@@ -353,7 +353,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 16",
+   "filename": "16",
    "frame": {
     "x": 336,
     "y": 72,
@@ -375,7 +375,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 17",
+   "filename": "17",
    "frame": {
     "x": 392,
     "y": 72,
@@ -397,7 +397,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 18",
+   "filename": "18",
    "frame": {
     "x": 448,
     "y": 72,
@@ -419,7 +419,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 19",
+   "filename": "19",
    "frame": {
     "x": 504,
     "y": 72,
@@ -441,7 +441,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 20",
+   "filename": "20",
    "frame": {
     "x": 0,
     "y": 144,
@@ -463,7 +463,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 21",
+   "filename": "21",
    "frame": {
     "x": 56,
     "y": 144,
@@ -485,7 +485,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 22",
+   "filename": "22",
    "frame": {
     "x": 112,
     "y": 144,
@@ -507,7 +507,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 23",
+   "filename": "23",
    "frame": {
     "x": 168,
     "y": 144,
@@ -529,7 +529,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 24",
+   "filename": "24",
    "frame": {
     "x": 224,
     "y": 144,
@@ -551,7 +551,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 25",
+   "filename": "25",
    "frame": {
     "x": 280,
     "y": 144,
@@ -573,7 +573,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 26",
+   "filename": "26",
    "frame": {
     "x": 336,
     "y": 144,
@@ -595,7 +595,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 27",
+   "filename": "27",
    "frame": {
     "x": 392,
     "y": 144,
@@ -617,7 +617,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 28",
+   "filename": "28",
    "frame": {
     "x": 448,
     "y": 144,
@@ -639,7 +639,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 29",
+   "filename": "29",
    "frame": {
     "x": 504,
     "y": 144,
@@ -661,7 +661,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 30",
+   "filename": "30",
    "frame": {
     "x": 0,
     "y": 216,
@@ -683,7 +683,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 31",
+   "filename": "31",
    "frame": {
     "x": 56,
     "y": 216,
@@ -705,7 +705,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 32",
+   "filename": "32",
    "frame": {
     "x": 112,
     "y": 216,
@@ -727,7 +727,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 33",
+   "filename": "33",
    "frame": {
     "x": 168,
     "y": 216,
@@ -749,7 +749,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 34",
+   "filename": "34",
    "frame": {
     "x": 224,
     "y": 216,
@@ -771,7 +771,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 35",
+   "filename": "35",
    "frame": {
     "x": 280,
     "y": 216,
@@ -793,7 +793,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 36",
+   "filename": "36",
    "frame": {
     "x": 336,
     "y": 216,
@@ -815,7 +815,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 37",
+   "filename": "37",
    "frame": {
     "x": 392,
     "y": 216,
@@ -837,7 +837,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 38",
+   "filename": "38",
    "frame": {
     "x": 448,
     "y": 216,
@@ -859,7 +859,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 39",
+   "filename": "39",
    "frame": {
     "x": 504,
     "y": 216,
@@ -881,7 +881,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 40",
+   "filename": "40",
    "frame": {
     "x": 0,
     "y": 288,
@@ -903,7 +903,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 41",
+   "filename": "41",
    "frame": {
     "x": 56,
     "y": 288,
@@ -925,7 +925,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 42",
+   "filename": "42",
    "frame": {
     "x": 112,
     "y": 288,
@@ -947,7 +947,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 43",
+   "filename": "43",
    "frame": {
     "x": 168,
     "y": 288,
@@ -969,7 +969,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 44",
+   "filename": "44",
    "frame": {
     "x": 224,
     "y": 288,
@@ -991,7 +991,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 45",
+   "filename": "45",
    "frame": {
     "x": 280,
     "y": 288,
@@ -1013,7 +1013,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 46",
+   "filename": "46",
    "frame": {
     "x": 336,
     "y": 288,
@@ -1035,7 +1035,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 47",
+   "filename": "47",
    "frame": {
     "x": 392,
     "y": 288,
@@ -1057,7 +1057,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 48",
+   "filename": "48",
    "frame": {
     "x": 448,
     "y": 288,
@@ -1079,7 +1079,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 49",
+   "filename": "49",
    "frame": {
     "x": 504,
     "y": 288,
@@ -1101,7 +1101,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 50",
+   "filename": "50",
    "frame": {
     "x": 0,
     "y": 360,
@@ -1123,7 +1123,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 51",
+   "filename": "51",
    "frame": {
     "x": 56,
     "y": 360,
@@ -1145,7 +1145,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 52",
+   "filename": "52",
    "frame": {
     "x": 112,
     "y": 360,
@@ -1167,7 +1167,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 53",
+   "filename": "53",
    "frame": {
     "x": 168,
     "y": 360,
@@ -1189,7 +1189,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 54",
+   "filename": "54",
    "frame": {
     "x": 224,
     "y": 360,
@@ -1211,7 +1211,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 55",
+   "filename": "55",
    "frame": {
     "x": 280,
     "y": 360,
@@ -1233,7 +1233,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 56",
+   "filename": "56",
    "frame": {
     "x": 336,
     "y": 360,
@@ -1255,7 +1255,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 57",
+   "filename": "57",
    "frame": {
     "x": 392,
     "y": 360,
@@ -1277,7 +1277,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 58",
+   "filename": "58",
    "frame": {
     "x": 448,
     "y": 360,
@@ -1299,7 +1299,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 59",
+   "filename": "59",
    "frame": {
     "x": 504,
     "y": 360,
@@ -1321,7 +1321,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 60",
+   "filename": "60",
    "frame": {
     "x": 0,
     "y": 432,
@@ -1343,7 +1343,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 61",
+   "filename": "61",
    "frame": {
     "x": 56,
     "y": 432,
@@ -1365,7 +1365,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 62",
+   "filename": "62",
    "frame": {
     "x": 112,
     "y": 432,
@@ -1387,7 +1387,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 63",
+   "filename": "63",
    "frame": {
     "x": 168,
     "y": 432,
@@ -1409,7 +1409,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 64",
+   "filename": "64",
    "frame": {
     "x": 224,
     "y": 432,
@@ -1431,7 +1431,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 65",
+   "filename": "65",
    "frame": {
     "x": 280,
     "y": 432,
@@ -1453,7 +1453,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 66",
+   "filename": "66",
    "frame": {
     "x": 336,
     "y": 432,
@@ -1475,7 +1475,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 67",
+   "filename": "67",
    "frame": {
     "x": 392,
     "y": 432,
@@ -1497,7 +1497,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 68",
+   "filename": "68",
    "frame": {
     "x": 448,
     "y": 432,
@@ -1519,7 +1519,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 69",
+   "filename": "69",
    "frame": {
     "x": 504,
     "y": 432,
@@ -1541,7 +1541,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 70",
+   "filename": "70",
    "frame": {
     "x": 0,
     "y": 504,
@@ -1563,7 +1563,7 @@
    "duration": 33
   },
   {
-   "filename": "potion 71",
+   "filename": "71",
    "frame": {
     "x": 56,
     "y": 504,

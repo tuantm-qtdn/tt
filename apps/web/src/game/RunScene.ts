@@ -1,13 +1,20 @@
 import { FX_MANIFEST, GAME_DATA, maxLevelOf } from "@tt/shared";
 import * as Phaser from "phaser";
-import { DIGIT_CELL, makeTextures } from "./art.ts";
+import { DIGIT_CELL, drawVignette, makeDigits } from "./art.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import { MoveInput } from "./input.ts";
 import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim/arsenal.ts";
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
 import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
 import { GEM_CAPACITY, type World } from "./sim/world.ts";
-import { ELEMENT_TINT, projectileTexture, rotates } from "./visuals.ts";
+import {
+  characterSprite,
+  GROUNDS,
+  groundTexture,
+  spriteFacing,
+  spriteScale,
+} from "./sprite-manifest.ts";
+import { ELEMENT_TINT, projectileTexture } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
 /** Máy chậm thì bỏ bớt, không cố đuổi kịp (tránh vòng xoáy càng chậm càng nhiều bước). */
@@ -25,6 +32,11 @@ export interface RunSceneOptions {
 }
 const ONE_SHOT_POOL = 48;
 const NUMBER_LIFE = 0.6;
+const ATLAS = "sprites";
+const FLASH_SEC = 0.08;
+/** Mỗi ô đất cạnh này có tối đa một đạo cụ nền. */
+const PROP_CELL = 150;
+const PROP_POOL = 64;
 
 /** Hiệu ứng cần nạp: hiệu ứng của mọi thần thông và tia trúng chung. */
 const FX_KEYS = [
@@ -46,6 +58,10 @@ export class RunScene extends Phaser.Scene {
   private ground!: Phaser.GameObjects.TileSprite;
   private monsterSprites: Phaser.GameObjects.Image[] = [];
   private monsterTex!: Int16Array;
+  private monsterHp!: Float32Array;
+  private monsterFlash!: Float32Array;
+  private props: Phaser.GameObjects.Image[] = [];
+  private propCell = "";
   private gemSprites: Phaser.GameObjects.Image[] = [];
   private projSprites: Phaser.GameObjects.Image[] = [];
   private projTex: (string | null)[] = [];
@@ -56,7 +72,7 @@ export class RunScene extends Phaser.Scene {
   private shrine!: Phaser.GameObjects.Image;
   private areaSprites: Phaser.GameObjects.Sprite[] = [];
   private areaSerial = new Uint32Array(AREA_CAPACITY);
-  private summonSprites: Phaser.GameObjects.Sprite[] = [];
+  private summonSprites: Phaser.GameObjects.Image[] = [];
   private oneShots: Phaser.GameObjects.Sprite[] = [];
   private oneShotNext = 0;
   private numbers: Phaser.GameObjects.BitmapText[] = [];
@@ -102,11 +118,16 @@ export class RunScene extends Phaser.Scene {
   }
 
   preload(): void {
+    this.load.atlas(ATLAS, "/sprites/atlas.png", "/sprites/atlas.json");
+    for (const g of GROUNDS) {
+      const ground = groundTexture(g.zoneId);
+      this.load.image(ground, `/sprites/${ground}.png`);
+    }
     for (const key of FX_KEYS) this.load.aseprite(key, `/fx/${key}.png`, `/fx/${key}.json`);
   }
 
   create(): void {
-    makeTextures(this);
+    makeDigits(this);
     for (const key of FX_KEYS) {
       this.anims.createFromAseprite(key);
       const json = this.cache.json.get(key) as
@@ -136,37 +157,43 @@ export class RunScene extends Phaser.Scene {
     const w = this.world;
 
     this.ground = this.add
-      .tileSprite(0, 0, cam.width, cam.height, "ground")
+      .tileSprite(0, 0, cam.width, cam.height, groundTexture(w.zone.id))
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(-10);
+    for (let k = 0; k < PROP_POOL; k++)
+      this.props.push(this.add.image(0, 0, ATLAS).setVisible(false).setDepth(-5));
+    drawVignette(this, cam.width, cam.height);
+    const vignette = this.add.image(0, 0, "vignette").setOrigin(0).setScrollFactor(0).setDepth(900);
     this.areaGfx = this.add.graphics().setDepth(2);
     for (let a = 0; a < AREA_CAPACITY; a++)
-      this.areaSprites.push(this.add.sprite(0, 0, "gem").setVisible(false).setDepth(3));
+      this.areaSprites.push(this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(3));
 
     const types = w.monsterTypes;
     this.monsterTex = new Int16Array(w.capacity).fill(-1);
+    this.monsterHp = new Float32Array(w.capacity);
+    this.monsterFlash = new Float32Array(w.capacity);
     for (let i = 0; i < w.capacity; i++) {
       this.monsterSprites.push(
         this.add
-          .image(0, 0, types[0]?.id ?? "gem")
+          .image(0, 0, ATLAS, types[0]?.id ?? "gem")
           .setVisible(false)
           .setDepth(10),
       );
     }
     for (let g = 0; g < GEM_CAPACITY; g++)
-      this.gemSprites.push(this.add.image(0, 0, "gem").setVisible(false).setDepth(5));
+      this.gemSprites.push(this.add.image(0, 0, ATLAS, "gem").setVisible(false).setDepth(5));
     for (let p = 0; p < PROJECTILE_CAPACITY; p++) {
-      this.projSprites.push(this.add.image(0, 0, "proj-orb").setVisible(false).setDepth(15));
+      this.projSprites.push(this.add.image(0, 0, ATLAS, "proj-orb").setVisible(false).setDepth(15));
       this.projTex.push(null);
     }
     for (let k = 0; k < SUMMON_CAPACITY; k++) {
       this.summonSprites.push(
-        this.add.sprite(0, 0, "gem").setVisible(false).setDepth(18).setScale(0.22),
+        this.add.image(0, 0, ATLAS, "linh-ho").setVisible(false).setDepth(18),
       );
     }
     for (let k = 0; k < ONE_SHOT_POOL; k++) {
-      const s = this.add.sprite(0, 0, "gem").setVisible(false).setDepth(25);
+      const s = this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(25);
       s.on(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.setVisible(false));
       this.oneShots.push(s);
     }
@@ -179,9 +206,11 @@ export class RunScene extends Phaser.Scene {
 
     this.warnGfx = this.add.graphics().setDepth(4);
     for (let k = 0; k < ITEM_CAPACITY; k++)
-      this.itemSprites.push(this.add.image(0, 0, "item-chest").setVisible(false).setDepth(6));
-    this.shrine = this.add.image(0, 0, "shrine").setVisible(false).setDepth(6);
-    this.player = this.add.image(0, 0, "player").setDepth(20);
+      this.itemSprites.push(
+        this.add.image(0, 0, ATLAS, "item-chest").setVisible(false).setDepth(6),
+      );
+    this.shrine = this.add.image(0, 0, ATLAS, "shrine").setVisible(false).setDepth(6);
+    this.player = this.add.image(0, 0, ATLAS, characterSprite(w.character.id)).setDepth(20);
     cam.startFollow(this.player, true);
     this.input2 = new MoveInput(this);
 
@@ -232,10 +261,15 @@ export class RunScene extends Phaser.Scene {
       },
     };
 
-    this.scale.on("resize", (size: Phaser.Structs.Size) =>
-      this.ground.setSize(size.width, size.height),
-    );
+    const onResize = (size: Phaser.Structs.Size) => {
+      this.ground.setSize(size.width, size.height);
+      drawVignette(this, size.width, size.height);
+      vignette.setTexture("vignette");
+      this.propCell = "";
+    };
+    this.scale.on("resize", onResize);
     this.events.once("shutdown", () => {
+      this.scale.off("resize", onResize);
       this.bridge.commands = null;
     });
     this.pauseAfterFirstFrame = this.opts.startPaused === true;
@@ -401,13 +435,48 @@ export class RunScene extends Phaser.Scene {
     s.setScale(fitScale(s, size));
   }
 
+  /** Rải đạo cụ nền quanh khung nhìn; mỗi ô đất luôn ra cùng một đạo cụ. */
+  private syncProps(cam: Phaser.Cameras.Scene2D.Camera): void {
+    const x0 = Math.floor(cam.scrollX / PROP_CELL) - 1;
+    const y0 = Math.floor(cam.scrollY / PROP_CELL) - 1;
+    const at = `${x0},${y0}`;
+    if (at === this.propCell) return;
+    this.propCell = at;
+    const list = GROUNDS.find((g) => g.zoneId === this.world.zone.id)?.props ?? [];
+    const x1 = x0 + Math.ceil(cam.width / PROP_CELL) + 2;
+    const y1 = y0 + Math.ceil(cam.height / PROP_CELL) + 2;
+    let n = 0;
+    for (let cy = y0; cy <= y1; cy++) {
+      for (let cx = x0; cx <= x1; cx++) {
+        const h = Math.imul(Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663), 2654435761) >>> 0;
+        const key = list[(h >>> 8) % Math.max(1, list.length)];
+        const s = this.props[n];
+        if (!s || !key || h % 100 < 35) continue;
+        s.setFrame(key).setScale(spriteScale(key)).setVisible(true);
+        s.setFlipX((h & 128) !== 0);
+        s.setPosition(
+          cx * PROP_CELL + 30 + ((h >>> 12) % (PROP_CELL - 60)),
+          cy * PROP_CELL + 30 + ((h >>> 20) % (PROP_CELL - 60)),
+        );
+        n++;
+      }
+    }
+    for (; n < this.props.length; n++) this.props[n]?.setVisible(false);
+  }
+
   private sync(dt: number): void {
     const w = this.world;
     const ars = w.arsenal;
-    this.player.setPosition(w.px, w.py).setFlipX(w.facing < 0);
+    // Hình không có khung bước chân nên nhún nhẹ khi đang đi.
+    const walking = this.input2.x !== 0 || this.input2.y !== 0;
+    const hop = walking ? Math.abs(Math.sin(w.t * 12)) * 2 : 0;
+    this.player.setPosition(w.px, w.py).setDisplayOrigin(16, 16 + hop);
+    // Hình gốc cầm vũ khí bên trái.
+    this.player.setFlipX(w.facing > 0);
     this.player.setAlpha(w.invuln > 0 && Math.floor(w.t * 20) % 2 === 0 ? 0.5 : 1);
     const cam = this.cameras.main;
     this.ground.setTilePosition(cam.scrollX, cam.scrollY);
+    this.syncProps(cam);
 
     const types = w.monsterTypes;
     for (let i = 0; i < w.capacity; i++) {
@@ -416,14 +485,31 @@ export class RunScene extends Phaser.Scene {
       if (w.malive[i]) {
         const type = w.mtype[i] ?? 0;
         if (this.monsterTex[i] !== type) {
-          s.setTexture(types[type]?.id ?? "gem");
+          const id = types[type]?.id ?? "gem";
+          s.setFrame(id).setScale(spriteScale(id));
           this.monsterTex[i] = type;
         }
-        s.setPosition(w.mx[i] ?? 0, w.my[i] ?? 0);
-        s.setFlipX(w.mflip[i] === 1);
+        const hp = w.mhp[i] ?? 0;
+        if (s.visible && hp < (this.monsterHp[i] ?? 0)) {
+          this.monsterFlash[i] = FLASH_SEC;
+          s.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+        }
+        this.monsterHp[i] = hp;
+        let shake = 0;
+        const flash = this.monsterFlash[i] ?? 0;
+        if (flash > 0) {
+          this.monsterFlash[i] = flash - dt;
+          shake = flash > FLASH_SEC / 2 ? 2 : -2;
+          if (flash - dt <= 0) s.clearTint();
+        }
+        const hop = Math.abs(Math.sin(w.t * 8 + i)) * 2;
+        s.setPosition((w.mx[i] ?? 0) + shake, (w.my[i] ?? 0) - hop);
+        // Yêu thú trong bộ hình đều quay mặt sang trái.
+        s.setFlipX(w.mflip[i] !== 1);
         if (!s.visible) s.setVisible(true);
       } else if (s.visible) {
-        s.setVisible(false);
+        s.setVisible(false).clearTint();
+        this.monsterFlash[i] = 0;
       }
     }
     for (let g = 0; g < GEM_CAPACITY; g++) {
@@ -449,12 +535,13 @@ export class RunScene extends Phaser.Scene {
       }
       const tex = projectileTexture(skill);
       if (this.projTex[p] !== tex) {
-        s.setTexture(tex);
+        s.setFrame(tex);
         this.projTex[p] = tex;
       }
       const lift = ars.pmode[p] === Mode.Arc ? (ars.plift[p] ?? 0) : 0;
       s.setPosition(ars.px[p] ?? 0, (ars.py[p] ?? 0) - lift);
-      s.setRotation(rotates(tex) ? Math.atan2(ars.pvy[p] ?? 0, ars.pvx[p] ?? 0) : 0);
+      const facing = spriteFacing(tex);
+      s.setRotation(facing === null ? 0 : Math.atan2(ars.pvy[p] ?? 0, ars.pvx[p] ?? 0) + facing);
       if (!s.visible) s.setVisible(true);
     }
 
@@ -500,8 +587,10 @@ export class RunScene extends Phaser.Scene {
         if (s.visible) s.setVisible(false);
         continue;
       }
-      if (!s.visible && skill.fx) s.setVisible(true).play(skill.fx);
-      s.setPosition(ars.sx[k] ?? 0, ars.sy[k] ?? 0);
+      if (!s.visible) s.setVisible(true);
+      const sx = ars.sx[k] ?? 0;
+      if (Math.abs(sx - s.x) > 0.2) s.setFlipX(sx > s.x);
+      s.setPosition(sx, ars.sy[k] ?? 0);
     }
 
     // Vật phẩm trên đất, linh đàn, vùng báo trước
@@ -515,10 +604,11 @@ export class RunScene extends Phaser.Scene {
         continue;
       }
       if (this.itemTex[k] !== type) {
-        s.setTexture(ITEM_TEXTURE[type] ?? "item-chest");
+        const key = ITEM_TEXTURE[type] ?? "item-chest";
+        s.setFrame(key).setScale(spriteScale(key));
         this.itemTex[k] = type;
       }
-      s.setPosition(enc.ix[k] ?? 0, (enc.iy[k] ?? 0) + Math.sin(w.t * 4 + k) * 1.5);
+      s.setPosition(enc.ix[k] ?? 0, (enc.iy[k] ?? 0) + Math.sin(w.t * 4 + k) * 3);
       if (!s.visible) s.setVisible(true);
     }
     const warn = this.warnGfx;
@@ -528,7 +618,7 @@ export class RunScene extends Phaser.Scene {
       const sr =
         enc.shrineState === "active" && enc.shrineKind === "stand"
           ? w.data.runRules.shrines.standRadius
-          : 12;
+          : 24;
       warn.lineStyle(1, 0x4fd1a1, 0.7).strokeCircle(enc.shrineX, enc.shrineY, sr);
     } else if (this.shrine.visible) {
       this.shrine.setVisible(false);
@@ -545,7 +635,7 @@ export class RunScene extends Phaser.Scene {
     // Hiệu ứng trúng đòn
     w.fx.drain((kind, x, y, size) => {
       const key = this.fxKeyByIndex[kind];
-      if (key) this.playOnce(key, x, y, Math.max(6, size));
+      if (key) this.playOnce(key, x, y, Math.max(12, size));
     });
 
     // Số sát thương: bay lên rồi tắt, tối đa maxDamageNumbers cái cùng lúc.
@@ -557,7 +647,7 @@ export class RunScene extends Phaser.Scene {
       t.setText(String(Math.max(1, Math.round(value))))
         .setPosition(x, y)
         .setTint(crit ? 0xf3d98b : 0xffffff)
-        .setScale(crit ? 2 : 1)
+        .setScale(crit ? 3 : 2)
         .setVisible(true)
         .setAlpha(1);
     });
@@ -569,7 +659,7 @@ export class RunScene extends Phaser.Scene {
       this.numberLife[k] = next;
       if (!t) continue;
       if (next <= 0) t.setVisible(false);
-      else t.setY(t.y - 18 * dt).setAlpha(Math.min(1, next / (NUMBER_LIFE * 0.4)));
+      else t.setY(t.y - 36 * dt).setAlpha(Math.min(1, next / (NUMBER_LIFE * 0.4)));
     }
   }
 }

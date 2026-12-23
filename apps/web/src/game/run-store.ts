@@ -1,3 +1,4 @@
+import { LOG_VERSION } from "./sim/log-version.ts";
 import type { RunLog } from "./sim/replay.ts";
 
 /** Nhật ký trận đang chơi trong IndexedDB. Chỉ giữ một trận, vì server chỉ cho một trận active. */
@@ -33,7 +34,7 @@ async function run<T>(
 export async function loadRunLog(): Promise<RunLog | null> {
   try {
     const log = (await run("readonly", (s) => s.get(KEY))) as RunLog | undefined;
-    return log?.v === 1 ? log : null;
+    return log?.v === LOG_VERSION ? log : null;
   } catch {
     return null;
   }

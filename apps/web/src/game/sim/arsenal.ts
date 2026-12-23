@@ -9,8 +9,8 @@ const HIT_MEMORY = 4;
 /** Đòn xoay quanh người và vùng đọng lại đánh một yêu thú tối đa mỗi khoảng này. */
 const REHIT_SEC = 0.35;
 const LINGER_TICK_SEC = 0.5;
-const TARGET_RANGE = 170;
-const SUMMON_RANGE = 110;
+const TARGET_RANGE = 340;
+const SUMMON_RANGE = 220;
 const TAU = Math.PI * 2;
 
 /** Cách đạn di chuyển. */
@@ -356,7 +356,7 @@ export class Arsenal {
         const k = 1 - Math.max(0, this.plife[p] ?? 0) / total;
         this.px[p] = (this.psx[p] ?? 0) + ((this.ptx[p] ?? 0) - (this.psx[p] ?? 0)) * k;
         this.py[p] = (this.psy[p] ?? 0) + ((this.pty[p] ?? 0) - (this.psy[p] ?? 0)) * k;
-        this.plift[p] = Math.sin(k * Math.PI) * 24;
+        this.plift[p] = Math.sin(k * Math.PI) * 48;
         if ((this.plife[p] ?? 0) <= 0) {
           this.spawnArea(
             s,
@@ -388,7 +388,7 @@ export class Arsenal {
       }
 
       if (mode === Mode.Orbit) {
-        const a = (this.pangle[p] ?? 0) + (st.speed / Math.max(8, st.area)) * dt;
+        const a = (this.pangle[p] ?? 0) + (st.speed / Math.max(16, st.area)) * dt;
         this.pangle[p] = a;
         this.px[p] = w.px + Math.cos(a) * st.area;
         this.py[p] = w.py + Math.sin(a) * st.area;
@@ -397,7 +397,7 @@ export class Arsenal {
           let t = this.ptarget[p] ?? -1;
           if (t >= 0 && !w.malive[t]) {
             t =
-              this.nearest(this.px[p] ?? 0, this.py[p] ?? 0, 80, 1) > 0
+              this.nearest(this.px[p] ?? 0, this.py[p] ?? 0, 160, 1) > 0
                 ? (this.nearIdx[0] ?? -1)
                 : -1;
             this.ptarget[p] = t;
@@ -422,7 +422,7 @@ export class Arsenal {
       // Va chạm.
       const x = this.px[p] ?? 0;
       const y = this.py[p] ?? 0;
-      const n = w.queryMonsters(x, y, st.area + 20, this.scratch);
+      const n = w.queryMonsters(x, y, st.area + w.maxMonsterRadius, this.scratch);
       for (let k = 0; k < n; k++) {
         const i = this.scratch[k] ?? -1;
         if (i < 0 || !w.malive[i] || this.recentlyHit(p, i)) continue;
@@ -510,7 +510,7 @@ export class Arsenal {
 
   private damageArea(s: number, x: number, y: number, r: number, knockback: boolean): void {
     const w = this.w;
-    const n = w.queryMonsters(x, y, r + 20, this.scratch);
+    const n = w.queryMonsters(x, y, r + w.maxMonsterRadius, this.scratch);
     for (let k = 0; k < n; k++) {
       const i = this.scratch[k] ?? -1;
       if (i < 0 || !w.malive[i]) continue;
@@ -518,7 +518,7 @@ export class Arsenal {
       const dx = (w.mx[i] ?? 0) - x;
       const dy = (w.my[i] ?? 0) - y;
       if (dx * dx + dy * dy > rr * rr) continue;
-      w.hitMonster(i, s, knockback ? 8 : 0);
+      w.hitMonster(i, s, knockback ? 16 : 0);
     }
   }
 
@@ -529,8 +529,8 @@ export class Arsenal {
       if (this.sslot[k] !== -1) continue;
       this.sslot[k] = s;
       const a = (have / st.amount) * TAU;
-      this.sx[k] = this.w.px + Math.cos(a) * 12;
-      this.sy[k] = this.w.py + Math.sin(a) * 12;
+      this.sx[k] = this.w.px + Math.cos(a) * 24;
+      this.sy[k] = this.w.py + Math.sin(a) * 24;
       this.scd[k] = 0;
       this.starget[k] = -1;
       have++;
@@ -558,12 +558,12 @@ export class Arsenal {
       }
       // Không có mục tiêu thì chạy theo người chơi, xếp vòng quanh.
       const ang = (k / SUMMON_CAPACITY) * TAU;
-      const gx = t >= 0 ? (w.mx[t] ?? 0) : w.px + Math.cos(ang) * 16;
-      const gy = t >= 0 ? (w.my[t] ?? 0) : w.py + Math.sin(ang) * 16;
+      const gx = t >= 0 ? (w.mx[t] ?? 0) : w.px + Math.cos(ang) * 32;
+      const gy = t >= 0 ? (w.my[t] ?? 0) : w.py + Math.sin(ang) * 32;
       const dx = gx - (this.sx[k] ?? 0);
       const dy = gy - (this.sy[k] ?? 0);
       const d = Math.hypot(dx, dy);
-      if (d > 1) {
+      if (d > 2) {
         const step = Math.min(d, st.speed * (t >= 0 ? 1.6 : 1.2) * dt);
         this.sx[k] = (this.sx[k] ?? 0) + (dx / d) * step;
         this.sy[k] = (this.sy[k] ?? 0) + (dy / d) * step;

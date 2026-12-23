@@ -239,7 +239,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       {showDev && hud && !hud.status && !levelUp ? (
         <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1 text-base">
           <DevButton onClick={() => cmd()?.dev.fill(400)}>400 yêu thú</DevButton>
-          <DevButton onClick={() => cmd()?.dev.killAround(80)}>Diệt quanh</DevButton>
+          <DevButton onClick={() => cmd()?.dev.killAround(160)}>Diệt quanh</DevButton>
           <DevButton
             onClick={() => {
               cmd()?.dev.setGodMode(!god);
