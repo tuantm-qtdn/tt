@@ -40,6 +40,8 @@ export const PlayerRunStatsSchema = z.object({
       ]),
     )
     .default([]),
+  extraRerolls: z.number().int().min(0).default(0),
+  extraBanishes: z.number().int().min(0).default(0),
 });
 
 export const BuffView = z.object({

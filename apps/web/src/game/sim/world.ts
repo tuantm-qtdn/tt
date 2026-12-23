@@ -267,8 +267,8 @@ export class World {
         .filter((x) => this.cat.passives.has(x.id))
         .slice(0, rules.maxPassiveSkills),
       banished: [],
-      rerollsLeft: rules.baseRerolls,
-      banishesLeft: rules.baseBanishes,
+      rerollsLeft: rules.baseRerolls + this.baseStats.extraRerolls,
+      banishesLeft: rules.baseBanishes + this.baseStats.extraBanishes,
       luck: 0,
       // Thần thông riêng của công pháp công kích Thiên phẩm trở lên.
       unlocked: this.baseStats.poolSkills,

@@ -517,3 +517,32 @@ export const Recipe = z.object({
   effect: PillEffect,
 });
 export type Recipe = z.infer<typeof Recipe>;
+
+/** Hiệu ứng một nút Linh mạch mỗi cấp (mục 1.8b). */
+export const MetaEffect = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("stat"), stat: GearStat, perLevel: z.number().positive() }),
+  /** + lượt làm mới khi lên cấp trong trận. */
+  z.object({ kind: z.literal("rerolls"), perLevel: z.number().int().positive() }),
+  /** + lượt cấm. */
+  z.object({ kind: z.literal("banishes"), perLevel: z.number().int().positive() }),
+  /** Hồi sinh một lần mỗi trận với % máu theo cấp. */
+  z.object({ kind: z.literal("revive"), hpPctPerLevel: z.number().positive() }),
+]);
+export type MetaEffect = z.infer<typeof MetaEffect>;
+
+/** Nút Linh mạch: cây dùng chung cho mọi tu sĩ, mua bằng linh thạch. */
+export const MetaNode = z.object({
+  id: Id,
+  name: z.string().min(1),
+  desc: z.string().min(1),
+  /** Phải có ít nhất cấp 1 ở mọi nút này mới mua được. */
+  requires: z.array(Id),
+  maxLevel: z.number().int().min(1).max(20),
+  /** Giá cấp L+1 = round(base × growth^L) linh thạch. */
+  cost: z.object({ base: z.number().int().positive(), growth: z.number().min(1) }),
+  effect: MetaEffect,
+  /** Vị trí trên cây (ô lưới), cho màn Linh mạch. */
+  x: z.number().int(),
+  y: z.number().int(),
+});
+export type MetaNode = z.infer<typeof MetaNode>;

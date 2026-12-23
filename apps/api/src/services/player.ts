@@ -24,6 +24,7 @@ import {
 import { AppError } from "../errors.ts";
 import { toActiveRun } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
+import { ownedMeta } from "./meta.ts";
 
 /** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
 export const newSeed = (): string => randomBytes(16).toString("hex");
@@ -90,6 +91,7 @@ export async function loadState(db: Db): Promise<GameState> {
       activeRun: active ? toActiveRun(active) : null,
       buffs: buffRows.map((b) => ({ code: b.code, value: Number(b.value), runsLeft: b.runsLeft })),
       techniques: await listTechniques(db, p.id),
+      meta: await ownedMeta(db, p.id),
       stacks: stackRows
         .map((x) => ({ code: x.code, quality: QualityIdSchema.parse(x.quality), qty: x.qty }))
         .sort((a, b) => a.code.localeCompare(b.code) || a.quality.localeCompare(b.quality)),
