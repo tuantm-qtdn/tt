@@ -2,7 +2,6 @@ import {
   type ActiveRun,
   BREAKTHROUGH_RULES,
   GAME_DATA,
-  type PlayerRunStats,
   PlayerRunStatsSchema,
   REALMS,
   Rng,
@@ -32,6 +31,7 @@ import {
   zoneProgress,
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { addItems, equippedGear } from "./inventory.ts";
 
 const catalog = makeCatalog(GAME_DATA);
 
@@ -51,7 +51,9 @@ const Loadout = z.object({
 export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
   const loadout = Loadout.safeParse(r.loadout);
   // Trận tạo trước T12 không có loadout: dùng chỉ số gốc.
-  const fallback: PlayerRunStats = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
+  const fallback = PlayerRunStatsSchema.parse(
+    computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA),
+  );
   return {
     stats: loadout.success ? loadout.data.stats : fallback,
     buffs: loadout.success ? loadout.data.buffs : [],
@@ -94,7 +96,8 @@ export async function startRun(
       .from(buffs)
       .where(and(eq(buffs.playerId, p.id), gt(buffs.runsLeft, 0)));
     const used = active.map((b) => ({ code: b.code, value: Number(b.value) }));
-    const stats = computeStats({ realmLevel: p.realmLevel, buffs: used }, GAME_DATA);
+    const gear = await equippedGear(tx, p.id, req.characterId);
+    const stats = computeStats({ realmLevel: p.realmLevel, buffs: used, gear }, GAME_DATA);
     if (active.length > 0) {
       await tx
         .update(buffs)
@@ -168,11 +171,13 @@ export async function endRun(
     const zone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
     if (!zone) throw new Error(`giới ${run.zoneId} không còn trong dữ liệu`);
     const root = StoredSpiritRoot.parse(p.spiritRoot);
+    const loadout = Loadout.safeParse(run.loadout);
     const rewards = result
       ? computeRunRewards(Rng.fromSeed(rewardSeed(run.seed)), result, {
           zone,
           spiritRootElements: root.elements.length,
           cultivationBonus: 0,
+          luck: loadout.success ? (loadout.data.stats.mods.luck ?? 0) : 0,
         })
       : ZERO;
 
@@ -197,7 +202,7 @@ export async function endRun(
     const outcome: RunOutcome = {
       runId: run.id,
       status,
-      // Trang bị rơi (rewards.items) được lưu từ T16, khi có bảng items.
+      // Đồ rơi nằm ở outcome.items, đã vào túi.
       rewards: {
         cultivationExp: rewards.cultivationExp,
         spiritStones: rewards.spiritStones,
@@ -209,6 +214,7 @@ export async function endRun(
       atBottleneck: gain.atBottleneck,
       wastedExp: gain.wasted,
       stacks: drops,
+      items: await addItems(tx, p.id, rewards.items),
     };
     for (const d of drops) {
       await tx

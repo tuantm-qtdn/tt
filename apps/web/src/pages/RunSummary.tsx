@@ -158,6 +158,21 @@ function ServerRewards({
         <span className="text-gold">+{o.rewards.spiritStones}</span> · Ngộ đạo +{o.rewards.insight}
       </p>
       {pills.length > 0 ? <p className="m-0 text-xl text-gold">Nhận {pills.join(", ")}</p> : null}
+      {o.items.length > 0 ? (
+        <p className="m-0 text-xl">
+          Trang bị:{" "}
+          {o.items.map((it, i) => {
+            const q = QUALITIES.find((x) => x.id === it.quality);
+            const name = GAME_DATA.gearTemplates.find((t) => t.id === it.templateId)?.name;
+            return (
+              <span key={it.id} style={{ color: q?.color }}>
+                {i > 0 ? ", " : ""}
+                {name}
+              </span>
+            );
+          })}
+        </p>
+      ) : null}
       {o.levelsGained > 0 ? (
         <p className="m-0 text-xl text-gold">Lên {REALMS[o.realmAfter]?.name}</p>
       ) : null}

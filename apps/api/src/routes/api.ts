@@ -2,6 +2,10 @@ import {
   AbandonRunRequest,
   BreakthroughRequest,
   CreatePlayerRequest,
+  EquipRequest,
+  InventoryQuery,
+  LockRequest,
+  UnequipRequest,
   LoginRequest,
   StartRunRequest,
 } from "@tt/shared";
@@ -12,6 +16,7 @@ import type { Db } from "../db/client.ts";
 import { AppError } from "../errors.ts";
 import { createPlayer, loadState, rerollSpiritRoot } from "../services/player.ts";
 import { doBreakthrough } from "../services/cultivation.ts";
+import { equip, listInventory, setLocked, unequip } from "../services/inventory.ts";
 import { endRun, startRun } from "../services/runs.ts";
 
 export interface ApiDeps {
@@ -28,6 +33,12 @@ const PUBLIC = new Set(["/api/v1/auth/login", "/api/v1/auth/logout"]);
 function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   const r = schema.safeParse(body ?? {});
   if (!r.success) throw new AppError("BAD_REQUEST", 400, "Dữ liệu gửi lên không hợp lệ");
+  return r.data;
+}
+
+function itemIdParam(id: string): string {
+  const r = z.uuid().safeParse(id);
+  if (!r.success) throw new AppError("ITEM_NOT_FOUND", 404, "Không có món đồ này");
   return r.data;
 }
 
@@ -106,6 +117,25 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         const { pillQuality } = parse(BreakthroughRequest, req.body);
         const result = await doBreakthrough(deps.db, pillQuality, deps.seed());
         return ok({ result, state: await loadState(deps.db) });
+      });
+
+      api.get("/inventory", async (req) => {
+        return ok(await listInventory(deps.db, parse(InventoryQuery, req.query)));
+      });
+
+      api.post<{ Params: { id: string } }>("/characters/:id/equip", async (req) => {
+        const { itemId } = parse(EquipRequest, req.body);
+        return ok(await equip(deps.db, req.params.id, itemId));
+      });
+
+      api.post<{ Params: { id: string } }>("/characters/:id/unequip", async (req) => {
+        const { slot } = parse(UnequipRequest, req.body);
+        return ok(await unequip(deps.db, req.params.id, slot));
+      });
+
+      api.post<{ Params: { id: string } }>("/items/:id/lock", async (req) => {
+        const { locked } = parse(LockRequest, req.body);
+        return ok(await setLocked(deps.db, itemIdParam(req.params.id), locked));
       });
 
       api.post("/runs", async (req, reply) => {

@@ -1,9 +1,8 @@
 import { z } from "zod";
-import { QUALITIES, type QualityId } from "../data/qualities.ts";
-import { Id } from "../data/schema.ts";
+import { QualityIdSchema } from "./common.ts";
+import { Id, RunStat } from "../data/schema.ts";
+import { ItemView } from "./items.ts";
 import { RunResult } from "./run.ts";
-
-export const QualityIdSchema = z.enum(QUALITIES.map((q) => q.id) as [QualityId, ...QualityId[]]);
 
 /** Chế độ chơi (mục 1.8c). Giai đoạn 2 chỉ có trận thường. */
 export const RunMode = z.enum(["thuong"]);
@@ -16,10 +15,18 @@ export const StartRunRequest = z.object({
 });
 export type StartRunRequest = z.infer<typeof StartRunRequest>;
 
+/** Có default để loadout lưu trước T16 (chỉ có máu, công, % sát thương) vẫn đọc được. */
 export const PlayerRunStatsSchema = z.object({
   maxHp: z.number().positive(),
   atk: z.number().positive(),
   damagePct: z.number(),
+  crit: z.number().default(5),
+  critDmg: z.number().default(150),
+  dodge: z.number().default(0),
+  lifesteal: z.number().default(0),
+  mods: z.partialRecord(RunStat, z.number()).default({}),
+  extraSkills: z.array(Id).default([]),
+  talents: z.array(Id).default([]),
 });
 
 export const BuffView = z.object({
@@ -75,6 +82,8 @@ export const RunOutcome = z.object({
   wastedExp: z.number().int().min(0),
   /** Đan, nguyên liệu nhận được. */
   stacks: z.array(StackView),
+  /** Trang bị rơi, đã vào túi. Trận lưu trước T16 không có. */
+  items: z.array(ItemView).default([]),
 });
 export type RunOutcome = z.infer<typeof RunOutcome>;
 

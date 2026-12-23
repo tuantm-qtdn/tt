@@ -75,7 +75,7 @@ describe("computeStats", () => {
   it("chỉ số gốc tăng theo cảnh giới", () => {
     const a = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
     const b = computeStats({ realmLevel: 9, buffs: [] }, GAME_DATA);
-    expect(a).toEqual({ maxHp: 100, atk: 10, damagePct: 0 });
+    expect(a).toMatchObject({ maxHp: 100, atk: 10, damagePct: 0 });
     expect(b.maxHp).toBeGreaterThan(a.maxHp);
     expect(b.atk).toBeGreaterThan(a.atk);
   });
@@ -84,5 +84,67 @@ describe("computeStats", () => {
     expect(
       computeStats({ realmLevel: 0, buffs: [{ code: "tam-ma", value: -20 }] }, GAME_DATA).damagePct,
     ).toBe(-20);
+  });
+});
+
+describe("computeStats với trang bị", () => {
+  const gear = (main: { stat: "atk" | "hp" | "def"; value: number }[], extra = {}) => ({
+    templateId: "thiet-kiem",
+    enhanceLevel: 0,
+    main,
+    affixes: [],
+    talent: null,
+    ...extra,
+  });
+
+  it("cộng phẳng rồi nhân %, cường hóa nhân chỉ số chính, đồ thành chỉ số trận", () => {
+    const s = computeStats(
+      {
+        realmLevel: 0,
+        buffs: [],
+        gear: [
+          gear([{ stat: "atk", value: 10 }], { enhanceLevel: 5 }),
+          {
+            templateId: "ho-tam-kinh",
+            enhanceLevel: 0,
+            main: [{ stat: "hpPct" as const, value: 10 }],
+            affixes: [
+              { stat: "hp" as const, value: 20 },
+              { stat: "magnet" as const, value: 15 },
+              { stat: "might" as const, value: 5 },
+              { stat: "def" as const, value: 10 },
+            ],
+            talent: null,
+          },
+        ],
+      },
+      GAME_DATA,
+    );
+    expect(s.atk).toBe(23);
+    expect(s.maxHp).toBe(132);
+    expect(s.mods).toEqual({ magnet: 15, armor: 2 });
+    expect(s.damagePct).toBe(5);
+  });
+
+  it("pháp bảo cho thần thông, Thần phẩm cho thiên phú", () => {
+    const s = computeStats(
+      {
+        realmLevel: 0,
+        buffs: [],
+        gear: [
+          {
+            templateId: "hong-lo",
+            enhanceLevel: 0,
+            main: [],
+            affixes: [],
+            talent: "than-hanh-bach-bien",
+          },
+        ],
+      },
+      GAME_DATA,
+    );
+    expect(s.extraSkills).toEqual(["hoa-cau"]);
+    expect(s.talents).toEqual(["than-hanh-bach-bien"]);
+    expect(s.mods.moveSpeed).toBe(15);
   });
 });

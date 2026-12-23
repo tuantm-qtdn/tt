@@ -11,6 +11,7 @@ import {
   type GameData,
   hitDamage,
   type LevelUpChoice,
+  computeStats,
   type PlayerRunStats,
   makeCatalog,
   type Monster,
@@ -157,6 +158,12 @@ export class World {
 
   /** Chỉ số gốc của trận: từ server hoặc mặc định. */
   readonly baseStats: PlayerRunStats;
+  // Thiên phú Thần phẩm (mục 1.5).
+  private talentFirstCrit = false;
+  private firstHitDone = false;
+  private talentLowHp: { below: number; value: number } | null = null;
+  private talentHeal: { every: number; value: number } | null = null;
+  private readonly revives: number[] = [];
 
   private readonly hash: SpatialHash;
   private readonly scratch = new Int32Array(SCRATCH);
@@ -185,7 +192,15 @@ export class World {
     this.damageNumbers = new DamageQueue(data.runRules.maxDamageNumbers);
 
     const p = data.runRules.player;
-    this.baseStats = start.stats ?? { maxHp: p.baseHp, atk: p.baseAtk, damagePct: 0 };
+    this.baseStats = start.stats ?? computeStats({ realmLevel: 0, buffs: [] }, data);
+    for (const id of this.baseStats.talents) {
+      const e = data.godTalents.find((t) => t.id === id)?.effect;
+      if (!e) continue;
+      if (e.kind === "firstHitCrit") this.talentFirstCrit = true;
+      else if (e.kind === "lowHpMight") this.talentLowHp = { below: e.below, value: e.value };
+      else if (e.kind === "revive") this.revives.push(e.hpPct);
+      else if (e.kind === "healPerKills") this.talentHeal = { every: e.every, value: e.value };
+    }
     this.maxHp = this.baseStats.maxHp;
     this.hp = this.baseStats.maxHp;
     this.moveSpeed = p.moveSpeed;
@@ -224,7 +239,11 @@ export class World {
     this.encounters = new Encounters(this);
     const rules = data.runRules;
     this.skills = {
-      actives: [{ id: character.startSkill, level: 1 }],
+      // Thần thông khởi đầu của tu sĩ và của pháp bảo đang mặc.
+      actives: [...new Set([character.startSkill, ...this.baseStats.extraSkills])]
+        .filter((id) => this.cat.actives.has(id))
+        .slice(0, MAX_SLOTS)
+        .map((id) => ({ id, level: 1 })),
       passives: [],
       banished: [],
       rerollsLeft: rules.baseRerolls,
@@ -244,6 +263,8 @@ export class World {
     const mods = runModifiers(this.skills, this.cat, this.character);
     if (this.encounters) mods.might += this.encounters.buffMight;
     mods.might += this.baseStats.damagePct;
+    for (const [k, v] of Object.entries(this.baseStats.mods) as [keyof RunModifiers, number][])
+      mods[k] += v;
     this.mods = mods;
     const p = this.data.runRules.player;
     const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
@@ -286,16 +307,20 @@ export class World {
     const st = this.arsenal.slotStats[slot];
     const m = this.monsterTypes[this.mtype[i] ?? 0];
     if (!skill || !st || !m) return;
-    const p = this.data.runRules.player;
     const hit = hitDamage(this.rngCombat, {
       atk: this.baseStats.atk,
       coefficient: st.damage,
       monsterDef: m.def,
       skillElement: skill.element,
       monsterElement: m.element,
-      crit: p.baseCrit,
-      critDmg: p.baseCritDmg,
+      crit: this.talentFirstCrit && !this.firstHitDone ? 100 : this.baseStats.crit,
+      critDmg: this.baseStats.critDmg,
+      extra:
+        this.talentLowHp && this.hp < this.maxHp * this.talentLowHp.below
+          ? 1 + this.talentLowHp.value / 100
+          : 1,
     });
+    this.firstHitDone = true;
     const crit = hit.crit;
     let damage = hit.damage;
     const shield = this.mshield[i] ?? 0;
@@ -305,6 +330,8 @@ export class World {
       damage -= absorbed;
     }
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
+    if (this.baseStats.lifesteal > 0)
+      this.hp = Math.min(this.maxHp, this.hp + (damage * this.baseStats.lifesteal) / 100);
     this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
     const x = this.mx[i] ?? 0;
     const y = this.my[i] ?? 0;
@@ -574,9 +601,15 @@ export class World {
   hurtPlayer(dmg: number, telegraphed = false): void {
     if (this.status) return;
     if (!telegraphed && this.invuln > 0) return;
+    this.invuln = this.data.runRules.player.invulnSec;
+    if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
     this.hp -= Math.max(1, dmg - this.mods.armor);
     this.hitsTaken++;
-    this.invuln = this.data.runRules.player.invulnSec;
+    const revive = this.hp <= 0 ? this.revives.pop() : undefined;
+    if (revive !== undefined) {
+      this.hp = (this.maxHp * revive) / 100;
+      this.notice = "Niết bàn: hồi sinh!";
+    }
     if (this.hp <= 0) {
       this.hp = 0;
       this.dead = true;
@@ -596,7 +629,11 @@ export class World {
     const minion = this.mminion[i] === 1;
     if (m.tier === "normal") {
       this.aliveNormal--;
-      if (!minion) this.kills++;
+      if (!minion) {
+        this.kills++;
+        const h = this.talentHeal;
+        if (h && this.kills % h.every === 0) this.hp = Math.min(this.maxHp, this.hp + h.value);
+      }
     }
     if (m.tier === "elite" && !minion) this.elitesKilled++;
     if (m.tier !== "boss" && m.radius >= 10)
