@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ElementId, Id } from "../data/schema.ts";
+import { ActiveRun } from "./runs.ts";
 
 export const LoginRequest = z.object({ password: z.string().min(1).max(200) });
 export type LoginRequest = z.infer<typeof LoginRequest>;
@@ -43,6 +44,7 @@ export const GameState = z.object({
           bestKills: z.number().int().min(0),
         }),
       ),
+      activeRun: ActiveRun.nullable(),
     })
     .nullable(),
 });
