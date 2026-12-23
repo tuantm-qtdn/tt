@@ -1,7 +1,7 @@
 import { GAME_DATA } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import atlas from "../public/sprites/atlas.json" with { type: "json" };
-import { ITEM_ARTS, itemCell } from "../src/game/item-manifest.ts";
+import { ICON_SHEETS, ITEM_SHEET } from "../src/game/icon-sheets.ts";
 import {
   characterSprite,
   GROUNDS,
@@ -37,12 +37,13 @@ describe("sprite-manifest", () => {
   });
 });
 
-describe("item-manifest", () => {
+describe("icon-sheets", () => {
   it("mọi mẫu trang bị đều có hình", () => {
-    expect(GAME_DATA.gearTemplates.filter((g) => !itemCell(g.id)).map((g) => g.id)).toEqual([]);
+    const missing = GAME_DATA.gearTemplates.filter((g) => !ITEM_SHEET.keys.includes(g.id));
+    expect(missing.map((g) => g.id)).toEqual([]);
   });
 
-  it("khóa không trùng", () => {
-    expect(new Set(ITEM_ARTS.map((a) => a.key)).size).toBe(ITEM_ARTS.length);
+  it.each(ICON_SHEETS)("$file không trùng khóa", ({ keys }) => {
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

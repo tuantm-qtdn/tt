@@ -1,4 +1,4 @@
-import type { RunResult } from "@tt/shared";
+import type { RunResult, RunSkillState } from "@tt/shared";
 
 /** Kênh giữa Phaser và React (mục 2.8): React chỉ đọc ảnh chụp HUD và gửi lệnh, không đụng mô phỏng. */
 export interface HudSnapshot {
@@ -21,6 +21,9 @@ export interface HudSnapshot {
   bossPhase: number;
   /** Linh đàn đang thử thách: tên và tiến độ. */
   shrine: { label: string; progress: number; goal: number; timeLeft: number | null } | null;
+  /** Thần thông và bị động đang có, theo thứ tự nhận. */
+  actives: RunSkillState["actives"];
+  passives: RunSkillState["passives"];
   status: "victory" | "dead" | "retreat" | null;
 }
 

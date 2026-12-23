@@ -13,6 +13,7 @@ import {
 } from "@tt/shared";
 import { Link } from "react-router";
 import { Button } from "../components/ui/Button.tsx";
+import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 
 const TITLE = { victory: "Phá đảo", dead: "Tử trận", retreat: "Rút lui" } as const;
 const cat = makeCatalog(GAME_DATA);
@@ -90,9 +91,11 @@ export function RunSummary({
           <section>
             <h3 className="m-0 text-xl text-muted">Phần thưởng (chơi thử, không lưu)</h3>
             <p className="m-0 text-xl">
-              Tu vi <span className="text-jade">+{rewards.cultivationExp}</span> · Linh thạch{" "}
-              <span className="text-gold">+{rewards.spiritStones}</span> · Ngộ đạo +
-              {rewards.insight}
+              <SmallIcon icon="tu-vi" /> Tu vi{" "}
+              <span className="text-jade">+{rewards.cultivationExp}</span> ·{" "}
+              <SmallIcon icon="linh-thach" /> Linh thạch{" "}
+              <span className="text-gold">+{rewards.spiritStones}</span> ·{" "}
+              <SmallIcon icon="ngo-dao" /> Ngộ đạo +{rewards.insight}
             </p>
           </section>
         ) : null}
@@ -105,8 +108,9 @@ export function RunSummary({
         <section>
           <h3 className="m-0 text-xl text-muted">Sát thương</h3>
           {top.map(([id, v]) => (
-            <div key={id} className="flex justify-between text-lg">
-              <span>{cat.actives.get(id)?.name ?? id}</span>
+            <div key={id} className="flex items-center gap-2 text-lg">
+              <SkillIcon skill={id} />
+              <span className="flex-1">{cat.actives.get(id)?.name ?? id}</span>
               <span className="text-muted">{Math.round((v / total) * 100)}%</span>
             </div>
           ))}
@@ -154,8 +158,11 @@ function ServerRewards({
     <section className="flex flex-col gap-1">
       <h3 className="m-0 text-xl text-muted">Phần thưởng đã lưu</h3>
       <p className="m-0 text-xl">
-        Tu vi <span className="text-jade">+{o.rewards.cultivationExp}</span> · Linh thạch{" "}
-        <span className="text-gold">+{o.rewards.spiritStones}</span> · Ngộ đạo +{o.rewards.insight}
+        <SmallIcon icon="tu-vi" /> Tu vi{" "}
+        <span className="text-jade">+{o.rewards.cultivationExp}</span> ·{" "}
+        <SmallIcon icon="linh-thach" /> Linh thạch{" "}
+        <span className="text-gold">+{o.rewards.spiritStones}</span> · <SmallIcon icon="ngo-dao" />{" "}
+        Ngộ đạo +{o.rewards.insight}
       </p>
       {pills.length > 0 ? <p className="m-0 text-xl text-gold">Nhận {pills.join(", ")}</p> : null}
       {o.items.length > 0 ? (

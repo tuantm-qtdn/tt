@@ -1,0 +1,53 @@
+import {
+  cellAt,
+  type IconSheet,
+  ITEM_SHEET,
+  sheetRows,
+  SKILL_SHEET,
+  SMALL_SHEET,
+} from "../../game/icon-sheets.ts";
+
+/** Bội số nguyên để pixel không nhòe. */
+type Zoom = 1 | 2 | 3;
+
+interface IconProps {
+  /** Tên đọc cho trình đọc màn hình; bỏ trống khi ngay cạnh đã có chữ. */
+  label?: string;
+  zoom?: Zoom;
+}
+
+function SheetIcon({ sheet, id, label, zoom = 1 }: IconProps & { sheet: IconSheet; id: string }) {
+  const i = sheet.keys.indexOf(id);
+  if (i < 0) return label ? <span>{label}</span> : null;
+  const { x, y } = cellAt(sheet, i);
+  const size = sheet.cell * zoom;
+  return (
+    <span
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+      className="inline-block shrink-0"
+      style={{
+        width: size,
+        height: size,
+        backgroundImage: `url(/sprites/${sheet.file})`,
+        backgroundPosition: `-${x * zoom}px -${y * zoom}px`,
+        backgroundSize: `${sheet.columns * size}px ${sheetRows(sheet) * size}px`,
+        imageRendering: "pixelated",
+      }}
+    />
+  );
+}
+
+/** Vật phẩm 32×32; với trang bị, `item` là mã mẫu. Khung phẩm chất do nơi dùng tự bọc ngoài. */
+export const ItemIcon = ({ item, ...rest }: IconProps & { item: string }) => (
+  <SheetIcon sheet={ITEM_SHEET} id={item} {...rest} />
+);
+
+/** Thần thông và bị động 32×32, theo mã trong dữ liệu. */
+export const SkillIcon = ({ skill, ...rest }: IconProps & { skill: string }) => (
+  <SheetIcon sheet={SKILL_SHEET} id={skill} {...rest} />
+);
+
+/** Icon 16×16: tài nguyên, `he-<mã hệ>`, `stat-<mã chỉ số>`. */
+export const SmallIcon = ({ icon, ...rest }: IconProps & { icon: string }) => (
+  <SheetIcon sheet={SMALL_SHEET} id={icon} {...rest} />
+);

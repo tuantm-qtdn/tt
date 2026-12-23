@@ -98,6 +98,8 @@ export class RunScene extends Phaser.Scene {
     gems: 0,
     fps: 0,
     dead: false,
+    actives: [],
+    passives: [],
     timeUp: false,
     paused: false,
     boss: null,
@@ -398,6 +400,8 @@ export class RunScene extends Phaser.Scene {
       h.fps = this.game.loop.actualFps;
       h.dead = w.dead;
       h.timeUp = w.timeUp;
+      h.actives = w.skills.actives;
+      h.passives = w.skills.passives;
       h.status = w.status;
       const enc = w.encounters;
       h.boss =

@@ -1,6 +1,6 @@
 /**
  * Ghép hình gốc trong apps/web/art/ thành atlas cho màn trận (sprite-manifest.ts)
- * và lưới icon vật phẩm (item-manifest.ts).
+ * và cảnh nền, cùng các lưới icon cho giao diện (icon-sheets.ts).
  *
  *   pnpm bake:sprites           ghi vào apps/web/public/sprites/
  *   pnpm bake:sprites --check   chỉ báo lỗi nếu file đã commit khác với bản bake lại
@@ -9,12 +9,13 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
-import { ITEM_ARTS, ITEM_CELL, ITEM_COLUMNS } from "../src/game/item-manifest.ts";
+import { cellAt, ICON_SHEETS, sheetRows } from "../src/game/icon-sheets.ts";
 import {
   GROUND_TILES,
   GROUNDS,
   groundTexture,
   type Recolor,
+  SCENES,
   type SpriteEntry,
   SPRITES,
 } from "../src/game/sprite-manifest.ts";
@@ -188,17 +189,37 @@ for (const g of GROUNDS) {
   images.set(`${groundTexture(g.zoneId)}.png`, img);
 }
 
-const items = blank(
-  ITEM_COLUMNS * ITEM_CELL,
-  Math.ceil(ITEM_ARTS.length / ITEM_COLUMNS) * ITEM_CELL,
-);
-ITEM_ARTS.forEach((a, i) => {
-  const img = load(`tu-ve/vat-pham/${a.key}.png`);
-  if (img.width !== ITEM_CELL || img.height !== ITEM_CELL)
-    throw new Error(`${a.key}: cần ${ITEM_CELL}×${ITEM_CELL}`);
-  over(items, img, (i % ITEM_COLUMNS) * ITEM_CELL, Math.floor(i / ITEM_COLUMNS) * ITEM_CELL);
-});
-images.set("items.png", items);
+for (const sheet of ICON_SHEETS) {
+  const out = blank(sheet.columns * sheet.cell, sheetRows(sheet) * sheet.cell);
+  sheet.keys.forEach((key, i) => {
+    const img = load(`${sheet.dir}/${key}.png`);
+    if (img.width !== sheet.cell || img.height !== sheet.cell)
+      throw new Error(`${sheet.dir}/${key}: cần ${sheet.cell}×${sheet.cell}`);
+    const { x, y } = cellAt(sheet, i);
+    over(out, img, x, y);
+  });
+  images.set(sheet.file, out);
+}
+
+// Cảnh ghép sẵn cho giao diện: mỗi ô một gạch nền, rồi đặt đồ vật theo pixel.
+const sprites = new Map(SPRITES.map((e) => [e.key, e]));
+for (const s of SCENES) {
+  const img = blank((s.rows[0]?.length ?? 0) * TILE, s.rows.length * TILE);
+  s.rows.forEach((row, r) => {
+    [...row].forEach((ch, c) => {
+      const tiles = s.tiles[ch] ?? [];
+      const tile = tiles[(Math.imul(r * 31 + c + 7, 2654435761) >>> 12) % tiles.length];
+      if (!tile) throw new Error(`${s.key}: ô "${ch}" không có gạch`);
+      over(img, load(tile), c * TILE, r * TILE);
+    });
+  });
+  for (const p of s.objects) {
+    const e = p.sprite ? sprites.get(p.sprite) : undefined;
+    if (p.sprite && !e) throw new Error(`${s.key}: không có hình ${p.sprite}`);
+    over(img, e ? compose(e) : load(p.file ?? ""), p.x, p.y);
+  }
+  images.set(`${s.key}.png`, img);
+}
 
 const texts = new Map<string, string>();
 texts.set(
@@ -251,5 +272,7 @@ if (check) {
   mkdirSync(OUT, { recursive: true });
   for (const [n, img] of images) writeFileSync(join(OUT, n), PNG.sync.write(img));
   for (const [n, t] of texts) writeFileSync(join(OUT, n), t);
-  console.log(`${SPRITES.length} hình trận, ${ITEM_ARTS.length} vật phẩm, ghi vào ${OUT}`);
+  console.log(
+    `${SPRITES.length} hình trận, ${ICON_SHEETS.reduce((n, s) => n + s.keys.length, 0)} icon, ghi vào ${OUT}`,
+  );
 }
