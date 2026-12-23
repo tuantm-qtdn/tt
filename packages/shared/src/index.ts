@@ -28,3 +28,4 @@ export * from "./engine/meridians.ts";
 export * from "./engine/characters.ts";
 export * from "./engine/dao-tam.ts";
 export * from "./contracts/journal.ts";
+export * from "./contracts/save.ts";

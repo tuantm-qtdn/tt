@@ -22,7 +22,11 @@ const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
     name: "Nhật ký",
     desc: "Đột phá, đồ hiếm, kỷ lục mới và mọi việc đã làm.",
   },
-  { to: null, name: "Cài đặt", desc: "Sắp có." },
+  {
+    to: "/them/cai-dat",
+    name: "Cài đặt",
+    desc: "Sao lưu, khôi phục, xuất/nhập save, âm thanh.",
+  },
 ];
 
 /** Tab Thêm (mục 2.7): các màn phụ. */

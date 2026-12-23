@@ -1,0 +1,120 @@
+import type { RunResult } from "@tt/shared";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loggedInClient } from "./helpers/app.ts";
+import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
+
+const victory: RunResult = {
+  status: "victory",
+  survivedSec: 960,
+  kills: 3800,
+  elitesKilled: 4,
+  bossKilled: true,
+  chestsOpened: 5,
+  level: 42,
+  finalSkills: [{ id: "ngu-kiem", level: 8 }],
+  damageBySkill: { "ngu-kiem": 500000 },
+};
+
+const DAY = 24 * 3600_000;
+
+describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
+  let database: Awaited<ReturnType<typeof freshDatabase>>;
+  let call: Awaited<ReturnType<typeof loggedInClient>>;
+  let clock = Date.UTC(2026, 11, 20, 12);
+  const state = async () => {
+    // Phiên bản, thành tích từ lịch sử trận và trận đang chơi không nằm trong bản sao lưu.
+    const p = { ...(await call("GET", "/state")).json().data.player };
+    delete p.version;
+    delete p.records;
+    delete p.activeRun;
+    return p;
+  };
+  const inventory = async () => (await call("GET", "/inventory")).json().data;
+  const list = async () =>
+    (await call("GET", "/snapshots")).json().data as { id: string; reason: string }[];
+  const win = async () => {
+    const run = (
+      await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" })
+    ).json().data;
+    await call("POST", `/runs/${run.id}/finish`, { result: victory });
+  };
+
+  beforeAll(async () => {
+    database = await freshDatabase();
+    call = await loggedInClient(database.db, { devRoutes: true, now: () => clock });
+    await call("POST", "/player", { name: "Tuấn" });
+  });
+  afterAll(async () => {
+    await database?.drop();
+  });
+
+  it("tự sao lưu mỗi ngày một bản, hai tab gọi cùng lúc vẫn một bản", async () => {
+    await Promise.all([call("GET", "/state"), call("GET", "/state"), call("GET", "/state")]);
+    expect(await list()).toHaveLength(1);
+    clock += DAY / 2;
+    await call("GET", "/state");
+    expect(await list()).toHaveLength(1);
+    clock += DAY;
+    await call("GET", "/state");
+    expect((await list()).map((s) => s.reason)).toEqual(["auto", "auto"]);
+  });
+
+  it("khôi phục một snapshot thì GET /state trả đúng dữ liệu lúc đó", async () => {
+    await win();
+    clock += 1000;
+    const snap = (await call("POST", "/snapshots")).json().data;
+    const before = await state();
+    const bag = await inventory();
+    await win();
+    await call("POST", "/dev/grant", { currencies: { "linh-thach": 99999 } });
+    await call("POST", "/meta/upgrade", { nodeId: "linh-mach-goc" });
+    expect(await state()).not.toEqual(before);
+    clock += 1000;
+    const r = await call("POST", `/snapshots/${snap.id}/restore`);
+    expect(r.statusCode).toBe(200);
+    expect(await state()).toEqual(before);
+    expect(await inventory()).toEqual(bag);
+    // Bản ngay trước khi khôi phục được giữ lại để quay lại được.
+    expect((await list())[0]?.reason).toBe("before-restore");
+  });
+
+  it("không khôi phục khi đang có trận", async () => {
+    const [snap] = await list();
+    await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" });
+    const r = await call("POST", `/snapshots/${snap?.id}/restore`);
+    expect(r.json().error.code).toBe("RUN_ALREADY_ACTIVE");
+    const active = (await call("GET", "/state")).json().data.player.activeRun;
+    await call("POST", `/runs/${active.id}/abandon`, {});
+  });
+
+  it("giữ 14 bản mới nhất", async () => {
+    for (let i = 0; i < 16; i++) {
+      clock += 1000;
+      await call("POST", "/snapshots");
+    }
+    expect(await list()).toHaveLength(14);
+  });
+
+  it("xuất rồi nhập lại file save; file sai thì từ chối", async () => {
+    const save = (await call("GET", "/export")).json().data;
+    expect(save.format).toBe("tt-save");
+    expect(save.schema).toBeGreaterThan(0);
+    const before = await state();
+    await call("POST", "/dev/grant", { currencies: { "linh-thach": 7 } });
+    const r = await call("POST", "/import", save);
+    expect(r.statusCode).toBe(200);
+    expect(await state()).toEqual(before);
+    expect((await call("POST", "/import", { format: "khac" })).json().error.code).toBe(
+      "BAD_REQUEST",
+    );
+  });
+
+  it("bản cũ thiếu cột mới vẫn khôi phục được", async () => {
+    const save = (await call("GET", "/export")).json().data;
+    for (const row of save.tables.players) delete row.alchemy_exp;
+    for (const row of save.tables.characters) delete row.dao_heart;
+    expect((await call("POST", "/import", save)).statusCode).toBe(200);
+    const st = (await call("GET", "/state")).json().data.player;
+    expect(st.characters.length).toBe(10);
+  });
+});
