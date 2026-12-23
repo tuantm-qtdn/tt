@@ -37,7 +37,7 @@ export class Hazards {
   private strikesLeft = 0;
   private strikeTimer = 0;
   private readonly fxLightning: number;
-  private readonly fxPoison: number;
+  private readonly fxRevive: number;
 
   constructor(
     private readonly w: World,
@@ -45,7 +45,7 @@ export class Hazards {
   ) {
     this.mech = w.zone.mechanic;
     this.fxLightning = w.fxIndex("lightning-strike");
-    this.fxPoison = w.fxIndex("toxic-puddle");
+    this.fxRevive = w.fxIndex("hon-day");
     const m = this.mech;
     if (m?.kind === "tide") this.tideRadius = m.maxRadius;
     if (m?.kind === "lava" || m?.kind === "lightning") this.timer = m.everySec;
@@ -190,7 +190,7 @@ export class Hazards {
     const i = this.w.addMonster(type, x, y, m.hpFraction);
     // Lần sống lại không tính diệt, không rơi linh khí, không sống lại nữa.
     if (i >= 0) this.w.mminion[i] = 1;
-    this.w.fx.push(this.fxPoison, x, y, type.radius);
+    this.w.fx.push(this.fxRevive, x, y, type.radius * 2);
   }
 
   private placeAround(

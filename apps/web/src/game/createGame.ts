@@ -32,8 +32,9 @@ export function createRunGame(parent: HTMLElement, opts: RunSceneOptions, bridge
 
   const ro = new ResizeObserver(() => {
     const f = fitPixels(parent.clientWidth, parent.clientHeight);
-    game.scale.setZoom(f.zoom);
     game.scale.resize(f.width, f.height);
+    // Gọi sau resize: cỡ CSS của canvas chỉ được tính lại ở đây, gọi trước thì hình chậm một nhịp.
+    game.scale.setZoom(f.zoom);
   });
   ro.observe(parent);
 

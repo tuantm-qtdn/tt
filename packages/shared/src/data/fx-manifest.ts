@@ -14,6 +14,11 @@ export interface FxEntry {
   seed: number;
   /** Số khung mỗi giây khi bake; thấp hơn thì sprite sheet nhẹ hơn. Mặc định theo hiệu ứng. */
   fps?: number;
+  /** Chỉ lấy khung từ giây `from` đến giây `to`: bỏ phần dạo đầu và phần tàn để file nhẹ. */
+  from?: number;
+  to?: number;
+  /** Đặt điểm chạm đất của hiệu ứng vào vị trí đòn (cột lửa, sét); bỏ trống là đặt tâm khung. */
+  grounded?: boolean;
   /** Ghi đè options mặc định của hiệu ứng. */
   options?: Readonly<Record<string, unknown>>;
 }
@@ -49,8 +54,9 @@ export const FX_MANIFEST: readonly FxEntry[] = [
   {
     key: "lightning-strike",
     id: "lightning/lightning-strike",
-    use: "Thần thông Lôi kích",
+    use: "Thần thông Lôi kích, sét Lôi Vực, lôi kiếp",
     seed: 1,
+    grounded: true,
   },
   { key: "potion", id: "pickups/potion", use: "Đan dược rơi ra", seed: 1 },
   { key: "chest-open", id: "pickups/chest-open", use: "Mở rương bí cảnh", seed: 1 },
@@ -82,11 +88,19 @@ export const FX_MANIFEST: readonly FxEntry[] = [
     use: "Khốn Sát Trận (bảng màu đất)",
     seed: 1,
     fps: 15,
+    grounded: true,
     options: {
       palette: ["#140e0a", "#2a1e14", "#47321e", "#69492a", "#8e6638", "#b88a52", "#dcb47c"],
     },
   },
-  { key: "toxic-puddle", id: "nature/toxic-puddle", use: "Độc Đan, vũng độc", seed: 1, fps: 15 },
+  {
+    key: "toxic-puddle",
+    id: "nature/toxic-puddle",
+    use: "Độc Đan, vũng độc",
+    seed: 1,
+    fps: 15,
+    grounded: true,
+  },
   { key: "divine-shield", id: "holy/divine-shield", use: "Kim Cang Tráo", seed: 1, fps: 15 },
   {
     key: "wisp",
@@ -94,5 +108,107 @@ export const FX_MANIFEST: readonly FxEntry[] = [
     use: "Triệu Linh Hồ (tạm, chưa có con cáo)",
     seed: 1,
     fps: 15,
+  },
+
+  // Hiệu ứng riêng cho thần thông công pháp, dung hợp và cơ chế của giới (T28).
+  {
+    key: "hit-spark-bang",
+    id: "impacts/hit-spark",
+    use: "Thủy Tiễn, Huyền Băng Châm trúng đích",
+    seed: 2,
+    options: { palette: ["#0b2036", "#1d4f7c", "#3f8fc4", "#7cc8ee", "#c8ecff", "#ffffff"] },
+  },
+  {
+    key: "kiem-tran",
+    id: "melee/double-slash",
+    use: "Vạn Kiếm Quy Tông trúng đích",
+    seed: 1,
+    fps: 20,
+    options: { palette: ["#3a2a08", "#8a6a1c", "#d9b35c", "#f3d98b", "#fff6d6", "#ffffff"] },
+  },
+  {
+    key: "re-cay",
+    id: "nature/root-snare",
+    use: "Thanh Mộc Trường Xuân",
+    seed: 1,
+    fps: 15,
+    to: 2,
+    grounded: true,
+  },
+  {
+    key: "cot-lua",
+    id: "fire/flame-pillar",
+    use: "Liệt Diễm Phần Thiên",
+    seed: 1,
+    fps: 15,
+    from: 0.4,
+    to: 2.9,
+    grounded: true,
+  },
+  {
+    key: "gai-da",
+    id: "nature/earth-spike",
+    use: "Hậu Thổ Trấn Sơn",
+    seed: 1,
+    fps: 15,
+    from: 0.2,
+    to: 2.4,
+    grounded: true,
+  },
+  {
+    key: "chan-hoa",
+    id: "explosions/plasma-explosion",
+    use: "Tam Muội Chân Hỏa",
+    seed: 2,
+    fps: 20,
+    options: {
+      palette: ["#120a2e", "#2c1670", "#4b2bb8", "#6f5af0", "#7fa8ff", "#b9e0ff", "#ffffff"],
+      accent: ["#2a1258", "#6b2fc0", "#b06cff", "#e0b8ff", "#fff4ff"],
+    },
+  },
+  {
+    key: "huyen-loi",
+    id: "lightning/thunderclap",
+    use: "Cửu Thiên Huyền Lôi",
+    seed: 1,
+    fps: 20,
+    to: 1.3,
+    grounded: true,
+  },
+  {
+    key: "dia-chan",
+    id: "impacts/ground-slam",
+    use: "Bàn Cổ Bá Thể",
+    seed: 1,
+    fps: 15,
+    to: 1.6,
+    grounded: true,
+  },
+  {
+    key: "van-doc",
+    id: "nature/toxic-puddle",
+    use: "Vạn Độc Vực",
+    seed: 2,
+    fps: 12,
+    grounded: true,
+    options: { palette: ["#160a24", "#34145a", "#5f2596", "#9340cf", "#c77bf2", "#f0c8ff"] },
+  },
+  {
+    key: "hon-day",
+    id: "spawn/soul-rise",
+    use: "Tàn binh hồi sinh ở Cổ Chiến Trường",
+    seed: 1,
+    fps: 15,
+    from: 0.2,
+    to: 2.4,
+    grounded: true,
+  },
+  {
+    key: "khe-khong-gian",
+    id: "arcane/portal",
+    use: "Khe không gian ở Hư Không Loạn Lưu",
+    seed: 1,
+    fps: 12,
+    grounded: true,
   },
 ];

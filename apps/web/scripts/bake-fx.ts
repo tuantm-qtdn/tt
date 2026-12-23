@@ -12,6 +12,8 @@ import { FX_MANIFEST } from "@tt/shared";
 
 interface Rendered {
   n: number;
+  fps: number;
+  frames: unknown[];
 }
 interface FxLib {
   loadEffect(id: string): Promise<unknown>;
@@ -50,6 +52,12 @@ for (const e of FX_MANIFEST) {
     ...(e.fps ? { fps: e.fps } : {}),
     ...(e.options ? { options: e.options } : {}),
   });
+  // Cắt sau khi vẽ, vì hiệu ứng tính dồn từ khung đầu.
+  r.frames = r.frames.slice(
+    Math.round((e.from ?? 0) * r.fps),
+    e.to === undefined ? undefined : Math.round(e.to * r.fps),
+  );
+  r.n = r.frames.length;
   const sheet = lib.spriteSheet(fx, r, e.key);
   // Phaser tìm khung Aseprite theo số thứ tự; để tên gốc "<key> 0" thì hoạt ảnh không có khung nào.
   sheet.json.frames.forEach((f, i) => (f.filename = String(i)));
