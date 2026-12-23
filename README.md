@@ -25,6 +25,8 @@ pnpm db:migrate   # chạy lại nhiều lần vẫn an toàn
 pnpm dev:api      # http://localhost:3000/health
 ```
 
+API nằm dưới `/api/v1`. Đăng nhập bằng `POST /api/v1/auth/login` với mật khẩu trong `APP_PASSWORD`, nhận cookie phiên 30 ngày. Test của API cần Postgres: có `DATABASE_URL` thì chạy, không có thì bỏ qua (CI luôn có).
+
 Giao diện:
 
 ```bash
@@ -47,7 +49,7 @@ Một web service trên Render (Frankfurt) phục vụ cả web lẫn API, dữ 
 
 - Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @tt/web build`
 - Start: `pnpm db:migrate && pnpm --filter @tt/api start` (chạy migration rồi mới mở server)
-- Biến môi trường: `DATABASE_URL`, đặt trên Render, không commit. Dùng chuỗi Session pooler (cổng 5432) của Supabase, vì Render không nối được địa chỉ IPv6 của kết nối trực tiếp.
+- Biến môi trường: `DATABASE_URL`, `APP_PASSWORD` (mật khẩu vào game, ít nhất 8 ký tự; rỗng hoặc ngắn hơn thì server vẫn chạy nhưng không đăng nhập được) và `NODE_ENV=production` (cookie chỉ gửi qua https), đặt trên Render, không commit. Dùng chuỗi Session pooler (cổng 5432) của Supabase, vì Render không nối được địa chỉ IPv6 của kết nối trực tiếp.
 
 ## Cấu trúc
 

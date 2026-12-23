@@ -1,6 +1,8 @@
 import { join, sep } from "node:path";
+import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
+import { type ApiDeps, registerApi } from "./routes/api.ts";
 
 export interface ServerDeps {
   /** Ném lỗi nếu không kết nối được database. */
@@ -8,6 +10,8 @@ export interface ServerDeps {
   logger?: boolean;
   /** Thư mục bản build của web (đường dẫn tuyệt đối). Bỏ trống thì chỉ chạy API. */
   webRoot?: string | undefined;
+  /** Bỏ trống thì không có /api/v1 (dùng trong test chỉ cần /health hoặc web). */
+  api?: ApiDeps;
 }
 
 export function buildServer(deps: ServerDeps): FastifyInstance {
@@ -25,6 +29,8 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     }
   });
 
+  app.register(fastifyCookie);
+  if (deps.api) registerApi(app, deps.api);
   if (deps.webRoot) serveWeb(app, deps.webRoot);
 
   return app;

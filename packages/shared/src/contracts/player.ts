@@ -1,0 +1,49 @@
+import { z } from "zod";
+import { ElementId, Id } from "../data/schema.ts";
+
+export const LoginRequest = z.object({ password: z.string().min(1).max(200) });
+export type LoginRequest = z.infer<typeof LoginRequest>;
+
+export const CreatePlayerRequest = z.object({ name: z.string().trim().min(1).max(24) });
+export type CreatePlayerRequest = z.infer<typeof CreatePlayerRequest>;
+
+/** Linh căn lưu trong players.spirit_root. */
+export const StoredSpiritRoot = z.object({
+  elements: z.array(ElementId).min(1).max(5),
+  rerollsLeft: z.number().int().min(0),
+});
+export type StoredSpiritRoot = z.infer<typeof StoredSpiritRoot>;
+
+export const CurrencyCode = z.enum(["linh-thach", "ngo-dao", "tinh-thiet"]);
+export type CurrencyCode = z.infer<typeof CurrencyCode>;
+
+/**
+ * GET /state (mục 2.4). Tu vi và tiền là số JS thường: tối đa vài triệu, dưới 2^53.
+ * `player` là null khi chưa tạo hồ sơ.
+ */
+export const GameState = z.object({
+  player: z
+    .object({
+      name: z.string(),
+      realmLevel: z.number().int().min(0),
+      cultivationExp: z.number().min(0),
+      spiritRoot: StoredSpiritRoot,
+      pillToxicity: z.number().int().min(0),
+      version: z.number().int().min(0),
+      currencies: z.record(CurrencyCode, z.number().min(0)),
+      characters: z.array(
+        z.object({ id: Id, unlocked: z.boolean(), masteryExp: z.number().min(0) }),
+      ),
+      zones: z.array(
+        z.object({
+          zoneId: Id,
+          mode: Id,
+          cleared: z.boolean(),
+          bestTimeSec: z.number().int().min(0).nullable(),
+          bestKills: z.number().int().min(0),
+        }),
+      ),
+    })
+    .nullable(),
+});
+export type GameState = z.infer<typeof GameState>;

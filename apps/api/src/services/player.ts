@@ -1,0 +1,126 @@
+import { randomBytes } from "node:crypto";
+import {
+  CHARACTERS,
+  CurrencyCode,
+  type GameState,
+  Rng,
+  SPIRIT_ROOT_REROLLS,
+  StoredSpiritRoot,
+  rollSpiritRoot,
+} from "@tt/shared";
+import { asc, eq, sql } from "drizzle-orm";
+import type { Db } from "../db/client.ts";
+import { characters, currencies, eventLog, players, zoneProgress } from "../db/schema.ts";
+import { AppError } from "../errors.ts";
+
+/** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
+export const newSeed = (): string => randomBytes(16).toString("hex");
+
+/** Khóa chung khi tạo hồ sơ, để hai request cùng lúc không tạo hai người chơi. */
+const CREATE_LOCK = 7_301_001;
+
+export async function loadState(db: Db): Promise<GameState> {
+  const [p] = await db.select().from(players).orderBy(asc(players.createdAt)).limit(1);
+  if (!p) return { player: null };
+
+  const [cur, chars, zones] = await Promise.all([
+    db.select().from(currencies).where(eq(currencies.playerId, p.id)),
+    db.select().from(characters).where(eq(characters.playerId, p.id)),
+    db.select().from(zoneProgress).where(eq(zoneProgress.playerId, p.id)),
+  ]);
+
+  const wallet = Object.fromEntries(CurrencyCode.options.map((c) => [c, 0])) as Record<
+    CurrencyCode,
+    number
+  >;
+  for (const c of cur) {
+    const code = CurrencyCode.safeParse(c.code);
+    if (code.success) wallet[code.data] = Number(c.amount);
+  }
+  const order = new Map(CHARACTERS.map((c, i) => [c.id, i]));
+
+  return {
+    player: {
+      name: p.name,
+      realmLevel: p.realmLevel,
+      cultivationExp: Number(p.cultivationExp),
+      spiritRoot: StoredSpiritRoot.parse(p.spiritRoot),
+      pillToxicity: p.pillToxicity,
+      version: p.version,
+      currencies: wallet,
+      characters: chars
+        .map((c) => ({
+          id: c.characterId,
+          unlocked: c.unlocked,
+          masteryExp: Number(c.masteryExp),
+        }))
+        .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99)),
+      zones: zones.map((z) => ({
+        zoneId: z.zoneId,
+        mode: z.mode,
+        cleared: z.cleared,
+        bestTimeSec: z.bestTimeSec,
+        bestKills: z.bestKills,
+      })),
+    },
+  };
+}
+
+/** POST /player: tạo hồ sơ duy nhất, roll linh căn, mở các tu sĩ có sẵn. */
+export async function createPlayer(db: Db, name: string, seed: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${CREATE_LOCK})`);
+    const [existing] = await tx.select({ id: players.id }).from(players).limit(1);
+    if (existing) throw new AppError("PLAYER_EXISTS", 409, "Đã có hồ sơ");
+
+    const root = rollSpiritRoot(Rng.fromSeed(seed));
+    const spiritRoot: StoredSpiritRoot = {
+      elements: [...root.elements],
+      rerollsLeft: SPIRIT_ROOT_REROLLS,
+    };
+    const [p] = await tx.insert(players).values({ name, spiritRoot }).returning({ id: players.id });
+    if (!p) throw new Error("không tạo được người chơi");
+
+    await tx
+      .insert(currencies)
+      .values(CurrencyCode.options.map((code) => ({ playerId: p.id, code })));
+    await tx.insert(characters).values(
+      CHARACTERS.map((c) => ({
+        playerId: p.id,
+        characterId: c.id,
+        unlocked: c.unlock.kind === "default",
+      })),
+    );
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: "player.created",
+      payload: { name, seed, spiritRoot },
+    });
+  });
+}
+
+/** Roll lại linh căn, tối đa SPIRIT_ROOT_REROLLS lần. */
+export async function rerollSpiritRoot(db: Db, seed: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [p] = await tx.select().from(players).limit(1).for("update");
+    if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
+    const old = StoredSpiritRoot.parse(p.spiritRoot);
+    if (old.rerollsLeft <= 0)
+      throw new AppError("NO_SPIRIT_ROOT_REROLLS", 409, "Đã hết lượt roll lại linh căn");
+
+    const root = rollSpiritRoot(Rng.fromSeed(seed));
+    const spiritRoot: StoredSpiritRoot = {
+      elements: [...root.elements],
+      rerollsLeft: old.rerollsLeft - 1,
+    };
+    await tx
+      .update(players)
+      .set({ spiritRoot, version: p.version + 1 })
+      .where(eq(players.id, p.id));
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: "player.spirit_root_rerolled",
+      payload: { seed, from: old.elements, to: spiritRoot.elements },
+    });
+  });
+}

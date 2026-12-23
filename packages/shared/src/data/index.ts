@@ -2,6 +2,7 @@ import { BOSSES } from "./bosses.ts";
 import { CHARACTERS } from "./characters.ts";
 import { FUSIONS } from "./fusions.ts";
 import { MONSTERS } from "./monsters.ts";
+import { REALMS } from "./realms.ts";
 import { RUN_RULES } from "./run-rules.ts";
 import {
   ActiveSkill,
@@ -10,6 +11,7 @@ import {
   Fusion,
   Monster,
   PassiveSkill,
+  Realm,
   RunRules,
   SkillStats,
   Zone,
@@ -28,6 +30,7 @@ export const GameData = z.object({
   zones: z.array(Zone),
   characters: z.array(Character),
   bosses: z.array(Boss),
+  realms: z.array(Realm),
   runRules: RunRules,
 });
 export type GameData = z.infer<typeof GameData>;
@@ -41,6 +44,7 @@ export const GAME_DATA: GameData = {
   zones: [...ZONES],
   characters: [...CHARACTERS],
   bosses: [...BOSSES],
+  realms: [...REALMS],
   runRules: RUN_RULES,
 };
 
@@ -172,7 +176,21 @@ export function checkGameData(data: GameData): string[] {
     if (!s) errors.push(`${c.id}: không có thần thông khởi đầu "${c.startSkill}"`);
     else if (s.evolved)
       errors.push(`${c.id}: thần thông khởi đầu không được là thần thông dung hợp`);
+    if (c.unlock.kind === "realm" && !data.realms[c.unlock.level])
+      errors.push(`${c.id}: mở khóa ở cảnh giới ${c.unlock.level} không có`);
   }
+
+  data.realms.forEach((r, i) => {
+    if (r.level !== i) errors.push(`realm ${r.name}: level ${r.level} phải bằng vị trí ${i}`);
+    const last = i === data.realms.length - 1;
+    if (last !== (r.expToNext === 0)) errors.push(`realm ${r.name}: chỉ bậc cuối có expToNext = 0`);
+    const prev = data.realms[i - 1];
+    if (prev && r.statMultiplier < prev.statMultiplier)
+      errors.push(`realm ${r.name}: statMultiplier không được giảm`);
+    const newMajor = prev !== undefined && prev.major !== r.major;
+    if (newMajor !== (r.breakthrough !== null))
+      errors.push(`realm ${r.name}: chỉ bậc đầu của đại cảnh giới mới cần đột phá`);
+  });
   return errors;
 }
 
@@ -182,6 +200,7 @@ export * from "./elements.ts";
 export * from "./fusions.ts";
 export * from "./monsters.ts";
 export * from "./qualities.ts";
+export * from "./realms.ts";
 export * from "./run-rules.ts";
 export * from "./schema.ts";
 export * from "./skills.ts";

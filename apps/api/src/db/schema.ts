@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   index,
   integer,
   jsonb,
@@ -52,4 +53,40 @@ export const eventLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("event_log_player_created_idx").on(t.playerId, t.createdAt.desc())],
+);
+
+/** Tu sĩ của người chơi (mục 1.8b): mở khóa, thông thạo, Kinh mạch đồ, Đạo tâm. */
+export const characters = pgTable(
+  "characters",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    characterId: text("character_id").notNull(),
+    unlocked: boolean("unlocked").notNull().default(false),
+    masteryExp: bigAmount("mastery_exp").notNull().default("0"),
+    meridians: jsonb("meridians")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    daoHeart: jsonb("dao_heart")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.characterId] })],
+);
+
+/** Tiến độ và kỷ lục từng giới, theo chế độ chơi. */
+export const zoneProgress = pgTable(
+  "zone_progress",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    zoneId: text("zone_id").notNull(),
+    mode: text("mode").notNull(),
+    cleared: boolean("cleared").notNull().default(false),
+    bestTimeSec: integer("best_time_sec"),
+    bestKills: integer("best_kills").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.zoneId, t.mode] })],
 );
