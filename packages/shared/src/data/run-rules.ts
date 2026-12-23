@@ -12,6 +12,8 @@ export const RUN_RULES: RunRules = {
   baseBanishes: 1,
   maxAliveMonsters: 400,
   maxDamageNumbers: 60,
+  bossFightMaxSec: 600,
+  maxBonusChests: 10,
   xpCurve: { first: 5, step: 8 },
   player: { moveSpeed: 60, magnet: 24, radius: 6, invulnSec: 0.5 },
 };

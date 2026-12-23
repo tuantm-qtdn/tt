@@ -1,0 +1,95 @@
+import { RunResult } from "../../contracts/run.ts";
+import type { Zone } from "../../data/schema.ts";
+import { type Catalog, maxLevelOf } from "./catalog.ts";
+import { elitesSpawnedBy, spawnBudget } from "./spawn.ts";
+import { levelForXp } from "./xp.ts";
+
+export interface RunConfig {
+  readonly zoneId: string;
+  readonly characterId: string;
+}
+
+export type RunValidation =
+  | { readonly ok: true; readonly result: RunResult }
+  | { readonly ok: false; readonly issues: string[] };
+
+/**
+ * Kiểm tra kết quả trận client gửi có hợp lý không (mục 2.8). Chỉ một người chơi nên đây là
+ * chống lỗi, không phải chống gian lận: mọi trần đều nới rộng, chỉ bắt số vô lý.
+ */
+export function validateRunResult(input: unknown, config: RunConfig, cat: Catalog): RunValidation {
+  const parsed = RunResult.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
+    };
+  }
+  const r = parsed.data;
+  const issues: string[] = [];
+  const rules = cat.data.runRules;
+  const zone: Zone | undefined = cat.data.zones.find((z) => z.id === config.zoneId);
+  if (!zone) return { ok: false, issues: [`không có giới "${config.zoneId}"`] };
+  if (!cat.data.characters.some((c) => c.id === config.characterId)) {
+    issues.push(`không có tu sĩ "${config.characterId}"`);
+  }
+
+  const maxSec = zone.durationSec + rules.bossFightMaxSec;
+  if (r.survivedSec > maxSec)
+    issues.push(`sống ${r.survivedSec}s, vượt thời lượng tối đa ${maxSec}s`);
+
+  const elitesMax = elitesSpawnedBy(zone, r.survivedSec);
+  if (r.elitesKilled > elitesMax)
+    issues.push(`diệt ${r.elitesKilled} tinh anh, tới lúc đó chỉ có ${elitesMax}`);
+
+  const bossOut = r.survivedSec >= zone.boss.atSec;
+  if (r.bossKilled && !bossOut) issues.push("hạ boss trước khi boss xuất hiện");
+  if (r.status === "victory" && !r.bossKilled) issues.push("thắng mà chưa hạ boss");
+
+  // kills là số yêu thú thường; tinh anh và boss tính riêng.
+  const killsMax = spawnBudget(zone, r.survivedSec);
+  if (r.kills > killsMax)
+    issues.push(`diệt ${r.kills} yêu thú, trần sinh tới ${r.survivedSec}s là ${killsMax}`);
+
+  const normals = cat.data.monsters.filter((m) => m.tier === "normal");
+  const elites = cat.data.monsters.filter((m) => m.tier === "elite");
+  const maxXp = (list: typeof normals) => list.reduce((m, x) => Math.max(m, x.xp), 0);
+  const maxGrowth = Math.max(
+    0,
+    ...cat.data.passiveSkills.filter((p) => p.stat === "growth").flatMap((p) => p.values),
+  );
+  const xpCap = (r.kills * maxXp(normals) + r.elitesKilled * maxXp(elites)) * (1 + maxGrowth / 100);
+  const levelMax = levelForXp(xpCap, rules);
+  if (r.level > levelMax) issues.push(`cấp ${r.level} cao hơn mức linh khí cho phép (${levelMax})`);
+
+  const chestsMax = r.elitesKilled + (r.bossKilled ? 1 : 0) + rules.maxBonusChests;
+  if (r.chestsOpened > chestsMax) issues.push(`mở ${r.chestsOpened} rương, tối đa ${chestsMax}`);
+
+  let actives = 0;
+  let passives = 0;
+  const seen = new Set<string>();
+  for (const s of r.finalSkills) {
+    if (seen.has(s.id)) issues.push(`thần thông "${s.id}" xuất hiện hai lần`);
+    seen.add(s.id);
+    const def = cat.actives.get(s.id) ?? cat.passives.get(s.id);
+    if (!def) {
+      issues.push(`không có thần thông "${s.id}"`);
+      continue;
+    }
+    if (cat.actives.has(s.id)) actives++;
+    else passives++;
+    if (s.level > maxLevelOf(def))
+      issues.push(`"${s.id}" cấp ${s.level} vượt tối đa ${maxLevelOf(def)}`);
+  }
+  if (actives > rules.maxActiveSkills)
+    issues.push(`${actives} thần thông công kích, tối đa ${rules.maxActiveSkills}`);
+  if (passives > rules.maxPassiveSkills)
+    issues.push(`${passives} bị động, tối đa ${rules.maxPassiveSkills}`);
+
+  for (const id of Object.keys(r.damageBySkill)) {
+    if (!cat.actives.has(id))
+      issues.push(`sát thương ghi cho "${id}" không phải thần thông công kích`);
+  }
+
+  return issues.length ? { ok: false, issues } : { ok: true, result: r };
+}
