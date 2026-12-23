@@ -1,0 +1,103 @@
+import { CreatePlayerRequest, LoginRequest } from "@tt/shared";
+import type { FastifyInstance, FastifyReply } from "fastify";
+import type { z } from "zod";
+import { type Auth, LoginThrottle, SESSION_COOKIE } from "../auth.ts";
+import type { Db } from "../db/client.ts";
+import { AppError } from "../errors.ts";
+import { createPlayer, loadState, rerollSpiritRoot } from "../services/player.ts";
+
+export interface ApiDeps {
+  db: Db;
+  /** null khi chưa đặt APP_PASSWORD: mọi request đều 401, đăng nhập trả 503. */
+  auth: Auth | null;
+  secureCookie: boolean;
+  now: () => number;
+  seed: () => string;
+}
+
+const PUBLIC = new Set(["/api/v1/auth/login", "/api/v1/auth/logout"]);
+
+function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
+  const r = schema.safeParse(body ?? {});
+  if (!r.success) throw new AppError("BAD_REQUEST", 400, "Dữ liệu gửi lên không hợp lệ");
+  return r.data;
+}
+
+/** Các route dưới /api/v1 (mục 2.4). */
+export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
+  const throttle = new LoginThrottle();
+  const ok = <T>(data: T) => ({ ok: true as const, data });
+
+  app.register(
+    async (api) => {
+      api.addHook("onRequest", async (req) => {
+        const path = req.url.split("?")[0] ?? "";
+        if (PUBLIC.has(path)) return;
+        if (!deps.auth?.verify(req.cookies[SESSION_COOKIE], deps.now()))
+          throw new AppError("UNAUTHORIZED", 401, "Chưa đăng nhập");
+      });
+
+      api.setErrorHandler((err, req, reply) => {
+        if (err instanceof AppError)
+          return reply.code(err.status).send({
+            ok: false,
+            error: { code: err.code, message: err.message },
+          });
+        const status = (err as { statusCode?: number }).statusCode;
+        if (status && status >= 400 && status < 500)
+          return reply
+            .code(400)
+            .send({ ok: false, error: { code: "BAD_REQUEST", message: "Yêu cầu không hợp lệ" } });
+        req.log.error(err);
+        return reply
+          .code(500)
+          .send({ ok: false, error: { code: "INTERNAL", message: "Lỗi máy chủ" } });
+      });
+
+      api.post("/auth/login", async (req, reply) => {
+        if (!deps.auth) throw new AppError("AUTH_NOT_CONFIGURED", 503, "Server chưa đặt mật khẩu");
+        const now = deps.now();
+        if (throttle.blocked(now))
+          throw new AppError("TOO_MANY_ATTEMPTS", 429, "Sai quá nhiều lần, thử lại sau 1 phút");
+        const { password } = parse(LoginRequest, req.body);
+        if (!deps.auth.checkPassword(password)) {
+          throttle.fail(now);
+          throw new AppError("WRONG_PASSWORD", 401, "Sai mật khẩu");
+        }
+        throttle.reset();
+        const { token, maxAgeSec } = deps.auth.issue(now);
+        setSession(reply, token, maxAgeSec, deps.secureCookie);
+        return ok({});
+      });
+
+      api.post("/auth/logout", async (_req, reply) => {
+        setSession(reply, "", 0, deps.secureCookie);
+        return ok({});
+      });
+
+      api.get("/state", async () => ok(await loadState(deps.db)));
+
+      api.post("/player", async (req, reply) => {
+        const { name } = parse(CreatePlayerRequest, req.body);
+        await createPlayer(deps.db, name, deps.seed());
+        return reply.code(201).send(ok(await loadState(deps.db)));
+      });
+
+      api.post("/player/spirit-root/reroll", async () => {
+        await rerollSpiritRoot(deps.db, deps.seed());
+        return ok(await loadState(deps.db));
+      });
+    },
+    { prefix: "/api/v1" },
+  );
+}
+
+function setSession(reply: FastifyReply, token: string, maxAge: number, secure: boolean) {
+  reply.setCookie(SESSION_COOKIE, token, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    maxAge,
+  });
+}

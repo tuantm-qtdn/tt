@@ -1,6 +1,16 @@
 /** Mã lỗi dùng chung giữa engine, API và giao diện (mục 2.4). Không trả chuỗi lỗi tự do. */
 export const ERROR_CODES = [
   "DB_UNAVAILABLE",
+  "INTERNAL",
+  "NOT_FOUND",
+  "BAD_REQUEST",
+  "UNAUTHORIZED",
+  "WRONG_PASSWORD",
+  "TOO_MANY_ATTEMPTS",
+  "AUTH_NOT_CONFIGURED",
+  "PLAYER_EXISTS",
+  "PLAYER_NOT_FOUND",
+  "NO_SPIRIT_ROOT_REROLLS",
   "RUN_NOT_ACTIVE",
   "RUN_RESULT_INVALID",
   "NO_REROLLS_LEFT",
@@ -8,3 +18,11 @@ export const ERROR_CODES = [
   "CHOICE_NOT_OFFERED",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export interface ApiError {
+  readonly code: ErrorCode;
+  readonly message: string;
+}
+
+/** Mọi response của API (mục 2.4). */
+export type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: ApiError };

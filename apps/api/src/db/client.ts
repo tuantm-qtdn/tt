@@ -4,7 +4,7 @@ import postgres from "postgres";
 import * as schema from "./schema.ts";
 
 export function createDb(url: string) {
-  const client = postgres(url, { max: 5 });
+  const client = postgres(url, { max: 5, onnotice: () => {} });
   const db = drizzle(client, { schema });
   return {
     db,
@@ -18,3 +18,4 @@ export function createDb(url: string) {
 }
 
 export type Database = ReturnType<typeof createDb>;
+export type Db = Database["db"];
