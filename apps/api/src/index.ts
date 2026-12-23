@@ -21,7 +21,8 @@ const app = buildServer({
     seed: newSeed,
   },
 });
-if (!env.APP_PASSWORD) app.log.warn("Chưa đặt APP_PASSWORD: không đăng nhập được vào game.");
+if (!env.APP_PASSWORD)
+  app.log.warn("APP_PASSWORD chưa đặt hoặc ngắn hơn 8 ký tự: không đăng nhập được vào game.");
 
 const shutdown = async () => {
   await app.close();

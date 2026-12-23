@@ -49,7 +49,7 @@ Một web service trên Render (Frankfurt) phục vụ cả web lẫn API, dữ 
 
 - Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @tt/web build`
 - Start: `pnpm db:migrate && pnpm --filter @tt/api start` (chạy migration rồi mới mở server)
-- Biến môi trường: `DATABASE_URL`, `APP_PASSWORD` (mật khẩu vào game, ít nhất 8 ký tự) và `NODE_ENV=production` (cookie chỉ gửi qua https), đặt trên Render, không commit. Dùng chuỗi Session pooler (cổng 5432) của Supabase, vì Render không nối được địa chỉ IPv6 của kết nối trực tiếp.
+- Biến môi trường: `DATABASE_URL`, `APP_PASSWORD` (mật khẩu vào game, ít nhất 8 ký tự; rỗng hoặc ngắn hơn thì server vẫn chạy nhưng không đăng nhập được) và `NODE_ENV=production` (cookie chỉ gửi qua https), đặt trên Render, không commit. Dùng chuỗi Session pooler (cổng 5432) của Supabase, vì Render không nối được địa chỉ IPv6 của kết nối trực tiếp.
 
 ## Cấu trúc
 
