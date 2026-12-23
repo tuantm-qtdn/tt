@@ -35,6 +35,7 @@ import { AppError } from "../errors.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
+import { openedMeridians } from "./meridians.ts";
 
 const catalog = makeCatalog(GAME_DATA);
 
@@ -107,6 +108,7 @@ export async function startRun(
         gear,
         techniques: await equippedTechniques(tx, p.id),
         meta: await ownedMeta(tx, p.id),
+        meridians: { characterId: req.characterId, opened: openedMeridians(ch.meridians) },
         spiritRoot: StoredSpiritRoot.parse(p.spiritRoot).elements,
       },
       GAME_DATA,

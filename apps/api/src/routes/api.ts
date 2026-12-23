@@ -33,6 +33,7 @@ import {
 import { devGrant } from "../services/dev.ts";
 import { craftPills, usePill } from "../services/alchemy.ts";
 import { upgradeMeta } from "../services/meta.ts";
+import { openMeridian } from "../services/meridians.ts";
 import { endRun, startRun } from "../services/runs.ts";
 import {
   equipTechnique,
@@ -199,6 +200,12 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post("/meta/upgrade", async (req) => {
         const body = parse(z.object({ nodeId: Id }), req.body);
         return ok(await upgradeMeta(deps.db, body.nodeId));
+      });
+
+      api.post("/characters/:id/meridians", async (req) => {
+        const { id } = parse(z.object({ id: Id }), req.params);
+        const body = parse(z.object({ nodeId: Id }), req.body);
+        return ok(await openMeridian(deps.db, id, body.nodeId));
       });
 
       if (deps.devRoutes)

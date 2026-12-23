@@ -18,6 +18,8 @@ import {
   Herb,
   Recipe,
   MetaNode,
+  MeridianTree,
+  MasteryRules,
   PassiveSkill,
   Realm,
   RunRules,
@@ -28,6 +30,7 @@ import { ACTIVE_SKILLS, PASSIVE_SKILLS } from "./skills.ts";
 import { TECHNIQUES } from "./techniques.ts";
 import { HERBS, RECIPES } from "./alchemy.ts";
 import { META_NODES } from "./meta.ts";
+import { MASTERY_RULES, MERIDIAN_TREES } from "./meridians.ts";
 import { ZONES } from "./zones.ts";
 import { skillStatsAt } from "../engine/skill-stats.ts";
 import { FX_MANIFEST } from "./fx-manifest.ts";
@@ -49,6 +52,8 @@ export const GameData = z.object({
   herbs: z.array(Herb),
   recipes: z.array(Recipe),
   metaNodes: z.array(MetaNode),
+  meridianTrees: z.array(MeridianTree),
+  masteryRules: MasteryRules,
   runRules: RunRules,
 });
 export type GameData = z.infer<typeof GameData>;
@@ -70,6 +75,8 @@ export const GAME_DATA: GameData = {
   herbs: [...HERBS],
   recipes: [...RECIPES],
   metaNodes: [...META_NODES],
+  meridianTrees: [...MERIDIAN_TREES],
+  masteryRules: MASTERY_RULES,
   runRules: RUN_RULES,
 };
 
@@ -157,6 +164,21 @@ export function checkGameData(data: GameData): string[] {
   for (const m of data.metaNodes) {
     if (pos.has(`${m.x},${m.y}`)) errors.push(`${m.id}: trùng vị trí trên cây`);
     pos.add(`${m.x},${m.y}`);
+  }
+  for (const c of data.characters) {
+    const t = data.meridianTrees.find((m) => m.characterId === c.id);
+    if (!t) {
+      errors.push(`${c.id}: thiếu Kinh mạch đồ`);
+      continue;
+    }
+    if (t.nodes.length < 25) errors.push(`${c.id}: Kinh mạch đồ cần ít nhất 25 huyệt`);
+    const ids = unique(
+      `meridians ${c.id}`,
+      t.nodes.map((n) => n.id),
+    );
+    for (const n of t.nodes)
+      for (const r of n.requires)
+        if (!ids.has(r)) errors.push(`${c.id}/${n.id}: không có huyệt trước "${r}"`);
   }
   const techniqueSkills = new Set<string>();
   for (const t of data.techniques) {
@@ -327,5 +349,6 @@ export * from "./schema.ts";
 export * from "./techniques.ts";
 export * from "./alchemy.ts";
 export * from "./meta.ts";
+export * from "./meridians.ts";
 export * from "./skills.ts";
 export * from "./zones.ts";
