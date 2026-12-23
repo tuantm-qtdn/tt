@@ -43,6 +43,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Sprite sheet khớp với fx-manifest
+        run: pnpm bake:fx:check
       - name: Migration chạy hai lần
         run: pnpm db:migrate && pnpm db:migrate
       - run: pnpm --filter @tt/web build
