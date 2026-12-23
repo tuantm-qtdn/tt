@@ -1,4 +1,4 @@
-/** Đổi kết quả trận thành phần thưởng lâu dài (mục 1.3, 1.8). Trang bị, thảo dược thêm ở T15, T23. */
+/** Đổi kết quả trận thành phần thưởng lâu dài (mục 1.3, 1.8). Thảo dược thêm ở T23. */
 export const RUN_REWARDS = {
   /** TuVi = (perMinute·phút sống + perElite·tinh anh + perBoss·boss) · cấp giới · linh căn · (1 + bonus). */
   cultivation: { perMinute: 10, perElite: 50, perBoss: 300 },
@@ -8,4 +8,8 @@ export const RUN_REWARDS = {
   completion: { spiritStones: 200, insight: 3 },
   /** Ngộ đạo điểm theo phút sống. */
   insight: { perMinute: 0.2 },
+  /**
+   * Trang bị rơi từ tinh anh, boss, rương (mục 1.8); chết vẫn giữ. Cấp đồ = cấp giới × itemLevelPerTier.
+   */
+  gear: { itemLevelPerTier: 5, eliteChance: 0.5, chestChance: 0.5, bossDrops: 2 },
 } as const;

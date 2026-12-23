@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import {
+  AFFIXES,
+  GAME_DATA,
+  GEAR_SLOTS,
+  QUALITIES,
+  Rng,
+  type RunResult,
+  computeRunRewards,
+  generateItem,
+  qualityWeights,
+  rollQuality,
+} from "../src/index.ts";
+
+describe("phẩm chất đồ rơi", () => {
+  it("100.000 lần roll: tỉ lệ từng phẩm lệch dưới 10% tương đối so với bảng", () => {
+    const rng = Rng.fromSeed("roll-quality");
+    const n = 100_000;
+    const counts = new Map<string, number>();
+    for (let i = 0; i < n; i++) {
+      const q = rollQuality(rng, 0, 1);
+      counts.set(q, (counts.get(q) ?? 0) + 1);
+    }
+    for (const q of QUALITIES) {
+      const got = (counts.get(q.id) ?? 0) / n;
+      expect(Math.abs(got - q.baseDropRate) / q.baseDropRate).toBeLessThan(0.1);
+    }
+  });
+
+  it("Cơ duyên và độ khó chuyển trọng số khỏi Phàm phẩm, tổng vẫn 100", () => {
+    const base = qualityWeights(0, 1);
+    const lucky = qualityWeights(20, 1);
+    const hard = qualityWeights(0, 3);
+    expect(lucky[0]).toBeCloseTo(30);
+    expect(hard[0]).toBeCloseTo(40);
+    for (const w of [base, lucky, hard]) expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
+    expect(lucky[6]! / base[6]!).toBeCloseTo(lucky[1]! / base[1]!);
+    expect(qualityWeights(999, 1)[0]).toBe(0);
+  });
+});
+
+describe("sinh đồ", () => {
+  it("cùng seed ra cùng món", () => {
+    const a = generateItem(Rng.fromSeed("x"), { quality: "dia", itemLevel: 5 });
+    const b = generateItem(Rng.fromSeed("x"), { quality: "dia", itemLevel: 5 });
+    expect(a).toEqual(b);
+  });
+
+  it("số affix theo phẩm, không trùng chỉ số, không trùng chỉ số chính; Thần phẩm có thiên phú", () => {
+    const rng = Rng.fromSeed("affix");
+    for (const q of QUALITIES) {
+      for (const slot of GEAR_SLOTS) {
+        for (let i = 0; i < 50; i++) {
+          const it = generateItem(rng, { quality: q.id, itemLevel: 3, slot: slot.id });
+          expect(it.slot).toBe(slot.id);
+          expect(it.affixes).toHaveLength(q.affixCount);
+          const stats = it.affixes.map((x) => x.stat);
+          expect(new Set(stats).size).toBe(stats.length);
+          for (const m of it.main) expect(stats).not.toContain(m.stat);
+          expect(it.talent !== null).toBe(q.id === "than");
+          for (const x of it.affixes) {
+            const def = AFFIXES.find((d) => d.id === x.id)!;
+            if (def.slots) expect(def.slots).toContain(slot.id);
+          }
+        }
+      }
+    }
+  });
+
+  it("chỉ số chính nhân phẩm chất và 1.12^cấp đồ", () => {
+    const pham = generateItem(Rng.fromSeed("m"), {
+      templateId: "thiet-kiem",
+      quality: "pham",
+      itemLevel: 0,
+    });
+    const dia = generateItem(Rng.fromSeed("m"), {
+      templateId: "thiet-kiem",
+      quality: "dia",
+      itemLevel: 10,
+    });
+    expect(pham.main).toEqual([{ stat: "atk", value: 6 }]);
+    expect(dia.main[0]!.value).toBeCloseTo(6 * 2.2 * 1.12 ** 10, 0);
+  });
+});
+
+describe("đồ trong phần thưởng trận", () => {
+  const base: RunResult = {
+    status: "victory",
+    survivedSec: 960,
+    kills: 3800,
+    elitesKilled: 4,
+    bossKilled: true,
+    chestsOpened: 5,
+    level: 42,
+    finalSkills: [{ id: "ngu-kiem", level: 8 }],
+    damageBySkill: { "ngu-kiem": 1 },
+  };
+  const ctx = { zone: GAME_DATA.zones[0]!, spiritRootElements: 3, cultivationBonus: 0 };
+
+  it("boss chắc chắn rơi 2 món, tinh anh và rương có thể rơi thêm", () => {
+    const r = computeRunRewards(Rng.fromSeed("drop"), base, ctx);
+    expect(r.items.length).toBeGreaterThanOrEqual(2);
+    expect(r.items.length).toBeLessThanOrEqual(11);
+    for (const it of r.items) expect(it.itemLevel).toBe(5);
+  });
+
+  it("không hạ tinh anh, boss, rương thì không rơi đồ", () => {
+    const r = computeRunRewards(
+      Rng.fromSeed("none"),
+      { ...base, status: "dead", bossKilled: false, elitesKilled: 0, chestsOpened: 0 },
+      ctx,
+    );
+    expect(r.items).toEqual([]);
+  });
+
+  it("thêm đồ không đổi số linh thạch của cùng seed", () => {
+    const a = computeRunRewards(Rng.fromSeed("s"), base, ctx);
+    const b = computeRunRewards(
+      Rng.fromSeed("s"),
+      { ...base, chestsOpened: 0, elitesKilled: 0 },
+      ctx,
+    );
+    expect(a.spiritStones).toBe(b.spiritStones);
+  });
+});

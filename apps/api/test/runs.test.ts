@@ -89,7 +89,14 @@ describe.skipIf(!DATABASE_URL)("trận qua server", () => {
     });
     const first = await call("POST", `/runs/${run.id}/finish`, { result: dead });
     expect(first.statusCode).toBe(200);
-    expect(first.json().data).toMatchObject({ status: "dead", rewards: expected });
+    expect(first.json().data).toMatchObject({
+      status: "dead",
+      rewards: {
+        cultivationExp: expected.cultivationExp,
+        spiritStones: expected.spiritStones,
+        insight: expected.insight,
+      },
+    });
 
     const second = await call("POST", `/runs/${run.id}/finish`, { result: victory });
     expect(second.json().data).toEqual(first.json().data);

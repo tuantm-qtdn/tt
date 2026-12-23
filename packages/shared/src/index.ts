@@ -11,5 +11,6 @@ export * from "./contracts/runs.ts";
 export * from "./engine/cultivation.ts";
 export * from "./engine/breakthrough.ts";
 export * from "./engine/stats.ts";
+export * from "./engine/itemgen.ts";
 export * from "./data/run-rewards.ts";
 export * from "./data/spirit-roots.ts";

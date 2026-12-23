@@ -2,6 +2,7 @@ import type { RunResult } from "../../contracts/run.ts";
 import { RUN_REWARDS } from "../../data/run-rewards.ts";
 import type { Zone } from "../../data/schema.ts";
 import { SPIRIT_ROOTS } from "../../data/spirit-roots.ts";
+import { type GeneratedItem, generateItem, rollQuality } from "../itemgen.ts";
 import type { Rng } from "../rng.ts";
 
 export interface RewardContext {
@@ -10,12 +11,15 @@ export interface RewardContext {
   readonly spiritRootElements: number;
   /** Tổng bonus tu vi từ tâm pháp, đan; 0.2 nghĩa là +20%. */
   readonly cultivationBonus: number;
+  /** Cơ duyên, đẩy phẩm chất đồ rơi lên (mục 1.1). */
+  readonly luck?: number;
 }
 
 export interface RunRewards {
   readonly cultivationExp: number;
   readonly spiritStones: number;
   readonly insight: number;
+  readonly items: readonly GeneratedItem[];
 }
 
 /**
@@ -51,5 +55,16 @@ export function computeRunRewards(
   const insight =
     Math.floor(rules.insight.perMinute * minutes) + (victory ? rules.completion.insight : 0);
 
-  return { cultivationExp, spiritStones, insight };
+  // Đồ rút sau linh thạch, nên thêm đồ không làm đổi số linh thạch của cùng seed.
+  const g = rules.gear;
+  let drops = result.bossKilled ? g.bossDrops : 0;
+  for (let i = 0; i < result.elitesKilled; i++) if (rng.chance(g.eliteChance)) drops++;
+  for (let i = 0; i < result.chestsOpened; i++) if (rng.chance(g.chestChance)) drops++;
+  const items: GeneratedItem[] = [];
+  for (let i = 0; i < drops; i++) {
+    const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
+    items.push(generateItem(rng, { quality, itemLevel: ctx.zone.tier * g.itemLevelPerTier }));
+  }
+
+  return { cultivationExp, spiritStones, insight, items };
 }

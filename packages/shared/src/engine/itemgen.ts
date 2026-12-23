@@ -1,0 +1,124 @@
+import { AFFIXES, GOD_TALENTS, GEAR_TEMPLATES } from "../data/equipment.ts";
+import { QUALITIES, type QualityId } from "../data/qualities.ts";
+import type { Affix, GearSlot, GearStat, GearTemplate, GodTalent } from "../data/schema.ts";
+import type { Rng } from "./rng.ts";
+
+export interface GearTables {
+  readonly templates: readonly GearTemplate[];
+  readonly affixes: readonly Affix[];
+  readonly talents: readonly GodTalent[];
+}
+
+export const GEAR_TABLES: GearTables = {
+  templates: GEAR_TEMPLATES,
+  affixes: AFFIXES,
+  talents: GOD_TALENTS,
+};
+
+/** Hệ số tăng theo cấp đồ (mục 1.5). */
+export const ITEM_LEVEL_GROWTH = 1.12;
+/** Mỗi cấp giới trên 1 chuyển thêm 5 điểm trọng số khỏi Phàm phẩm, như 5 điểm Cơ duyên. */
+export const DIFFICULTY_SHIFT_PER_TIER = 5;
+
+/**
+ * Trọng số từng phẩm (mục 1.1): bắt đầu từ tỉ lệ rơi gốc; mỗi điểm Cơ duyên (và độ khó) chuyển
+ * 1 điểm phần trăm từ Phàm lên các bậc cao, chia theo tỉ lệ gốc của chúng.
+ */
+export function qualityWeights(luck: number, difficulty: number): number[] {
+  const base = QUALITIES.map((q) => q.baseDropRate * 100);
+  const pham = base[0] ?? 0;
+  const shift = Math.min(
+    pham,
+    Math.max(0, luck) + Math.max(0, difficulty - 1) * DIFFICULTY_SHIFT_PER_TIER,
+  );
+  const higher = base.slice(1).reduce((a, b) => a + b, 0);
+  return base.map((w, i) => (i === 0 ? w - shift : w + (shift * w) / higher));
+}
+
+/** rollQuality(seed, luck, difficulty) ở mục 3.1: seed nằm trong rng. */
+export function rollQuality(rng: Rng, luck: number, difficulty: number): QualityId {
+  const weights = qualityWeights(luck, difficulty);
+  const idx = rng.weighted(
+    QUALITIES.map((_, i) => i),
+    (i) => weights[i] ?? 0,
+  );
+  return QUALITIES[idx]?.id ?? "pham";
+}
+
+export interface GeneratedItem {
+  readonly templateId: string;
+  readonly slot: GearSlot;
+  readonly quality: QualityId;
+  readonly itemLevel: number;
+  readonly main: readonly { stat: GearStat; value: number }[];
+  readonly affixes: readonly { id: string; stat: GearStat; value: number }[];
+  readonly talent: string | null;
+}
+
+const round = (v: number) => Math.round(v * 10) / 10;
+
+export interface GenerateOptions {
+  readonly slot?: GearSlot;
+  readonly templateId?: string;
+  readonly itemLevel: number;
+  readonly quality: QualityId;
+}
+
+/**
+ * Sinh một món (mục 1.5). Chỉ số chính = gốc × hệ số phẩm × 1.12^cấp. Affix rút theo trọng số,
+ * không trùng chỉ số trên một món, giá trị = khoảng gốc × 1.12^cấp × roll 0.6..1.0.
+ */
+export function generateItem(
+  rng: Rng,
+  opts: GenerateOptions,
+  tables: GearTables = GEAR_TABLES,
+): GeneratedItem {
+  const quality = QUALITIES.find((q) => q.id === opts.quality);
+  if (!quality) throw new RangeError(`không có phẩm "${opts.quality}"`);
+  let template: GearTemplate | undefined;
+  if (opts.templateId) template = tables.templates.find((t) => t.id === opts.templateId);
+  else {
+    const pool = tables.templates.filter((t) => !opts.slot || t.slot === opts.slot);
+    template = pool.length > 0 ? rng.pick(pool) : undefined;
+  }
+  if (!template) throw new RangeError("không có mẫu trang bị phù hợp");
+  const level = Math.max(0, Math.floor(opts.itemLevel));
+  const growth = ITEM_LEVEL_GROWTH ** level;
+
+  const main = template.main.map((m) => ({
+    stat: m.stat,
+    value: round(m.value * quality.statMultiplier * growth),
+  }));
+
+  const slot = template.slot;
+  const mainStats = new Set(main.map((m) => m.stat));
+  let pool = tables.affixes.filter(
+    (x) => (!x.slots || x.slots.includes(slot)) && !mainStats.has(x.stat),
+  );
+  const affixes: { id: string; stat: GearStat; value: number }[] = [];
+  for (let k = 0; k < quality.affixCount && pool.length > 0; k++) {
+    const x = rng.weighted(pool, (p) => p.weight);
+    pool = pool.filter((p) => p.stat !== x.stat);
+    const roll = rng.float(0.6, 1.0);
+    const value = x.flat
+      ? Math.max(1, Math.round(x.max * roll))
+      : round(Math.max(x.min, x.max * roll) * growth);
+    affixes.push({ id: x.id, stat: x.stat, value });
+  }
+
+  let talent: string | null = null;
+  if (quality.id === "than") {
+    const ok = tables.talents.filter((t) => !t.slots || t.slots.includes(slot));
+    if (ok.length > 0) talent = rng.pick(ok).id;
+  }
+
+  return {
+    templateId: template.id,
+    slot,
+    quality: quality.id,
+    itemLevel: level,
+    main,
+    affixes,
+    talent,
+  };
+}
