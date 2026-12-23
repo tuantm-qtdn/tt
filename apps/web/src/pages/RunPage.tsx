@@ -4,7 +4,9 @@ import { useNavigate } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
+import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
 import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
 import type { RunSceneOptions } from "../game/RunScene.ts";
@@ -22,6 +24,9 @@ const fmtTime = (sec: number) => {
 const PRACTICE_ZONE = "thanh-van-son";
 const PRACTICE_CHARACTER = "kiem-tu";
 const DT = GAME_DATA.runRules.fixedStep;
+
+const skillName = (id: string) =>
+  [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
 
 const query = () => new URLSearchParams(location.search);
 
@@ -158,10 +163,16 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <div className="flex items-center justify-between text-lg leading-none">
             <span className="text-gold">Cấp {hud.level}</span>
             <span className="text-2xl">{fmtTime(hud.t)}</span>
-            <span className="text-muted">Diệt {hud.kills}</span>
+            <span className="flex items-center gap-1 text-muted">
+              <SmallIcon icon="stat-critDmg" label="Diệt" />
+              {hud.kills}
+            </span>
           </div>
-          <div className="w-28">
-            <ProgressBar value={hud.hp / hud.maxHp} label="Sinh lực" color="#f87171" />
+          <div className="flex items-center gap-1">
+            <SmallIcon icon="stat-hp" />
+            <div className="w-28">
+              <ProgressBar value={hud.hp / hud.maxHp} label="Sinh lực" color="#f87171" />
+            </div>
           </div>
           {hud.boss !== null ? (
             <div className="mt-1">
@@ -209,9 +220,9 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           type="button"
           aria-label="Tạm dừng"
           onClick={() => cmd()?.pause()}
-          className="px-frame absolute right-2 top-14 h-11 w-11 bg-panel/80 text-xl"
+          className="px-frame absolute right-2 top-14 grid h-11 w-11 place-items-center bg-panel/80"
         >
-          II
+          <PixelIcon name="pause" />
         </button>
       ) : null}
 
@@ -236,8 +247,10 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         />
       ) : null}
 
+      {hud && !hud.status && !levelUp ? <OwnedSkills hud={hud} /> : null}
+
       {showDev && hud && !hud.status && !levelUp ? (
-        <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1 text-base">
+        <div className="absolute inset-x-2 bottom-24 flex flex-wrap gap-1 text-base">
           <DevButton onClick={() => cmd()?.dev.fill(400)}>400 yêu thú</DevButton>
           <DevButton onClick={() => cmd()?.dev.killAround(160)}>Diệt quanh</DevButton>
           <DevButton
@@ -254,6 +267,28 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <DevButton onClick={() => cmd()?.dev.setSpeed(1)}>×1</DevButton>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Hai hàng ở đáy màn: thần thông rồi bị động, kèm cấp. */
+function OwnedSkills({ hud }: { hud: HudSnapshot }) {
+  return (
+    <div className="pointer-events-none absolute bottom-2 left-2 flex flex-col gap-1 opacity-85">
+      {[hud.actives, hud.passives].map((row, i) =>
+        row.length > 0 ? (
+          <div key={i} className="flex gap-1">
+            {row.map((s) => (
+              <span key={s.id} className="relative h-8 w-8">
+                <SkillIcon skill={s.id} label={`${skillName(s.id)} cấp ${s.level}`} />
+                <span className="absolute -bottom-0.5 right-0 bg-black/80 px-0.5 text-sm leading-none">
+                  {s.level}
+                </span>
+              </span>
+            ))}
+          </div>
+        ) : null,
+      )}
     </div>
   );
 }

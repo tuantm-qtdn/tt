@@ -1,7 +1,15 @@
 import { ELEMENTS } from "@tt/shared";
 import { useState } from "react";
 import { Button } from "../components/ui/Button.tsx";
+import { PixelIcon } from "../components/ui/PixelIcon.tsx";
+import { ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import type { LevelUpView } from "../game/bridge.ts";
+
+/** Lựa chọn dự phòng không phải thần thông nên mượn hình vật phẩm. */
+const FALLBACK_ITEM: Readonly<Record<string, string>> = {
+  "hoi-phuc": "hoi-phuc-dan",
+  "linh-thach": "linh-thach",
+};
 
 const KIND_LABEL = { active: "Thần thông", passive: "Bị động", fallback: "Dự phòng" } as const;
 
@@ -36,37 +44,50 @@ export function LevelUpPanel({
               } else onChoose(i);
             }}
             disabled={banishing && c.kind === "fallback"}
-            className={`px-frame flex min-h-16 flex-col items-start bg-panel p-2 text-left disabled:opacity-40 ${
+            className={`px-frame flex min-h-16 items-center gap-3 bg-panel p-2 text-left disabled:opacity-40 ${
               banishing ? "[--px-c:#f87171]" : c.level === 1 ? "[--px-c:var(--color-jade)]" : ""
             }`}
           >
-            <span className="flex w-full items-baseline justify-between gap-2">
-              <span className="text-xl text-text">{c.name}</span>
-              <span className="text-base text-muted">
-                {c.kind === "fallback"
-                  ? ""
-                  : c.level === 1
-                    ? "Mới"
-                    : `Cấp ${c.level}/${c.maxLevel}`}
+            {c.kind === "fallback" ? (
+              <ItemIcon item={FALLBACK_ITEM[c.id] ?? ""} zoom={2} />
+            ) : (
+              <SkillIcon skill={c.id} zoom={2} />
+            )}
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex w-full items-baseline justify-between gap-2">
+                <span className="text-xl text-text">{c.name}</span>
+                <span className="text-base text-muted">
+                  {c.kind === "fallback"
+                    ? ""
+                    : c.level === 1
+                      ? "Mới"
+                      : `Cấp ${c.level}/${c.maxLevel}`}
+                </span>
               </span>
+              <span className="flex items-center gap-1 text-base text-muted">
+                {el ? <SmallIcon icon={`he-${el.id}`} /> : null}
+                {KIND_LABEL[c.kind]}
+                {el ? <span style={{ color: el.color }}>{el.name}</span> : null}
+              </span>
+              <span className="text-lg leading-tight">{c.desc}</span>
             </span>
-            <span className="text-base text-muted">
-              {KIND_LABEL[c.kind]}
-              {el ? <span style={{ color: el.color }}> · {el.name}</span> : null}
-            </span>
-            <span className="text-lg leading-tight">{c.desc}</span>
           </button>
         );
       })}
       <div className="grid grid-cols-2 gap-2">
-        <Button onClick={onReroll} disabled={view.rerollsLeft <= 0 || banishing}>
-          Làm mới ({view.rerollsLeft})
+        <Button
+          onClick={onReroll}
+          disabled={view.rerollsLeft <= 0 || banishing}
+          className="px-1! whitespace-nowrap"
+        >
+          <PixelIcon name="reroll" size={16} /> Làm mới ({view.rerollsLeft})
         </Button>
         <Button
           onClick={() => setBanishing((b) => !b)}
           disabled={view.banishesLeft <= 0 && !banishing}
           className={banishing ? "text-[#f87171]" : ""}
         >
+          <PixelIcon name={banishing ? "back" : "ban"} size={16} />{" "}
           {banishing ? "Thôi" : `Cấm (${view.banishesLeft})`}
         </Button>
       </div>

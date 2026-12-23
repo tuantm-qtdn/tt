@@ -1,15 +1,12 @@
 /**
  * Hình vật phẩm 32×32 tự vẽ, mỗi món một file trong `apps/web/art/tu-ve/vat-pham/<khóa>.png`.
- * `pnpm bake:sprites` xếp chúng theo đúng thứ tự ở đây thành lưới `public/sprites/items.png`.
+ * `pnpm bake:sprites` xếp chúng theo đúng thứ tự ở đây thành một lưới (icon-sheets.ts).
  * Trang bị dùng khóa trùng mã mẫu trong shared/data/equipment, nên thêm mẫu mới thì thêm hình ở đây.
  */
 export interface ItemArt {
   readonly key: string;
   readonly name: string;
 }
-
-export const ITEM_CELL = 32;
-export const ITEM_COLUMNS = 16;
 
 export const ITEM_GROUPS: readonly {
   readonly id: string;
@@ -217,12 +214,3 @@ export const ITEM_GROUPS: readonly {
 ];
 
 export const ITEM_ARTS: readonly ItemArt[] = ITEM_GROUPS.flatMap((g) => g.items);
-
-const indexByKey = new Map(ITEM_ARTS.map((a, i) => [a.key, i]));
-
-/** Vị trí (pixel gốc) của một món trong items.png; null nếu chưa có hình. */
-export function itemCell(key: string): { x: number; y: number } | null {
-  const i = indexByKey.get(key);
-  if (i === undefined) return null;
-  return { x: (i % ITEM_COLUMNS) * ITEM_CELL, y: Math.floor(i / ITEM_COLUMNS) * ITEM_CELL };
-}

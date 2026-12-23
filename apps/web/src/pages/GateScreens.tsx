@@ -5,6 +5,7 @@ import { api, ApiError } from "../api/client.ts";
 import { useGame } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -90,7 +91,7 @@ export function RootView({ elements }: { elements: readonly string[] }) {
         const el = ELEMENTS.find((e) => e.id === id);
         return (
           <span key={id} style={{ color: el?.color }}>
-            {el?.name}{" "}
+            <SmallIcon icon={`he-${id}`} /> {el?.name}{" "}
           </span>
         );
       })}

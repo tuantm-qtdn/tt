@@ -256,6 +256,49 @@ export const GROUNDS: readonly GroundEntry[] = [
   },
 ];
 
+/** Cảnh tĩnh ghép sẵn thành một ảnh cho giao diện. */
+export interface SceneEntry {
+  readonly key: string;
+  /** Mỗi ký tự trong `rows` là một ô 32×32, chọn ngẫu nhiên trong danh sách gạch của nó. */
+  readonly tiles: Readonly<Record<string, readonly string[]>>;
+  readonly rows: readonly string[];
+  /** Đồ vật vẽ chồng theo thứ tự: khóa trong SPRITES, hoặc file gốc. */
+  readonly objects: readonly { sprite?: string; file?: string; x: number; y: number }[];
+}
+
+const VINES = [0, 1, 2, 3, 4, 5, 6];
+
+export const SCENES: readonly SceneEntry[] = [
+  {
+    key: "scene-dong-phu",
+    tiles: {
+      "#": VINES.map((i) => `dcss/dngn/wall/wall_vines${i}.png`),
+      ".": VINES.map((i) => `dcss/dngn/floor/floor_vines${i}.png`),
+    },
+    rows: ["################", "................", "................", "................"],
+    objects: [
+      ...Array.from({ length: 16 }, (_, i) => ({
+        file: "dcss/dngn/wall/shadow_n.png",
+        x: i * 32,
+        y: 32,
+      })),
+      { file: "dcss/dngn/statues/statue_sword.png", x: 184, y: 20 },
+      { file: "dcss/dngn/statues/statue_sword.png", x: 296, y: 20 },
+      { file: "dcss/dngn/blue_fountain.png", x: 128, y: 40 },
+      { file: "tu-ve/vat-pham/tu-kim-lo.png", x: 350, y: 42 },
+      { file: "dcss/dngn/trees/mangrove1.png", x: 88, y: 28 },
+      { file: "dcss/dngn/trees/mangrove2.png", x: 100, y: 84 },
+      { file: "dcss/dngn/trees/mangrove3.png", x: 392, y: 34 },
+      { file: "tu-ve/vat-pham/linh-chi.png", x: 146, y: 86 },
+      { file: "tu-ve/vat-pham/tuyet-lien.png", x: 336, y: 88 },
+      { file: "dcss/dngn/trees/mangrove1.png", x: 384, y: 86 },
+      { file: "dcss/dngn/floor/tutorial_pad.png", x: 240, y: 68 },
+      { sprite: "tu-kiem-tu", x: 239, y: 58 },
+      { sprite: "linh-ho", x: 276, y: 76 },
+    ],
+  },
+];
+
 const byKey = new Map(SPRITES.map((s) => [s.key, s]));
 
 export const hasSprite = (key: string): boolean => byKey.has(key);

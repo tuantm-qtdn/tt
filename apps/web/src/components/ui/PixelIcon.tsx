@@ -1,7 +1,10 @@
 import type { Tab } from "../../app/tabs.ts";
 
 /** Icon vẽ trên lưới 8×8, mỗi ô là một pixel. "#" là pixel tô. */
-const GLYPHS: Record<Tab["icon"], readonly string[]> = {
+type Glyph =
+  Tab["icon"] | "pause" | "reroll" | "ban" | "lock" | "filter" | "sort" | "back" | "settings";
+
+const GLYPHS: Record<Glyph, readonly string[]> = {
   home: [
     "...##...",
     "..####..",
@@ -52,14 +55,95 @@ const GLYPHS: Record<Tab["icon"], readonly string[]> = {
     "........",
     "........",
   ],
+  pause: [
+    ".##..##.",
+    ".##..##.",
+    ".##..##.",
+    ".##..##.",
+    ".##..##.",
+    ".##..##.",
+    ".##..##.",
+    ".##..##.",
+  ],
+  reroll: [
+    "..####.#",
+    ".#....##",
+    "#....###",
+    "#.......",
+    ".......#",
+    "###....#",
+    "##....#.",
+    "#.####..",
+  ],
+  ban: [
+    "..####..",
+    ".#....#.",
+    "#.#....#",
+    "#..#...#",
+    "#...#..#",
+    "#....#.#",
+    ".#....#.",
+    "..####..",
+  ],
+  lock: [
+    "..####..",
+    ".#....#.",
+    ".#....#.",
+    "########",
+    "###..###",
+    "###..###",
+    "########",
+    "########",
+  ],
+  filter: [
+    "########",
+    ".######.",
+    "..####..",
+    "...##...",
+    "...##...",
+    "...##...",
+    "...##...",
+    "....#...",
+  ],
+  sort: [
+    "#.....#.",
+    "#....###",
+    "#.....#.",
+    "##....#.",
+    "##....#.",
+    "###...#.",
+    "###...#.",
+    "####..#.",
+  ],
+  back: [
+    "...#....",
+    "..##....",
+    ".#######",
+    "########",
+    ".#######",
+    "..##....",
+    "...#....",
+    "........",
+  ],
+  settings: [
+    "...##...",
+    ".#.##.#.",
+    "..####..",
+    "###..###",
+    "###..###",
+    "..####..",
+    ".#.##.#.",
+    "...##...",
+  ],
 };
 
-export function PixelIcon({ name, size = 24 }: { name: Tab["icon"]; size?: number }) {
+export function PixelIcon({ name, size = 24 }: { name: Glyph; size?: number }) {
   const rows = GLYPHS[name];
   return (
     <svg
       width={size}
       height={size}
+      className="inline-block shrink-0"
       viewBox="0 0 8 8"
       shapeRendering="crispEdges"
       aria-hidden="true"

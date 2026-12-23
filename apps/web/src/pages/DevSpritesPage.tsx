@@ -1,4 +1,5 @@
-import { ItemIcon } from "../components/ui/ItemIcon.tsx";
+import { ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { SKILL_SHEET, SMALL_SHEET } from "../game/icon-sheets.ts";
 import { ITEM_GROUPS } from "../game/item-manifest.ts";
 import { GROUNDS, groundTexture, SPRITES } from "../game/sprite-manifest.ts";
 import { useEffect, useState } from "react";
@@ -9,7 +10,7 @@ interface Atlas {
 
 const ZOOM = 2;
 
-/** Trang xem mọi hình màn trận trên nền thật của giới, và mọi vật phẩm: /dev/sprites. */
+/** Trang xem mọi hình màn trận trên nền thật của giới, cùng mọi icon: /dev/sprites. */
 export function DevSpritesPage() {
   const [atlas, setAtlas] = useState<Atlas | null>(null);
 
@@ -60,6 +61,18 @@ export function DevSpritesPage() {
           );
         })}
       </ul>
+      <h2 className="m-0 text-2xl text-gold">Thần thông</h2>
+      <div className="flex flex-wrap gap-2">
+        {SKILL_SHEET.keys.map((k) => (
+          <SkillIcon key={k} skill={k} label={k} zoom={2} />
+        ))}
+      </div>
+      <h2 className="m-0 text-2xl text-gold">Icon nhỏ</h2>
+      <div className="flex flex-wrap gap-2">
+        {SMALL_SHEET.keys.map((k) => (
+          <SmallIcon key={k} icon={k} label={k} zoom={2} />
+        ))}
+      </div>
       {ITEM_GROUPS.map((g) => (
         <section key={g.id} className="flex flex-col gap-2">
           <h2 className="m-0 text-2xl text-gold">{g.name}</h2>

@@ -14,6 +14,7 @@ import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
 import { RootView } from "./GateScreens.tsx";
@@ -27,6 +28,11 @@ export function DongPhuPage() {
   if (!player) return null;
   return (
     <div className="flex flex-col gap-4 p-5">
+      <div
+        aria-hidden="true"
+        className="px-frame h-32 shrink-0 bg-center bg-no-repeat"
+        style={{ backgroundImage: "url(/sprites/scene-dong-phu.png)", imageRendering: "pixelated" }}
+      />
       <header>
         <h1 className="m-0 text-3xl text-gold">{player.name}</h1>
         <p className="m-0 text-lg">
@@ -110,7 +116,7 @@ function Cultivation({ player }: { player: Player }) {
         color="var(--color-qi)"
       />
       <p className="m-0 text-lg text-muted">
-        Tu vi {fmt(player.cultivationExp)}
+        <SmallIcon icon="tu-vi" /> Tu vi {fmt(player.cultivationExp)}
         {last ? "" : ` / ${fmt(realm.expToNext)}`}
         {target ? " · đã tới bình cảnh" : ""}
       </p>
@@ -152,15 +158,21 @@ function Wallet({ player }: { player: Player }) {
   return (
     <Card className="grid grid-cols-3 gap-2 text-center text-lg">
       <div>
-        <div className="text-gold">{fmt(c["linh-thach"] ?? 0)}</div>
+        <div className="text-gold">
+          <SmallIcon icon="linh-thach" /> {fmt(c["linh-thach"] ?? 0)}
+        </div>
         <div className="text-muted">Linh thạch</div>
       </div>
       <div>
-        <div>{fmt(c["ngo-dao"] ?? 0)}</div>
+        <div>
+          <SmallIcon icon="ngo-dao" /> {fmt(c["ngo-dao"] ?? 0)}
+        </div>
         <div className="text-muted">Ngộ đạo</div>
       </div>
       <div>
-        <div>{fmt(c["tinh-thiet"] ?? 0)}</div>
+        <div>
+          <SmallIcon icon="tinh-thiet" /> {fmt(c["tinh-thiet"] ?? 0)}
+        </div>
         <div className="text-muted">Tinh thiết</div>
       </div>
     </Card>
