@@ -21,3 +21,5 @@ export * from "./contracts/dev.ts";
 export * from "./engine/techniques.ts";
 export * from "./engine/stack-names.ts";
 export * from "./contracts/techniques.ts";
+export * from "./engine/alchemy.ts";
+export * from "./contracts/alchemy.ts";

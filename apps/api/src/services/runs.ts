@@ -1,6 +1,5 @@
 import {
   type ActiveRun,
-  BREAKTHROUGH_RULES,
   GAME_DATA,
   PlayerRunStatsSchema,
   REALMS,
@@ -9,12 +8,12 @@ import {
   type RunOutcome,
   type RunResult,
   StoredSpiritRoot,
+  ALCHEMY_RULES,
   type QualityId,
   scrollCode,
   computeRunRewards,
   computeStats,
   gainCultivation,
-  nextGate,
   makeCatalog,
   rewardSeed,
   validateRunResult,
@@ -139,7 +138,26 @@ export async function startRun(
   });
 }
 
-const ZERO = { cultivationExp: 0, spiritStones: 0, insight: 0, items: [], scrolls: [] };
+const ZERO = {
+  cultivationExp: 0,
+  spiritStones: 0,
+  insight: 0,
+  items: [],
+  scrolls: [],
+  herbs: [],
+};
+
+/** Thảo dược cùng loại cùng phẩm gộp một dòng. */
+function mergeHerbs(list: readonly { herb: string; quality: QualityId }[]) {
+  const out = new Map<string, { code: string; quality: QualityId; qty: number }>();
+  for (const h of list) {
+    const key = `${h.herb}|${h.quality}`;
+    const cur = out.get(key);
+    if (cur) cur.qty++;
+    else out.set(key, { code: h.herb, quality: h.quality, qty: 1 });
+  }
+  return [...out.values()];
+}
 
 /** Bí tịch cùng loại cùng phẩm gộp một dòng. */
 function mergeScrolls(list: readonly { techniqueId: string; quality: QualityId }[]) {
@@ -214,20 +232,8 @@ export async function endRun(
       REALMS,
     );
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
-    // Tạm thời tới T23: thắng thì rơi đan đột phá cho đại cảnh giới kế tiếp.
-    const gate = result?.status === "victory" ? nextGate(p.realmLevel, REALMS) : null;
-    const drops = [
-      ...(gate?.breakthrough
-        ? [
-            {
-              code: gate.breakthrough.pill,
-              quality: BREAKTHROUGH_RULES.victoryPill.quality,
-              qty: BREAKTHROUGH_RULES.victoryPill.qty,
-            },
-          ]
-        : []),
-      ...mergeScrolls(rewards.scrolls),
-    ];
+    // Đan đột phá giờ luyện ở Luyện đan; trận cho bí tịch và thảo dược.
+    const drops = [...mergeScrolls(rewards.scrolls), ...mergeHerbs(rewards.herbs)];
     const outcome: RunOutcome = {
       runId: run.id,
       status,
@@ -260,6 +266,8 @@ export async function endRun(
       .set({
         realmLevel: gain.realmLevel,
         cultivationExp: String(gain.cultivationExp),
+        // Đan độc giảm một nấc sau mỗi trận (mục 1.7).
+        pillToxicity: Math.max(0, p.pillToxicity - ALCHEMY_RULES.toxicity.decayPerRun),
         version: p.version + 1,
       })
       .where(eq(players.id, p.id));

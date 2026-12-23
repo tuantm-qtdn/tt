@@ -24,6 +24,7 @@ export const players = pgTable("players", {
   realmLevel: integer("realm_level").notNull().default(0),
   cultivationExp: bigAmount("cultivation_exp").notNull().default("0"),
   pillToxicity: integer("pill_toxicity").notNull().default(0),
+  alchemyExp: integer("alchemy_exp").notNull().default(0),
   version: integer("version").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

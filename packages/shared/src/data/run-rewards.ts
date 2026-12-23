@@ -1,4 +1,4 @@
-/** Đổi kết quả trận thành phần thưởng lâu dài (mục 1.3, 1.8). Thảo dược thêm ở T23. */
+/** Đổi kết quả trận thành phần thưởng lâu dài (mục 1.3, 1.7, 1.8). */
 export const RUN_REWARDS = {
   /** TuVi = (perMinute·phút sống + perElite·tinh anh + perBoss·boss) · cấp giới · linh căn · (1 + bonus). */
   cultivation: { perMinute: 10, perElite: 50, perBoss: 300 },
@@ -14,4 +14,6 @@ export const RUN_REWARDS = {
   gear: { itemLevelPerTier: 5, eliteChance: 0.5, chestChance: 0.5, bossDrops: 2 },
   /** Bí tịch công pháp (mục 1.6): boss chắc rơi, tinh anh có cơ hội. Phẩm rút như đồ. */
   scrolls: { bossDrops: 1, eliteChance: 0.15 },
+  /** Thảo dược (mục 1.7): một cây mỗi `minutesPer` phút sống, mỗi tinh anh một cây, thắng thêm. */
+  herbs: { minutesPer: 3, perElite: 1, victoryBonus: 2 },
 } as const;

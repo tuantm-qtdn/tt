@@ -1,6 +1,6 @@
-import { REALMS, Rng, type RunResult } from "@tt/shared";
+import { BREAKTHROUGH_PILLS, REALMS, Rng, type RunResult } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { players } from "../src/db/schema.ts";
+import { players, stacks } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -20,9 +20,9 @@ const seedFor = (success: boolean, chance: number) => {
   for (let i = 0; ; i++) if (Rng.fromSeed(`bt-${i}`).chance(chance) === success) return `bt-${i}`;
 };
 
-/** Chỉ đan đột phá; bí tịch rơi sau trận thắng không tính ở đây. */
+/** Chỉ đan đột phá; bí tịch, thảo dược rơi sau trận không tính ở đây. */
 const pills = (list: { code: string; quality: string; qty: number }[]) =>
-  list.filter((x) => !x.code.startsWith("bi-tich-"));
+  list.filter((x) => BREAKTHROUGH_PILLS.some((p) => p.id === x.code));
 
 describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
   let database: Awaited<ReturnType<typeof freshDatabase>>;
@@ -62,13 +62,17 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     expect(res.json()).toMatchObject({ error: { code: "NO_BREAKTHROUGH_PILL" } });
   });
 
-  it("thắng trận rơi Trúc Cơ Đan, vào trận có chỉ số theo cảnh giới", async () => {
+  it("thắng trận không còn rơi đan đột phá (giờ luyện ở Luyện đan); vào trận có chỉ số theo cảnh giới", async () => {
     const { run, out } = await win();
-    expect(pills(out.stacks)).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
+    expect(pills(out.stacks)).toEqual([]);
+    const [p] = await database.db.select().from(players);
+    await database.db
+      .insert(stacks)
+      .values({ playerId: p!.id, code: "truc-co-dan", quality: "pham", qty: 2 });
     expect(run.stats.maxHp).toBeGreaterThan(100);
     expect(run.stats.damagePct).toBe(0);
     expect(pills((await state()).stacks)).toEqual([
-      { code: "truc-co-dan", quality: "pham", qty: 1 },
+      { code: "truc-co-dan", quality: "pham", qty: 2 },
     ]);
   });
 
@@ -81,7 +85,7 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     expect(result).toMatchObject({ success: false, chance: 0.9, realmAfter: 8 });
     expect(result.lostExp).toBe(Math.floor(full * 0.2));
     expect(s.player.cultivationExp).toBe(full - Math.floor(full * 0.2));
-    expect(pills(s.player.stacks)).toEqual([]);
+    expect(pills(s.player.stacks)).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
     expect(s.player.buffs).toEqual([{ code: "tam-ma", value: -20, runsLeft: 1 }]);
 
     const first = await win();

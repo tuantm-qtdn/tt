@@ -51,7 +51,7 @@ export interface StatsInput {
   readonly spiritRoot?: readonly ElementId[];
 }
 
-/** Buff nào cộng vào chỉ số nào. Đan buff thêm ở T24. */
+/** Buff không phải đan cộng vào chỉ số nào. Buff đan tra trong đan phương. */
 const BUFF_STAT: Readonly<Record<string, "damagePct">> = { "tam-ma": "damagePct" };
 
 /** Chỉ số chính tăng 6% mỗi cấp cường hóa (mục 1.5). */
@@ -100,6 +100,12 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   for (const id of talents) {
     const e = data.godTalents.find((t) => t.id === id)?.effect;
     if (e?.kind === "stat") add(e.stat, e.value);
+  }
+
+  // Buff đan (mục 1.7): mã buff là mã đan phương.
+  for (const b of input.buffs) {
+    const e = data.recipes.find((r) => r.id === b.code)?.effect;
+    if (e?.kind === "buff") add(e.stat, b.value);
   }
 
   const mods: Partial<Record<RunStat, number>> = {};

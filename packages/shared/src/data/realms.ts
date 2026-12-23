@@ -68,9 +68,4 @@ export const BREAKTHROUGH_RULES = {
   maxChance: 0.95,
   failExpLoss: 0.2,
   heartDemon: { code: "tam-ma", damagePct: -20, runs: 1 },
-  /**
-   * Tạm thời cho tới khi có luyện đan (T23): mỗi trận thắng rơi 1 viên đan đột phá Phàm phẩm
-   * cho đại cảnh giới kế tiếp, để giai đoạn 2 vẫn đột phá được.
-   */
-  victoryPill: { quality: "pham", qty: 1 },
 } as const;

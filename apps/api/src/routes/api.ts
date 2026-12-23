@@ -8,6 +8,8 @@ import {
   LockRequest,
   UnequipRequest,
   LoginRequest,
+  CraftRequest,
+  UsePillRequest,
   LearnTechniqueRequest,
   Id,
   SalvageRequest,
@@ -29,6 +31,7 @@ import {
   unequip,
 } from "../services/inventory.ts";
 import { devGrant } from "../services/dev.ts";
+import { craftPills, usePill } from "../services/alchemy.ts";
 import { endRun, startRun } from "../services/runs.ts";
 import {
   equipTechnique,
@@ -183,6 +186,13 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/upgrade", async (req) => {
         return ok(await upgradeTechnique(deps.db, techniqueParam(req.params.id)));
+      });
+
+      api.post("/alchemy/craft", async (req) => {
+        return ok(await craftPills(deps.db, parse(CraftRequest, req.body), deps.seed()));
+      });
+      api.post("/pills/use", async (req) => {
+        return ok(await usePill(deps.db, parse(UsePillRequest, req.body), deps.seed()));
       });
 
       if (deps.devRoutes)

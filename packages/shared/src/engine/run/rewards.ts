@@ -6,6 +6,7 @@ import { type GeneratedItem, generateItem, rollQuality } from "../itemgen.ts";
 import type { Rng } from "../rng.ts";
 import type { QualityId } from "../../data/qualities.ts";
 import { TECHNIQUES } from "../../data/techniques.ts";
+import { HERBS } from "../../data/alchemy.ts";
 
 export interface RewardContext {
   readonly zone: Zone;
@@ -24,6 +25,8 @@ export interface RunRewards {
   readonly items: readonly GeneratedItem[];
   /** Bí tịch công pháp rơi được. */
   readonly scrolls: readonly { techniqueId: string; quality: QualityId }[];
+  /** Thảo dược hái được. */
+  readonly herbs: readonly { herb: string; quality: QualityId }[];
 }
 
 /**
@@ -80,5 +83,18 @@ export function computeRunRewards(
     scrolls.push({ techniqueId: rng.pick(TECHNIQUES).id, quality });
   }
 
-  return { cultivationExp, spiritStones, insight, items, scrolls };
+  // Thảo dược rút sau bí tịch.
+  const hr = rules.herbs;
+  const pool = HERBS.filter((h) => h.zoneTier <= ctx.zone.tier);
+  const herbCount =
+    Math.floor(minutes / hr.minutesPer) +
+    result.elitesKilled * hr.perElite +
+    (victory ? hr.victoryBonus : 0);
+  const herbs: { herb: string; quality: QualityId }[] = [];
+  for (let i = 0; i < herbCount && pool.length > 0; i++) {
+    const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
+    herbs.push({ herb: rng.pick(pool).id, quality });
+  }
+
+  return { cultivationExp, spiritStones, insight, items, scrolls, herbs };
 }
