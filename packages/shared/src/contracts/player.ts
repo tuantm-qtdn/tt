@@ -51,6 +51,8 @@ export const GameState = z.object({
       buffs: z.array(BuffView),
       stacks: z.array(StackView),
       techniques: z.array(TechniqueView).default([]),
+      /** Nút Linh mạch đã mua. */
+      meta: z.array(z.object({ nodeId: Id, level: z.number().int().min(1) })).default([]),
     })
     .nullable(),
 });

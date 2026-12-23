@@ -198,3 +198,16 @@ export const techniques = pgTable(
   },
   (t) => [primaryKey({ columns: [t.playerId, t.techniqueId] })],
 );
+
+/** Nút Linh mạch đã mua (mục 1.8b), dùng chung cho mọi tu sĩ. */
+export const metaUpgrades = pgTable(
+  "meta_upgrades",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    nodeId: text("node_id").notNull(),
+    level: integer("level").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.nodeId] })],
+);

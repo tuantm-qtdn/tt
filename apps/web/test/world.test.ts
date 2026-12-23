@@ -314,3 +314,12 @@ describe("công pháp trong trận", () => {
     expect(dmg(b)).toBeGreaterThan(dmg(a));
   });
 });
+
+describe("Linh mạch trong trận", () => {
+  it("thêm lượt làm mới và cấm", () => {
+    const base = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
+    const w = new World({ ...START, stats: { ...base, extraRerolls: 2, extraBanishes: 1 } });
+    expect(w.skills.rerollsLeft).toBe(GAME_DATA.runRules.baseRerolls + 2);
+    expect(w.skills.banishesLeft).toBe(GAME_DATA.runRules.baseBanishes + 1);
+  });
+});

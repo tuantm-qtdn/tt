@@ -17,6 +17,7 @@ import {
   Technique,
   Herb,
   Recipe,
+  MetaNode,
   PassiveSkill,
   Realm,
   RunRules,
@@ -26,6 +27,7 @@ import {
 import { ACTIVE_SKILLS, PASSIVE_SKILLS } from "./skills.ts";
 import { TECHNIQUES } from "./techniques.ts";
 import { HERBS, RECIPES } from "./alchemy.ts";
+import { META_NODES } from "./meta.ts";
 import { ZONES } from "./zones.ts";
 import { skillStatsAt } from "../engine/skill-stats.ts";
 import { FX_MANIFEST } from "./fx-manifest.ts";
@@ -46,6 +48,7 @@ export const GameData = z.object({
   techniques: z.array(Technique),
   herbs: z.array(Herb),
   recipes: z.array(Recipe),
+  metaNodes: z.array(MetaNode),
   runRules: RunRules,
 });
 export type GameData = z.infer<typeof GameData>;
@@ -66,6 +69,7 @@ export const GAME_DATA: GameData = {
   techniques: [...TECHNIQUES],
   herbs: [...HERBS],
   recipes: [...RECIPES],
+  metaNodes: [...META_NODES],
   runRules: RUN_RULES,
 };
 
@@ -140,6 +144,20 @@ export function checkGameData(data: GameData): string[] {
   }
   for (const p of BREAKTHROUGH_PILLS)
     if (!data.recipes.some((r) => r.id === p.id)) errors.push(`${p.id}: chưa có đan phương`);
+  const metaIds = unique(
+    "metaNodes",
+    data.metaNodes.map((m) => m.id),
+  );
+  for (const m of data.metaNodes)
+    for (const r of m.requires)
+      if (!metaIds.has(r)) errors.push(`${m.id}: không có nút trước "${r}"`);
+  if (data.metaNodes.filter((m) => m.requires.length === 0).length !== 1)
+    errors.push("Linh mạch phải có đúng một nút gốc");
+  const pos = new Set<string>();
+  for (const m of data.metaNodes) {
+    if (pos.has(`${m.x},${m.y}`)) errors.push(`${m.id}: trùng vị trí trên cây`);
+    pos.add(`${m.x},${m.y}`);
+  }
   const techniqueSkills = new Set<string>();
   for (const t of data.techniques) {
     if (t.skill) {
@@ -308,5 +326,6 @@ export * from "./run-rules.ts";
 export * from "./schema.ts";
 export * from "./techniques.ts";
 export * from "./alchemy.ts";
+export * from "./meta.ts";
 export * from "./skills.ts";
 export * from "./zones.ts";

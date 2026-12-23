@@ -1,5 +1,6 @@
 import type { GameData } from "../data/index.ts";
 import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
+import { metaEffects, type OwnedMeta } from "./meta.ts";
 import { type EquippedTechnique, type ResolvedSecret, techniqueEffects } from "./techniques.ts";
 
 /** Chỉ số gốc đưa vào trận (POST /runs). Client không tự tính, chỉ dùng số này (mục 2.8). */
@@ -29,6 +30,9 @@ export interface PlayerRunStats {
   readonly poolSkills: readonly string[];
   /** Bí thuật đã lắp, có sẵn từ đầu trận. */
   readonly secrets: readonly ResolvedSecret[];
+  /** Linh mạch: thêm lượt làm mới, cấm trong trận. */
+  readonly extraRerolls: number;
+  readonly extraBanishes: number;
 }
 
 /** Một món đang mặc, đủ để tính chỉ số. */
@@ -49,6 +53,8 @@ export interface StatsInput {
   /** Công pháp đang lắp và linh căn (để tính cùng hệ +20%). */
   readonly techniques?: readonly EquippedTechnique[];
   readonly spiritRoot?: readonly ElementId[];
+  /** Nút Linh mạch đã mua. */
+  readonly meta?: readonly OwnedMeta[];
 }
 
 /** Buff không phải đan cộng vào chỉ số nào. Buff đan tra trong đan phương. */
@@ -94,6 +100,8 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     if (tpl?.skill && !extraSkills.includes(tpl.skill)) extraSkills.push(tpl.skill);
     if (g.talent) talents.push(g.talent);
   }
+  const meta = metaEffects(input.meta ?? [], data);
+  for (const [k, v] of Object.entries(meta.stats) as [GearStat, number][]) add(k, v);
   const tech = techniqueEffects(input.techniques ?? [], input.spiritRoot ?? [], data);
   for (const [k, v] of Object.entries(tech.stats) as [GearStat, number][]) add(k, v);
 
@@ -135,6 +143,11 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     expPct: tech.expPct,
     elementDamage: tech.elementDamage,
     poolSkills: tech.poolSkills.filter((id) => !extraSkills.includes(id)),
-    secrets: tech.secrets,
+    secrets:
+      meta.revivePct > 0
+        ? [...tech.secrets, { kind: "revive", hpPct: meta.revivePct }]
+        : tech.secrets,
+    extraRerolls: meta.rerolls,
+    extraBanishes: meta.banishes,
   };
 }

@@ -32,6 +32,7 @@ import {
 } from "../services/inventory.ts";
 import { devGrant } from "../services/dev.ts";
 import { craftPills, usePill } from "../services/alchemy.ts";
+import { upgradeMeta } from "../services/meta.ts";
 import { endRun, startRun } from "../services/runs.ts";
 import {
   equipTechnique,
@@ -193,6 +194,11 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
       api.post("/pills/use", async (req) => {
         return ok(await usePill(deps.db, parse(UsePillRequest, req.body), deps.seed()));
+      });
+
+      api.post("/meta/upgrade", async (req) => {
+        const body = parse(z.object({ nodeId: Id }), req.body);
+        return ok(await upgradeMeta(deps.db, body.nodeId));
       });
 
       if (deps.devRoutes)
