@@ -139,6 +139,10 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       const n = tree?.nodes.find((x) => x.id === p.nodeId);
       return { text: `${charName(p.characterId)} đả thông huyệt ${n?.name ?? ""}.`, tone: "text" };
     }
+    case "save.restored":
+      return { text: "Khôi phục dữ liệu từ bản sao lưu.", tone: "gold" };
+    case "save.imported":
+      return { text: "Đã nhập file save.", tone: "gold" };
     case "character.unlocked":
       return { text: `${charName(p.characterId)} nhập môn.`, tone: "gold" };
     default:

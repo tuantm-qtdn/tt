@@ -211,3 +211,19 @@ export const metaUpgrades = pgTable(
   },
   (t) => [primaryKey({ columns: [t.playerId, t.nodeId] })],
 );
+
+/** Bản sao lưu toàn bộ dữ liệu người chơi (T31): tự tạo mỗi ngày, giữ 14 bản. */
+export const snapshots = pgTable(
+  "snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    /** auto, manual, before-restore, before-import. */
+    reason: text("reason").notNull(),
+    data: jsonb("data").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("snapshots_player_created_idx").on(t.playerId, t.createdAt.desc())],
+);

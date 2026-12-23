@@ -57,6 +57,13 @@
       "when": 1798054973076,
       "tag": "0007_sweet_supernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798058728018,
+      "tag": "0008_brown_wolf_cub",
+      "breakpoints": true
     }
   ]
 }

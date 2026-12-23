@@ -36,6 +36,14 @@ import { upgradeMeta } from "../services/meta.ts";
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
 import { getJournal } from "../services/journal.ts";
+import {
+  autoSnapshot,
+  createSnapshot,
+  exportSave,
+  importSave,
+  listSnapshots,
+  restoreSnapshot,
+} from "../services/snapshots.ts";
 import { endRun, getDaily, startRun } from "../services/runs.ts";
 import {
   equipTechnique,
@@ -133,7 +141,31 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         return ok({});
       });
 
-      api.get("/state", async () => ok(await loadState(deps.db)));
+      api.get("/state", async (req) => {
+        // Tự sao lưu mỗi ngày (T31); lỗi chỉ ghi log, không làm hỏng /state.
+        await autoSnapshot(deps.db, deps.now(), (e) => req.log.error(e, "tự sao lưu lỗi"));
+        return ok(await loadState(deps.db));
+      });
+
+      api.get("/snapshots", async () => ok(await listSnapshots(deps.db)));
+      api.post("/snapshots", async () => ok(await createSnapshot(deps.db, deps.now())));
+      api.post<{ Params: { id: string } }>("/snapshots/:id/restore", async (req) => {
+        const id = z.uuid().safeParse(req.params.id);
+        if (!id.success) throw new AppError("NOT_FOUND", 404, "Không có bản sao lưu này");
+        return ok(await restoreSnapshot(deps.db, id.data, deps.now()));
+      });
+      api.get("/export", async (_req, reply) => {
+        const save = await exportSave(deps.db, deps.now());
+        void reply.header(
+          "content-disposition",
+          `attachment; filename="tu-tien-${save.createdAt.slice(0, 10)}.json"`,
+        );
+        return ok(save);
+      });
+      // File save có thể vượt 1 MB mặc định khi túi đồ lớn.
+      api.post("/import", { bodyLimit: 20 * 1024 * 1024 }, async (req) =>
+        ok(await importSave(deps.db, req.body, deps.now())),
+      );
 
       api.post("/player", async (req, reply) => {
         const { name } = parse(CreatePlayerRequest, req.body);
