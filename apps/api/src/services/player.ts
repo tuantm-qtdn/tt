@@ -75,7 +75,16 @@ export async function loadState(db: Db): Promise<GameState> {
       alchemyExp: p.alchemyExp,
       version: p.version,
       currencies: wallet,
-      characters: chars
+      // Tu sĩ thêm vào sau khi tạo hồ sơ chưa có dòng: coi là chưa mở khóa.
+      characters: [
+        ...chars,
+        ...CHARACTERS.filter((d) => !chars.some((c) => c.characterId === d.id)).map((d) => ({
+          characterId: d.id,
+          unlocked: false,
+          masteryExp: "0",
+          meridians: [],
+        })),
+      ]
         .map((c) => ({
           id: c.characterId,
           unlocked: c.unlocked,

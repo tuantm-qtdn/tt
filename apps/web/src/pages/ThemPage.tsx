@@ -7,7 +7,11 @@ const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
     name: "Luyện đan",
     desc: "Luyện tu vi đan, đột phá đan, buff đan từ thảo dược.",
   },
-  { to: null, name: "Linh mạch", desc: "Sắp có." },
+  {
+    to: "/them/linh-mach",
+    name: "Linh mạch",
+    desc: "Cây nâng cấp dùng chung cho mọi tu sĩ, mua bằng linh thạch.",
+  },
   { to: null, name: "Kỷ lục", desc: "Sắp có." },
   { to: null, name: "Nhật ký", desc: "Sắp có." },
   { to: null, name: "Cài đặt", desc: "Sắp có." },

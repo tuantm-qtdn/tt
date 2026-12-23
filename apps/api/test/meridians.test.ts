@@ -49,6 +49,11 @@ describe.skipIf(!DATABASE_URL)("Kinh mạch đồ qua server", () => {
     expect(c.find((x) => x.id === "hoa-phap-tu")?.masteryExp).toBe(0);
   });
 
+  it("mở khóa tu sĩ khi đủ điều kiện", async () => {
+    expect(code(await call("POST", "/characters/kiem-tu/unlock"))).toBe("CHARACTER_UNLOCKED");
+    expect(code(await call("POST", "/characters/khong-co/unlock"))).toBe("BAD_REQUEST");
+  });
+
   it("mở huyệt bằng điểm thông thạo, đúng thứ tự", async () => {
     expect(code(await open("kiem-tu", "trung-phu"))).toBe("MERIDIAN_LOCKED");
     const r = (await open("kiem-tu", "dan-dien")).json().data;
