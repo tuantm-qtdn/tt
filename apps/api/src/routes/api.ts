@@ -2,6 +2,7 @@ import {
   AbandonRunRequest,
   BreakthroughRequest,
   CreatePlayerRequest,
+  DevGrantRequest,
   EquipRequest,
   InventoryQuery,
   LockRequest,
@@ -25,6 +26,7 @@ import {
   setLocked,
   unequip,
 } from "../services/inventory.ts";
+import { devGrant } from "../services/dev.ts";
 import { endRun, startRun } from "../services/runs.ts";
 
 export interface ApiDeps {
@@ -34,6 +36,8 @@ export interface ApiDeps {
   secureCookie: boolean;
   now: () => number;
   seed: () => string;
+  /** Bật POST /dev/grant. Chỉ true khi NODE_ENV=development; ở production route không tồn tại. */
+  devRoutes?: boolean;
 }
 
 const PUBLIC = new Set(["/api/v1/auth/login", "/api/v1/auth/logout"]);
@@ -153,6 +157,11 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post("/items/salvage", async (req) => {
         return ok(await salvage(deps.db, parse(SalvageRequest, req.body)));
       });
+
+      if (deps.devRoutes)
+        api.post("/dev/grant", async (req) => {
+          return ok(await devGrant(deps.db, parse(DevGrantRequest, req.body ?? {}), deps.seed()));
+        });
 
       api.post("/runs", async (req, reply) => {
         const body = parse(StartRunRequest, req.body);
