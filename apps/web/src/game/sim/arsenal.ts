@@ -23,6 +23,8 @@ export const Mode = { Free: 0, Homing: 1, FlyExplode: 2, Arc: 3, Orbit: 4 } as c
 export class Arsenal {
   readonly slotSkill: (ActiveSkill | null)[] = Array.from({ length: MAX_SLOTS }, () => null);
   readonly slotStats: (SkillStats | null)[] = Array.from({ length: MAX_SLOTS }, () => null);
+  /** Số lần đã ra chiêu, để Phaser biết lúc nào tu sĩ vung tay. Mô phỏng không đọc. */
+  casts = 0;
   private readonly slotCd = new Float32Array(MAX_SLOTS);
 
   // Đạn
@@ -99,7 +101,10 @@ export class Arsenal {
       if (!skill || !st) continue;
       if (skill.kind === "summon") this.keepSummons(s, st);
       this.slotCd[s] = (this.slotCd[s] ?? 0) - dt;
-      if ((this.slotCd[s] ?? 0) <= 0 && this.fire(s, skill, st)) this.slotCd[s] = st.cooldown;
+      if ((this.slotCd[s] ?? 0) <= 0 && this.fire(s, skill, st)) {
+        this.slotCd[s] = st.cooldown;
+        this.casts++;
+      }
     }
     this.updateProjectiles(dt);
     this.updateAreas(dt);
