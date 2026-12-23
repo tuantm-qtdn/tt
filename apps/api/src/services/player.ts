@@ -25,6 +25,7 @@ import { AppError } from "../errors.ts";
 import { toActiveRun } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
+import { playerRecords } from "./characters.ts";
 import { openedMeridians } from "./meridians.ts";
 
 /** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
@@ -103,6 +104,7 @@ export async function loadState(db: Db): Promise<GameState> {
       buffs: buffRows.map((b) => ({ code: b.code, value: Number(b.value), runsLeft: b.runsLeft })),
       techniques: await listTechniques(db, p.id),
       meta: await ownedMeta(db, p.id),
+      records: await playerRecords(db, p.id),
       stacks: stackRows
         .map((x) => ({ code: x.code, quality: QualityIdSchema.parse(x.quality), qty: x.qty }))
         .sort((a, b) => a.code.localeCompare(b.code) || a.quality.localeCompare(b.quality)),

@@ -1,6 +1,6 @@
 import type { Character } from "./schema.ts";
 
-/** Tu sĩ (mục 1.8b). Có sẵn Kiếm tu và Hỏa pháp tu; đủ 10 người ở T28. */
+/** 10 tu sĩ (mục 1.8b). Bậc cảnh giới: Trúc Cơ 9, Kết Đan 13, Nguyên Anh 17, Hóa Thần 21. */
 export const CHARACTERS: readonly Character[] = [
   {
     id: "kiem-tu",
@@ -19,5 +19,77 @@ export const CHARACTERS: readonly Character[] = [
     talent: { kind: "stat", stat: "area", value: 20 },
     talentDesc: "Diện tích +20%.",
     unlock: { kind: "default" },
+  },
+  {
+    id: "the-tu",
+    name: "Thể tu",
+    desc: "Rèn thân như thép, quyền phong quét sạch yêu thú quanh người.",
+    startSkill: "ba-the-quyen",
+    talent: { kind: "tank", hpPct: 30, damageTakenPct: 10 },
+    talentDesc: "Sinh lực +30%, giảm 10% sát thương nhận.",
+    unlock: { kind: "realm", level: 9 },
+  },
+  {
+    id: "loi-tu",
+    name: "Lôi tu",
+    desc: "Dẫn thiên lôi vào lòng bàn tay, sét giáng ngẫu nhiên giữa bầy thú.",
+    startSkill: "chuong-tam-loi",
+    talent: { kind: "stun", chance: 10, sec: 0.6 },
+    talentDesc: "Mỗi đòn trúng có 10% làm choáng yêu thú.",
+    unlock: { kind: "realm", level: 13 },
+  },
+  {
+    id: "phu-tu",
+    name: "Phù tu",
+    desc: "Vẽ phù trong chớp mắt, ném bạo phá phù nổ tung một vùng.",
+    startSkill: "bao-pha-phu",
+    talent: { kind: "stat", stat: "amount", value: 1 },
+    talentDesc: "Số đạn +1.",
+    unlock: { kind: "elites", count: 50 },
+  },
+  {
+    id: "tran-tu",
+    name: "Trận tu",
+    desc: "Bày trận dưới chân, yêu thú bước vào là bị vây giết.",
+    startSkill: "khon-sat-tran",
+    talent: { kind: "stat", stat: "duration", value: 30 },
+    talentDesc: "Thời lượng +30%.",
+    unlock: { kind: "realm", level: 17 },
+  },
+  {
+    id: "dan-tu",
+    name: "Đan tu",
+    desc: "Thông dược lý, ném độc đan tạo vùng độc, nhặt đan hồi máu hiệu quả gấp đôi.",
+    startSkill: "doc-dan",
+    talent: { kind: "pickupHeal", mult: 2 },
+    talentDesc: "Đan hồi máu trên đất hồi gấp đôi.",
+    unlock: { kind: "crafts", count: 100 },
+  },
+  {
+    id: "ngu-thu-su",
+    name: "Ngự thú sư",
+    desc: "Kết khế ước với linh hồ, linh thú mạnh dần theo trận đánh.",
+    startSkill: "trieu-linh-ho",
+    talent: { kind: "summonPerLevel", pct: 2 },
+    talentDesc: "Linh thú +2% sát thương mỗi cấp trong trận.",
+    unlock: { kind: "realm", level: 21 },
+  },
+  {
+    id: "phat-tu",
+    name: "Phật tu",
+    desc: "Kim thân bất hoại, hào quang đẩy lùi yêu ma.",
+    startSkill: "kim-cang-trao",
+    talent: { kind: "regenPct", pct: 1 },
+    talentDesc: "Hồi 1% sinh lực mỗi giây.",
+    unlock: { kind: "wins", count: 20 },
+  },
+  {
+    id: "ma-tu",
+    name: "Ma tu",
+    desc: "Tu huyết đạo, vuốt máu xé nát yêu thú tầm gần, lấy máu địch nuôi thân.",
+    startSkill: "huyet-anh-trao",
+    talent: { kind: "bloodPact", lifesteal: 8 },
+    talentDesc: "Hút máu 8% nhưng không nhặt được đan hồi máu.",
+    unlock: { kind: "zoneCleared", zoneId: "huyet-hai" },
   },
 ];

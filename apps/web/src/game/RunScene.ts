@@ -650,6 +650,37 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(1, 0xf87171, 0.9).strokeCircle(enc.tx[k] ?? 0, enc.ty[k] ?? 0, r);
     }
 
+    // Cơ chế riêng của giới (T28)
+    const hz = w.hazards;
+    const mech = hz.mech;
+    if (mech?.kind === "poisonPools") {
+      for (let k = 0; k < hz.poolCount; k++) {
+        const x = hz.poolX[k] ?? 0;
+        const y = hz.poolY[k] ?? 0;
+        const pulse = 0.18 + 0.06 * Math.sin(w.t * 3 + k);
+        warn.fillStyle(0x65a30d, pulse).fillCircle(x, y, mech.radius);
+        warn.lineStyle(1, 0xa3e635, 0.6).strokeCircle(x, y, mech.radius);
+      }
+      if (hz.standSec > 0) {
+        const p = Math.min(1, hz.standSec / Math.max(0.01, mech.graceSec));
+        warn.lineStyle(2, p >= 1 ? 0xef4444 : 0xa3e635, 0.9).strokeCircle(w.px, w.py, 14 + 6 * p);
+      }
+    } else if (mech?.kind === "rifts") {
+      for (let k = 0; k < hz.riftCount; k++) {
+        if ((hz.riftLife[k] ?? 0) <= 0) continue;
+        const x = hz.riftX[k] ?? 0;
+        const y = hz.riftY[k] ?? 0;
+        const spin = w.t * 4 + k;
+        warn.fillStyle(0x581c87, 0.35).fillCircle(x, y, mech.radius);
+        warn
+          .lineStyle(2, 0xc084fc, 0.9)
+          .strokeCircle(x, y, mech.radius * (0.8 + 0.2 * Math.sin(spin)));
+      }
+    } else if (mech?.kind === "tide") {
+      warn.lineStyle(6, 0xdc2626, 0.35).strokeCircle(0, 0, hz.tideRadius + 3);
+      warn.lineStyle(2, 0xfca5a5, 0.8).strokeCircle(0, 0, hz.tideRadius);
+    }
+
     // Hiệu ứng trúng đòn
     w.fx.drain((kind, x, y, size) => {
       const key = this.fxKeyByIndex[kind];

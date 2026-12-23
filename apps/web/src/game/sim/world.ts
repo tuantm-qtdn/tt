@@ -32,6 +32,7 @@ import {
 } from "@tt/shared";
 import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
 import { Encounters } from "./encounters.ts";
+import { Hazards } from "./hazards.ts";
 import { DamageQueue, FxQueue } from "./events.ts";
 import { Obstacles } from "./obstacles.ts";
 import { SpatialHash } from "./spatial-hash.ts";
@@ -85,6 +86,7 @@ export class World {
   readonly arsenal: Arsenal;
   readonly encounters: Encounters;
   readonly obstacles: Obstacles;
+  readonly hazards: Hazards;
   /** Lựa chọn đang hiện trên bảng lên cấp; null là không mở bảng. */
   levelUp: LevelUpChoice[] | null = null;
   readonly damageBySkill = new Map<string, number>();
@@ -138,6 +140,8 @@ export class World {
   readonly mspeed: Float32Array;
   /** Khiên còn lại, hấp thụ sát thương trước máu. */
   readonly mshield: Float32Array;
+  /** Giây choáng còn lại (thiên phú Lôi tu). */
+  readonly mstun: Float32Array;
   /** 1 nếu là phân thân hoặc yêu thú boss gọi ra: không tính vào số diệt, không thả đồ. */
   readonly mminion: Uint8Array;
   private readonly freeMonsters: Int32Array;
@@ -168,6 +172,13 @@ export class World {
   private readonly lowHpMight: { below: number; value: number }[] = [];
   private readonly healPerKills: { every: number; value: number }[] = [];
   private readonly revives: number[] = [];
+  // Thiên phú tu sĩ (mục 1.8b).
+  private readonly damageTakenMult: number;
+  private readonly stun: { chance: number; sec: number } | null;
+  /** Nhân hồi máu khi nhặt đan trên đất; 0 là không nhặt được (Ma tu). */
+  readonly healPickupMult: number;
+  private readonly regenPct: number;
+  private readonly lifesteal: number;
 
   private readonly hash: SpatialHash;
   private readonly scratch = new Int32Array(SCRATCH);
@@ -219,6 +230,12 @@ export class World {
         else startPassives.push({ id: e.passive, level: e.level });
       }
     }
+    const ct = character.talent;
+    this.damageTakenMult = ct.kind === "tank" ? 1 - ct.damageTakenPct / 100 : 1;
+    this.stun = ct.kind === "stun" ? { chance: ct.chance / 100, sec: ct.sec } : null;
+    this.healPickupMult = ct.kind === "pickupHeal" ? ct.mult : ct.kind === "bloodPact" ? 0 : 1;
+    this.regenPct = ct.kind === "regenPct" ? ct.pct / 100 : 0;
+    this.lifesteal = this.baseStats.lifesteal + (ct.kind === "bloodPact" ? ct.lifesteal : 0);
     this.maxHp = this.baseStats.maxHp;
     this.hp = this.baseStats.maxHp;
     this.moveSpeed = p.moveSpeed;
@@ -237,6 +254,7 @@ export class World {
     this.mspeed = new Float32Array(cap);
     this.mshield = new Float32Array(cap);
     this.mminion = new Uint8Array(cap);
+    this.mstun = new Float32Array(cap);
     this.freeMonsters = new Int32Array(cap);
     for (let i = 0; i < cap; i++) this.freeMonsters[i] = cap - 1 - i;
     this.freeMonsterTop = cap;
@@ -255,6 +273,7 @@ export class World {
 
     this.arsenal = new Arsenal(this);
     this.encounters = new Encounters(this);
+    this.hazards = new Hazards(this, root.fork("hazard"));
     const rules = data.runRules;
     this.skills = {
       // Thần thông khởi đầu của tu sĩ và của pháp bảo đang mặc.
@@ -357,8 +376,10 @@ export class World {
       damage -= absorbed;
     }
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
-    if (this.baseStats.lifesteal > 0)
-      this.hp = Math.min(this.maxHp, this.hp + (damage * this.baseStats.lifesteal) / 100);
+    if (this.lifesteal > 0)
+      this.hp = Math.min(this.maxHp, this.hp + (damage * this.lifesteal) / 100);
+    if (this.stun && m.tier !== "boss" && this.rngCombat.chance(this.stun.chance))
+      this.mstun[i] = this.stun.sec;
     this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
     const x = this.mx[i] ?? 0;
     const y = this.my[i] ?? 0;
@@ -486,28 +507,26 @@ export class World {
       ix /= len;
       iy /= len;
     }
-    // Kẹt giữa hai vật cản thì đứng yên tại chỗ cũ.
+    // Kẹt giữa hai vật cản thì đứng yên tại chỗ cũ. Mặt băng (Hàn Băng Cốc) có quán tính.
     const obs = this.obstacles;
-    if (
-      obs.resolve(
-        this.px + ix * this.moveSpeed * dt,
-        this.py + iy * this.moveSpeed * dt,
-        this.playerRadius,
-      )
-    ) {
+    const hz = this.hazards;
+    hz.velocity(ix * this.moveSpeed, iy * this.moveSpeed, dt);
+    if (obs.resolve(this.px + hz.vx * dt, this.py + hz.vy * dt, this.playerRadius)) {
       this.px = obs.x;
       this.py = obs.y;
     }
     if (ix !== 0) this.facing = ix < 0 ? -1 : 1;
     if (this.invuln > 0) this.invuln -= dt;
 
-    if (this.mods.regen > 0) this.hp = Math.min(this.maxHp, this.hp + this.mods.regen * dt);
+    const regen = this.mods.regen + this.maxHp * this.regenPct;
+    if (regen > 0) this.hp = Math.min(this.maxHp, this.hp + regen * dt);
 
     this.spawn();
     this.rebuildHash();
     this.moveMonsters(dt);
     this.arsenal.update(dt);
     this.encounters.update(dt);
+    this.hazards.update(dt);
     if (!this.status && this.t > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
       this.status = "retreat";
     const before = this.level;
@@ -551,6 +570,7 @@ export class World {
     this.mspeed[i] = 1;
     this.mshield[i] = 0;
     this.mminion[i] = 0;
+    this.mstun[i] = 0;
     this.alive++;
     if (m.tier === "normal") this.aliveNormal++;
     return i;
@@ -596,7 +616,9 @@ export class World {
         dy = this.py - y;
         d = this.spawnRadius;
       }
-      if (d > 0.001) {
+      const stunned = (this.mstun[i] ?? 0) > 0;
+      if (stunned) this.mstun[i] = (this.mstun[i] ?? 0) - dt;
+      if (d > 0.001 && !stunned) {
         const sp = m.speed * (this.mspeed[i] ?? 1);
         x += (dx / d) * sp * dt;
         y += (dy / d) * sp * dt;
@@ -646,8 +668,19 @@ export class World {
     if (!telegraphed && this.invuln > 0) return;
     this.invuln = this.data.runRules.player.invulnSec;
     if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
-    this.hp -= Math.max(1, dmg - this.mods.armor);
+    this.hp -= Math.max(1, (dmg - this.mods.armor) * this.damageTakenMult);
     this.hitsTaken++;
+    this.checkDeath();
+  }
+
+  /** Mất máu đều theo thời gian (vũng độc, thủy triều): không tính là trúng đòn, không bị né. */
+  drainHp(amount: number): void {
+    if (this.status || amount <= 0) return;
+    this.hp -= amount * this.damageTakenMult;
+    this.checkDeath();
+  }
+
+  private checkDeath(): void {
     const revive = this.hp <= 0 ? this.revives.pop() : undefined;
     if (revive !== undefined) {
       this.hp = (this.maxHp * revive) / 100;
@@ -657,6 +690,35 @@ export class World {
       this.hp = 0;
       this.dead = true;
       this.status = "dead";
+    }
+  }
+
+  /** Dịch chuyển người chơi (khe không gian), tránh rơi vào vật cản. */
+  teleport(x: number, y: number): void {
+    this.fx.push(this.fxIndex("poof"), this.px, this.py, 24);
+    if (this.obstacles.resolve(x, y, this.playerRadius)) {
+      this.px = this.obstacles.x;
+      this.py = this.obstacles.y;
+    }
+    this.fx.push(this.fxIndex("poof"), this.px, this.py, 24);
+  }
+
+  /** Đòn của giới (sét) trúng yêu thú: thường mất `fraction` máu tối đa, tinh anh và boss một phần mười. */
+  blastMonsters(x: number, y: number, r: number, fraction: number): void {
+    const out = this.scratch;
+    const n = this.hash.query(x, y, r + this.maxMonsterRadius, out);
+    for (let k = 0; k < n; k++) {
+      const i = out[k] ?? -1;
+      if (i < 0 || !this.malive[i]) continue;
+      const m = this.monsterTypes[this.mtype[i] ?? 0];
+      if (!m) continue;
+      const dx = (this.mx[i] ?? 0) - x;
+      const dy = (this.my[i] ?? 0) - y;
+      const rr = r + m.radius;
+      if (dx * dx + dy * dy > rr * rr) continue;
+      const dmg = m.hp * fraction * (m.tier === "normal" ? 1 : 0.1);
+      this.mhp[i] = (this.mhp[i] ?? 0) - dmg;
+      if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
     }
   }
 
@@ -682,6 +744,8 @@ export class World {
     if (m.tier !== "boss" && m.radius >= 10)
       this.fx.push(this.fxIndex("poof"), this.mx[i] ?? 0, this.my[i] ?? 0, m.radius);
     if (m.xp > 0 && !minion) this.dropGem(this.mx[i] ?? 0, this.my[i] ?? 0, m.xp);
+    if (m.tier === "normal" && !minion)
+      this.hazards.maybeRevive(this.mtype[i] ?? 0, this.mx[i] ?? 0, this.my[i] ?? 0);
   }
 
   private dropGem(x: number, y: number, value: number): void {

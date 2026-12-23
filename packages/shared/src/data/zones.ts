@@ -1,6 +1,7 @@
 import type { Zone } from "./schema.ts";
+import { ZONE_PACK } from "./zone-pack.ts";
 
-/** Giới (mục 1.8). Giai đoạn 1 chỉ có Thanh Vân Sơn; 8 giới còn lại thêm ở T28. */
+/** 9 giới (mục 1.8). Thanh Vân Sơn là giới tập chơi; giới 2 đến 9 ở zone-pack.ts. */
 export const ZONES: readonly Zone[] = [
   {
     id: "thanh-van-son",
@@ -83,4 +84,5 @@ export const ZONES: readonly Zone[] = [
     ],
     boss: { atSec: 900, id: "thanh-van-lao-thu" },
   },
+  ...ZONE_PACK,
 ];

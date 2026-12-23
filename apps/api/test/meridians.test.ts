@@ -1,7 +1,7 @@
 import { type RunResult, masteryExpFor, GAME_DATA } from "@tt/shared";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { characters } from "../src/db/schema.ts";
+import { characters, players } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -52,6 +52,20 @@ describe.skipIf(!DATABASE_URL)("Kinh mạch đồ qua server", () => {
   it("mở khóa tu sĩ khi đủ điều kiện", async () => {
     expect(code(await call("POST", "/characters/kiem-tu/unlock"))).toBe("CHARACTER_UNLOCKED");
     expect(code(await call("POST", "/characters/khong-co/unlock"))).toBe("BAD_REQUEST");
+  });
+
+  it("tu sĩ mới mở theo cảnh giới và thành tích", async () => {
+    expect(code(await call("POST", "/characters/the-tu/unlock"))).toBe("UNLOCK_NOT_MET");
+    await database.db.update(players).set({ realmLevel: 9 });
+    expect((await call("POST", "/characters/the-tu/unlock")).json().data).toEqual({
+      characterId: "the-tu",
+    });
+    const st = (await call("GET", "/state")).json().data.player;
+    expect(st.characters).toHaveLength(10);
+    expect(st.characters.find((c: { id: string }) => c.id === "the-tu").unlocked).toBe(true);
+    // Đã chơi một trận thua: 1 tinh anh, 0 trận thắng.
+    expect(st.records).toEqual({ elitesKilled: 1, wins: 0, crafts: 0, clearedZones: [] });
+    expect(code(await call("POST", "/characters/phu-tu/unlock"))).toBe("UNLOCK_NOT_MET");
   });
 
   it("mở huyệt bằng điểm thông thạo, đúng thứ tự", async () => {

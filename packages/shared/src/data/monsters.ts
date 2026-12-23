@@ -1,4 +1,5 @@
 import type { Monster } from "./schema.ts";
+import { ZONE_PACK_MONSTERS } from "./zone-pack.ts";
 
 /** Yêu thú giới Thanh Vân Sơn (giới tập chơi, hệ Mộc). Tốc độ và bán kính tính bằng pixel trận. */
 export const MONSTERS: readonly Monster[] = [
@@ -98,4 +99,5 @@ export const MONSTERS: readonly Monster[] = [
     radius: 36,
     xp: 0,
   },
+  ...ZONE_PACK_MONSTERS,
 ];

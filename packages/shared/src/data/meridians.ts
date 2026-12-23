@@ -102,6 +102,62 @@ const SIGNATURE: Record<string, [S[], S[]]> = {
       { stat: "duration", value: 10 },
     ],
   ],
+  "the-tu": [
+    [{ stat: "def", value: 6 }],
+    [
+      { stat: "hpPct", value: 10 },
+      { stat: "regen", value: 0.5 },
+    ],
+  ],
+  "loi-tu": [
+    [{ stat: "crit", value: 4 }],
+    [
+      { stat: "cooldown", value: 4 },
+      { stat: "might", value: 5 },
+    ],
+  ],
+  "phu-tu": [
+    [{ stat: "area", value: 10 }],
+    [
+      { stat: "might", value: 8 },
+      { stat: "luck", value: 5 },
+    ],
+  ],
+  "tran-tu": [
+    [{ stat: "duration", value: 12 }],
+    [
+      { stat: "area", value: 8 },
+      { stat: "def", value: 3 },
+    ],
+  ],
+  "dan-tu": [
+    [{ stat: "regen", value: 1 }],
+    [
+      { stat: "duration", value: 10 },
+      { stat: "growth", value: 5 },
+    ],
+  ],
+  "ngu-thu-su": [
+    [{ stat: "might", value: 8 }],
+    [
+      { stat: "spd", value: 4 },
+      { stat: "hpPct", value: 6 },
+    ],
+  ],
+  "phat-tu": [
+    [{ stat: "hpPct", value: 10 }],
+    [
+      { stat: "def", value: 4 },
+      { stat: "area", value: 8 },
+    ],
+  ],
+  "ma-tu": [
+    [{ stat: "lifesteal", value: 1.5 }],
+    [
+      { stat: "might", value: 8 },
+      { stat: "critDmg", value: 15 },
+    ],
+  ],
 };
 const DEFAULT_SIGNATURE: [S[], S[]] = [
   [{ stat: "might", value: 8 }],

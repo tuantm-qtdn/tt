@@ -1,4 +1,5 @@
 import type { Boss } from "./schema.ts";
+import { BOSS_PACK } from "./zone-pack.ts";
 
 /** Boss 3 pha (mục 1.9). Pha đổi theo máu còn lại; đòn lớn có vùng báo trước. */
 export const BOSSES: readonly Boss[] = [
@@ -36,4 +37,5 @@ export const BOSSES: readonly Boss[] = [
       },
     ],
   },
+  ...BOSS_PACK,
 ];

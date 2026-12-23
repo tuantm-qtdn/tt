@@ -1,0 +1,408 @@
+import type { Boss, ElementId, EliteTrait, Monster, Zone, ZoneMechanic } from "./schema.ts";
+
+/**
+ * Giới 2 đến 9 (mục 1.8). Mỗi giới 5 yêu thú thường, 2 tinh anh, 1 boss; số liệu sinh từ khuôn của
+ * Thanh Vân Sơn nhân hệ số theo cảnh giới mở giới, để giới mới khó tương xứng với tu sĩ vừa đủ cảnh giới.
+ * Mã yêu thú và mã giới trùng với apps/web/src/game/zone-sprites.ts.
+ */
+
+/** Vai trò yêu thú thường: khuôn chỉ số lấy theo Thanh Vân Sơn. */
+type Role = "swarm" | "runner" | "basic" | "hunter" | "brute";
+const ROLE: Record<Role, Omit<Monster, "id" | "name" | "tier" | "element">> = {
+  swarm: { hp: 8, damage: 4, def: 0, speed: 56, radius: 10, xp: 1 },
+  runner: { hp: 6, damage: 3, def: 0, speed: 88, radius: 8, xp: 1 },
+  basic: { hp: 22, damage: 6, def: 2, speed: 72, radius: 10, xp: 2 },
+  hunter: { hp: 30, damage: 8, def: 2, speed: 104, radius: 12, xp: 3 },
+  brute: { hp: 70, damage: 10, def: 8, speed: 40, radius: 16, xp: 5 },
+};
+const ELITE_A = { hp: 900, damage: 14, def: 6, speed: 96, radius: 20, xp: 40 };
+const ELITE_B = { hp: 1600, damage: 18, def: 10, speed: 44, radius: 24, xp: 60 };
+const BOSS = { hp: 18000, damage: 24, def: 12, speed: 52, radius: 36, xp: 0 };
+
+interface Spec {
+  id: string;
+  name: string;
+  element: ElementId;
+  tier: number;
+  unlockRealm: number;
+  durationSec: number;
+  mechanicDesc: string;
+  mechanic: ZoneMechanic;
+  /** 5 yêu thú thường theo thứ tự vai trò swarm, runner, basic, hunter, brute. */
+  monsters: [string, string, ElementId?][];
+  elites: [[string, string], [string, string]];
+  eliteTraits: [EliteTrait[], EliteTrait[], EliteTrait[]];
+  boss: [string, string];
+}
+
+const ROLES: Role[] = ["swarm", "runner", "basic", "hunter", "brute"];
+
+const SPECS: Spec[] = [
+  {
+    id: "van-doc-trach",
+    name: "Vạn Độc Trạch",
+    element: "moc",
+    tier: 2,
+    unlockRealm: 9,
+    durationSec: 900,
+    mechanicDesc: "Vũng độc trừ máu khi đứng lâu.",
+    mechanic: { kind: "poisonPools", count: 5, radius: 44, graceSec: 1, dps: 0.03, lifeSec: 14 },
+    monsters: [
+      ["muoi-yeu", "Muỗi yêu"],
+      ["doc-thiem", "Độc thiềm"],
+      ["thuy-xa", "Thủy xà", "thuy"],
+      ["nam-doc", "Nấm độc"],
+      ["bun-thi", "Bùn thi", "tho"],
+    ],
+    elites: [
+      ["thiem-vuong", "Bích Nhãn Thiềm Vương"],
+      ["nam-mau", "Vạn Độc Nấm Mẫu"],
+    ],
+    eliteTraits: [["fast"], ["shield", "explode"], ["split"]],
+    boss: ["doc-long", "Độc Long"],
+  },
+  {
+    id: "hoa-diem-son",
+    name: "Hỏa Diễm Sơn",
+    element: "hoa",
+    tier: 3,
+    unlockRealm: 13,
+    durationSec: 900,
+    mechanicDesc: "Dung nham phun theo vùng, có vòng báo trước.",
+    mechanic: { kind: "lava", everySec: 4, count: 3, radius: 48, delay: 1.4, damage: 0.18 },
+    monsters: [
+      ["hoa-buc", "Hỏa bức"],
+      ["dia-nguc-khuyen", "Địa ngục khuyển"],
+      ["hoa-giai", "Hỏa giải", "thuy"],
+      ["hoa-xa-nhan", "Hỏa xà nhân"],
+      ["hoa-linh", "Hỏa linh"],
+    ],
+    elites: [
+      ["viem-khuyen-vuong", "Viêm Khuyển Vương"],
+      ["dung-nham-giai", "Dung Nham Cự Giải"],
+    ],
+    eliteTraits: [["fast", "explode"], ["shield"], ["explode"]],
+    boss: ["xich-diem-ma-vuong", "Xích Diễm Ma Vương"],
+  },
+  {
+    id: "han-bang-coc",
+    name: "Hàn Băng Cốc",
+    element: "thuy",
+    tier: 4,
+    unlockRealm: 17,
+    durationSec: 900,
+    mechanicDesc: "Mặt băng trơn, di chuyển có quán tính.",
+    mechanic: { kind: "ice", accel: 3 },
+    monsters: [
+      ["han-hon", "Hàn hồn"],
+      ["bang-thu", "Băng thú"],
+      ["bang-ma", "Băng ma"],
+      ["tuyet-hung", "Tuyết hùng", "tho"],
+      ["han-bang-cu-nhan", "Hàn băng cự nhân"],
+    ],
+    elites: [
+      ["tuyet-hung-vuong", "Tuyết Hùng Vương"],
+      ["bang-phach-ma", "Băng Phách Ma Tướng"],
+    ],
+    eliteTraits: [["shield"], ["fast", "split"], ["shield"]],
+    boss: ["bang-long", "Băng Long"],
+  },
+  {
+    id: "co-chien-truong",
+    name: "Cổ Chiến Trường",
+    element: "kim",
+    tier: 5,
+    unlockRealm: 21,
+    durationSec: 900,
+    mechanicDesc: "Tàn binh hồi sinh một lần.",
+    mechanic: { kind: "reviveOnce", chance: 0.35, hpFraction: 0.5, delay: 0 },
+    monsters: [
+      ["phi-dau-lau", "Phi đầu lâu"],
+      ["thuc-thi-quy", "Thực thi quỷ", "tho"],
+      ["tan-binh", "Tàn binh"],
+      ["chien-hon", "Chiến hồn"],
+      ["cuong-thi", "Cương thi", "tho"],
+    ],
+    elites: [
+      ["thi-vuong", "Thiết Giáp Thi Vương"],
+      ["bach-cot-tuong", "Bạch Cốt Tướng Quân"],
+    ],
+    eliteTraits: [["shield", "split"], ["fast"], ["split", "explode"]],
+    boss: ["minh-tuong", "Minh Tướng"],
+  },
+  {
+    id: "huyet-hai",
+    name: "Huyết Hải",
+    element: "thuy",
+    tier: 6,
+    unlockRealm: 25,
+    durationSec: 900,
+    mechanicDesc: "Thủy triều thu hẹp bản đồ theo chu kỳ.",
+    mechanic: { kind: "tide", maxRadius: 900, minRadius: 260, periodSec: 60, dps: 0.08 },
+    monsters: [
+      ["huyet-trung", "Huyết trùng", "moc"],
+      ["huyet-dia", "Huyết đỉa"],
+      ["huyet-quy", "Huyết quỷ", "hoa"],
+      ["lot-da-quy", "Lột da quỷ"],
+      ["huyet-ma", "Huyết ma"],
+    ],
+    elites: [
+      ["huyet-dia-vuong", "Huyết Đỉa Vương"],
+      ["huyet-ma-cong", "Huyết Ma Công Tước"],
+    ],
+    eliteTraits: [["split"], ["shield", "fast"], ["explode", "split"]],
+    boss: ["huyet-hai-ma-vien", "Huyết Hải Ma Viên"],
+  },
+  {
+    id: "loi-vuc",
+    name: "Lôi Vực",
+    element: "kim",
+    tier: 7,
+    unlockRealm: 29,
+    durationSec: 900,
+    mechanicDesc: "Sét đánh ngẫu nhiên, trúng cả yêu thú.",
+    mechanic: {
+      kind: "lightning",
+      everySec: 2.5,
+      count: 3,
+      radius: 40,
+      delay: 1,
+      damage: 0.15,
+      monsterHpFraction: 0.5,
+    },
+    monsters: [
+      ["loi-cau", "Lôi cầu"],
+      ["dien-xa", "Điện xà", "moc"],
+      ["loi-thu", "Lôi thú"],
+      ["loi-ma", "Lôi ma", "thuy"],
+      ["loi-nhan", "Lôi nhân"],
+    ],
+    elites: [
+      ["loi-thu-vuong", "Tử Lôi Thú Vương"],
+      ["kim-loi-nhan", "Kim Lôi Cự Nhân"],
+    ],
+    eliteTraits: [
+      ["fast", "explode"],
+      ["shield", "explode"],
+      ["fast", "split"],
+    ],
+    boss: ["loi-long", "Lôi Long"],
+  },
+  {
+    id: "hu-khong-loan-luu",
+    name: "Hư Không Loạn Lưu",
+    element: "tho",
+    tier: 8,
+    unlockRealm: 33,
+    durationSec: 900,
+    mechanicDesc: "Khe không gian dịch chuyển người chơi.",
+    mechanic: { kind: "rifts", count: 4, radius: 26, lifeSec: 10, jump: 220 },
+    monsters: [
+      ["hu-anh", "Hư ảnh"],
+      ["khong-gian-xoay", "Không gian xoáy"],
+      ["nhan-ma", "Nhãn ma", "hoa"],
+      ["anh-ma", "Ảnh ma", "thuy"],
+      ["phe-hon", "Phệ hồn"],
+    ],
+    elites: [
+      ["phe-hon-vuong", "Phệ Hồn Vương"],
+      ["thien-nhan-ma", "Thiên Nhãn Ma"],
+    ],
+    eliteTraits: [
+      ["shield", "split"],
+      ["fast", "explode"],
+      ["shield", "fast"],
+    ],
+    boss: ["u-minh-quy-hau", "U Minh Quỷ Hậu"],
+  },
+  {
+    id: "thien-kiep-dai",
+    name: "Thiên Kiếp Đài",
+    element: "kim",
+    tier: 9,
+    unlockRealm: 37,
+    durationSec: 1200,
+    mechanicDesc: "Lôi kiếp giáng theo đợt, mạnh dần. Boss cuối game.",
+    mechanic: {
+      kind: "tribulation",
+      everySec: 30,
+      strikes: 5,
+      gapSec: 0.6,
+      radius: 56,
+      delay: 1.1,
+      damage: 0.12,
+      growth: 0.05,
+    },
+    monsters: [
+      ["nhat-ma", "Nhật ma", "hoa"],
+      ["tinh-the-ve", "Tinh thể vệ", "thuy"],
+      ["la-sat", "La sát", "moc"],
+      ["thach-ve", "Thạch vệ", "tho"],
+      ["loi-tuong", "Lôi tướng"],
+    ],
+    elites: [
+      ["kim-giap-ve", "Kim Giáp Thiên Vệ"],
+      ["la-sat-vuong", "La Sát Vương"],
+    ],
+    eliteTraits: [
+      ["shield", "fast"],
+      ["split", "explode"],
+      ["shield", "explode"],
+    ],
+    boss: ["kim-long", "Kim Long"],
+  },
+];
+
+/** Máu và thủ nhân theo sức tấn công ở cảnh giới mở giới; sát thương theo sinh lực. */
+const hpScale = (s: Spec) => 1.08 ** s.unlockRealm * (1 + 0.15 * (s.tier - 1));
+const dmgScale = (s: Spec) => 1.08 ** s.unlockRealm * (1 + 0.08 * (s.tier - 1));
+const r1 = (v: number) => Math.round(v);
+
+function scaled(
+  s: Spec,
+  base: Omit<Monster, "id" | "name" | "tier" | "element">,
+): Omit<Monster, "id" | "name" | "tier" | "element"> {
+  return {
+    ...base,
+    hp: r1(base.hp * hpScale(s)),
+    damage: r1(base.damage * dmgScale(s)),
+    def: r1(base.def * 1.08 ** s.unlockRealm),
+    speed: base.speed,
+  };
+}
+
+export const ZONE_PACK_MONSTERS: readonly Monster[] = SPECS.flatMap((s) => [
+  ...s.monsters.map(([id, name, el], i) => ({
+    id,
+    name,
+    tier: "normal" as const,
+    element: el ?? s.element,
+    ...scaled(s, ROLE[ROLES[i] ?? "basic"]),
+  })),
+  ...s.elites.map(([id, name], i) => ({
+    id,
+    name,
+    tier: "elite" as const,
+    element: s.element,
+    ...scaled(s, i === 0 ? ELITE_A : ELITE_B),
+  })),
+  { id: s.boss[0], name: s.boss[1], tier: "boss" as const, element: s.element, ...scaled(s, BOSS) },
+]);
+
+/** Đợt sinh theo khuôn Thanh Vân Sơn, kéo giãn theo thời lượng giới. */
+function waves(s: Spec): Zone["waves"] {
+  const [a, b, c, d, e] = s.monsters.map(([id]) => id) as [string, string, string, string, string];
+  const k = s.durationSec / 900;
+  const t = (x: number) => Math.round(x * k);
+  const w = (
+    from: number,
+    to: number,
+    perSec: number,
+    hp: number,
+    ms: [string, number][],
+  ): Zone["waves"][number] => ({
+    fromSec: t(from),
+    toSec: t(to),
+    perSec,
+    hpScale: hp,
+    monsters: ms.map(([id, weight]) => ({ id, weight })),
+  });
+  return [
+    w(0, 60, 1, 1, [
+      [a, 2],
+      [b, 1],
+    ]),
+    w(60, 180, 2, 1, [
+      [a, 3],
+      [b, 2],
+      [c, 1],
+    ]),
+    w(180, 300, 3, 1.2, [
+      [b, 2],
+      [c, 2],
+      [d, 1],
+    ]),
+    w(300, 480, 4, 1.5, [
+      [c, 2],
+      [d, 3],
+      [a, 2],
+    ]),
+    w(480, 660, 5, 2, [
+      [c, 2],
+      [d, 3],
+      [e, 1],
+    ]),
+    w(660, 840, 6, 2.8, [
+      [d, 3],
+      [e, 2],
+      [b, 2],
+    ]),
+    w(840, 900, 8, 3.5, [
+      [d, 2],
+      [e, 2],
+    ]),
+  ];
+}
+
+export const ZONE_PACK: readonly Zone[] = SPECS.map((s) => {
+  const k = s.durationSec / 900;
+  const [ea, eb] = s.elites.map(([id]) => id) as [string, string];
+  return {
+    id: s.id,
+    name: s.name,
+    element: s.element,
+    tier: s.tier,
+    unlockRealm: s.unlockRealm,
+    durationSec: s.durationSec,
+    waves: waves(s),
+    elites: [
+      { atSec: Math.round(300 * k), id: ea, count: 1, traits: s.eliteTraits[0] },
+      { atSec: Math.round(600 * k), id: eb, count: 1, traits: s.eliteTraits[1] },
+      { atSec: Math.round(600 * k), id: ea, count: 2, traits: s.eliteTraits[2] },
+    ],
+    boss: { atSec: s.durationSec, id: s.boss[0] },
+    mechanicDesc: s.mechanicDesc,
+    mechanic: s.mechanic,
+  };
+});
+
+/** Boss 3 pha cùng khuôn Thanh Vân Lão Thụ, sát thương nhân theo giới, gọi yêu thú của giới. */
+export const BOSS_PACK: readonly Boss[] = SPECS.map((s) => {
+  const m = dmgScale(s);
+  const d = (x: number) => r1(x * m);
+  const [a, , c, d4, e] = s.monsters.map(([id]) => id) as [string, string, string, string, string];
+  return {
+    id: s.boss[0],
+    phases: [
+      {
+        hpBelow: 1,
+        cooldown: 3.4,
+        speedScale: 1,
+        attacks: [
+          { kind: "slam", radius: 64, delay: 1.2, damage: d(28), count: 1, spread: 0 },
+          { kind: "summon", monster: a, count: 8 },
+        ],
+      },
+      {
+        hpBelow: 0.66,
+        cooldown: 2.9,
+        speedScale: 1.15,
+        attacks: [
+          { kind: "slam", radius: 64, delay: 1.1, damage: d(30), count: 2, spread: 80 },
+          { kind: "nova", radius: 150, delay: 1.5, damage: d(26) },
+          { kind: "summon", monster: c, count: 6 },
+        ],
+      },
+      {
+        hpBelow: 0.33,
+        cooldown: 2.3,
+        speedScale: 1.3,
+        attacks: [
+          { kind: "slam", radius: 56, delay: 1, damage: d(32), count: 4, spread: 96 },
+          { kind: "nova", radius: 170, delay: 1.3, damage: d(30) },
+          { kind: "summon", monster: s.tier >= 6 ? e : d4, count: 6 },
+        ],
+      },
+    ],
+  };
+});

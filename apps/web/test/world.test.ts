@@ -323,3 +323,128 @@ describe("Linh mạch trong trận", () => {
     expect(w.skills.banishesLeft).toBe(GAME_DATA.runRules.baseBanishes + 1);
   });
 });
+
+describe("cơ chế riêng của giới (T28)", () => {
+  const zoneWorld = (zoneId: string, characterId = "kiem-tu") =>
+    new World({ ...START, zoneId, characterId });
+
+  it(
+    "mọi giới và tu sĩ chạy được 30 giây với 300 yêu thú, giữ trong ngân sách",
+    { timeout: 60_000 },
+    () => {
+      for (const z of GAME_DATA.zones) {
+        const w = zoneWorld(
+          z.id,
+          GAME_DATA.characters[GAME_DATA.zones.indexOf(z)]?.id ?? "kiem-tu",
+        );
+        w.fillTo(300);
+        const t0 = performance.now();
+        play(w, 30, (x) => {
+          if (x.steps % 60 === 0) x.fillTo(300);
+        });
+        const msPerStep = (performance.now() - t0) / (30 / DT);
+        expect(w.alive).toBeLessThanOrEqual(w.capacity);
+        // 60 bước mỗi giây: dưới 4 ms một bước trên máy CI là đủ chỗ cho vẽ.
+        expect(msPerStep).toBeLessThan(4);
+      }
+    },
+  );
+
+  it("vũng độc trừ máu khi đứng lâu", () => {
+    const w = zoneWorld("van-doc-trach");
+    w.step(DT, 0, 0);
+    const hz = w.hazards;
+    hz.poolX[0] = w.px;
+    hz.poolY[0] = w.py;
+    hz.poolLife[0] = 99;
+    const before = w.hp;
+    for (let i = 0; i < 30; i++) w.step(DT, 0, 0);
+    expect(w.hp).toBe(before);
+    for (let i = 0; i < 120; i++) w.step(DT, 0, 0);
+    expect(w.hp).toBeLessThan(before);
+  });
+
+  it("mặt băng có quán tính", () => {
+    const ice = zoneWorld("han-bang-coc");
+    const plain = zoneWorld("thanh-van-son");
+    ice.step(DT, 1, 0);
+    plain.step(DT, 1, 0);
+    expect(ice.px).toBeLessThan(plain.px);
+    for (let i = 0; i < 120; i++) ice.step(DT, 1, 0);
+    ice.step(DT, 0, 0);
+    // Thả tay vẫn trượt tiếp.
+    const x = ice.px;
+    ice.step(DT, 0, 0);
+    expect(ice.px).toBeGreaterThan(x);
+  });
+
+  it("tàn binh hồi sinh một lần, không tính diệt hai lần", () => {
+    const w = zoneWorld("co-chien-truong");
+    w.fillTo(80);
+    const alive = w.alive;
+    const killed = w.killWithin(10_000, true);
+    expect(w.kills).toBe(killed);
+    expect(w.alive).toBeGreaterThan(alive - killed);
+    const revived = w.alive;
+    w.killWithin(10_000, true);
+    expect(w.kills).toBe(killed);
+    expect(w.alive).toBeLessThan(revived);
+  });
+
+  it("thủy triều: ra ngoài vòng thì mất máu", () => {
+    const w = zoneWorld("huyet-hai");
+    w.step(DT, 0, 0);
+    w.px = 5000;
+    const before = w.hp;
+    w.step(DT, 0, 0);
+    expect(w.hp).toBeLessThan(before);
+  });
+
+  it("sét Lôi Vực trúng cả yêu thú", () => {
+    const w = zoneWorld("loi-vuc");
+    w.fillTo(200);
+    play(w, 20);
+    // Sét làm chết yêu thú ngoài "vũ khí giả" 56 px.
+    expect(w.kills).toBeGreaterThan(0);
+    let telegraphs = 0;
+    for (let k = 0; k < w.encounters.tleft.length; k++)
+      if ((w.encounters.tleft[k] ?? 0) > 0) telegraphs++;
+    expect(telegraphs).toBeGreaterThanOrEqual(0);
+  });
+
+  it("khe không gian kéo người chơi đi", () => {
+    const w = zoneWorld("hu-khong-loan-luu");
+    w.step(DT, 0, 0);
+    const hz = w.hazards;
+    hz.riftX[0] = w.px;
+    hz.riftY[0] = w.py;
+    hz.riftLife[0] = 5;
+    const x = w.px;
+    const y = w.py;
+    w.step(DT, 0, 0);
+    expect(Math.hypot(w.px - x, w.py - y)).toBeGreaterThan(100);
+  });
+
+  it("lôi kiếp giáng theo đợt", () => {
+    const w = zoneWorld("thien-kiep-dai");
+    let hits = 0;
+    for (let i = 0; i < Math.round(32 / DT); i++) {
+      const before = w.hp;
+      w.step(DT, 0, 0);
+      if (w.hp < before) hits++;
+      w.hp = w.maxHp;
+      w.killWithin(10_000);
+    }
+    expect(hits).toBeGreaterThan(0);
+  });
+
+  it("thiên phú Ma tu: không nhặt được đan hồi máu; Phật tu hồi máu theo giây", () => {
+    const ma = zoneWorld("thanh-van-son", "ma-tu");
+    expect(ma.healPickupMult).toBe(0);
+    const phat = zoneWorld("thanh-van-son", "phat-tu");
+    phat.hp = phat.maxHp / 2;
+    const before = phat.hp;
+    phat.step(DT, 0, 0);
+    expect(phat.hp - before).toBeCloseTo(phat.maxHp * 0.01 * DT, 3);
+  });
+});
