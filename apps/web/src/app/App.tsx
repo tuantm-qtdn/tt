@@ -7,11 +7,16 @@ import { HanhTrangPage } from "../pages/HanhTrangPage.tsx";
 import { ThemPage } from "../pages/ThemPage.tsx";
 import { TuSiPage } from "../pages/TuSiPage.tsx";
 import { MobileLayout } from "./MobileLayout.tsx";
+import { RunLayout } from "./RunLayout.tsx";
+import { RunPage } from "../pages/RunPage.tsx";
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route element={<RunLayout />}>
+          <Route path="run" element={<RunPage />} />
+        </Route>
         <Route element={<MobileLayout />}>
           <Route index element={<DongPhuPage />} />
           <Route path="hanh-trang" element={<HanhTrangPage />} />
