@@ -57,6 +57,15 @@ export const GameState = z.object({
       buffs: z.array(BuffView),
       stacks: z.array(StackView),
       techniques: z.array(TechniqueView).default([]),
+      /** Thành tích tích lũy (điều kiện mở khóa tu sĩ, Kỷ lục). */
+      records: z
+        .object({
+          elitesKilled: z.number().int().min(0),
+          wins: z.number().int().min(0),
+          crafts: z.number().int().min(0),
+          clearedZones: z.array(Id),
+        })
+        .default({ elitesKilled: 0, wins: 0, crafts: 0, clearedZones: [] }),
       /** Nút Linh mạch đã mua. */
       meta: z.array(z.object({ nodeId: Id, level: z.number().int().min(1) })).default([]),
     })

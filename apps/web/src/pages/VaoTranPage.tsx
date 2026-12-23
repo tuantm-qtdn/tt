@@ -60,6 +60,9 @@ export function VaoTranPage() {
                 {open ? "" : ` · mở ở ${REALMS[z.unlockRealm]?.name}`}
                 {progress?.cleared ? " · đã phá đảo" : ""}
               </span>
+              {z.mechanicDesc ? (
+                <span className="block text-lg text-muted">{z.mechanicDesc}</span>
+              ) : null}
             </button>
           );
         })}

@@ -272,6 +272,16 @@ export function checkGameData(data: GameData): string[] {
   }
 
   for (const c of data.characters) {
+    const u = c.unlock;
+    if (u.kind === "zoneCleared" && !data.zones.some((z) => z.id === u.zoneId))
+      errors.push(`${c.id}: điều kiện mở khóa trỏ tới giới không có`);
+  }
+  for (const z of data.zones) {
+    const m = z.mechanic;
+    if (m?.kind === "tide" && m.minRadius >= m.maxRadius)
+      errors.push(`${z.id}: thủy triều minRadius phải nhỏ hơn maxRadius`);
+  }
+  for (const c of data.characters) {
     const s = skills.get(c.startSkill);
     if (!s) errors.push(`${c.id}: không có thần thông khởi đầu "${c.startSkill}"`);
     else if (s.evolved)

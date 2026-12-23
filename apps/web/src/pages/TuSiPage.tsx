@@ -75,7 +75,7 @@ function CharacterCard(props: {
   const { c, player } = props;
   const row = player.characters.find((x) => x.id === c.id);
   const unlocked = row?.unlocked ?? false;
-  const cond = characterUnlock(c, { realmLevel: player.realmLevel });
+  const cond = characterUnlock(c, { realmLevel: player.realmLevel, ...player.records });
   const skill = GAME_DATA.activeSkills.find((s) => s.id === c.startSkill);
   const m = masteryView(c.id, row?.masteryExp ?? 0, row?.meridians ?? []);
   return (

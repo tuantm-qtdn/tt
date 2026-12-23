@@ -45,6 +45,10 @@ export class Encounters {
   private readonly tdmg = new Float32Array(TELEGRAPH_CAPACITY);
   /** Bám theo boss (sóng quanh boss) hay cố định. */
   private readonly tfollow = new Uint8Array(TELEGRAPH_CAPACITY);
+  /** Phần máu tối đa yêu thú thường mất khi trúng (sét Lôi Vực, lôi kiếp); 0 là chỉ trúng người chơi. */
+  private readonly tmfrac = new Float32Array(TELEGRAPH_CAPACITY);
+  /** Hiệu ứng khi nổ (chỉ số FX_MANIFEST); -1 là mặc định fire-burst. */
+  readonly tfx = new Int16Array(TELEGRAPH_CAPACITY);
 
   private eliteNext = 0;
   bossIndex = -1;
@@ -193,7 +197,16 @@ export class Encounters {
     }
   }
 
-  telegraph(x: number, y: number, r: number, delay: number, dmg: number, follow: boolean): void {
+  telegraph(
+    x: number,
+    y: number,
+    r: number,
+    delay: number,
+    dmg: number,
+    follow: boolean,
+    monsterFraction = 0,
+    fx = -1,
+  ): void {
     for (let k = 0; k < TELEGRAPH_CAPACITY; k++) {
       if ((this.tleft[k] ?? 0) > 0) continue;
       this.tx[k] = x;
@@ -203,6 +216,8 @@ export class Encounters {
       this.tmax[k] = delay;
       this.tdmg[k] = dmg;
       this.tfollow[k] = follow ? 1 : 0;
+      this.tmfrac[k] = monsterFraction;
+      this.tfx[k] = fx;
       return;
     }
   }
@@ -222,10 +237,13 @@ export class Encounters {
       const x = this.tx[k] ?? 0;
       const y = this.ty[k] ?? 0;
       const r = this.tr[k] ?? 0;
-      w.fx.push(w.fxIndex("fire-burst"), x, y, r);
+      const fx = this.tfx[k] ?? -1;
+      w.fx.push(fx >= 0 ? fx : w.fxIndex("fire-burst"), x, y, r);
       const dx = w.px - x;
       const dy = w.py - y;
       if (dx * dx + dy * dy <= r * r) w.hurtPlayer(this.tdmg[k] ?? 0, true);
+      const frac = this.tmfrac[k] ?? 0;
+      if (frac > 0) w.blastMonsters(x, y, r, frac);
     }
   }
 
@@ -289,6 +307,8 @@ export class Encounters {
       const dx = w.px - (this.ix[k] ?? 0);
       const dy = w.py - (this.iy[k] ?? 0);
       if (dx * dx + dy * dy > r * r) continue;
+      // Ma tu không nhặt được đan hồi máu: đan nằm lại trên đất.
+      if (type === Item.Heal && w.healPickupMult === 0) continue;
       this.itype[k] = Item.None;
       this.pickup(type);
     }
@@ -298,7 +318,7 @@ export class Encounters {
     const w = this.w;
     const d = w.data.runRules.drops;
     if (type === Item.Heal) {
-      w.hp = Math.min(w.maxHp, w.hp + w.maxHp * d.healFraction);
+      w.hp = Math.min(w.maxHp, w.hp + w.maxHp * d.healFraction * w.healPickupMult);
       w.fx.push(w.fxIndex("potion"), w.px, w.py, 20);
     } else if (type === Item.Magnet) {
       w.magnetizeAll();

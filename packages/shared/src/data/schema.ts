@@ -151,6 +151,78 @@ export const EliteTrait = z.enum([
 ]);
 export type EliteTrait = z.infer<typeof EliteTrait>;
 
+/** Cơ chế riêng của một giới (mục 1.8). Số đo bằng pixel trận và giây; damage và dps là phần sinh lực tối đa của người chơi. */
+export const ZoneMechanic = z.discriminatedUnion("kind", [
+  /** Vũng độc quanh người chơi; đứng trong vũng quá graceSec thì mất dps máu mỗi giây. */
+  z.object({
+    kind: z.literal("poisonPools"),
+    count: z.number().int().min(1),
+    radius: z.number().positive(),
+    graceSec: z.number().min(0),
+    dps: z.number().positive(),
+    /** Vũng dời chỗ sau ngần này giây. */
+    lifeSec: z.number().positive(),
+  }),
+  /** Dung nham phun theo vùng, có vòng báo trước. */
+  z.object({
+    kind: z.literal("lava"),
+    everySec: z.number().positive(),
+    count: z.number().int().min(1),
+    radius: z.number().positive(),
+    delay: z.number().positive(),
+    damage: z.number().positive(),
+  }),
+  /** Mặt băng trơn: tốc độ đuổi theo hướng bấm với gia tốc accel (lần mỗi giây). */
+  z.object({ kind: z.literal("ice"), accel: z.number().positive() }),
+  /** Yêu thú thường có chance phần hồi sinh một lần với hpFraction máu. */
+  z.object({
+    kind: z.literal("reviveOnce"),
+    chance: z.number().positive().max(1),
+    hpFraction: z.number().positive().max(1),
+    delay: z.number().min(0),
+  }),
+  /** Thủy triều: vòng an toàn quanh tâm bản đồ co giãn theo chu kỳ; ở ngoài mất dps mỗi giây. */
+  z.object({
+    kind: z.literal("tide"),
+    maxRadius: z.number().positive(),
+    minRadius: z.number().positive(),
+    periodSec: z.number().positive(),
+    dps: z.number().positive(),
+  }),
+  /** Sét đánh ngẫu nhiên quanh người chơi, trúng cả yêu thú. */
+  z.object({
+    kind: z.literal("lightning"),
+    everySec: z.number().positive(),
+    count: z.number().int().min(1),
+    radius: z.number().positive(),
+    delay: z.number().positive(),
+    damage: z.number().positive(),
+    /** Sát thương lên yêu thú, tính theo phần máu tối đa của loại đó. */
+    monsterHpFraction: z.number().positive().max(1),
+  }),
+  /** Khe không gian: chạm vào bị dịch chuyển một đoạn jump theo hướng ngẫu nhiên. */
+  z.object({
+    kind: z.literal("rifts"),
+    count: z.number().int().min(1),
+    radius: z.number().positive(),
+    lifeSec: z.number().positive(),
+    jump: z.number().positive(),
+  }),
+  /** Lôi kiếp theo đợt: mỗi everySec một chuỗi strikes tia đuổi theo người chơi, mạnh dần. */
+  z.object({
+    kind: z.literal("tribulation"),
+    everySec: z.number().positive(),
+    strikes: z.number().int().min(1),
+    gapSec: z.number().positive(),
+    radius: z.number().positive(),
+    delay: z.number().positive(),
+    damage: z.number().positive(),
+    /** Sát thương tăng thêm mỗi đợt, phần. */
+    growth: z.number().min(0),
+  }),
+]);
+export type ZoneMechanic = z.infer<typeof ZoneMechanic>;
+
 export const Zone = z.object({
   id: Id,
   name: z.string().min(1),
@@ -171,6 +243,9 @@ export const Zone = z.object({
     }),
   ),
   boss: z.object({ atSec: z.number().int().min(0), id: Id }),
+  /** Mô tả ngắn cơ chế riêng cho màn chọn giới. */
+  mechanicDesc: z.string().min(1).optional(),
+  mechanic: ZoneMechanic.optional(),
 });
 export type Zone = z.infer<typeof Zone>;
 
@@ -223,7 +298,28 @@ export const CharacterTalent = z.discriminatedUnion("kind", [
   }),
   /** Cộng thẳng vào một chỉ số trận. */
   z.object({ kind: z.literal("stat"), stat: RunStat, value: z.number() }),
+  /** Thể tu: sinh lực +hpPct%, giảm damageTakenPct% sát thương nhận. */
+  z.object({
+    kind: z.literal("tank"),
+    hpPct: z.number().positive(),
+    damageTakenPct: z.number().positive().max(90),
+  }),
+  /** Lôi tu: mỗi đòn trúng có chance% làm choáng yêu thú thường và tinh anh `sec` giây. */
+  z.object({
+    kind: z.literal("stun"),
+    chance: z.number().positive().max(100),
+    sec: z.number().positive(),
+  }),
+  /** Đan tu: đan hồi máu trên đất hồi gấp `mult`. */
+  z.object({ kind: z.literal("pickupHeal"), mult: z.number().positive() }),
+  /** Ngự thú sư: thần thông triệu hồi +pct% sát thương mỗi cấp trong trận. */
+  z.object({ kind: z.literal("summonPerLevel"), pct: z.number().positive() }),
+  /** Phật tu: hồi pct% sinh lực tối đa mỗi giây. */
+  z.object({ kind: z.literal("regenPct"), pct: z.number().positive() }),
+  /** Ma tu: hút máu +lifesteal% nhưng không nhặt được đan hồi máu. */
+  z.object({ kind: z.literal("bloodPact"), lifesteal: z.number().positive() }),
 ]);
+export type CharacterTalent = z.infer<typeof CharacterTalent>;
 
 export const Character = z.object({
   id: Id,
@@ -235,6 +331,14 @@ export const Character = z.object({
   unlock: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("default") }),
     z.object({ kind: z.literal("realm"), level: z.number().int().min(0) }),
+    /** Tổng số tinh anh đã diệt qua mọi trận. */
+    z.object({ kind: z.literal("elites"), count: z.number().int().min(1) }),
+    /** Tổng số lò đan đã luyện. */
+    z.object({ kind: z.literal("crafts"), count: z.number().int().min(1) }),
+    /** Tổng số trận thắng. */
+    z.object({ kind: z.literal("wins"), count: z.number().int().min(1) }),
+    /** Đã phá đảo một giới. */
+    z.object({ kind: z.literal("zoneCleared"), zoneId: Id }),
   ]),
 });
 export type Character = z.infer<typeof Character>;

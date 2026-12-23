@@ -34,6 +34,7 @@ export function runModifiers(
     if (def) out[def.stat] += def.values[p.level - 1] ?? 0;
   }
   if (character?.talent.kind === "stat") out[character.talent.stat] += character.talent.value;
+  if (character?.talent.kind === "tank") out.maxHp += character.talent.hpPct;
   return out;
 }
 
@@ -57,8 +58,10 @@ export function effectiveSkillStats(
   if (t?.kind === "amountPerLevels" && character?.startSkill === skill.id) {
     amount += Math.floor(runLevel / t.every) * t.amount;
   }
+  const pet =
+    t?.kind === "summonPerLevel" && skill.kind === "summon" ? (t.pct * runLevel) / 100 : 0;
   return {
-    damage: s.damage * (1 + mods.might / 100),
+    damage: s.damage * (1 + mods.might / 100) * (1 + pet),
     cooldown: s.cooldown * (1 - Math.min(MAX_COOLDOWN_REDUCTION, mods.cooldown / 100)),
     amount,
     area: s.area * (1 + mods.area / 100),
