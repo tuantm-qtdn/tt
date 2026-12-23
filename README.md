@@ -31,6 +31,14 @@ Giao diện:
 pnpm dev:web      # http://localhost:5173, xem UI kit ở /dev/ui
 ```
 
+Hiệu ứng pixel (pixelfx, MIT, ghim theo commit):
+
+```bash
+pnpm bake:fx      # xuất sprite sheet vào apps/web/public/fx, xem ở /dev/fx
+```
+
+Thêm hoặc đổi màu hiệu ứng trong `packages/shared/src/data/fx-manifest.ts` rồi bake lại và commit. CI báo đỏ nếu quên bake.
+
 Sửa `apps/api/src/db/schema.ts` thì chạy `pnpm db:generate` để tạo migration mới.
 
 ## Cấu trúc

@@ -16,14 +16,18 @@
     "db:generate": "pnpm --filter @tt/api db:generate",
     "db:migrate": "pnpm --filter @tt/api db:migrate",
     "test": "pnpm -r run test",
-    "dev:web": "pnpm --filter @tt/web dev"
+    "dev:web": "pnpm --filter @tt/web dev",
+    "bake:fx": "tsx apps/web/scripts/bake-fx.ts",
+    "bake:fx:check": "tsx apps/web/scripts/bake-fx.ts --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "globals": "17.15.1",
+    "pixelfx": "https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826",
     "prettier": "3.10.3",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"
   }
