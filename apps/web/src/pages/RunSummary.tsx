@@ -9,6 +9,7 @@ import {
   Rng,
   rewardSeed,
   type RunResult,
+  type ModeRules,
   validateRunResult,
 } from "@tt/shared";
 import { Link } from "react-router";
@@ -36,11 +37,13 @@ export function RunSummary({
   zoneId,
   characterId,
   seed,
+  rules,
   onRestart,
   server,
   onRetry,
 }: {
   result: RunResult;
+  rules?: ModeRules | undefined;
   zoneId: string;
   characterId: string;
   seed: string;
@@ -49,7 +52,7 @@ export function RunSummary({
   onRetry?: () => void;
 }) {
   const zone = GAME_DATA.zones.find((z) => z.id === zoneId);
-  const check = validateRunResult(result, { zoneId, characterId }, cat);
+  const check = validateRunResult(result, { zoneId, characterId, rules }, cat);
   const rewards =
     !server && zone && check.ok
       ? computeRunRewards(Rng.fromSeed(rewardSeed(seed)), result, {
@@ -165,6 +168,11 @@ function ServerRewards({
         Ngộ đạo +{o.rewards.insight}
       </p>
       {pills.length > 0 ? <p className="m-0 text-xl text-gold">Nhận {pills.join(", ")}</p> : null}
+      {o.daoTam.map((d) => (
+        <p key={d.id} className="m-0 text-xl text-gold">
+          Đạo tâm hoàn thành: {d.name} (+{d.insight} Ngộ đạo)
+        </p>
+      ))}
       {o.items.length > 0 ? (
         <p className="m-0 text-xl">
           Trang bị:{" "}

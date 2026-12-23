@@ -651,6 +651,36 @@ export const MetaNode = z.object({
 });
 export type MetaNode = z.infer<typeof MetaNode>;
 
+/** Mục tiêu một thử thách Đạo tâm, xét trên một trận của đúng tu sĩ đó (trừ chế độ Tự tạo). */
+export const DaoGoal = z.discriminatedUnion("kind", [
+  /** Phá đảo giới. */
+  z.object({ kind: z.literal("clear"), zoneId: Id }),
+  /** Phá đảo giới mà không nhặt đan hồi máu nào. */
+  z.object({ kind: z.literal("clearNoHeal"), zoneId: Id }),
+  /** Diệt ngần này yêu thú thường trong một trận. */
+  z.object({ kind: z.literal("kills"), count: z.number().int().min(1) }),
+  /** Đạt cấp này trong một trận. */
+  z.object({ kind: z.literal("level"), level: z.number().int().min(1) }),
+  /** Sống ngần này giây ở Thiên kiếp vô tận. */
+  z.object({ kind: z.literal("endless"), sec: z.number().int().min(1) }),
+]);
+export type DaoGoal = z.infer<typeof DaoGoal>;
+
+/** Thử thách Đạo tâm (mục 1.8b): hoàn thành nhận Ngộ đạo, bonus nhỏ vĩnh viễn cho tu sĩ đó, có khi kèm danh hiệu. */
+export const DaoChallenge = z.object({
+  id: Id,
+  characterId: Id,
+  name: z.string().min(1),
+  desc: z.string().min(1),
+  goal: DaoGoal,
+  reward: z.object({
+    insight: z.number().int().min(0),
+    stat: z.object({ stat: GearStat, value: z.number().positive() }),
+    title: z.string().min(1).optional(),
+  }),
+});
+export type DaoChallenge = z.infer<typeof DaoChallenge>;
+
 /** Huyệt trong Kinh mạch đồ của một tu sĩ: mở một lần bằng điểm thông thạo. */
 export const MeridianNode = z.object({
   id: Id,

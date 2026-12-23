@@ -1,6 +1,7 @@
 import type { GameData } from "../data/index.ts";
 import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
 import { meridianStats } from "./meridians.ts";
+import { daoStats } from "./dao-tam.ts";
 import { metaEffects, type OwnedMeta } from "./meta.ts";
 import { type EquippedTechnique, type ResolvedSecret, techniqueEffects } from "./techniques.ts";
 
@@ -58,6 +59,8 @@ export interface StatsInput {
   readonly meta?: readonly OwnedMeta[];
   /** Kinh mạch đồ của tu sĩ vào trận: các huyệt đã mở. */
   readonly meridians?: { readonly characterId: string; readonly opened: readonly string[] };
+  /** Thử thách Đạo tâm đã xong của tu sĩ vào trận: bonus nhỏ vĩnh viễn. */
+  readonly daoTam?: { readonly characterId: string; readonly done: readonly string[] };
 }
 
 /** Buff không phải đan cộng vào chỉ số nào. Buff đan tra trong đan phương. */
@@ -106,6 +109,11 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   if (input.meridians)
     for (const [k, v] of Object.entries(
       meridianStats(input.meridians.characterId, input.meridians.opened, data),
+    ) as [GearStat, number][])
+      add(k, v);
+  if (input.daoTam)
+    for (const [k, v] of Object.entries(
+      daoStats(input.daoTam.characterId, input.daoTam.done, data),
     ) as [GearStat, number][])
       add(k, v);
   const meta = metaEffects(input.meta ?? [], data);

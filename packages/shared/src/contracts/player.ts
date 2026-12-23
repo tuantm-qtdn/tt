@@ -42,6 +42,8 @@ export const GameState = z.object({
           masteryExp: z.number().min(0),
           /** Huyệt đã mở trong Kinh mạch đồ. */
           meridians: z.array(Id).default([]),
+          /** Thử thách Đạo tâm đã hoàn thành. */
+          daoTam: z.array(Id).default([]),
         }),
       ),
       zones: z.array(
@@ -72,3 +74,37 @@ export const GameState = z.object({
     .nullable(),
 });
 export type GameState = z.infer<typeof GameState>;
+
+/** GET /records: kỷ lục cá nhân theo giới, chế độ, tu sĩ (mục 2.4). */
+export const RecordsView = z.object({
+  totals: z.object({
+    runs: z.number().int().min(0),
+    wins: z.number().int().min(0),
+    kills: z.number().int().min(0),
+    elitesKilled: z.number().int().min(0),
+    playSec: z.number().min(0),
+    crafts: z.number().int().min(0),
+  }),
+  zones: z.array(
+    z.object({
+      zoneId: Id,
+      mode: Id,
+      cleared: z.boolean(),
+      /** Lịch luyện, Tâm ma: phá đảo nhanh nhất; Vô tận: sống lâu nhất. */
+      bestTimeSec: z.number().int().min(0).nullable(),
+      bestKills: z.number().int().min(0),
+    }),
+  ),
+  characters: z.array(
+    z.object({
+      characterId: Id,
+      runs: z.number().int().min(0),
+      wins: z.number().int().min(0),
+      bestKills: z.number().int().min(0),
+      bestLevel: z.number().int().min(0),
+      longestSec: z.number().min(0),
+      playSec: z.number().min(0),
+    }),
+  ),
+});
+export type RecordsView = z.infer<typeof RecordsView>;

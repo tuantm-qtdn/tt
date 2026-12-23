@@ -25,6 +25,7 @@ import {
   modeRules,
   modeZone,
   vnDate,
+  newDaoCompletions,
 } from "@tt/shared";
 import { and, eq, gt, lte, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -43,7 +44,7 @@ import { AppError } from "../errors.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
-import { openedMeridians } from "./meridians.ts";
+import { doneDao, openedMeridians } from "./meridians.ts";
 
 const catalog = makeCatalog(GAME_DATA);
 
@@ -185,6 +186,7 @@ export async function startRun(
         techniques: await equippedTechniques(tx, p.id),
         meta: await ownedMeta(tx, p.id),
         meridians: { characterId: req.characterId, opened: openedMeridians(ch.meridians) },
+        daoTam: { characterId: req.characterId, done: doneDao(ch.daoHeart) },
         spiritRoot: StoredSpiritRoot.parse(p.spiritRoot).elements,
       },
       GAME_DATA,
@@ -320,6 +322,32 @@ export async function endRun(
       insight: Math.round(raw.insight * mult),
     };
 
+    // Đạo tâm (mục 1.8b): xét trên trận này của đúng tu sĩ, thưởng Ngộ đạo, ghi vào characters.
+    const [chRow] = await tx
+      .select({ daoHeart: characters.daoHeart })
+      .from(characters)
+      .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
+    const completed = result
+      ? newDaoCompletions(
+          {
+            characterId: run.characterId,
+            zoneId: run.zoneId,
+            mode: run.mode as RunMode,
+            result,
+          },
+          doneDao(chRow?.daoHeart),
+          GAME_DATA,
+        )
+      : [];
+    if (completed.length > 0) {
+      const stamp = Object.fromEntries(completed.map((c) => [c.id, new Date().toISOString()]));
+      await tx
+        .update(characters)
+        .set({ daoHeart: sql`${characters.daoHeart} || ${JSON.stringify(stamp)}::jsonb` })
+        .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
+      rewards.insight += completed.reduce((s, c) => s + c.reward.insight, 0);
+    }
+
     const gain = gainCultivation(
       p.realmLevel,
       Number(p.cultivationExp),
@@ -345,6 +373,7 @@ export async function endRun(
       wastedExp: gain.wasted,
       stacks: drops,
       items: await addItems(tx, p.id, rewards.items),
+      daoTam: completed.map((c) => ({ id: c.id, name: c.name, insight: c.reward.insight })),
     };
     for (const d of drops) {
       await tx
