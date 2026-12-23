@@ -129,6 +129,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         if (cancelled || !host.current) return;
         const resume = run && saved?.runId === run.id ? saved : null;
         const opts: RunSceneOptions = {
+          zoneId,
           prepare: (viewW, viewH) => {
             if (resume) return { world: replay(resume, DT), recorder: new Recorder(resume) };
             const start = {

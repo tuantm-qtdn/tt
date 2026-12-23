@@ -27,6 +27,10 @@ describe("sprite-manifest", () => {
     expect(GAME_DATA.zones.filter((z) => !have.has(z.id))).toEqual([]);
   });
 
+  it("mỗi khóa hình là duy nhất", () => {
+    expect(new Set(SPRITES.map((s) => s.key)).size).toBe(SPRITES.length);
+  });
+
   it("atlas đã bake có đủ khung của manifest", () => {
     expect(Object.keys(atlas.frames).sort()).toEqual(SPRITES.map((s) => s.key).sort());
   });

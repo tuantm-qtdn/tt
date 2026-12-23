@@ -8,13 +8,7 @@ import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
 import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
 import { GEM_CAPACITY, type World } from "./sim/world.ts";
-import {
-  characterSprite,
-  GROUNDS,
-  groundTexture,
-  spriteFacing,
-  spriteScale,
-} from "./sprite-manifest.ts";
+import { characterSprite, groundTexture, spriteFacing, spriteScale } from "./sprite-manifest.ts";
 import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
@@ -24,6 +18,8 @@ const HUD_EVERY_MS = 100;
 const SAVE_EVERY_MS = 10_000;
 
 export interface RunSceneOptions {
+  /** Chỉ nạp nền của giới này. */
+  zoneId: string;
   /** Dựng World theo kích thước khung nhìn (trận mới) hoặc từ nhật ký (chơi tiếp). */
   prepare: (viewW: number, viewH: number) => { world: World; recorder: Recorder | null };
   /** Lưu nhật ký; chỉ có ở trận qua server. */
@@ -126,10 +122,8 @@ export class RunScene extends Phaser.Scene {
 
   preload(): void {
     this.load.atlas(ATLAS, "/sprites/atlas.png", "/sprites/atlas.json");
-    for (const g of GROUNDS) {
-      const ground = groundTexture(g.zoneId);
-      this.load.image(ground, `/sprites/${ground}.png`);
-    }
+    const ground = groundTexture(this.opts.zoneId);
+    this.load.image(ground, `/sprites/${ground}.png`);
     for (const key of FX_KEYS) this.load.aseprite(key, `/fx/${key}.png`, `/fx/${key}.json`);
   }
 

@@ -1,3 +1,5 @@
+import { ZONE_GROUNDS, ZONE_SPRITES } from "./zone-sprites.ts";
+
 /**
  * Bảng hình của màn trận. `pnpm bake:sprites` đọc bảng này, ghép các lớp trong `apps/web/art/`
  * thành một atlas ở `apps/web/public/sprites/`. Thêm hoặc đổi hình thì sửa ở đây rồi bake lại.
@@ -57,6 +59,90 @@ export const SPRITES: readonly SpriteEntry[] = [
       `${DOLL}/body/robe_red_gold.png`,
       `${DOLL}/hair/arwen.png`,
       `${DOLL}/hand1/misc/fire_red.png`,
+    ],
+  },
+  {
+    key: "tu-the-tu",
+    name: "Thể tu",
+    layers: [
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/legs/pants_black.png`,
+      `${DOLL}/body/karate.png`,
+      `${DOLL}/hair/boromir.png`,
+      `${DOLL}/head/band_red.png`,
+    ],
+  },
+  {
+    key: "tu-loi-tu",
+    name: "Lôi tu",
+    layers: [
+      `${DOLL}/cloak/magenta.png`,
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/robe_purple.png`,
+      `${DOLL}/hair/elf_black.png`,
+      `${DOLL}/hand2/misc/spark.png`,
+    ],
+  },
+  {
+    key: "tu-phu-tu",
+    name: "Phù tu",
+    layers: [
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/robe_yellow.png`,
+      `${DOLL}/head/hat_black.png`,
+      `${DOLL}/hand2/misc/book_yellow.png`,
+    ],
+  },
+  {
+    key: "tu-tran-tu",
+    name: "Trận tu",
+    layers: [
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/robe_brown.png`,
+      `${DOLL}/hair/arwen.png`,
+      `${DOLL}/head/straw.png`,
+      `${DOLL}/hand1/misc/disc.png`,
+    ],
+  },
+  {
+    key: "tu-dan-tu",
+    name: "Đan tu",
+    layers: [
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/robe_green_gold.png`,
+      `${DOLL}/hair/elf_black.png`,
+      `${DOLL}/hand1/misc/bottle.png`,
+    ],
+  },
+  {
+    key: "tu-ngu-thu-su",
+    name: "Ngự thú sư",
+    layers: [
+      `${DOLL}/cloak/ratskin.png`,
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/animal_skin.png`,
+      `${DOLL}/hair/aragorn.png`,
+      `${DOLL}/hand1/spear.png`,
+    ],
+  },
+  {
+    key: "tu-phat-tu",
+    name: "Phật tu",
+    layers: [
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/robe_red_gold.png`,
+      `${DOLL}/hand1/quarterstaff.png`,
+    ],
+  },
+  {
+    key: "tu-ma-tu",
+    name: "Ma tu",
+    layers: [
+      `${DOLL}/cloak/black.png`,
+      `${DOLL}/base/human_m.png`,
+      `${DOLL}/body/robe_black_red.png`,
+      `${DOLL}/head/hood_black2.png`,
+      `${DOLL}/hand1/scythe.png`,
     ],
   },
 
@@ -248,6 +334,8 @@ export const SPRITES: readonly SpriteEntry[] = [
   { key: "prop-column-1", name: "Trụ đổ 1", layers: [`${COLUMN}_2.png`], solid: COLUMN_SOLID },
   { key: "prop-column-2", name: "Trụ đổ 2", layers: [`${COLUMN}_4.png`], solid: COLUMN_SOLID },
   { key: "prop-column-3", name: "Trụ đổ 3", layers: [`${COLUMN}_6.png`], solid: COLUMN_SOLID },
+
+  ...ZONE_SPRITES,
 ];
 
 /** Nền từng giới: các ô 32×32 rải theo hàm băm cố định thành một ảnh lặp 8×8 ô. */
@@ -279,6 +367,7 @@ export const GROUNDS: readonly GroundEntry[] = [
       "prop-column-3",
     ],
   },
+  ...ZONE_GROUNDS,
 ];
 
 /** Cảnh tĩnh ghép sẵn thành một ảnh cho giao diện. */
