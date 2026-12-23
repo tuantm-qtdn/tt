@@ -1,3 +1,4 @@
+import type { AmbienceKind } from "./ambience.ts";
 import { ZONE_GROUNDS, ZONE_SPRITES } from "./zone-sprites.ts";
 
 /**
@@ -344,6 +345,7 @@ export interface GroundEntry {
   readonly tiles: readonly string[];
   /** Nhân độ sáng để hợp với tông tối. */
   readonly light: number;
+  readonly ambience: AmbienceKind;
   readonly props: readonly string[];
 }
 
@@ -354,6 +356,7 @@ export const GROUNDS: readonly GroundEntry[] = [
     zoneId: "thanh-van-son",
     tiles: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `dcss/dngn/floor/lair${i}.png`),
     light: 1.35,
+    ambience: "petals",
     props: [
       "prop-tree-1",
       "prop-tree-2",

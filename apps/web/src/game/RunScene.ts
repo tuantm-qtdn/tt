@@ -1,6 +1,7 @@
 import { FX_MANIFEST, GAME_DATA, maxLevelOf } from "@tt/shared";
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
+import { Ambience } from "./ambience.ts";
 import { DIGIT_CELL, drawVignette, makeDigits } from "./art.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import { MoveInput } from "./input.ts";
@@ -8,7 +9,13 @@ import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
 import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
 import { GEM_CAPACITY, type World } from "./sim/world.ts";
-import { characterSprite, groundTexture, spriteFacing, spriteScale } from "./sprite-manifest.ts";
+import {
+  characterSprite,
+  GROUNDS,
+  groundTexture,
+  spriteFacing,
+  spriteScale,
+} from "./sprite-manifest.ts";
 import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
@@ -55,6 +62,7 @@ export class RunScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image;
   private playerShadow!: Phaser.GameObjects.Ellipse;
   private ground!: Phaser.GameObjects.TileSprite;
+  private ambience: Ambience | null = null;
   private monsterSprites: Phaser.GameObjects.Image[] = [];
   private monsterTex!: Int16Array;
   private monsterHp!: Float32Array;
@@ -166,6 +174,8 @@ export class RunScene extends Phaser.Scene {
       this.props.push(this.add.image(0, 0, ATLAS).setVisible(false).setDepth(-5));
     drawVignette(this, cam.width, cam.height);
     const vignette = this.add.image(0, 0, "vignette").setOrigin(0).setScrollFactor(0).setDepth(900);
+    const air = GROUNDS.find((g) => g.zoneId === w.zone.id)?.ambience;
+    this.ambience = air ? new Ambience(this, air) : null;
     this.areaGfx = this.add.graphics().setDepth(2);
     for (let a = 0; a < AREA_CAPACITY; a++)
       this.areaSprites.push(this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(3));
@@ -479,6 +489,7 @@ export class RunScene extends Phaser.Scene {
     const cam = this.cameras.main;
     this.ground.setTilePosition(cam.scrollX, cam.scrollY);
     this.syncProps(cam);
+    this.ambience?.update(w.t, cam);
 
     const types = w.monsterTypes;
     for (let i = 0; i < w.capacity; i++) {
