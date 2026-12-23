@@ -152,3 +152,32 @@ export const stacks = pgTable(
   },
   (t) => [primaryKey({ columns: [t.playerId, t.code, t.quality] })],
 );
+
+/** Trang bị, mỗi món một dòng (mục 2.5). equipped_by là character_id đang mặc. */
+export const items = pgTable(
+  "items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    templateId: text("template_id").notNull(),
+    slot: text("slot").notNull(),
+    quality: text("quality").notNull(),
+    itemLevel: integer("item_level").notNull(),
+    enhanceLevel: integer("enhance_level").notNull().default(0),
+    main: jsonb("main").notNull(),
+    affixes: jsonb("affixes").notNull(),
+    talent: text("talent"),
+    equippedBy: text("equipped_by"),
+    locked: boolean("locked").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("items_player_idx").on(t.playerId, t.createdAt.desc()),
+    // Mỗi tu sĩ chỉ mặc một món mỗi nhóm.
+    uniqueIndex("items_equipped_slot_idx")
+      .on(t.playerId, t.equippedBy, t.slot)
+      .where(sql`${t.equippedBy} is not null`),
+  ],
+);

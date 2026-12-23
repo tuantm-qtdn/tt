@@ -1,4 +1,4 @@
-import { GAME_DATA, makeCatalog, spawnBudget, validateRunResult } from "@tt/shared";
+import { GAME_DATA, computeStats, makeCatalog, spawnBudget, validateRunResult } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import { GEM_CAPACITY, World } from "../src/game/sim/world.ts";
 
@@ -212,7 +212,15 @@ describe("thần thông trong trận", () => {
 
 describe("chỉ số từ server", () => {
   it("dùng máu, công và Tâm ma server trả ở POST /runs", () => {
-    const w = new World({ ...START, stats: { maxHp: 250, atk: 20, damagePct: -20 } });
+    const w = new World({
+      ...START,
+      stats: {
+        ...computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA),
+        maxHp: 250,
+        atk: 20,
+        damagePct: -20,
+      },
+    });
     expect(w.maxHp).toBe(250);
     expect(w.hp).toBe(250);
     expect(w.mods.might).toBe(-20);
@@ -221,6 +229,29 @@ describe("chỉ số từ server", () => {
 
   it("không có thì dùng chỉ số gốc", () => {
     const w = new World(START);
-    expect(w.baseStats).toEqual({ maxHp: 100, atk: 10, damagePct: 0 });
+    expect(w.baseStats).toMatchObject({ maxHp: 100, atk: 10, damagePct: 0, crit: 5, critDmg: 150 });
+  });
+});
+
+describe("trang bị trong trận", () => {
+  const base = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
+
+  it("pháp bảo cho thêm thần thông khởi đầu, chỉ số trận cộng vào", () => {
+    const w = new World({
+      ...START,
+      stats: { ...base, extraSkills: ["hoa-cau"], mods: { magnet: 50, amount: 1 } },
+    });
+    expect(w.skills.actives.map((s) => s.id)).toEqual(["ngu-kiem", "hoa-cau"]);
+    expect(w.mods.magnet).toBeGreaterThanOrEqual(50);
+    expect(w.mods.amount).toBeGreaterThanOrEqual(1);
+  });
+
+  it("Niết bàn hồi sinh một lần", () => {
+    const w = new World({ ...START, stats: { ...base, talents: ["niet-ban"] } });
+    w.hurtPlayer(10_000, true);
+    expect(w.status).toBeNull();
+    expect(w.hp).toBeCloseTo(w.maxHp / 2);
+    w.hurtPlayer(10_000, true);
+    expect(w.status).toBe("dead");
   });
 });

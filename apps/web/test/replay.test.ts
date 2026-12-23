@@ -1,4 +1,4 @@
-import { GAME_DATA, Rng } from "@tt/shared";
+import { GAME_DATA, Rng, computeStats } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import { Cmd, Recorder, newLog, quantize, replay } from "../src/game/sim/replay.ts";
 import { World } from "../src/game/sim/world.ts";
@@ -10,7 +10,7 @@ const START = {
   characterId: "kiem-tu",
   viewW: 480,
   viewH: 1040,
-  stats: { maxHp: 400, atk: 14, damagePct: 0 },
+  stats: { ...computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA), maxHp: 400, atk: 14 },
 };
 
 /** Chơi như màn trận: mở bảng lên cấp giữa các bước, chọn, làm mới, cấm, đổi hướng ngẫu nhiên. */
