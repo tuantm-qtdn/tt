@@ -1,0 +1,51 @@
+@import "tailwindcss";
+@import "@fontsource/vt323/vietnamese.css";
+@import "@fontsource/vt323/latin.css";
+@import "@fontsource/vt323/latin-ext.css";
+
+/* Màu lấy từ mockup (nền mực tối, nhấn xanh ngọc, chữ vàng cho cảnh giới). */
+@theme {
+  --font-pixel: "VT323", ui-monospace, monospace;
+  --color-ink: #0e1014;
+  --color-panel: #161920;
+  --color-panel-2: #1e222a;
+  --color-line: #262a33;
+  --color-text: #edeae2;
+  --color-muted: #a3a7ae;
+  --color-jade: #4fd1a1;
+  --color-jade-ink: #0b1f17;
+  --color-gold: #f3d98b;
+  --color-qi: #7dd3fc;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-text);
+  font-family: var(--font-pixel);
+  /* VT323 sắc nét ở bội số 4 px; 20 px là cỡ chữ thân. */
+  font-size: 20px;
+  line-height: 1.15;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  font-smooth: never;
+}
+
+img,
+canvas {
+  image-rendering: pixelated;
+}
+
+/* Viền pixel 2 px có góc khuyết, không dùng border-radius. */
+@utility px-frame {
+  --px-c: var(--color-line);
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    0 -2px 0 0 var(--px-c),
+    0 2px 0 0 var(--px-c),
+    -2px 0 0 0 var(--px-c),
+    2px 0 0 0 var(--px-c);
+  margin: 2px;
+}
