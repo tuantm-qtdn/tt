@@ -181,3 +181,19 @@ export const items = pgTable(
       .where(sql`${t.equippedBy} is not null`),
   ],
 );
+
+/** Công pháp đã học (mục 1.6), mỗi công pháp một dòng. Số ô mỗi loại do service kiểm. */
+export const techniques = pgTable(
+  "techniques",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    techniqueId: text("technique_id").notNull(),
+    quality: text("quality").notNull(),
+    layer: integer("layer").notNull().default(1),
+    equipped: boolean("equipped").notNull().default(false),
+    learnedAt: timestamp("learned_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.techniqueId] })],
+);

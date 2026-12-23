@@ -8,6 +8,8 @@ import {
   LockRequest,
   UnequipRequest,
   LoginRequest,
+  LearnTechniqueRequest,
+  Id,
   SalvageRequest,
   StartRunRequest,
 } from "@tt/shared";
@@ -28,6 +30,12 @@ import {
 } from "../services/inventory.ts";
 import { devGrant } from "../services/dev.ts";
 import { endRun, startRun } from "../services/runs.ts";
+import {
+  equipTechnique,
+  learnTechnique,
+  unequipTechnique,
+  upgradeTechnique,
+} from "../services/techniques.ts";
 
 export interface ApiDeps {
   db: Db;
@@ -51,6 +59,12 @@ function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
 function itemIdParam(id: string): string {
   const r = z.uuid().safeParse(id);
   if (!r.success) throw new AppError("ITEM_NOT_FOUND", 404, "Không có món đồ này");
+  return r.data;
+}
+
+function techniqueParam(id: string): string {
+  const r = Id.safeParse(id);
+  if (!r.success) throw new AppError("BAD_REQUEST", 400, "Mã công pháp không hợp lệ");
   return r.data;
 }
 
@@ -156,6 +170,19 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
 
       api.post("/items/salvage", async (req) => {
         return ok(await salvage(deps.db, parse(SalvageRequest, req.body)));
+      });
+
+      api.post("/techniques/learn", async (req) => {
+        return ok(await learnTechnique(deps.db, parse(LearnTechniqueRequest, req.body)));
+      });
+      api.post<{ Params: { id: string } }>("/techniques/:id/equip", async (req) => {
+        return ok(await equipTechnique(deps.db, techniqueParam(req.params.id)));
+      });
+      api.post<{ Params: { id: string } }>("/techniques/:id/unequip", async (req) => {
+        return ok(await unequipTechnique(deps.db, techniqueParam(req.params.id)));
+      });
+      api.post<{ Params: { id: string } }>("/techniques/:id/upgrade", async (req) => {
+        return ok(await upgradeTechnique(deps.db, techniqueParam(req.params.id)));
       });
 
       if (deps.devRoutes)

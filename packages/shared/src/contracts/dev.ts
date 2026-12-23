@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GearSlot } from "../data/schema.ts";
+import { GearSlot, Id } from "../data/schema.ts";
 import { QualityIdSchema } from "./common.ts";
 import { ItemView } from "./items.ts";
 import { CurrencyCode } from "./player.ts";
@@ -20,8 +20,21 @@ export const DevGrantRequest = z
       })
       .optional(),
     currencies: z.partialRecord(CurrencyCode, z.number().int().min(0).max(1e9)).optional(),
+    /** Cộng vào kho chồng, vd bí tịch `bi-tich-<mã công pháp>` hoặc đan. */
+    stacks: z
+      .array(
+        z.object({
+          code: Id,
+          quality: QualityIdSchema,
+          qty: z.number().int().min(1).max(999),
+        }),
+      )
+      .max(50)
+      .optional(),
   })
-  .refine((r) => r.items || r.currencies, { message: "Cần items hoặc currencies" });
+  .refine((r) => r.items || r.currencies || r.stacks, {
+    message: "Cần items, currencies hoặc stacks",
+  });
 export type DevGrantRequest = z.infer<typeof DevGrantRequest>;
 
 export const DevGrantResult = z.object({

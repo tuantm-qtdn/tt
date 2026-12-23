@@ -20,6 +20,10 @@ const seedFor = (success: boolean, chance: number) => {
   for (let i = 0; ; i++) if (Rng.fromSeed(`bt-${i}`).chance(chance) === success) return `bt-${i}`;
 };
 
+/** Chỉ đan đột phá; bí tịch rơi sau trận thắng không tính ở đây. */
+const pills = (list: { code: string; quality: string; qty: number }[]) =>
+  list.filter((x) => !x.code.startsWith("bi-tich-"));
+
 describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
   let database: Awaited<ReturnType<typeof freshDatabase>>;
   let call: Awaited<ReturnType<typeof loggedInClient>>;
@@ -60,10 +64,12 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
 
   it("thắng trận rơi Trúc Cơ Đan, vào trận có chỉ số theo cảnh giới", async () => {
     const { run, out } = await win();
-    expect(out.stacks).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
+    expect(pills(out.stacks)).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
     expect(run.stats.maxHp).toBeGreaterThan(100);
     expect(run.stats.damagePct).toBe(0);
-    expect((await state()).stacks).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
+    expect(pills((await state()).stacks)).toEqual([
+      { code: "truc-co-dan", quality: "pham", qty: 1 },
+    ]);
   });
 
   it("thất bại: mất đúng 20% tu vi, mất đan, trận kế tiếp −20% sát thương rồi hết", async () => {
@@ -75,7 +81,7 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     expect(result).toMatchObject({ success: false, chance: 0.9, realmAfter: 8 });
     expect(result.lostExp).toBe(Math.floor(full * 0.2));
     expect(s.player.cultivationExp).toBe(full - Math.floor(full * 0.2));
-    expect(s.player.stacks).toEqual([]);
+    expect(pills(s.player.stacks)).toEqual([]);
     expect(s.player.buffs).toEqual([{ code: "tam-ma", value: -20, runsLeft: 1 }]);
 
     const first = await win();
@@ -88,12 +94,12 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
 
   it("thành công: lên Trúc Cơ Sơ kỳ, tu vi về 0, chỉ số tăng", async () => {
     await toBottleneck();
-    const before = (await state()).stacks[0].qty;
+    const before = pills((await state()).stacks)[0]!.qty;
     call.nextSeed(seedFor(true, 0.9));
     const { result, state: s } = (await call("POST", "/cultivation/breakthrough", {})).json().data;
     expect(result).toMatchObject({ success: true, realmBefore: 8, realmAfter: 9 });
     expect(s.player).toMatchObject({ realmLevel: 9, cultivationExp: 0 });
-    expect(s.player.stacks[0]?.qty ?? 0).toBe(before - 1);
+    expect(pills(s.player.stacks)[0]?.qty ?? 0).toBe(before - 1);
     const lk = (await win()).run.stats.maxHp;
     expect(lk).toBeGreaterThan(Math.round(100 * REALMS[8]!.statMultiplier));
   });

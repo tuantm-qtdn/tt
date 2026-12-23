@@ -6,9 +6,9 @@ import {
   Rng,
   rollQuality,
 } from "@tt/shared";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
-import { currencies, eventLog } from "../db/schema.ts";
+import { currencies, eventLog, stacks } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { addItems } from "./inventory.ts";
 import { lockPlayer } from "./runs.ts";
@@ -48,6 +48,15 @@ export async function devGrant(
         .onConflictDoUpdate({
           target: [currencies.playerId, currencies.code],
           set: { amount: String(amount) },
+        });
+    }
+    for (const st of req.stacks ?? []) {
+      await tx
+        .insert(stacks)
+        .values({ playerId: p.id, code: st.code, quality: st.quality, qty: st.qty })
+        .onConflictDoUpdate({
+          target: [stacks.playerId, stacks.code, stacks.quality],
+          set: { qty: sql`${stacks.qty} + excluded.qty` },
         });
     }
     await tx.insert(eventLog).values({ playerId: p.id, type: "dev.grant", payload: { req, seed } });

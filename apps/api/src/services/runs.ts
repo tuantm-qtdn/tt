@@ -9,6 +9,8 @@ import {
   type RunOutcome,
   type RunResult,
   StoredSpiritRoot,
+  type QualityId,
+  scrollCode,
   computeRunRewards,
   computeStats,
   gainCultivation,
@@ -32,6 +34,7 @@ import {
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { addItems, equippedGear } from "./inventory.ts";
+import { equippedTechniques } from "./techniques.ts";
 
 const catalog = makeCatalog(GAME_DATA);
 
@@ -97,7 +100,16 @@ export async function startRun(
       .where(and(eq(buffs.playerId, p.id), gt(buffs.runsLeft, 0)));
     const used = active.map((b) => ({ code: b.code, value: Number(b.value) }));
     const gear = await equippedGear(tx, p.id, req.characterId);
-    const stats = computeStats({ realmLevel: p.realmLevel, buffs: used, gear }, GAME_DATA);
+    const stats = computeStats(
+      {
+        realmLevel: p.realmLevel,
+        buffs: used,
+        gear,
+        techniques: await equippedTechniques(tx, p.id),
+        spiritRoot: StoredSpiritRoot.parse(p.spiritRoot).elements,
+      },
+      GAME_DATA,
+    );
     if (active.length > 0) {
       await tx
         .update(buffs)
@@ -127,7 +139,20 @@ export async function startRun(
   });
 }
 
-const ZERO = { cultivationExp: 0, spiritStones: 0, insight: 0, items: [] };
+const ZERO = { cultivationExp: 0, spiritStones: 0, insight: 0, items: [], scrolls: [] };
+
+/** Bí tịch cùng loại cùng phẩm gộp một dòng. */
+function mergeScrolls(list: readonly { techniqueId: string; quality: QualityId }[]) {
+  const out = new Map<string, { code: string; quality: QualityId; qty: number }>();
+  for (const s of list) {
+    const code = scrollCode(s.techniqueId);
+    const key = `${code}|${s.quality}`;
+    const cur = out.get(key);
+    if (cur) cur.qty++;
+    else out.set(key, { code, quality: s.quality, qty: 1 });
+  }
+  return [...out.values()];
+}
 
 /**
  * Kết thúc trận (finish) hoặc bỏ trận (abandon) theo luồng mục 2.3: khóa người chơi, kiểm tra
@@ -176,7 +201,8 @@ export async function endRun(
       ? computeRunRewards(Rng.fromSeed(rewardSeed(run.seed)), result, {
           zone,
           spiritRootElements: root.elements.length,
-          cultivationBonus: 0,
+          // Tâm pháp chụp vào loadout lúc vào trận.
+          cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
           luck: loadout.success ? (loadout.data.stats.mods.luck ?? 0) : 0,
         })
       : ZERO;
@@ -190,15 +216,18 @@ export async function endRun(
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
     // Tạm thời tới T23: thắng thì rơi đan đột phá cho đại cảnh giới kế tiếp.
     const gate = result?.status === "victory" ? nextGate(p.realmLevel, REALMS) : null;
-    const drops = gate?.breakthrough
-      ? [
-          {
-            code: gate.breakthrough.pill,
-            quality: BREAKTHROUGH_RULES.victoryPill.quality,
-            qty: BREAKTHROUGH_RULES.victoryPill.qty,
-          },
-        ]
-      : [];
+    const drops = [
+      ...(gate?.breakthrough
+        ? [
+            {
+              code: gate.breakthrough.pill,
+              quality: BREAKTHROUGH_RULES.victoryPill.quality,
+              qty: BREAKTHROUGH_RULES.victoryPill.qty,
+            },
+          ]
+        : []),
+      ...mergeScrolls(rewards.scrolls),
+    ];
     const outcome: RunOutcome = {
       runId: run.id,
       status,
