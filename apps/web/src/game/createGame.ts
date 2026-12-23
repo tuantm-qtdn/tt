@@ -1,7 +1,6 @@
 import * as Phaser from "phaser";
 import type { RunBridge } from "./bridge.ts";
-import { RunScene } from "./RunScene.ts";
-import type { RunStart } from "./sim/world.ts";
+import { RunScene, type RunSceneOptions } from "./RunScene.ts";
 
 /** Chiều ngang mục tiêu của màn trận theo pixel game (mục 5.1). */
 const TARGET_W = 240;
@@ -15,11 +14,7 @@ export function fitPixels(
   return { zoom, width: Math.ceil(cssW / zoom), height: Math.ceil(cssH / zoom) };
 }
 
-export function createRunGame(
-  parent: HTMLElement,
-  start: Omit<RunStart, "viewW" | "viewH">,
-  bridge: RunBridge,
-) {
+export function createRunGame(parent: HTMLElement, opts: RunSceneOptions, bridge: RunBridge) {
   const fit = fitPixels(parent.clientWidth, parent.clientHeight);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -31,7 +26,7 @@ export function createRunGame(
     roundPixels: true,
     backgroundColor: "#0e1014",
     banner: false,
-    scene: new RunScene(start, bridge),
+    scene: new RunScene(opts, bridge),
     fps: { target: 60 },
   });
 

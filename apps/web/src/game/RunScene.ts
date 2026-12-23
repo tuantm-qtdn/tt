@@ -5,13 +5,24 @@ import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import { MoveInput } from "./input.ts";
 import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim/arsenal.ts";
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
-import { GEM_CAPACITY, World, type RunStart } from "./sim/world.ts";
+import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
+import { GEM_CAPACITY, type World } from "./sim/world.ts";
 import { ELEMENT_TINT, projectileTexture, rotates } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
 /** Máy chậm thì bỏ bớt, không cố đuổi kịp (tránh vòng xoáy càng chậm càng nhiều bước). */
 const MAX_STEPS_PER_FRAME = 5;
 const HUD_EVERY_MS = 100;
+const SAVE_EVERY_MS = 10_000;
+
+export interface RunSceneOptions {
+  /** Dựng World theo kích thước khung nhìn (trận mới) hoặc từ nhật ký (chơi tiếp). */
+  prepare: (viewW: number, viewH: number) => { world: World; recorder: Recorder | null };
+  /** Lưu nhật ký; chỉ có ở trận qua server. */
+  persist?: (log: RunLog) => void;
+  /** Mở màn ở trạng thái tạm dừng (chơi tiếp sau khi mở lại app). */
+  startPaused?: boolean;
+}
 const ONE_SHOT_POOL = 48;
 const NUMBER_LIFE = 0.6;
 
@@ -79,8 +90,12 @@ export class RunScene extends Phaser.Scene {
     status: null,
   };
 
+  private recorder: Recorder | null = null;
+  private savedAt = 0;
+  private pauseAfterFirstFrame = false;
+
   constructor(
-    private readonly start: Omit<RunStart, "viewW" | "viewH">,
+    private readonly opts: RunSceneOptions,
     private readonly bridge: RunBridge,
   ) {
     super("run");
@@ -115,7 +130,9 @@ export class RunScene extends Phaser.Scene {
     );
 
     const cam = this.cameras.main;
-    this.world = new World({ ...this.start, viewW: cam.width, viewH: cam.height });
+    const prepared = this.opts.prepare(cam.width, cam.height);
+    this.world = prepared.world;
+    this.recorder = prepared.recorder;
     const w = this.world;
 
     this.ground = this.add
@@ -172,18 +189,31 @@ export class RunScene extends Phaser.Scene {
       pause: () => this.setPaused(true),
       resume: () => this.setPaused(false),
       retreat: () => {
+        this.recorder?.cmd(w.steps, Cmd.Retreat);
         w.retreat();
         this.setPaused(false);
       },
       result: () => (w.ended ? w.toResult() : null),
       choose: (i) => {
-        if (w.chooseLevelUp(i)) this.publishLevelUp();
+        const at = w.steps;
+        if (w.chooseLevelUp(i)) {
+          this.recorder?.cmd(at, Cmd.Choose, i);
+          this.publishLevelUp();
+        }
       },
       reroll: () => {
-        if (w.rerollLevelUp()) this.publishLevelUp();
+        const at = w.steps;
+        if (w.rerollLevelUp()) {
+          this.recorder?.cmd(at, Cmd.Reroll);
+          this.publishLevelUp();
+        }
       },
       banish: (i) => {
-        if (w.banishLevelUp(i)) this.publishLevelUp();
+        const at = w.steps;
+        if (w.banishLevelUp(i)) {
+          this.recorder?.cmd(at, Cmd.Banish, i);
+          this.publishLevelUp();
+        }
       },
       dev: {
         fill: (n) => w.fillTo(n),
@@ -208,9 +238,18 @@ export class RunScene extends Phaser.Scene {
     this.events.once("shutdown", () => {
       this.bridge.commands = null;
     });
+    this.pauseAfterFirstFrame = this.opts.startPaused === true;
+  }
+
+  /** Lưu nhật ký trận (mỗi 10 giây, khi tạm dừng, khi hết trận). */
+  private persist(): void {
+    if (!this.recorder) return;
+    this.recorder.log.steps = this.world.steps;
+    this.opts.persist?.(this.recorder.log);
   }
 
   private setPaused(on: boolean): void {
+    if (on) this.persist();
     this.hud.paused = on;
     if (on) this.scene.pause();
     else this.scene.resume();
@@ -276,13 +315,16 @@ export class RunScene extends Phaser.Scene {
     } else if (!w.levelUp && w.openLevelUp()) this.publishLevelUp();
     else if (w.levelUp && !this.shownLevelUp) this.publishLevelUp();
 
-    if (!w.levelUp && !w.ended) {
+    if (!w.levelUp && !w.ended && !this.pauseAfterFirstFrame) {
       this.acc += Math.min(delta, 250) / 1000;
       let steps = 0;
       const max = MAX_STEPS_PER_FRAME * this.speed;
       while (this.acc >= STEP && steps < max && !w.levelUp) {
+        const ix = quantize(this.input2.x);
+        const iy = quantize(this.input2.y);
         for (let s = 0; s < this.speed; s++) {
-          w.step(STEP, this.input2.x, this.input2.y);
+          this.recorder?.move(w.steps, ix, iy);
+          w.step(STEP, ix, iy);
           if (this.god) w.hp = w.maxHp;
         }
         this.acc -= STEP;
@@ -299,6 +341,11 @@ export class RunScene extends Phaser.Scene {
     if (w.notice) {
       this.bridge.emitNotice(w.notice);
       w.notice = null;
+    }
+
+    if (this.recorder && (time - this.savedAt >= SAVE_EVERY_MS || w.ended)) {
+      this.savedAt = time;
+      this.persist();
     }
 
     if (time - this.hudAt >= HUD_EVERY_MS || w.ended) {
@@ -337,6 +384,11 @@ export class RunScene extends Phaser.Scene {
             }
           : null;
       this.bridge.emitHud(h);
+      // Chơi tiếp sau khi mở lại app: dừng sau frame đầu để HUD đã đúng phút.
+      if (this.pauseAfterFirstFrame) {
+        this.pauseAfterFirstFrame = false;
+        this.setPaused(true);
+      }
     }
   }
 

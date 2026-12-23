@@ -1,6 +1,10 @@
 import {
+  BREAKTHROUGH_PILLS,
   computeRunRewards,
   GAME_DATA,
+  QUALITIES,
+  REALMS,
+  type RunOutcome,
   makeCatalog,
   Rng,
   rewardSeed,
@@ -18,9 +22,13 @@ const fmtTime = (sec: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
+/** Trận qua server: đang gửi, đã nhận thưởng, hoặc gửi lỗi. */
+export type ServerSubmit =
+  { kind: "sending" } | { kind: "done"; outcome: RunOutcome } | { kind: "error"; message: string };
+
 /**
- * Màn tổng kết tạm (T09): kết quả trận và phần thưởng tính thử bằng đúng hàm server sẽ dùng.
- * Chưa lưu gì; T13 nối với POST /runs/:id/finish và hiện thưởng server trả.
+ * Màn tổng kết. Trận qua server hiện phần thưởng server trả ở POST /runs/:id/finish; chơi thử thì
+ * tính thử bằng đúng hàm server dùng, giả định Tam linh căn, không lưu gì.
  */
 export function RunSummary({
   result,
@@ -28,18 +36,21 @@ export function RunSummary({
   characterId,
   seed,
   onRestart,
+  server,
+  onRetry,
 }: {
   result: RunResult;
   zoneId: string;
   characterId: string;
   seed: string;
   onRestart: () => void;
+  server?: ServerSubmit | null;
+  onRetry?: () => void;
 }) {
   const zone = GAME_DATA.zones.find((z) => z.id === zoneId);
   const check = validateRunResult(result, { zoneId, characterId }, cat);
-  // Linh căn và bonus giả định (Tam linh căn, không bonus) cho tới khi có hồ sơ người chơi.
   const rewards =
-    zone && check.ok
+    !server && zone && check.ok
       ? computeRunRewards(Rng.fromSeed(rewardSeed(seed)), result, {
           zone,
           spiritRootElements: 3,
@@ -74,9 +85,10 @@ export function RunSummary({
           <dd className="m-0 text-right">{result.level}</dd>
         </dl>
 
+        {server ? <ServerRewards server={server} onRetry={onRetry} /> : null}
         {rewards ? (
           <section>
-            <h3 className="m-0 text-xl text-muted">Phần thưởng (tính thử, chưa lưu)</h3>
+            <h3 className="m-0 text-xl text-muted">Phần thưởng (chơi thử, không lưu)</h3>
             <p className="m-0 text-xl">
               Tu vi <span className="text-jade">+{rewards.cultivationExp}</span> · Linh thạch{" "}
               <span className="text-gold">+{rewards.spiritStones}</span> · Ngộ đạo +
@@ -103,13 +115,58 @@ export function RunSummary({
           {skills.map((s) => `${s.name} ${s.level}`).join(" · ")}
         </p>
 
-        <Button variant="primary" onClick={onRestart}>
-          Đánh lại
-        </Button>
+        {server?.kind === "sending" ? null : (
+          <Button variant="primary" onClick={onRestart}>
+            {server ? "Vào trận mới" : "Đánh lại"}
+          </Button>
+        )}
         <Link to="/" className="contents">
           <Button className="w-full">Về động phủ</Button>
         </Link>
       </div>
     </div>
+  );
+}
+
+function ServerRewards({
+  server,
+  onRetry,
+}: {
+  server: ServerSubmit;
+  onRetry?: (() => void) | undefined;
+}) {
+  if (server.kind === "sending")
+    return <p className="m-0 text-xl text-muted">Đang ghi kết quả lên động phủ…</p>;
+  if (server.kind === "error")
+    return (
+      <section className="flex flex-col gap-2">
+        <p className="m-0 text-lg text-[#f87171]">Chưa ghi được kết quả: {server.message}</p>
+        {onRetry ? <Button onClick={onRetry}>Gửi lại</Button> : null}
+      </section>
+    );
+  const o = server.outcome;
+  const pills = o.stacks.map((s) => {
+    const name = BREAKTHROUGH_PILLS.find((p) => p.id === s.code)?.name ?? s.code;
+    const q = QUALITIES.find((x) => x.id === s.quality)?.name ?? s.quality;
+    return `${name} (${q}) ×${s.qty}`;
+  });
+  return (
+    <section className="flex flex-col gap-1">
+      <h3 className="m-0 text-xl text-muted">Phần thưởng đã lưu</h3>
+      <p className="m-0 text-xl">
+        Tu vi <span className="text-jade">+{o.rewards.cultivationExp}</span> · Linh thạch{" "}
+        <span className="text-gold">+{o.rewards.spiritStones}</span> · Ngộ đạo +{o.rewards.insight}
+      </p>
+      {pills.length > 0 ? <p className="m-0 text-xl text-gold">Nhận {pills.join(", ")}</p> : null}
+      {o.levelsGained > 0 ? (
+        <p className="m-0 text-xl text-gold">Lên {REALMS[o.realmAfter]?.name}</p>
+      ) : null}
+      {o.atBottleneck ? (
+        <p className="m-0 text-lg text-muted">
+          Tu vi đã đầy, cần đột phá ở động phủ
+          {o.wastedExp > 0 ? ` (tràn ${o.wastedExp} tu vi)` : ""}.
+        </p>
+      ) : null}
+    </section>
   );
 }

@@ -1,4 +1,6 @@
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
+import { useGame } from "../api/game.tsx";
+import { CreatePlayerScreen, LoginScreen, OfflineScreen } from "../pages/GateScreens.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { TABS } from "./tabs.ts";
 
@@ -7,7 +9,7 @@ export function MobileLayout() {
   return (
     <div className="mx-auto flex h-dvh max-w-[430px] flex-col border-x-2 border-line bg-ink">
       <main className="flex-1 overflow-y-auto">
-        <Outlet />
+        <Gate />
       </main>
       <nav
         aria-label="Điều hướng chính"
@@ -31,4 +33,16 @@ export function MobileLayout() {
       </nav>
     </div>
   );
+}
+
+/** Chưa đăng nhập hoặc chưa có hồ sơ thì hiện màn tương ứng thay cho trang; /dev/* luôn mở. */
+function Gate() {
+  const { status } = useGame();
+  const { pathname } = useLocation();
+  if (pathname.startsWith("/dev/")) return <Outlet />;
+  if (status.kind === "loading") return <p className="p-5 text-muted">Đang mở động phủ…</p>;
+  if (status.kind === "login") return <LoginScreen />;
+  if (status.kind === "offline") return <OfflineScreen message={status.message} />;
+  if (!status.player) return <CreatePlayerScreen />;
+  return <Outlet />;
 }
