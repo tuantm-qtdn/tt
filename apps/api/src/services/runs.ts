@@ -124,7 +124,7 @@ export async function startRun(
   });
 }
 
-const ZERO = { cultivationExp: 0, spiritStones: 0, insight: 0 };
+const ZERO = { cultivationExp: 0, spiritStones: 0, insight: 0, items: [] };
 
 /**
  * Kết thúc trận (finish) hoặc bỏ trận (abandon) theo luồng mục 2.3: khóa người chơi, kiểm tra
@@ -197,7 +197,12 @@ export async function endRun(
     const outcome: RunOutcome = {
       runId: run.id,
       status,
-      rewards,
+      // Trang bị rơi (rewards.items) được lưu từ T16, khi có bảng items.
+      rewards: {
+        cultivationExp: rewards.cultivationExp,
+        spiritStones: rewards.spiritStones,
+        insight: rewards.insight,
+      },
       realmBefore: p.realmLevel,
       realmAfter: gain.realmLevel,
       levelsGained: gain.levelsGained,
