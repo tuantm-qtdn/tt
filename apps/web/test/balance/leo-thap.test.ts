@@ -1,0 +1,30 @@
+import { GAME_DATA } from "@tt/shared";
+import { describe, expect, it } from "vitest";
+import { profileEntering } from "./progression.ts";
+
+const SEEDS = ["a", "b", "c"];
+
+/** Số lượt phá trọng của ba hồ sơ, sau khi cày thêm `grinds` trận ở giới cùng cấp. */
+function wins(zone: number, grinds: number): number {
+  const id = GAME_DATA.zones[zone]?.id ?? "";
+  return SEEDS.filter((s) => {
+    const p = profileEntering("kiem-tu", id, s);
+    for (let k = 0; k < grinds; k++) p.grind(id);
+    return p.attempt(id, "leo-thap", "thuong", s).result.status === "victory";
+  }).length;
+}
+
+describe("cân bằng leo tháp", () => {
+  it("người mới tinh chưa phá nổi trọng 1 mọi lượt, cày vài trận thì phá được", () => {
+    expect(wins(0, 0)).toBeLessThan(SEEDS.length);
+    expect(wins(0, 4)).toBeGreaterThanOrEqual(2);
+  }, 60_000);
+
+  it.each([2, 5, 8])(
+    "giới thứ %i (đếm từ 0): cày vài trận thì phá được trọng",
+    (z) => {
+      expect(wins(z, 4)).toBeGreaterThanOrEqual(2);
+    },
+    60_000,
+  );
+});

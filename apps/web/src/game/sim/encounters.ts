@@ -143,7 +143,10 @@ export class Encounters {
     this.bossCooldown = b.cooldownMult;
     this.bossPhase = 0;
     this.spawnBoss(b.hpMult);
-    if (this.bossIndex >= 0) this.applyTraits(this.bossIndex, traitBits(b.traits));
+    if (this.bossIndex >= 0) {
+      w.mdmg[this.bossIndex] = b.damageMult;
+      this.applyTraits(this.bossIndex, traitBits(b.traits));
+    }
     for (const g of f.guards) {
       const m = w.monsterTypes.find((x) => x.id === g.id);
       if (!m) continue;
@@ -152,6 +155,8 @@ export class Encounters {
         m,
         w.px + Math.cos(a) * w.spawnRadius,
         w.py + Math.sin(a) * w.spawnRadius,
+        g.hpMult,
+        g.damageMult,
       );
       if (i >= 0) this.applyTraits(i, traitBits(g.traits));
     }

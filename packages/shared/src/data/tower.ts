@@ -25,6 +25,12 @@ export const TOWER = {
   count: { base: 30, perFloor: 8 },
   perSec: { base: 3, perFloor: 0.4 },
   hpPerFloor: 0.2,
+  damagePerFloor: 0.06,
+  /**
+   * Từ trọng 2 người chơi đã có đồ, công pháp, Linh mạch nên yêu thú tháp mạnh hơn ở giới cùng cấp.
+   * Trọng 1 dành cho người mới nên giữ nguyên sức của giới.
+   */
+  upperStages: { hpMult: 2, damageMult: 1.5 },
   /** Loại yêu thú mỗi tầng, theo thứ tự yếu tới mạnh của giới (0..4). */
   mixes: [
     [0, 1],
