@@ -112,9 +112,100 @@ describe("World", () => {
     w.fillTo(30);
     w.killWithin(10_000);
     w.magnetizeAll();
+    const dropped = w.gems;
     for (let s = 0; s < 600; s++) w.step(DT, 0, 0);
-    expect(w.gems).toBe(0);
+    expect(dropped).toBeGreaterThan(0);
     expect(w.level).toBeGreaterThan(1);
     expect(w.pendingLevelUps).toBe(w.level - 1);
+  });
+});
+
+describe("thần thông trong trận", () => {
+  /** Chọn lựa chọn đầu tiên mỗi lần lên cấp. */
+  const autoPick = (w: World) => {
+    while (w.openLevelUp()) w.chooseLevelUp(0);
+  };
+
+  it("Kiếm tu tự bắn Ngự Kiếm Thuật và diệt được yêu thú mà không cần làm gì", () => {
+    const w = new World(START);
+    for (let s = 0; s < 60 * 60; s++) {
+      w.step(DT, 0, 0);
+      autoPick(w);
+    }
+    expect(w.kills).toBeGreaterThan(20);
+    expect(w.damageBySkill.get("ngu-kiem")).toBeGreaterThan(0);
+  });
+
+  it("mọi kiểu đòn đều gây được sát thương", () => {
+    const kinds = new Map<string, string>();
+    for (const s of GAME_DATA.activeSkills)
+      if (!s.evolved && !kinds.has(s.kind)) kinds.set(s.kind, s.id);
+    for (const [kind, id] of kinds) {
+      const w = new World(START);
+      w.skills = { ...w.skills, actives: [{ id, level: 8 }] };
+      expect(w.chooseLevelUp(-1)).toBe(false); // không có bảng thì không làm gì
+      (w as unknown as { applySkills(): void }).applySkills();
+      w.fillTo(60);
+      for (let s = 0; s < 60 * 8; s++) {
+        w.step(DT, 0, 0);
+        w.hp = w.maxHp;
+      }
+      expect(w.damageBySkill.get(id) ?? 0, kind).toBeGreaterThan(0);
+    }
+  });
+
+  it("lên cấp mở bảng chọn, chọn xong thì thêm thần thông và đóng bảng", () => {
+    const w = new World(START);
+    w.pendingLevelUps = 1;
+    expect(w.openLevelUp()).toBe(true);
+    const choices = w.levelUp!;
+    expect(choices).toHaveLength(3);
+    const pick = choices.findIndex((c) => c.kind === "active" && c.level === 1);
+    const idx = pick >= 0 ? pick : 0;
+    const chosen = choices[idx]!;
+    w.chooseLevelUp(idx);
+    expect(w.levelUp).toBeNull();
+    expect(w.pendingLevelUps).toBe(0);
+    const all = [...w.skills.actives, ...w.skills.passives];
+    expect(all.some((s) => s.id === chosen.id && s.level === chosen.level)).toBe(true);
+  });
+
+  it("làm mới và cấm tốn lượt; thứ đã cấm không quay lại", () => {
+    const w = new World(START);
+    w.pendingLevelUps = 1;
+    w.openLevelUp();
+    const banned = w.levelUp![0]!.id;
+    expect(w.banishLevelUp(0)).toBe(true);
+    expect(w.skills.banishesLeft).toBe(0);
+    expect(w.levelUp!.some((c) => c.id === banned)).toBe(false);
+    expect(w.rerollLevelUp()).toBe(true);
+    expect(w.rerollLevelUp()).toBe(true);
+    expect(w.rerollLevelUp()).toBe(false);
+    expect(w.skills.banished).toContain(banned);
+  });
+
+  it("mở rương khi đủ điều kiện thì dung hợp Ngự Kiếm Thuật thành Vạn Kiếm Quy Tông", () => {
+    const w = new World(START);
+    w.skills = {
+      ...w.skills,
+      actives: [{ id: "ngu-kiem", level: 8 }],
+      passives: [{ id: "kiem-tam", level: 1 }],
+    };
+    const out = w.openChest();
+    expect(out.kind).toBe("fused");
+    expect(w.arsenal.slotSkill[0]?.id).toBe("van-kiem-quy-tong");
+  });
+
+  it("cùng seed và cùng lựa chọn thì trận có thần thông vẫn lặp lại y hệt", () => {
+    const run = () => {
+      const w = new World(START);
+      for (let s = 0; s < 60 * 90; s++) {
+        w.step(DT, Math.cos(s / 300), Math.sin(s / 300));
+        autoPick(w);
+        w.hp = w.maxHp;
+      }
+      return [...fingerprint(w), w.skills.actives.map((a) => `${a.id}:${a.level}`).join(",")];
+    };
+    expect(run()).toEqual(run());
   });
 });

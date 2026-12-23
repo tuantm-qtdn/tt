@@ -1,13 +1,33 @@
 import {
+  type ActiveSkill,
+  applyChoice,
+  banish,
+  type Catalog,
+  type Character,
+  type ChestOutcome,
+  effectiveSkillStats,
+  FX_MANIFEST,
   GAME_DATA,
   type GameData,
+  hitDamage,
+  type LevelUpChoice,
+  makeCatalog,
   type Monster,
-  Rng,
+  openChest,
   pickSpawn,
+  reroll,
+  Rng,
+  rollLevelUpChoices,
+  type RunModifiers,
+  runModifiers,
+  type RunSkillState,
+  type SkillStats,
   spawnBudget,
   xpToNext,
   type Zone,
 } from "@tt/shared";
+import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
+import { DamageQueue, FxQueue } from "./events.ts";
 import { SpatialHash } from "./spatial-hash.ts";
 
 export interface RunStart {
@@ -38,9 +58,30 @@ export class World {
   readonly monsterTypes: readonly Monster[];
   private readonly monsterById: ReadonlyMap<string, Monster>;
   private readonly typeIndex: ReadonlyMap<string, number>;
+  readonly cat: Catalog;
+  readonly character: Character;
   private readonly rngSpawn: Rng;
   private readonly rngMisc: Rng;
+  readonly rngCombat: Rng;
+  private readonly rngLevel: Rng;
+  private readonly rngChest: Rng;
   private readonly spawnRadius: number;
+  readonly viewW: number;
+  readonly viewH: number;
+
+  // Thần thông
+  skills: RunSkillState;
+  mods: RunModifiers;
+  readonly arsenal: Arsenal;
+  /** Lựa chọn đang hiện trên bảng lên cấp; null là không mở bảng. */
+  levelUp: LevelUpChoice[] | null = null;
+  readonly damageBySkill = new Map<string, number>();
+  bonusSpiritStones = 0;
+  readonly fx = new FxQueue(64);
+  readonly damageNumbers: DamageQueue;
+  private readonly fxKeys: ReadonlyMap<string, number> = new Map(
+    FX_MANIFEST.map((f, i) => [f.key, i]),
+  );
 
   t = 0;
   steps = 0;
@@ -101,10 +142,20 @@ export class World {
     this.monsterTypes = data.monsters;
     this.monsterById = new Map(data.monsters.map((m) => [m.id, m]));
     this.typeIndex = new Map(data.monsters.map((m, i) => [m.id, i]));
+    const character = data.characters.find((c) => c.id === start.characterId);
+    if (!character) throw new RangeError(`không có tu sĩ "${start.characterId}"`);
+    this.character = character;
+    this.cat = makeCatalog(data);
     const root = Rng.fromSeed(start.seed);
     this.rngSpawn = root.fork("spawn");
     this.rngMisc = root.fork("misc");
+    this.rngCombat = root.fork("combat");
+    this.rngLevel = root.fork("levelup");
+    this.rngChest = root.fork("chest");
+    this.viewW = start.viewW;
+    this.viewH = start.viewH;
     this.spawnRadius = Math.hypot(start.viewW / 2, start.viewH / 2) + 16;
+    this.damageNumbers = new DamageQueue(data.runRules.maxDamageNumbers);
 
     const p = data.runRules.player;
     this.maxHp = p.baseHp;
@@ -136,6 +187,144 @@ export class World {
 
     const biggest = data.monsters.reduce((m, x) => Math.max(m, x.radius), 0);
     this.hash = new SpatialHash(cap, Math.max(16, biggest * 2));
+
+    this.arsenal = new Arsenal(this);
+    const rules = data.runRules;
+    this.skills = {
+      actives: [{ id: character.startSkill, level: 1 }],
+      passives: [],
+      banished: [],
+      rerollsLeft: rules.baseRerolls,
+      banishesLeft: rules.baseBanishes,
+      luck: 0,
+    };
+    this.mods = runModifiers(this.skills, this.cat, character);
+    this.applySkills();
+  }
+
+  /** Tính lại chỉ số trận và thần thông sau mỗi thay đổi (lên cấp, dung hợp). */
+  private applySkills(): void {
+    const mods = runModifiers(this.skills, this.cat, this.character);
+    this.mods = mods;
+    const p = this.data.runRules.player;
+    const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
+    this.maxHp = p.baseHp * (1 + mods.maxHp / 100);
+    this.hp = Math.min(this.maxHp, this.maxHp * ratio);
+    this.moveSpeed = p.moveSpeed * (1 + mods.moveSpeed / 100);
+    this.magnet = p.magnet * (1 + mods.magnet / 100);
+    this.skills = { ...this.skills, luck: mods.luck };
+    const skills: (ActiveSkill | null)[] = [];
+    const stats: (SkillStats | null)[] = [];
+    for (let s = 0; s < MAX_SLOTS; s++) {
+      const owned = this.skills.actives[s];
+      const def = owned ? this.cat.actives.get(owned.id) : undefined;
+      skills.push(def ?? null);
+      stats.push(
+        def && owned
+          ? effectiveSkillStats(def, owned.level, mods, this.character, this.level)
+          : null,
+      );
+    }
+    this.arsenal.setSlots(skills, stats);
+  }
+
+  fxIndex(key: string): number {
+    return this.fxKeys.get(key) ?? -1;
+  }
+
+  queryMonsters(x: number, y: number, r: number, out: Int32Array): number {
+    return this.hash.query(x, y, r, out);
+  }
+
+  monsterRadius(i: number): number {
+    return this.monsterTypes[this.mtype[i] ?? 0]?.radius ?? 0;
+  }
+
+  /** Thần thông ở ô `slot` đánh trúng yêu thú i. */
+  hitMonster(i: number, slot: number, knockback: number): void {
+    if (!this.malive[i]) return;
+    const skill = this.arsenal.slotSkill[slot];
+    const st = this.arsenal.slotStats[slot];
+    const m = this.monsterTypes[this.mtype[i] ?? 0];
+    if (!skill || !st || !m) return;
+    const p = this.data.runRules.player;
+    const { damage, crit } = hitDamage(this.rngCombat, {
+      atk: p.baseAtk,
+      coefficient: st.damage,
+      monsterDef: m.def,
+      skillElement: skill.element,
+      monsterElement: m.element,
+      crit: p.baseCrit,
+      critDmg: p.baseCritDmg,
+    });
+    this.mhp[i] = (this.mhp[i] ?? 0) - damage;
+    this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
+    const x = this.mx[i] ?? 0;
+    const y = this.my[i] ?? 0;
+    this.damageNumbers.push(x, y - m.radius, damage, crit);
+    if (skill.kind === "homing" && skill.fx) this.fx.push(this.fxIndex(skill.fx), x, y, st.area);
+    if (knockback > 0) {
+      const dx = x - this.px;
+      const dy = y - this.py;
+      const d = Math.hypot(dx, dy) || 1;
+      this.mx[i] = x + (dx / d) * knockback;
+      this.my[i] = y + (dy / d) * knockback;
+    }
+    if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
+  }
+
+  /** Mở bảng lên cấp nếu còn lượt chưa chọn. Trả true khi bảng đang mở. */
+  openLevelUp(): boolean {
+    if (this.levelUp) return true;
+    if (this.pendingLevelUps <= 0) return false;
+    this.levelUp = rollLevelUpChoices(this.rngLevel, this.skills, this.cat);
+    return true;
+  }
+
+  chooseLevelUp(index: number): boolean {
+    const offered = this.levelUp;
+    const choice = offered?.[index];
+    if (!offered || !choice) return false;
+    const r = applyChoice(this.skills, offered, choice);
+    if (!r.ok) return false;
+    if (choice.kind === "fallback") {
+      if (choice.id === "hoi-phuc") this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.3);
+      else this.bonusSpiritStones += 10;
+    }
+    this.skills = r.value;
+    this.pendingLevelUps--;
+    this.levelUp = null;
+    this.applySkills();
+    this.openLevelUp();
+    return true;
+  }
+
+  rerollLevelUp(): boolean {
+    if (!this.levelUp) return false;
+    const r = reroll(this.rngLevel, this.skills, this.cat);
+    if (!r.ok) return false;
+    this.skills = r.value.state;
+    this.levelUp = r.value.choices;
+    return true;
+  }
+
+  banishLevelUp(index: number): boolean {
+    const offered = this.levelUp;
+    const choice = offered?.[index];
+    if (!offered || !choice) return false;
+    const r = banish(this.rngLevel, this.skills, offered, choice.id, this.cat);
+    if (!r.ok) return false;
+    this.skills = r.value.state;
+    this.levelUp = r.value.choices;
+    return true;
+  }
+
+  /** Mở rương (từ tinh anh, boss ở T09): ưu tiên dung hợp. */
+  openChest(): ChestOutcome {
+    const out = openChest(this.rngChest, this.skills, this.cat);
+    this.skills = out.state;
+    this.applySkills();
+    return out;
   }
 
   get xpToNext(): number {
@@ -160,10 +349,15 @@ export class World {
     if (ix !== 0) this.facing = ix < 0 ? -1 : 1;
     if (this.invuln > 0) this.invuln -= dt;
 
+    if (this.mods.regen > 0) this.hp = Math.min(this.maxHp, this.hp + this.mods.regen * dt);
+
     this.spawn();
     this.rebuildHash();
     this.moveMonsters(dt);
+    this.arsenal.update(dt);
+    const before = this.level;
     this.updateGems(dt);
+    if (this.level !== before) this.applySkills();
   }
 
   private spawn(): void {
@@ -281,7 +475,7 @@ export class World {
   }
 
   private hurtPlayer(dmg: number): void {
-    this.hp -= dmg;
+    this.hp -= Math.max(1, dmg - this.mods.armor);
     this.invuln = this.data.runRules.player.invulnSec;
     if (this.hp <= 0) {
       this.hp = 0;
@@ -348,7 +542,7 @@ export class World {
   }
 
   private collectGem(g: number): void {
-    this.xp += this.gval[g] ?? 0;
+    this.xp += (this.gval[g] ?? 0) * (1 + this.mods.growth / 100);
     this.gstate[g] = Gem.Free;
     this.freeGems[this.freeGemTop++] = g;
     this.gems--;

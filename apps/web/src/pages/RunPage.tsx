@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "../components/ui/Button.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { type HudSnapshot, RunBridge } from "../game/bridge.ts";
+import { type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
+import { LevelUpPanel } from "./LevelUpPanel.tsx";
 
 const fmtTime = (sec: number) => {
   const s = Math.max(0, Math.floor(sec));
@@ -19,10 +20,23 @@ export function RunPage() {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [runKey, setRunKey] = useState(0);
   const [god, setGod] = useState(false);
+  const [levelUp, setLevelUp] = useState<LevelUpView | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 2500);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   useEffect(() => {
     const bridge = bridgeRef.current;
-    const off = bridge.onHud((s) => setHud({ ...s }));
+    const offs = [
+      bridge.onHud((s) => setHud({ ...s })),
+      bridge.onLevelUp(setLevelUp),
+      bridge.onNotice(setNotice),
+    ];
+    const off = () => offs.forEach((f) => f());
     let destroy: (() => void) | undefined;
     let cancelled = false;
     // Phaser nặng nên chỉ tải khi vào trận.
@@ -39,6 +53,7 @@ export function RunPage() {
       off();
       destroy?.();
       setHud(null);
+      setLevelUp(null);
     };
   }, [runKey]);
 
@@ -69,7 +84,22 @@ export function RunPage() {
         <p className="absolute inset-0 m-0 grid place-items-center text-muted">Đang mở bí cảnh…</p>
       )}
 
-      {hud && !hud.dead && !hud.paused ? (
+      {notice ? (
+        <p className="px-frame pointer-events-none absolute inset-x-6 top-24 m-0 bg-panel/90 p-2 text-center text-xl text-gold">
+          {notice}
+        </p>
+      ) : null}
+
+      {levelUp && !hud?.dead ? (
+        <LevelUpPanel
+          view={levelUp}
+          onChoose={(i) => cmd()?.choose(i)}
+          onReroll={() => cmd()?.reroll()}
+          onBanish={(i) => cmd()?.banish(i)}
+        />
+      ) : null}
+
+      {hud && !hud.dead && !hud.paused && !levelUp ? (
         <button
           type="button"
           aria-label="Tạm dừng"
@@ -105,7 +135,7 @@ export function RunPage() {
         </Overlay>
       ) : null}
 
-      {showDev && hud && !hud.dead ? (
+      {showDev && hud && !hud.dead && !levelUp ? (
         <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1 text-base">
           <DevButton onClick={() => cmd()?.dev.fill(400)}>400 yêu thú</DevButton>
           <DevButton onClick={() => cmd()?.dev.killAround(80)}>Diệt quanh</DevButton>
@@ -117,6 +147,8 @@ export function RunPage() {
           >
             {god ? "Tắt bất tử" : "Bất tử"}
           </DevButton>
+          <DevButton onClick={() => cmd()?.dev.levelUp(5)}>Lên 5 cấp</DevButton>
+          <DevButton onClick={() => cmd()?.dev.chest()}>Mở rương</DevButton>
           <DevButton onClick={() => cmd()?.dev.setSpeed(10)}>×10</DevButton>
           <DevButton onClick={() => cmd()?.dev.setSpeed(1)}>×1</DevButton>
         </div>

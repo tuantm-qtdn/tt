@@ -1,14 +1,23 @@
-import { GAME_DATA } from "@tt/shared";
+import { FX_MANIFEST, GAME_DATA, maxLevelOf, type ChestOutcome } from "@tt/shared";
 import * as Phaser from "phaser";
-import { makeTextures } from "./art.ts";
-import type { HudSnapshot, RunBridge } from "./bridge.ts";
+import { DIGIT_CELL, makeTextures } from "./art.ts";
+import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import { MoveInput } from "./input.ts";
+import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim/arsenal.ts";
 import { GEM_CAPACITY, World, type RunStart } from "./sim/world.ts";
+import { ELEMENT_TINT, projectileTexture, rotates } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
 /** Máy chậm thì bỏ bớt, không cố đuổi kịp (tránh vòng xoáy càng chậm càng nhiều bước). */
 const MAX_STEPS_PER_FRAME = 5;
 const HUD_EVERY_MS = 100;
+const ONE_SHOT_POOL = 48;
+const NUMBER_LIFE = 0.6;
+
+/** Hiệu ứng cần nạp: hiệu ứng của mọi thần thông và tia trúng chung. */
+const FX_KEYS = [
+  ...new Set(["hit-spark", ...GAME_DATA.activeSkills.flatMap((s) => (s.fx ? [s.fx] : []))]),
+];
 
 /** Vẽ World bằng Phaser. Mọi sprite tạo sẵn một lần; mỗi frame chỉ đổi vị trí và ẩn hiện. */
 export class RunScene extends Phaser.Scene {
@@ -19,10 +28,24 @@ export class RunScene extends Phaser.Scene {
   private monsterSprites: Phaser.GameObjects.Image[] = [];
   private monsterTex!: Int16Array;
   private gemSprites: Phaser.GameObjects.Image[] = [];
+  private projSprites: Phaser.GameObjects.Image[] = [];
+  private projTex: (string | null)[] = [];
+  private areaGfx!: Phaser.GameObjects.Graphics;
+  private areaSprites: Phaser.GameObjects.Sprite[] = [];
+  private areaSerial = new Uint32Array(AREA_CAPACITY);
+  private summonSprites: Phaser.GameObjects.Sprite[] = [];
+  private oneShots: Phaser.GameObjects.Sprite[] = [];
+  private oneShotNext = 0;
+  private numbers: Phaser.GameObjects.BitmapText[] = [];
+  private numberLife = new Float32Array(0);
+  private numberNext = 0;
+  private loops = new Set<string>();
+  private fxKeyByIndex: readonly string[] = FX_MANIFEST.map((f) => f.key);
   private acc = 0;
   private hudAt = 0;
   private speed = 1;
   private god = false;
+  private shownLevelUp = false;
   private readonly hud: HudSnapshot = {
     t: 0,
     duration: 0,
@@ -47,8 +70,34 @@ export class RunScene extends Phaser.Scene {
     super("run");
   }
 
+  preload(): void {
+    for (const key of FX_KEYS) this.load.aseprite(key, `/fx/${key}.png`, `/fx/${key}.json`);
+  }
+
   create(): void {
     makeTextures(this);
+    for (const key of FX_KEYS) {
+      this.anims.createFromAseprite(key);
+      const json = this.cache.json.get(key) as
+        { meta?: { pixelfx?: { loop?: boolean } } } | undefined;
+      if (json?.meta?.pixelfx?.loop) this.loops.add(key);
+    }
+    this.cache.bitmapFont.add(
+      "digits",
+      Phaser.GameObjects.RetroFont.Parse(this, {
+        image: "digits",
+        width: DIGIT_CELL.w,
+        height: DIGIT_CELL.h,
+        chars: "0123456789",
+        charsPerRow: 10,
+        "offset.x": 0,
+        "offset.y": 0,
+        "spacing.x": 0,
+        "spacing.y": 0,
+        lineSpacing: 0,
+      }),
+    );
+
     const cam = this.cameras.main;
     this.world = new World({ ...this.start, viewW: cam.width, viewH: cam.height });
     const w = this.world;
@@ -58,6 +107,9 @@ export class RunScene extends Phaser.Scene {
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(-10);
+    this.areaGfx = this.add.graphics().setDepth(2);
+    for (let a = 0; a < AREA_CAPACITY; a++)
+      this.areaSprites.push(this.add.sprite(0, 0, "gem").setVisible(false).setDepth(3));
 
     const types = w.monsterTypes;
     this.monsterTex = new Int16Array(w.capacity).fill(-1);
@@ -69,17 +121,45 @@ export class RunScene extends Phaser.Scene {
           .setDepth(10),
       );
     }
-    for (let g = 0; g < GEM_CAPACITY; g++) {
+    for (let g = 0; g < GEM_CAPACITY; g++)
       this.gemSprites.push(this.add.image(0, 0, "gem").setVisible(false).setDepth(5));
+    for (let p = 0; p < PROJECTILE_CAPACITY; p++) {
+      this.projSprites.push(this.add.image(0, 0, "proj-orb").setVisible(false).setDepth(15));
+      this.projTex.push(null);
     }
+    for (let k = 0; k < SUMMON_CAPACITY; k++) {
+      this.summonSprites.push(
+        this.add.sprite(0, 0, "gem").setVisible(false).setDepth(18).setScale(0.22),
+      );
+    }
+    for (let k = 0; k < ONE_SHOT_POOL; k++) {
+      const s = this.add.sprite(0, 0, "gem").setVisible(false).setDepth(25);
+      s.on(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.setVisible(false));
+      this.oneShots.push(s);
+    }
+    const nCap = GAME_DATA.runRules.maxDamageNumbers;
+    this.numberLife = new Float32Array(nCap);
+    for (let k = 0; k < nCap; k++)
+      this.numbers.push(
+        this.add.bitmapText(0, 0, "digits", "").setVisible(false).setDepth(30).setOrigin(0.5),
+      );
+
     this.player = this.add.image(0, 0, "player").setDepth(20);
     cam.startFollow(this.player, true);
-
     this.input2 = new MoveInput(this);
 
     this.bridge.commands = {
       pause: () => this.setPaused(true),
       resume: () => this.setPaused(false),
+      choose: (i) => {
+        if (w.chooseLevelUp(i)) this.publishLevelUp();
+      },
+      reroll: () => {
+        if (w.rerollLevelUp()) this.publishLevelUp();
+      },
+      banish: (i) => {
+        if (w.banishLevelUp(i)) this.publishLevelUp();
+      },
       dev: {
         fill: (n) => w.fillTo(n),
         killAround: (r) => w.killWithin(r),
@@ -89,12 +169,17 @@ export class RunScene extends Phaser.Scene {
         setSpeed: (s) => {
           this.speed = Math.max(1, Math.floor(s));
         },
+        levelUp: (n) => {
+          w.pendingLevelUps += n;
+          w.level += n;
+        },
+        chest: () => this.bridge.emitNotice(describeChest(w.openChest(), w)),
       },
     };
 
-    this.scale.on("resize", (size: Phaser.Structs.Size) => {
-      this.ground.setSize(size.width, size.height);
-    });
+    this.scale.on("resize", (size: Phaser.Structs.Size) =>
+      this.ground.setSize(size.width, size.height),
+    );
     this.events.once("shutdown", () => {
       this.bridge.commands = null;
     });
@@ -107,26 +192,81 @@ export class RunScene extends Phaser.Scene {
     this.bridge.emitHud(this.hud);
   }
 
+  private publishLevelUp(): void {
+    const w = this.world;
+    const choices = w.levelUp;
+    this.shownLevelUp = choices !== null;
+    if (!choices) {
+      this.bridge.emitLevelUp(null);
+      return;
+    }
+    const view: LevelUpView = {
+      rerollsLeft: w.skills.rerollsLeft,
+      banishesLeft: w.skills.banishesLeft,
+      cards: choices.map((c) => {
+        if (c.kind === "fallback") {
+          return c.id === "hoi-phuc"
+            ? {
+                kind: c.kind,
+                id: c.id,
+                name: "Hồi phục",
+                desc: "Hồi 30% sinh lực.",
+                level: 0,
+                maxLevel: 0,
+                element: null,
+              }
+            : {
+                kind: c.kind,
+                id: c.id,
+                name: "Linh thạch",
+                desc: "Nhận 10 linh thạch.",
+                level: 0,
+                maxLevel: 0,
+                element: null,
+              };
+        }
+        const def = c.kind === "active" ? w.cat.actives.get(c.id) : w.cat.passives.get(c.id);
+        return {
+          kind: c.kind,
+          id: c.id,
+          name: def?.name ?? c.id,
+          desc: def?.desc ?? "",
+          level: c.level,
+          maxLevel: def ? maxLevelOf(def) : 1,
+          element: c.kind === "active" ? (w.cat.actives.get(c.id)?.element ?? null) : null,
+        };
+      }),
+    };
+    this.bridge.emitLevelUp(view);
+  }
+
   override update(time: number, delta: number): void {
     const w = this.world;
     this.input2.update();
 
-    this.acc += Math.min(delta, 250) / 1000;
-    let steps = 0;
-    const max = MAX_STEPS_PER_FRAME * this.speed;
-    while (this.acc >= STEP && steps < max) {
-      for (let s = 0; s < this.speed; s++) {
-        w.step(STEP, this.input2.x, this.input2.y);
-        if (this.god) w.hp = w.maxHp;
-      }
-      this.acc -= STEP;
-      steps += this.speed;
-    }
-    if (steps >= max) this.acc = 0;
-    // T08 mở bảng chọn thần thông; tạm thời bỏ qua các lần lên cấp.
-    w.pendingLevelUps = 0;
+    // Có lượt lên cấp chưa chọn thì dừng mô phỏng và mở bảng (mục 1.8).
+    if (!w.levelUp && w.openLevelUp()) this.publishLevelUp();
+    else if (w.levelUp && !this.shownLevelUp) this.publishLevelUp();
 
-    this.sync();
+    if (!w.levelUp) {
+      this.acc += Math.min(delta, 250) / 1000;
+      let steps = 0;
+      const max = MAX_STEPS_PER_FRAME * this.speed;
+      while (this.acc >= STEP && steps < max && !w.levelUp) {
+        for (let s = 0; s < this.speed; s++) {
+          w.step(STEP, this.input2.x, this.input2.y);
+          if (this.god) w.hp = w.maxHp;
+        }
+        this.acc -= STEP;
+        steps += this.speed;
+        if (w.pendingLevelUps > 0) break;
+      }
+      if (steps >= max) this.acc = 0;
+    } else {
+      this.acc = 0;
+    }
+
+    this.sync(delta / 1000);
 
     if (time - this.hudAt >= HUD_EVERY_MS || w.dead) {
       this.hudAt = time;
@@ -148,8 +288,18 @@ export class RunScene extends Phaser.Scene {
     }
   }
 
-  private sync(): void {
+  private playOnce(key: string, x: number, y: number, size: number): void {
+    if (!this.anims.exists(key)) return;
+    const s = this.oneShots[this.oneShotNext];
+    this.oneShotNext = (this.oneShotNext + 1) % ONE_SHOT_POOL;
+    if (!s) return;
+    s.setVisible(true).setPosition(x, y).play(key);
+    s.setScale(fitScale(s, size));
+  }
+
+  private sync(dt: number): void {
     const w = this.world;
+    const ars = w.arsenal;
     this.player.setPosition(w.px, w.py).setFlipX(w.facing < 0);
     this.player.setAlpha(w.invuln > 0 && Math.floor(w.t * 20) % 2 === 0 ? 0.5 : 1);
     const cam = this.cameras.main;
@@ -182,5 +332,118 @@ export class RunScene extends Phaser.Scene {
         s.setVisible(false);
       }
     }
+
+    // Đạn
+    for (let p = 0; p < PROJECTILE_CAPACITY; p++) {
+      const s = this.projSprites[p];
+      if (!s) continue;
+      const slot = ars.pslot[p] ?? -1;
+      const skill = slot >= 0 ? ars.slotSkill[slot] : null;
+      if (!skill) {
+        if (s.visible) s.setVisible(false);
+        continue;
+      }
+      const tex = projectileTexture(skill);
+      if (this.projTex[p] !== tex) {
+        s.setTexture(tex);
+        this.projTex[p] = tex;
+      }
+      const lift = ars.pmode[p] === Mode.Arc ? (ars.plift[p] ?? 0) : 0;
+      s.setPosition(ars.px[p] ?? 0, (ars.py[p] ?? 0) - lift);
+      s.setRotation(rotates(tex) ? Math.atan2(ars.pvy[p] ?? 0, ars.pvx[p] ?? 0) : 0);
+      if (!s.visible) s.setVisible(true);
+    }
+
+    // Vùng: vòng mờ theo màu hệ, hiệu ứng lặp nếu có, hiệu ứng một lần khi vừa xuất hiện.
+    const gfx = this.areaGfx;
+    gfx.clear();
+    for (let a = 0; a < AREA_CAPACITY; a++) {
+      const sp = this.areaSprites[a];
+      const slot = ars.aslot[a] ?? -1;
+      const skill = slot >= 0 ? ars.slotSkill[slot] : null;
+      if (!skill || !sp) {
+        if (sp?.visible) sp.setVisible(false);
+        continue;
+      }
+      const x = ars.ax[a] ?? 0;
+      const y = ars.ay[a] ?? 0;
+      const r = ars.ar[a] ?? 0;
+      const k = Math.max(0, (ars.alife[a] ?? 0) / Math.max(0.001, ars.amax[a] ?? 1));
+      const tint = ELEMENT_TINT[skill.element];
+      gfx.fillStyle(tint, 0.12 * k).fillCircle(x, y, r);
+      gfx.lineStyle(1, tint, 0.5 * k).strokeCircle(x, y, r);
+      const fresh = this.areaSerial[a] !== ars.aserial[a];
+      if (fresh) this.areaSerial[a] = ars.aserial[a] ?? 0;
+      if (skill.fx && this.loops.has(skill.fx)) {
+        if (fresh || !sp.visible) {
+          sp.setVisible(true).play(skill.fx);
+          sp.setScale(fitScale(sp, r));
+        }
+        sp.setPosition(x, y).setAlpha(Math.min(0.6, k * 3));
+      } else {
+        if (sp.visible) sp.setVisible(false);
+        if (fresh && skill.fx) this.playOnce(skill.fx, x, y, r);
+      }
+    }
+
+    // Linh thú
+    for (let k = 0; k < SUMMON_CAPACITY; k++) {
+      const s = this.summonSprites[k];
+      if (!s) continue;
+      const slot = ars.sslot[k] ?? -1;
+      const skill = slot >= 0 ? ars.slotSkill[slot] : null;
+      if (!skill) {
+        if (s.visible) s.setVisible(false);
+        continue;
+      }
+      if (!s.visible && skill.fx) s.setVisible(true).play(skill.fx);
+      s.setPosition(ars.sx[k] ?? 0, ars.sy[k] ?? 0);
+    }
+
+    // Hiệu ứng trúng đòn
+    w.fx.drain((kind, x, y, size) => {
+      const key = this.fxKeyByIndex[kind];
+      if (key) this.playOnce(key, x, y, Math.max(6, size));
+    });
+
+    // Số sát thương: bay lên rồi tắt, tối đa maxDamageNumbers cái cùng lúc.
+    w.damageNumbers.drain((x, y, value, crit) => {
+      const t = this.numbers[this.numberNext];
+      this.numberLife[this.numberNext] = NUMBER_LIFE;
+      this.numberNext = (this.numberNext + 1) % this.numbers.length;
+      if (!t) return;
+      t.setText(String(Math.max(1, Math.round(value))))
+        .setPosition(x, y)
+        .setTint(crit ? 0xf3d98b : 0xffffff)
+        .setScale(crit ? 2 : 1)
+        .setVisible(true)
+        .setAlpha(1);
+    });
+    for (let k = 0; k < this.numbers.length; k++) {
+      const life = this.numberLife[k] ?? 0;
+      if (life <= 0) continue;
+      const t = this.numbers[k];
+      const next = life - dt;
+      this.numberLife[k] = next;
+      if (!t) continue;
+      if (next <= 0) t.setVisible(false);
+      else t.setY(t.y - 18 * dt).setAlpha(Math.min(1, next / (NUMBER_LIFE * 0.4)));
+    }
   }
+}
+
+/** Phóng hiệu ứng pixelfx (khung thường 100 đến 260 px) cho vừa bán kính đòn trong trận. */
+function fitScale(sprite: Phaser.GameObjects.Sprite, radius: number): number {
+  const size = Math.max(sprite.frame.width, sprite.frame.height) || 1;
+  return Math.min(1, Math.max(0.12, (radius * 2.6) / size));
+}
+
+function describeChest(out: ChestOutcome, w: World): string {
+  if (out.kind === "fused")
+    return `Dung hợp: ${w.cat.actives.get(out.fusion.result)?.name ?? out.fusion.result}`;
+  if (out.kind === "upgraded") {
+    const name = w.cat.actives.get(out.id)?.name ?? w.cat.passives.get(out.id)?.name ?? out.id;
+    return `Rương: ${name} lên cấp ${out.level}`;
+  }
+  return "Rương trống";
 }

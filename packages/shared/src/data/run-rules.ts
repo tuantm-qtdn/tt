@@ -15,5 +15,14 @@ export const RUN_RULES: RunRules = {
   bossFightMaxSec: 600,
   maxBonusChests: 10,
   xpCurve: { first: 5, step: 8 },
-  player: { baseHp: 100, moveSpeed: 60, magnet: 24, radius: 6, invulnSec: 0.5 },
+  player: {
+    baseHp: 100,
+    baseAtk: 10,
+    baseCrit: 5,
+    baseCritDmg: 150,
+    moveSpeed: 60,
+    magnet: 24,
+    radius: 6,
+    invulnSec: 0.5,
+  },
 };

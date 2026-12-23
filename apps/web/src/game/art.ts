@@ -124,7 +124,71 @@ export const ART: Readonly<Record<string, Art>> = {
     palette: { a: "#7dd3fc", b: "#e0f2fe" },
     rows: [".a.", "aba", ".a."],
   },
+
+  // Đạn thần thông (vẽ hướng sang phải, Phaser xoay theo hướng bay).
+  "proj-sword": {
+    palette: { a: "#9aa6ba", b: "#ffffff", c: "#f3d98b" },
+    rows: ["c.....", "cabbbb", "c....."],
+  },
+  "proj-water": {
+    palette: { a: "#1c76bc", b: "#78ccf4", c: "#ffffff" },
+    rows: ["..ab..", "aabbbc", "..ab.."],
+  },
+  "proj-fire": {
+    palette: { a: "#cc3a1a", b: "#ffae35", c: "#fff8d6" },
+    rows: [".aa.", "abbc", "abbc", ".aa."],
+  },
+  "proj-talisman": {
+    palette: { a: "#f3d98b", b: "#cc3a1a" },
+    rows: ["aaa", "aba", "aba", "aaa"],
+  },
+  "proj-pill": {
+    palette: { a: "#357530", b: "#a8e04a", c: "#e4ffb0" },
+    rows: [".a.", "abc", ".a."],
+  },
+  "proj-leaf": {
+    palette: { a: "#357530", b: "#7cc048" },
+    rows: [".bb.", "babb", ".ba."],
+  },
+  "proj-orb": {
+    palette: { a: "#9aa6ba", b: "#ffffff" },
+    rows: [".a.", "aba", ".a."],
+  },
 };
+
+/** Chữ số 3×5 cho số sát thương, xếp ngang thành một ảnh để làm RetroFont. */
+const DIGITS = [
+  "###|#.#|#.#|#.#|###",
+  ".#.|##.|.#.|.#.|###",
+  "##.|..#|.#.|#..|###",
+  "##.|..#|.#.|..#|##.",
+  "#.#|#.#|###|..#|..#",
+  "###|#..|##.|..#|##.",
+  ".##|#..|###|#.#|###",
+  "###|..#|.#.|.#.|.#.",
+  "###|#.#|###|#.#|###",
+  "###|#.#|###|..#|##.",
+];
+export const DIGIT_CELL = { w: 4, h: 6 };
+
+function makeDigits(scene: Phaser.Scene): void {
+  if (scene.textures.exists("digits")) return;
+  const tex = scene.textures.createCanvas("digits", DIGIT_CELL.w * DIGITS.length, DIGIT_CELL.h);
+  if (!tex) return;
+  const ctx = tex.context;
+  DIGITS.forEach((glyph, d) => {
+    glyph.split("|").forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        if (ch !== "#") return;
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(d * DIGIT_CELL.w + x + 1, y + 1, 1, 1);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(d * DIGIT_CELL.w + x, y, 1, 1);
+      });
+    });
+  });
+  tex.refresh();
+}
 
 /** Vẽ mọi sprite trong ART thành texture của Phaser, khóa trùng tên. */
 export function makeTextures(scene: Phaser.Scene): void {
@@ -147,6 +211,7 @@ export function makeTextures(scene: Phaser.Scene): void {
     tex.refresh();
   }
   makeGround(scene);
+  makeDigits(scene);
 }
 
 /** Ô nền 32×32: cỏ tối với vài chấm sáng, rải theo hàm băm cố định. */

@@ -1,0 +1,75 @@
+import { ELEMENTS } from "@tt/shared";
+import { useState } from "react";
+import { Button } from "../components/ui/Button.tsx";
+import type { LevelUpView } from "../game/bridge.ts";
+
+const KIND_LABEL = { active: "Thần thông", passive: "Bị động", fallback: "Dự phòng" } as const;
+
+/** Bảng lên cấp: chọn 1 trong 3 (hoặc 4), làm mới, cấm (mục 1.8). Lựa chọn do hàm shared rút. */
+export function LevelUpPanel({
+  view,
+  onChoose,
+  onReroll,
+  onBanish,
+}: {
+  view: LevelUpView;
+  onChoose: (i: number) => void;
+  onReroll: () => void;
+  onBanish: (i: number) => void;
+}) {
+  const [banishing, setBanishing] = useState(false);
+  return (
+    <div className="absolute inset-0 flex flex-col justify-center gap-2 bg-black/70 p-4">
+      <h2 className="m-0 text-center text-3xl text-gold">
+        {banishing ? "Chọn thứ muốn cấm" : "Lên cấp"}
+      </h2>
+      {view.cards.map((c, i) => {
+        const el = ELEMENTS.find((e) => e.id === c.element);
+        return (
+          <button
+            key={`${c.kind}-${c.id}`}
+            type="button"
+            onClick={() => {
+              if (banishing) {
+                setBanishing(false);
+                onBanish(i);
+              } else onChoose(i);
+            }}
+            disabled={banishing && c.kind === "fallback"}
+            className={`px-frame flex min-h-16 flex-col items-start bg-panel p-2 text-left disabled:opacity-40 ${
+              banishing ? "[--px-c:#f87171]" : c.level === 1 ? "[--px-c:var(--color-jade)]" : ""
+            }`}
+          >
+            <span className="flex w-full items-baseline justify-between gap-2">
+              <span className="text-xl text-text">{c.name}</span>
+              <span className="text-base text-muted">
+                {c.kind === "fallback"
+                  ? ""
+                  : c.level === 1
+                    ? "Mới"
+                    : `Cấp ${c.level}/${c.maxLevel}`}
+              </span>
+            </span>
+            <span className="text-base text-muted">
+              {KIND_LABEL[c.kind]}
+              {el ? <span style={{ color: el.color }}> · {el.name}</span> : null}
+            </span>
+            <span className="text-lg leading-tight">{c.desc}</span>
+          </button>
+        );
+      })}
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={onReroll} disabled={view.rerollsLeft <= 0 || banishing}>
+          Làm mới ({view.rerollsLeft})
+        </Button>
+        <Button
+          onClick={() => setBanishing((b) => !b)}
+          disabled={view.banishesLeft <= 0 && !banishing}
+          className={banishing ? "text-[#f87171]" : ""}
+        >
+          {banishing ? "Thôi" : `Cấm (${view.banishesLeft})`}
+        </Button>
+      </div>
+    </div>
+  );
+}

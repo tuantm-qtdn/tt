@@ -57,7 +57,10 @@ export const ActiveSkill = z
     desc: z.string().min(1),
     kind: SkillKind,
     element: ElementId,
-    /** Khóa trong FX_MANIFEST; T08 gán đủ theo bảng mục 5.3. */
+    /**
+     * Khóa trong FX_MANIFEST cho hiệu ứng chính (bảng mục 5.3): chỗ nổ với explosion, arc, lightning;
+     * vùng hoặc hào quang với đòn có duration; thân linh thú với summon; tia trúng với homing.
+     */
     fx: z.string().nullable(),
     base: SkillStats,
     /** Mức tăng khi lên cấp 2..8, cộng dồn vào base. Thần thông dung hợp không có. */
@@ -199,8 +202,12 @@ export const RunRules = z.object({
   /** Linh khí cần để lên cấp kế: first + step·(cấp − 1). */
   xpCurve: z.object({ first: z.number().positive(), step: z.number().min(0) }),
   player: z.object({
-    /** Sinh lực tạm cho trận khi chưa có computeStats (T12 thay bằng chỉ số thật). */
+    /** Chỉ số tạm cho trận khi chưa có computeStats (T12 thay bằng chỉ số thật). */
     baseHp: z.number().positive(),
+    baseAtk: z.number().positive(),
+    /** % bạo kích và % bạo thương gốc (mục 1.4). */
+    baseCrit: z.number().min(0),
+    baseCritDmg: z.number().min(100),
     moveSpeed: z.number().positive(),
     magnet: z.number().positive(),
     radius: z.number().positive(),
