@@ -5,6 +5,7 @@ import { elitesSpawnedBy, spawnBudget } from "./spawn.ts";
 import { modeZone } from "./modes.ts";
 import type { ModeRules } from "../../contracts/runs.ts";
 import { levelForXp } from "./xp.ts";
+import { GEAR_CAPS } from "../stats.ts";
 
 export interface RunConfig {
   readonly zoneId: string;
@@ -61,10 +62,13 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   const normals = cat.data.monsters.filter((m) => m.tier === "normal");
   const elites = cat.data.monsters.filter((m) => m.tier === "elite");
   const maxXp = (list: typeof normals) => list.reduce((m, x) => Math.max(m, x.xp), 0);
-  const maxGrowth = Math.max(
-    0,
-    ...cat.data.passiveSkills.filter((p) => p.stat === "growth").flatMap((p) => p.values),
-  );
+  // Bị động trong trận cộng phần linh khí từ trang bị, Linh mạch (đã có trần ở computeStats).
+  const maxGrowth =
+    GEAR_CAPS.growth +
+    Math.max(
+      0,
+      ...cat.data.passiveSkills.filter((p) => p.stat === "growth").flatMap((p) => p.values),
+    );
   const xpCap = (r.kills * maxXp(normals) + r.elitesKilled * maxXp(elites)) * (1 + maxGrowth / 100);
   const levelMax = levelForXp(xpCap, rules);
   if (r.level > levelMax) issues.push(`cấp ${r.level} cao hơn mức linh khí cho phép (${levelMax})`);

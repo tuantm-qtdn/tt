@@ -1,0 +1,280 @@
+import {
+  type EquippedGear,
+  type EquippedTechnique,
+  GAME_DATA,
+  type GearSlot,
+  type ModeRules,
+  type OwnedMeta,
+  type PlayerRunStats,
+  REALMS,
+  Rng,
+  TECHNIQUE_RULES,
+  breakthrough,
+  breakthroughTarget,
+  canLearnTechnique,
+  computeRunRewards,
+  computeStats,
+  enhance,
+  enhanceCost,
+  gainCultivation,
+  meridianBlocker,
+  meridianPoints,
+  meridianTree,
+  metaBlocker,
+  metaCost,
+  modeZone,
+  NORMAL_RULES,
+  type RunResult,
+  salvageYield,
+  spawnBudget,
+  techniqueLayerCost,
+} from "@tt/shared";
+import { type BotRun, type BotSkill, playRun } from "./bot.ts";
+
+type Gear = EquippedGear & { quality: string };
+
+/** Hồ sơ người chơi rút gọn: đủ để đi hết vòng trận → thưởng → nâng cấp mà không cần server. */
+export class Profile {
+  realm = 0;
+  exp = 0;
+  stones = 0;
+  insight = 0;
+  iron = 0;
+  playedSec = 0;
+  runs = 0;
+  readonly gear = new Map<GearSlot, Gear>();
+  techniques: EquippedTechnique[] = [];
+  meta: OwnedMeta[] = [];
+  opened: string[] = [];
+  heartDemon = false;
+  readonly rng: Rng;
+
+  constructor(
+    readonly characterId: string,
+    seed: string,
+  ) {
+    this.rng = Rng.fromSeed(`ho-so-${seed}`);
+  }
+
+  stats(over: Partial<{ gear: Gear[]; techniques: EquippedTechnique[] }> = {}): PlayerRunStats {
+    return computeStats(
+      {
+        realmLevel: this.realm,
+        buffs: this.heartDemon ? [{ code: "tam-ma", value: -20 }] : [],
+        gear: over.gear ?? [...this.gear.values()],
+        techniques: over.techniques ?? this.techniques,
+        spiritRoot: ["kim", "moc", "thuy"],
+        meta: this.meta,
+        meridians: { characterId: this.characterId, opened: this.opened },
+      },
+      GAME_DATA,
+    );
+  }
+
+  /** Chơi một trận, nhận thưởng rồi tiêu hết vào nâng cấp. */
+  play(zoneId: string, rules: ModeRules = NORMAL_RULES, skill: BotSkill = "thuong"): BotRun {
+    const base = GAME_DATA.zones.find((z) => z.id === zoneId);
+    if (!base) throw new Error(zoneId);
+    const stats = this.stats();
+    const run = playRun(
+      {
+        seed: `${this.characterId}-${this.runs}-${this.rng.int(0, 1e9)}`,
+        zoneId,
+        characterId: this.characterId,
+        viewW: 400,
+        viewH: 800,
+        stats,
+        rules,
+      },
+      skill,
+    );
+    this.runs++;
+    this.playedSec += run.result.survivedSec;
+    this.heartDemon = false;
+    this.collect(run.result, modeZone(base, rules), rules, stats);
+    this.spend();
+    return run;
+  }
+
+  /**
+   * Nhận thưởng của một trận thắng điển hình mà không mô phỏng, để dựng nhanh hồ sơ ở giới bất kỳ.
+   * Số liệu lấy theo trận thắng thật của bot.
+   */
+  grind(zoneId: string, rules: ModeRules = NORMAL_RULES): void {
+    const base = GAME_DATA.zones.find((z) => z.id === zoneId);
+    if (!base) throw new Error(zoneId);
+    const zone = modeZone(base, rules);
+    const elites = zone.elites.reduce((n, e) => n + e.count, 0);
+    const result: RunResult = {
+      status: "victory",
+      survivedSec: zone.durationSec + 40,
+      kills: Math.floor(spawnBudget(zone, zone.durationSec) * 0.98),
+      elitesKilled: elites,
+      bossKilled: true,
+      chestsOpened: elites + 2,
+      level: 50,
+      finalSkills: [],
+      damageBySkill: {},
+    };
+    this.runs++;
+    this.playedSec += result.survivedSec;
+    this.heartDemon = false;
+    this.collect(result, zone, rules, this.stats());
+    this.spend();
+  }
+
+  private collect(
+    result: RunResult,
+    zone: (typeof GAME_DATA.zones)[number],
+    rules: ModeRules,
+    stats: PlayerRunStats,
+  ): void {
+    const r = computeRunRewards(this.rng, result, {
+      zone,
+      spiritRootElements: 3,
+      cultivationBonus: stats.expPct / 100,
+      luck: (stats.mods.luck ?? 0) + rules.lootLuck,
+      itemLevelBonus: rules.itemLevelBonus,
+      stonesPct: stats.stonesPct,
+      insightPct: stats.insightPct,
+    });
+    this.stones += Math.round(r.spiritStones * rules.rewardMult);
+    this.insight += Math.round(r.insight * rules.rewardMult);
+    const g = gainCultivation(
+      this.realm,
+      this.exp,
+      Math.round(r.cultivationExp * rules.rewardMult),
+      REALMS,
+    );
+    this.realm = g.realmLevel;
+    this.exp = g.cultivationExp;
+    // Coi như đã luyện đủ đan phẩm Linh khi tới bình cảnh.
+    if (breakthroughTarget(this.realm, this.exp, REALMS)) {
+      const b = breakthrough(
+        this.rng,
+        { realmLevel: this.realm, cultivationExp: this.exp, pillQuality: "linh" },
+        REALMS,
+      );
+      this.realm = b.realmLevel;
+      this.exp = b.cultivationExp;
+      this.heartDemon = !b.success;
+    }
+    for (const it of r.items) {
+      const cur = this.gear.get(it.slot);
+      const next: Gear = { ...it, enhanceLevel: 0 };
+      const others = [...this.gear].filter(([s]) => s !== it.slot).map(([, x]) => x);
+      // So hai món khi cùng +0 để không giữ mãi đồ cũ chỉ vì đã cường hóa.
+      const value = (x?: Gear) =>
+        power(this.stats({ gear: x ? [...others, { ...x, enhanceLevel: 0 }] : others }));
+      let junk: Gear | undefined = next;
+      if (value(next) > value(cur)) {
+        this.gear.set(it.slot, next);
+        junk = cur;
+      }
+      if (junk) this.iron += salvageYield(junk.quality as never, junk.enhanceLevel);
+    }
+    for (const s of r.scrolls) {
+      const kind = GAME_DATA.techniques.find((t) => t.id === s.techniqueId)?.kind;
+      if (!kind || !canLearnTechnique(this.realm, s.quality)) continue;
+      const cand: EquippedTechnique = { techniqueId: s.techniqueId, quality: s.quality, layer: 1 };
+      const kindOf = (t: EquippedTechnique) =>
+        GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.kind;
+      if (this.techniques.some((t) => t.techniqueId === s.techniqueId)) continue;
+      const same = this.techniques.filter((t) => kindOf(t) === kind);
+      if (same.length < TECHNIQUE_RULES.slots[kind]) this.techniques.push(cand);
+      else
+        for (const old of same) {
+          const swapped = this.techniques.map((t) => (t === old ? cand : t));
+          const lv1 = this.techniques.map((t) => (t === old ? { ...t, layer: 1 } : t));
+          if (power(this.stats({ techniques: swapped })) > power(this.stats({ techniques: lv1 }))) {
+            this.techniques = swapped;
+            break;
+          }
+        }
+    }
+  }
+
+  private spend(): void {
+    // Một nửa linh thạch cho cường hóa, phần còn lại cho Linh mạch: mua nút rẻ nhất trước.
+    let forge = this.stones / 2;
+    this.stones -= forge;
+    for (;;) {
+      const g = [...this.gear].sort((a, b) => a[1].enhanceLevel - b[1].enhanceLevel)[0];
+      if (!g || g[1].enhanceLevel >= 12) break;
+      const c = enhanceCost(g[1].enhanceLevel, g[1].quality as never);
+      if (c.linhThach > forge || c.tinhThiet > this.iron) break;
+      forge -= c.linhThach;
+      this.iron -= c.tinhThiet;
+      const level = enhance(this.rng, g[1].enhanceLevel).level;
+      this.gear.set(g[0], { ...g[1], enhanceLevel: level });
+    }
+    this.stones += forge;
+    for (;;) {
+      const lv = (id: string) => this.meta.find((m) => m.nodeId === id)?.level ?? 0;
+      const next = GAME_DATA.metaNodes
+        // Đạo quả là lựa chọn của người chơi; bot không lấy để kết quả không lệch về một kiểu.
+        .filter((n) => !n.exclusive && metaBlocker(n, this.meta, GAME_DATA) === null)
+        .sort((a, b) => metaCost(a, lv(a.id)) - metaCost(b, lv(b.id)))[0];
+      if (!next || metaCost(next, lv(next.id)) > this.stones) break;
+      this.stones -= metaCost(next, lv(next.id));
+      this.meta = [
+        ...this.meta.filter((m) => m.nodeId !== next.id),
+        { nodeId: next.id, level: lv(next.id) + 1 },
+      ];
+    }
+    for (;;) {
+      const t = [...this.techniques].sort((a, b) => a.layer - b.layer)[0];
+      if (!t || t.layer >= TECHNIQUE_RULES.maxLayer) break;
+      const cost = techniqueLayerCost(t.layer, t.quality);
+      if (cost > this.insight) break;
+      this.insight -= cost;
+      this.techniques = this.techniques.map((x) => (x === t ? { ...x, layer: x.layer + 1 } : x));
+    }
+    for (;;) {
+      const pts = meridianPoints(
+        this.characterId,
+        Math.floor(this.playedSec),
+        this.opened,
+        GAME_DATA,
+      );
+      const n = meridianTree(this.characterId, GAME_DATA).find(
+        (x) => meridianBlocker(x, this.opened, pts) === null,
+      );
+      if (!n) break;
+      this.opened.push(n.id);
+    }
+  }
+}
+
+/** Hồ sơ vừa đủ cảnh giới vào giới này: mỗi giới trước chơi ở Lịch luyện tới khi mở giới kế. */
+export function profileEntering(characterId: string, zoneId: string, seed: string): Profile {
+  const p = new Profile(characterId, seed);
+  const target = GAME_DATA.zones.findIndex((z) => z.id === zoneId);
+  for (let i = 0; i < target; i++) {
+    const here = GAME_DATA.zones[i];
+    const next = GAME_DATA.zones[i + 1];
+    if (here && next) while (p.realm < next.unlockRealm) p.grind(here.id);
+  }
+  return p;
+}
+
+/** Sức mạnh gộp: sát thương × sức chịu đòn, chỉ để so hai bộ đồ. */
+export function power(s: PlayerRunStats): number {
+  const m = s.mods;
+  const crit = Math.min(100, s.crit) / 100;
+  const dps =
+    s.atk *
+    (1 + s.damagePct / 100 + 0.8) *
+    (1 + crit * (s.critDmg / 100 - 1)) *
+    (1 + (m.amount ?? 0) * 0.25) *
+    (1 + (m.area ?? 0) / 150) *
+    (1 / (1 - Math.min(0.6, (m.cooldown ?? 0) / 100)));
+  const ehp =
+    s.maxHp *
+    (1 + ((m.armor ?? 0) / s.maxHp) * 8) *
+    (1 / (1 - s.dodge / 100)) *
+    (1 + Math.min(10, s.lifesteal) / 20) *
+    (1 + ((m.regen ?? 0) / s.maxHp) * 20) *
+    (1 + (m.moveSpeed ?? 0) / 100);
+  return dps * ehp * (1 + ((m.luck ?? 0) + (m.growth ?? 0) + (m.magnet ?? 0) / 4) / 200);
+}

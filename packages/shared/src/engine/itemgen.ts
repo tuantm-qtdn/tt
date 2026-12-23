@@ -15,8 +15,16 @@ export const GEAR_TABLES: GearTables = {
   talents: GOD_TALENTS,
 };
 
-/** Hệ số tăng theo cấp đồ (mục 1.5). */
+/** Hệ số tăng theo cấp đồ cho chỉ số phẳng: công, sinh lực, thủ (mục 1.5). */
 export const ITEM_LEVEL_GROWTH = 1.12;
+/**
+ * Chỉ số phần trăm và chỉ số trận (bạo kích, tốc, hồi chiêu...) tăng đều theo cấp đồ. Nếu nhân lũy
+ * thừa như chỉ số phẳng thì từ giới 4 mọi chỉ số đều chạm trần và không yêu thú nào chạm được người chơi.
+ */
+export const ITEM_LEVEL_PCT_GROWTH = 0.1;
+const FLAT_STATS: ReadonlySet<GearStat> = new Set(["atk", "hp", "def"]);
+export const statGrowth = (stat: GearStat, itemLevel: number): number =>
+  FLAT_STATS.has(stat) ? ITEM_LEVEL_GROWTH ** itemLevel : 1 + ITEM_LEVEL_PCT_GROWTH * itemLevel;
 /** Mỗi cấp giới trên 1 chuyển thêm 5 điểm trọng số khỏi Phàm phẩm, như 5 điểm Cơ duyên. */
 export const DIFFICULTY_SHIFT_PER_TIER = 5;
 
@@ -65,8 +73,8 @@ export interface GenerateOptions {
 }
 
 /**
- * Sinh một món (mục 1.5). Chỉ số chính = gốc × hệ số phẩm × 1.12^cấp. Affix rút theo trọng số,
- * không trùng chỉ số trên một món, giá trị = khoảng gốc × 1.12^cấp × roll 0.6..1.0.
+ * Sinh một món (mục 1.5). Chỉ số chính = gốc × hệ số phẩm × statGrowth(cấp). Affix rút theo trọng số,
+ * không trùng chỉ số trên một món, giá trị = khoảng gốc × statGrowth(cấp) × roll 0.6..1.0.
  */
 export function generateItem(
   rng: Rng,
@@ -83,11 +91,10 @@ export function generateItem(
   }
   if (!template) throw new RangeError("không có mẫu trang bị phù hợp");
   const level = Math.max(0, Math.floor(opts.itemLevel));
-  const growth = ITEM_LEVEL_GROWTH ** level;
 
   const main = template.main.map((m) => ({
     stat: m.stat,
-    value: round(m.value * quality.statMultiplier * growth),
+    value: round(m.value * quality.statMultiplier * statGrowth(m.stat, level)),
   }));
 
   const slot = template.slot;
@@ -102,7 +109,7 @@ export function generateItem(
     const roll = rng.float(0.6, 1.0);
     const value = x.flat
       ? Math.max(1, Math.round(x.max * roll))
-      : round(Math.max(x.min, x.max * roll) * growth);
+      : round(Math.max(x.min, x.max * roll) * statGrowth(x.stat, level));
     affixes.push({ id: x.id, stat: x.stat, value });
   }
 

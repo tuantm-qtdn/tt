@@ -1,0 +1,89 @@
+import type { ModeRules, RunMode } from "../contracts/runs.ts";
+
+/** Một bậc độ khó của giới (sau Lịch luyện). Phá đảo bậc trước ở giới nào thì mở bậc sau ở giới đó. */
+export interface Difficulty {
+  readonly mode: RunMode;
+  readonly name: string;
+  readonly desc: string;
+  readonly rules: Partial<ModeRules>;
+  /** Thưởng một lần khi phá đảo lần đầu ở mỗi giới, nhân cấp giới. */
+  readonly firstClear: { readonly insight: number; readonly spiritStones: number };
+}
+
+/**
+ * Bốn bậc độ khó xếp từ dễ tới khó. Tâm ma có từ trước nên giữ mã cũ: hồ sơ đã phá đảo Tâm ma thì
+ * mở luôn bậc kế. Số nhân chọn bằng bot, kiểm tra ở apps/web/test/balance.
+ */
+export const DIFFICULTIES: readonly Difficulty[] = [
+  {
+    mode: "tam-ma",
+    name: "Tâm ma",
+    desc: "Yêu thú mạnh gấp đôi, thưởng gấp đôi.",
+    rules: { hpMult: 2, damageMult: 2, rewardMult: 2, lootLuck: 5, itemLevelBonus: 1 },
+    firstClear: { insight: 10, spiritStones: 500 },
+  },
+  {
+    mode: "tuyet-dia",
+    name: "Tuyệt địa",
+    desc: "Bầy đông hơn, mỗi đợt tinh anh thêm một con.",
+    rules: {
+      hpMult: 3,
+      damageMult: 2.6,
+      densityMult: 1.15,
+      eliteExtra: 1,
+      rewardMult: 2.5,
+      lootLuck: 10,
+      itemLevelBonus: 2,
+    },
+    firstClear: { insight: 20, spiritStones: 1000 },
+  },
+  {
+    mode: "thien-phat",
+    name: "Thiên phạt",
+    desc: "Yêu thú nhanh hơn, boss ra đòn dồn dập.",
+    rules: {
+      hpMult: 4.5,
+      damageMult: 3.4,
+      speedMult: 1.08,
+      densityMult: 1.25,
+      eliteExtra: 1,
+      bossCooldownMult: 0.8,
+      rewardMult: 3.2,
+      lootLuck: 15,
+      itemLevelBonus: 3,
+    },
+    firstClear: { insight: 35, spiritStones: 2000 },
+  },
+  {
+    mode: "hon-don",
+    name: "Hỗn Độn",
+    desc: "Bậc cao nhất: mọi thứ cùng khó, đồ rơi gần bằng giới kế tiếp.",
+    rules: {
+      hpMult: 6,
+      damageMult: 4,
+      speedMult: 1.12,
+      densityMult: 1.35,
+      eliteExtra: 2,
+      bossCooldownMult: 0.65,
+      rewardMult: 4,
+      lootLuck: 20,
+      itemLevelBonus: 4,
+    },
+    firstClear: { insight: 60, spiritStones: 4000 },
+  },
+];
+
+export const difficultyOf = (mode: string): Difficulty | undefined =>
+  DIFFICULTIES.find((d) => d.mode === mode);
+
+/** Bậc độ khó của giới này đã mở chưa: bậc ngay trước, hoặc chính nó hay bậc cao hơn, đã phá đảo. */
+export function difficultyUnlocked(
+  mode: string,
+  zoneId: string,
+  progress: readonly { zoneId: string; mode: string; cleared: boolean }[],
+): boolean {
+  const i = DIFFICULTIES.findIndex((d) => d.mode === mode);
+  if (i < 0) return true;
+  const enough = ["thuong", ...DIFFICULTIES.map((d) => d.mode as string)].slice(i);
+  return progress.some((p) => p.cleared && p.zoneId === zoneId && enough.includes(p.mode));
+}

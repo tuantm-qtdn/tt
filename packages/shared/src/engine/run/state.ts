@@ -13,6 +13,8 @@ export interface RunSkillState {
   readonly banishesLeft: number;
   /** Cơ duyên trong trận (gốc + bị động). */
   readonly luck: number;
+  /** Thêm lựa chọn mỗi lần lên cấp (Linh mạch). */
+  readonly extraChoices?: number;
   /** Thần thông riêng của công pháp (`technique`) được phép vào bảng lên cấp trận này. */
   readonly unlocked?: readonly string[];
 }

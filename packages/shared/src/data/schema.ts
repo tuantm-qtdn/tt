@@ -139,6 +139,8 @@ export const SpawnWave = z.object({
   perSec: z.number().positive(),
   /** Nhân máu yêu thú trong đợt. */
   hpScale: z.number().positive(),
+  /** Nhân sát thương chạm của yêu thú trong đợt; bỏ trống là 1. */
+  dmgScale: z.number().positive().optional(),
   monsters: z.array(z.object({ id: Id, weight: z.number().positive() })).min(1),
 });
 export type SpawnWave = z.infer<typeof SpawnWave>;
@@ -369,6 +371,7 @@ export const RunRules = z.object({
     splitHpFraction: z.number().gt(0).max(1),
     explodeRadius: z.number().positive(),
     explodeDelay: z.number().positive(),
+    /** Sát thương vụ nổ, tính theo số lần sát thương chạm của tinh anh. */
     explodeDamage: z.number().positive(),
   }),
   /** Vật phẩm trên đất rơi từ yêu thú thường, xác suất mỗi con. */
@@ -631,6 +634,29 @@ export const MetaEffect = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("banishes"), perLevel: z.number().int().positive() }),
   /** Hồi sinh một lần mỗi trận với % máu theo cấp. */
   z.object({ kind: z.literal("revive"), hpPctPerLevel: z.number().positive() }),
+  /** % sát thương cho thần thông một hệ. */
+  z.object({ kind: z.literal("element"), element: ElementId, perLevel: z.number().positive() }),
+  /** % sát thương lên tinh anh và boss. */
+  z.object({ kind: z.literal("bossDamage"), perLevel: z.number().positive() }),
+  /** % hồi thêm khi nhặt đan trên đất. */
+  z.object({ kind: z.literal("healPct"), perLevel: z.number().positive() }),
+  /** Cương khí đỡ một đòn, tụ lại sau `base − perLevel × (cấp − 1)` giây. */
+  z.object({ kind: z.literal("ward"), base: z.number().positive(), perLevel: z.number().min(0) }),
+  /** Thêm lựa chọn mỗi lần lên cấp trong trận. */
+  z.object({ kind: z.literal("choices"), perLevel: z.number().int().positive() }),
+  /** Vào trận được chọn miễn phí ngần này lần. */
+  z.object({ kind: z.literal("startPicks"), perLevel: z.number().int().positive() }),
+  /** Thưởng sau trận: % tu vi, % linh thạch, % Ngộ đạo. */
+  z.object({ kind: z.literal("expPct"), perLevel: z.number().positive() }),
+  z.object({ kind: z.literal("stonesPct"), perLevel: z.number().positive() }),
+  z.object({ kind: z.literal("insightPct"), perLevel: z.number().positive() }),
+  /** Thêm thảo dược mỗi trận sống từ 3 phút. */
+  z.object({ kind: z.literal("herbs"), perLevel: z.number().int().positive() }),
+  /** Đạo quả: nhiều chỉ số một lúc, có thể có mặt trái (số âm). */
+  z.object({
+    kind: z.literal("stats"),
+    stats: z.array(z.object({ stat: GearStat, value: z.number() })).min(2),
+  }),
 ]);
 export type MetaEffect = z.infer<typeof MetaEffect>;
 
@@ -645,6 +671,8 @@ export const MetaNode = z.object({
   /** Giá cấp L+1 = round(base × growth^L) linh thạch. */
   cost: z.object({ base: z.number().int().positive(), growth: z.number().min(1) }),
   effect: MetaEffect,
+  /** Các nút cùng nhóm chỉ mở được một (Đạo quả). */
+  exclusive: Id.optional(),
   /** Vị trí trên cây (ô lưới), cho màn Linh mạch. */
   x: z.number().int(),
   y: z.number().int(),

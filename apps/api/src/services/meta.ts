@@ -1,4 +1,4 @@
-import { GAME_DATA, metaBlocker, metaCost, type OwnedMeta } from "@tt/shared";
+import { GAME_DATA, metaBlocker, metaCost, metaSpent, type OwnedMeta } from "@tt/shared";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { currencies, eventLog, metaUpgrades } from "../db/schema.ts";
@@ -24,10 +24,12 @@ export async function upgradeMeta(
     const node = GAME_DATA.metaNodes.find((m) => m.id === nodeId);
     if (!node) throw new AppError("BAD_REQUEST", 400, `Không có nút Linh mạch "${nodeId}"`);
     const owned = await ownedMeta(tx, p.id);
-    const block = metaBlocker(node, owned);
+    const block = metaBlocker(node, owned, GAME_DATA);
     if (block === "MAX") throw new AppError("META_MAX", 409, "Nút này đã tối đa");
     if (block === "LOCKED")
       throw new AppError("META_LOCKED", 409, "Chưa mở nút trước của nhánh này");
+    if (block === "EXCLUSIVE")
+      throw new AppError("META_EXCLUSIVE", 409, "Chỉ chọn được một Đạo quả, Tẩy tủy để đổi");
     const level = owned.find((o) => o.nodeId === nodeId)?.level ?? 0;
     const cost = metaCost(node, level);
     const [paid] = await tx
@@ -55,5 +57,26 @@ export async function upgradeMeta(
       payload: { nodeId, from: level, to: level + 1, cost },
     });
     return { nodeId, level: level + 1, cost };
+  });
+}
+
+/** POST /meta/reset (Tẩy tủy): xóa hết cấp Linh mạch, trả lại toàn bộ linh thạch đã tiêu. */
+export async function resetMeta(db: Db): Promise<{ refunded: number }> {
+  return db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const owned = await ownedMeta(tx, p.id);
+    const refunded = metaSpent(owned, GAME_DATA);
+    if (refunded === 0) return { refunded };
+    await tx.delete(metaUpgrades).where(eq(metaUpgrades.playerId, p.id));
+    await tx
+      .update(currencies)
+      .set({ amount: sql`${currencies.amount} + ${refunded}` })
+      .where(and(eq(currencies.playerId, p.id), eq(currencies.code, "linh-thach")));
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: "meta.reset",
+      payload: { refunded, levels: Object.fromEntries(owned.map((o) => [o.nodeId, o.level])) },
+    });
+    return { refunded };
   });
 }

@@ -16,6 +16,12 @@ export interface RewardContext {
   readonly cultivationBonus: number;
   /** Cơ duyên, đẩy phẩm chất đồ rơi lên (mục 1.1). */
   readonly luck?: number;
+  /** Cộng vào cấp đồ rơi (độ khó cao). */
+  readonly itemLevelBonus?: number;
+  /** Linh mạch: thêm % linh thạch, % Ngộ đạo và số thảo dược. */
+  readonly stonesPct?: number;
+  readonly insightPct?: number;
+  readonly extraHerbs?: number;
 }
 
 export interface RunRewards {
@@ -50,27 +56,32 @@ export function computeRunRewards(
     c.perElite * result.elitesKilled +
     c.perBoss * (result.bossKilled ? 1 : 0);
   const cultivationExp = Math.floor(
-    cultivationBase * ctx.zone.tier * root.cultivationMultiplier * (1 + ctx.cultivationBonus),
+    cultivationBase * ctx.zone.tier ** c.tierExponent * root.cultivationMultiplier * (1 + ctx.cultivationBonus),
   );
 
   const s = rules.spiritStones;
   const fromKills =
     result.kills * s.perKill * ctx.zone.tier * rng.float(1 - s.spread, 1 + s.spread);
-  const spiritStones =
-    Math.floor(fromKills) + (victory ? rules.completion.spiritStones * ctx.zone.tier : 0);
+  const spiritStones = Math.floor(
+    (Math.floor(fromKills) + (victory ? rules.completion.spiritStones * ctx.zone.tier : 0)) *
+      (1 + (ctx.stonesPct ?? 0) / 100),
+  );
 
-  const insight =
-    Math.floor(rules.insight.perMinute * minutes) + (victory ? rules.completion.insight : 0);
+  const insight = Math.floor(
+    (Math.floor(rules.insight.perMinute * minutes) + (victory ? rules.completion.insight : 0)) *
+      (1 + (ctx.insightPct ?? 0) / 100),
+  );
 
   // Đồ rút sau linh thạch, nên thêm đồ không làm đổi số linh thạch của cùng seed.
   const g = rules.gear;
   let drops = result.bossKilled ? g.bossDrops : 0;
   for (let i = 0; i < result.elitesKilled; i++) if (rng.chance(g.eliteChance)) drops++;
   for (let i = 0; i < result.chestsOpened; i++) if (rng.chance(g.chestChance)) drops++;
+  const itemLevel = ctx.zone.tier * g.itemLevelPerTier + (ctx.itemLevelBonus ?? 0);
   const items: GeneratedItem[] = [];
   for (let i = 0; i < drops; i++) {
     const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
-    items.push(generateItem(rng, { quality, itemLevel: ctx.zone.tier * g.itemLevelPerTier }));
+    items.push(generateItem(rng, { quality, itemLevel }));
   }
 
   // Bí tịch rút sau đồ, cùng lý do.
@@ -89,7 +100,8 @@ export function computeRunRewards(
   const herbCount =
     Math.floor(minutes / hr.minutesPer) +
     result.elitesKilled * hr.perElite +
-    (victory ? hr.victoryBonus : 0);
+    (victory ? hr.victoryBonus : 0) +
+    (minutes >= hr.minutesPer ? (ctx.extraHerbs ?? 0) : 0);
   const herbs: { herb: string; quality: QualityId }[] = [];
   for (let i = 0; i < herbCount && pool.length > 0; i++) {
     const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);

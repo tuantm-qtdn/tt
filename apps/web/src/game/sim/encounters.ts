@@ -162,7 +162,7 @@ export class Encounters {
     w.mspeed[b] = ph.speedScale;
     this.bossCd -= dt;
     if (this.bossCd > 0) return;
-    this.bossCd = ph.cooldown;
+    this.bossCd = ph.cooldown * w.rules.bossCooldownMult;
     this.bossAttack(w.rngMisc.pick(ph.attacks));
   }
 
@@ -265,7 +265,7 @@ export class Encounters {
       const bits = w.mtraits[i] ?? 0;
       const t = w.data.runRules.eliteTraits;
       if (bits & TRAIT_BIT.explode)
-        this.telegraph(x, y, t.explodeRadius, t.explodeDelay, t.explodeDamage, false);
+        this.telegraph(x, y, t.explodeRadius, t.explodeDelay, m.damage * t.explodeDamage, false);
       if (bits & TRAIT_BIT.split) {
         for (let k = 0; k < t.splitCount; k++) {
           const a = (k / t.splitCount) * TAU;
@@ -287,8 +287,13 @@ export class Encounters {
 
   private dropItem(type: number, x: number, y: number): void {
     const w = this.w;
-    for (let k = 0; k < ITEM_CAPACITY; k++) {
-      if (this.itype[k] !== Item.None) continue;
+    // Đất đã đầy vật phẩm: rương thay chỗ một món thường, vì mất rương boss là không thắng được trận.
+    const chest = type === Item.Chest || type === Item.BossChest;
+    let slot = this.itype.indexOf(Item.None);
+    if (slot < 0 && chest) slot = this.itype.findIndex((t) => t < Item.Chest);
+    if (slot < 0 && type === Item.BossChest) slot = this.itype.indexOf(Item.Chest);
+    if (slot >= 0) {
+      const k = slot;
       this.itype[k] = type;
       // Đẩy khỏi vật cản để lúc nào cũng nhặt được.
       w.obstacles.resolve(x, y, w.playerRadius);
