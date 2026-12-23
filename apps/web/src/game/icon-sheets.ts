@@ -24,16 +24,22 @@ export const ITEM_SHEET: IconSheet = {
 
 /**
  * Khóa là mã thần thông trong dữ liệu, nên thêm thần thông mà thiếu hình thì bake báo lỗi.
- * Thần thông riêng của công pháp (`technique`) chưa có hình nên tạm để ngoài lưới.
  */
 export const SKILL_SHEET: IconSheet = {
   file: "skills.png",
   dir: "tu-ve/than-thong",
   cell: 32,
   columns: 8,
-  keys: [...GAME_DATA.activeSkills.filter((s) => !s.technique), ...GAME_DATA.passiveSkills].map(
-    (s) => s.id,
-  ),
+  keys: [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].map((s) => s.id),
+};
+
+/** Bí tịch theo mã công pháp: dáng theo loại, màu và ấn theo hệ. */
+export const TECHNIQUE_SHEET: IconSheet = {
+  file: "techniques.png",
+  dir: "tu-ve/cong-phap",
+  cell: 32,
+  columns: 5,
+  keys: GAME_DATA.techniques.map((t) => t.id),
 };
 
 /** Tài nguyên dùng mã tiền tệ của server; ngũ hành là `he-<mã>`, chỉ số là `stat-<mã>`. */
@@ -53,7 +59,12 @@ export const SMALL_SHEET: IconSheet = {
   ],
 };
 
-export const ICON_SHEETS: readonly IconSheet[] = [ITEM_SHEET, SKILL_SHEET, SMALL_SHEET];
+export const ICON_SHEETS: readonly IconSheet[] = [
+  ITEM_SHEET,
+  SKILL_SHEET,
+  TECHNIQUE_SHEET,
+  SMALL_SHEET,
+];
 
 /** Vị trí (pixel gốc) của ô thứ i. */
 export const cellAt = (sheet: IconSheet, i: number): { x: number; y: number } => ({
