@@ -35,7 +35,8 @@ const NUMBER_LIFE = 0.6;
 const ATLAS = "sprites";
 const FLASH_SEC = 0.08;
 /** Mỗi ô đất cạnh này có tối đa một đạo cụ nền. */
-const PROP_CELL = 150;
+/** Khung nhìn trượt chừng này pixel thì đặt lại đạo cụ; `within` đã nới sẵn một ô 150. */
+const PROP_SYNC = 60;
 const PROP_POOL = 64;
 
 /** Hiệu ứng cần nạp: hiệu ứng của mọi thần thông và tia trúng chung. */
@@ -439,33 +440,17 @@ export class RunScene extends Phaser.Scene {
     s.setScale(fitScale(s, size));
   }
 
-  /** Rải đạo cụ nền quanh khung nhìn; mỗi ô đất luôn ra cùng một đạo cụ. */
+  /** Đặt đạo cụ nền quanh khung nhìn, chỉ làm lại khi khung nhìn sang ô mới. */
   private syncProps(cam: Phaser.Cameras.Scene2D.Camera): void {
-    const x0 = Math.floor(cam.scrollX / PROP_CELL) - 1;
-    const y0 = Math.floor(cam.scrollY / PROP_CELL) - 1;
-    const at = `${x0},${y0}`;
+    const at = `${Math.floor(cam.scrollX / PROP_SYNC)},${Math.floor(cam.scrollY / PROP_SYNC)}`;
     if (at === this.propCell) return;
     this.propCell = at;
-    const list = GROUNDS.find((g) => g.zoneId === this.world.zone.id)?.props ?? [];
-    const x1 = x0 + Math.ceil(cam.width / PROP_CELL) + 2;
-    const y1 = y0 + Math.ceil(cam.height / PROP_CELL) + 2;
-    let n = 0;
-    for (let cy = y0; cy <= y1; cy++) {
-      for (let cx = x0; cx <= x1; cx++) {
-        const h = Math.imul(Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663), 2654435761) >>> 0;
-        const key = list[(h >>> 8) % Math.max(1, list.length)];
-        const s = this.props[n];
-        if (!s || !key || h % 100 < 35) continue;
-        s.setFrame(key).setScale(spriteScale(key)).setVisible(true);
-        s.setFlipX((h & 128) !== 0);
-        s.setPosition(
-          cx * PROP_CELL + 30 + ((h >>> 12) % (PROP_CELL - 60)),
-          cy * PROP_CELL + 30 + ((h >>> 20) % (PROP_CELL - 60)),
-        );
-        n++;
-      }
-    }
-    for (; n < this.props.length; n++) this.props[n]?.setVisible(false);
+    const list = this.world.obstacles.within(cam.scrollX, cam.scrollY, cam.width, cam.height);
+    this.props.forEach((s, n) => {
+      const p = list[n];
+      s.setVisible(p !== undefined);
+      if (p) s.setFrame(p.key).setScale(spriteScale(p.key)).setFlipX(p.flip).setPosition(p.x, p.y);
+    });
   }
 
   private sync(dt: number): void {

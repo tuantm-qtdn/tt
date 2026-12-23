@@ -32,6 +32,7 @@ import {
 import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
 import { Encounters } from "./encounters.ts";
 import { DamageQueue, FxQueue } from "./events.ts";
+import { Obstacles } from "./obstacles.ts";
 import { SpatialHash } from "./spatial-hash.ts";
 
 export interface RunStart {
@@ -82,6 +83,7 @@ export class World {
   mods: RunModifiers;
   readonly arsenal: Arsenal;
   readonly encounters: Encounters;
+  readonly obstacles: Obstacles;
   /** Lựa chọn đang hiện trên bảng lên cấp; null là không mở bảng. */
   levelUp: LevelUpChoice[] | null = null;
   readonly damageBySkill = new Map<string, number>();
@@ -173,6 +175,7 @@ export class World {
     const zone = data.zones.find((z) => z.id === start.zoneId);
     if (!zone) throw new RangeError(`không có giới "${start.zoneId}"`);
     this.zone = zone;
+    this.obstacles = new Obstacles(zone.id);
     this.monsterTypes = data.monsters;
     this.monsterById = new Map(data.monsters.map((m) => [m.id, m]));
     this.typeIndex = new Map(data.monsters.map((m, i) => [m.id, i]));
@@ -459,8 +462,18 @@ export class World {
       ix /= len;
       iy /= len;
     }
-    this.px += ix * this.moveSpeed * dt;
-    this.py += iy * this.moveSpeed * dt;
+    // Kẹt giữa hai vật cản thì đứng yên tại chỗ cũ.
+    const obs = this.obstacles;
+    if (
+      obs.resolve(
+        this.px + ix * this.moveSpeed * dt,
+        this.py + iy * this.moveSpeed * dt,
+        this.playerRadius,
+      )
+    ) {
+      this.px = obs.x;
+      this.py = obs.y;
+    }
     if (ix !== 0) this.facing = ix < 0 ? -1 : 1;
     if (this.invuln > 0) this.invuln -= dt;
 
@@ -583,6 +596,12 @@ export class World {
           x += ox * push;
           y += oy * push;
         }
+      }
+      // Yêu thú vòng qua vật cản như tu sĩ; boss to lớn nên giẫm qua.
+      if (m.tier !== "boss") {
+        this.obstacles.resolve(x, y, m.radius);
+        x = this.obstacles.x;
+        y = this.obstacles.y;
       }
       this.mx[i] = x;
       this.my[i] = y;
