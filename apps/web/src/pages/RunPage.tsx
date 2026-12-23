@@ -6,6 +6,7 @@ import { useGame } from "../api/game.tsx";
 import { audio } from "../audio/audio.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -14,6 +15,7 @@ import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
 import type { RunSceneOptions } from "../game/RunScene.ts";
 import { newLog, Recorder, replay } from "../game/sim/replay.ts";
 import { World } from "../game/sim/world.ts";
+import { GUIDE, GuideSections } from "./huong-dan-noi-dung.tsx";
 import { LevelUpPanel } from "./LevelUpPanel.tsx";
 import { RunSummary, type ServerSubmit } from "./RunSummary.tsx";
 
@@ -26,6 +28,24 @@ const fmtTime = (sec: number) => {
 const PRACTICE_ZONE = "thanh-van-son";
 const PRACTICE_CHARACTER = "kiem-tu";
 const DT = GAME_DATA.runRules.fixedStep;
+
+/** Gợi ý điều khiển hiện mấy giây đầu của trận đầu tiên trên máy này. */
+const HINT_KEY = "tt-goi-y-tran";
+const HINT_SEC = 12;
+const hintSeen = () => {
+  try {
+    return localStorage.getItem(HINT_KEY) !== null;
+  } catch {
+    return true;
+  }
+};
+const markHintSeen = () => {
+  try {
+    localStorage.setItem(HINT_KEY, "1");
+  } catch {
+    // Trình duyệt chặn lưu trữ thì thôi, trận vẫn chơi được.
+  }
+};
 
 const skillName = (id: string) =>
   [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
@@ -75,6 +95,8 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const [levelUp, setLevelUp] = useState<LevelUpView | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
+  const [guide, setGuide] = useState(false);
+  const [hint, setHint] = useState(() => !hintSeen());
   const seed = run?.seed ?? `dev-${runKey}`;
 
   const submit = useCallback(
@@ -161,6 +183,13 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     };
   }, [runKey]);
 
+  const hintOver = hint && hud !== null && hud.t >= HINT_SEC;
+  useEffect(() => {
+    if (!hintOver) return;
+    markHintSeen();
+    setHint(false);
+  }, [hintOver]);
+
   const cmd = () => bridgeRef.current.commands;
 
   return (
@@ -216,6 +245,13 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         </p>
       ) : null}
 
+      {hint && hud && !hud.status && !hud.paused && !levelUp ? (
+        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-28 m-0 bg-panel/90 p-2 text-center text-xl">
+          Chạm giữ và kéo để di chuyển.
+          <span className="block text-muted">Thần thông tự đánh. Nhặt linh khí để lên cấp.</span>
+        </p>
+      ) : null}
+
       {levelUp && !hud?.status ? (
         <LevelUpPanel
           view={levelUp}
@@ -242,9 +278,14 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
             Tiếp tục
           </Button>
           <AudioToggles />
+          <Button onClick={() => setGuide(true)}>Hướng dẫn</Button>
           <Button onClick={() => cmd()?.retreat()}>Rút lui</Button>
         </Overlay>
       ) : null}
+
+      <Modal open={guide} title="Hướng dẫn" onClose={() => setGuide(false)}>
+        <GuideSections sections={GUIDE.filter((s) => s.inRun)} />
+      </Modal>
 
       {result ? (
         <RunSummary
