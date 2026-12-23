@@ -6,9 +6,9 @@ import { RunResult } from "./run.ts";
 
 /**
  * Chế độ chơi (mục 1.8c): thuong là Lịch luyện, vo-tan là Thiên kiếp vô tận, ngay là Thử thách ngày,
- * tu-tao là Tự tạo, tam-ma là Tâm ma.
+ * tu-tao là Tự tạo, tam-ma là Tâm ma, leo-thap là Tháp Cửu Trọng.
  */
-export const RunMode = z.enum(["thuong", "vo-tan", "ngay", "tu-tao", "tam-ma"]);
+export const RunMode = z.enum(["thuong", "vo-tan", "ngay", "tu-tao", "tam-ma", "leo-thap"]);
 export type RunMode = z.infer<typeof RunMode>;
 
 /** Quy tắc một trận theo chế độ. Server tính lúc vào trận, client và kiểm tra kết quả dùng chung. */
@@ -25,6 +25,8 @@ export const ModeRules = z.object({
   endless: z.boolean(),
   /** Nhân thưởng sau trận; 0 là trận luyện tập không thưởng. */
   rewardMult: z.number().min(0).max(5),
+  /** Leo tháp: đi từng tầng, giới quyết định trọng. Có default để loadout cũ vẫn đọc được. */
+  tower: z.boolean().default(false),
 });
 export type ModeRules = z.infer<typeof ModeRules>;
 
@@ -146,6 +148,17 @@ export const RunOutcome = z.object({
   daoTam: z
     .array(z.object({ id: Id, name: z.string(), insight: z.number().int().min(0) }))
     .default([]),
+  /** Leo tháp: tầng tính từ chân tháp và thưởng vượt tầng lần đầu (đã cộng trong rewards). */
+  tower: z
+    .object({
+      floor: z.number().int().min(0),
+      bestFloor: z.number().int().min(0),
+      newFloors: z.number().int().min(0),
+      spiritStones: z.number().int().min(0),
+      insight: z.number().int().min(0),
+    })
+    .nullable()
+    .default(null),
 });
 export type RunOutcome = z.infer<typeof RunOutcome>;
 

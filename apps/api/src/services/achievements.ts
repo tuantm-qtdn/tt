@@ -49,9 +49,11 @@ async function achievementStats(db: Db | Tx, playerId: string): Promise<Achievem
         and type in ('alchemy.crafted', 'item.salvaged', 'item.enhanced')
     ), zones as (
       select
-        count(*) filter (where mode = 'thuong') as "zonesCleared",
-        count(*) filter (where mode = 'tam-ma') as "heartDemonsCleared"
-      from zone_progress where player_id = ${playerId} and cleared
+        count(*) filter (where mode = 'thuong' and cleared) as "zonesCleared",
+        count(*) filter (where mode = 'tam-ma' and cleared) as "heartDemonsCleared",
+        -- Trọng trên chỉ mở khi đã phá trọng dưới, nên tổng số tầng chính là tầng cao nhất.
+        coalesce(sum(best_floor), 0) as "towerFloor"
+      from zone_progress where player_id = ${playerId}
     ), chars as (
       select
         count(*) filter (where unlocked) as "characters",

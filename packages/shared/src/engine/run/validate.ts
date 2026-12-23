@@ -3,6 +3,7 @@ import type { Zone } from "../../data/schema.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
 import { elitesSpawnedBy, spawnBudget } from "./spawn.ts";
 import { modeZone } from "./modes.ts";
+import { towerIssues, towerLimits } from "./tower.ts";
 import type { ModeRules } from "../../contracts/runs.ts";
 import { levelForXp } from "./xp.ts";
 
@@ -45,16 +46,18 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   if (r.survivedSec > maxSec)
     issues.push(`sống ${r.survivedSec}s, vượt thời lượng tối đa ${maxSec}s`);
 
-  const elitesMax = elitesSpawnedBy(zone, r.survivedSec);
+  const tower = config.rules?.tower ? towerLimits(baseZone, r.floorsCleared ?? 0) : null;
+  if (tower) issues.push(...towerIssues(r));
+  const elitesMax = tower?.elites ?? elitesSpawnedBy(zone, r.survivedSec);
   if (r.elitesKilled > elitesMax)
     issues.push(`diệt ${r.elitesKilled} tinh anh, tới lúc đó chỉ có ${elitesMax}`);
 
-  const bossOut = r.survivedSec >= zone.boss.atSec;
+  const bossOut = tower !== null || r.survivedSec >= zone.boss.atSec;
   if (r.bossKilled && !bossOut) issues.push("hạ boss trước khi boss xuất hiện");
   if (r.status === "victory" && !r.bossKilled) issues.push("thắng mà chưa hạ boss");
 
   // kills là số yêu thú thường; tinh anh và boss tính riêng.
-  const killsMax = spawnBudget(zone, r.survivedSec);
+  const killsMax = tower?.kills ?? spawnBudget(zone, r.survivedSec);
   if (r.kills > killsMax)
     issues.push(`diệt ${r.kills} yêu thú, trần sinh tới ${r.survivedSec}s là ${killsMax}`);
 

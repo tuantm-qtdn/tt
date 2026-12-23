@@ -1,5 +1,6 @@
 import type { CustomRules, ModeRules, RunMode } from "../../contracts/runs.ts";
 import type { Zone } from "../../data/schema.ts";
+import { TOWER } from "../../data/tower.ts";
 import { Rng } from "../rng.ts";
 
 /** Thiên kiếp vô tận dừng sinh thêm đợt mới ở mốc này (một giờ). */
@@ -15,6 +16,7 @@ export const NORMAL_RULES: ModeRules = {
   durationSec: null,
   endless: false,
   rewardMult: 1,
+  tower: false,
 };
 
 /** Quy tắc của chế độ (trừ Thử thách ngày, xem dailyChallenge). */
@@ -25,6 +27,8 @@ export function modeRules(mode: RunMode, custom?: CustomRules): ModeRules {
       return NORMAL_RULES;
     case "tam-ma":
       return { ...NORMAL_RULES, hpMult: 2, damageMult: 2, rewardMult: 2 };
+    case "leo-thap":
+      return { ...NORMAL_RULES, tower: true };
     case "vo-tan":
       return { ...NORMAL_RULES, endless: true, durationSec: ENDLESS_SEC };
     case "tu-tao": {
@@ -53,6 +57,8 @@ export function modeZone(zone: Zone, rules: ModeRules): Zone {
     ...w,
     perSec: r3(w.perSec * rules.densityMult),
   });
+  // Tháp sinh quái theo tầng (towerFloors), không theo đợt và mốc giờ.
+  if (rules.tower) return { ...zone, durationSec: TOWER.maxSec, elites: [] };
   if (rules.endless) {
     const last = zone.waves[zone.waves.length - 1];
     const normals = [...new Set(zone.waves.flatMap((w) => w.monsters.map((m) => m.id)))];

@@ -110,7 +110,14 @@ describe.skipIf(!DATABASE_URL)("trận qua server", () => {
     expect(total(after) - total(before)).toBe(expected.cultivationExp);
     expect(after.characters.find((c: { id: string }) => c.id === "kiem-tu").masteryExp).toBe(300);
     expect(after.zones).toEqual([
-      { zoneId: ZONE, mode: "thuong", cleared: false, bestTimeSec: null, bestKills: 400 },
+      {
+        zoneId: ZONE,
+        mode: "thuong",
+        cleared: false,
+        bestTimeSec: null,
+        bestKills: 400,
+        bestFloor: null,
+      },
     ]);
   });
 

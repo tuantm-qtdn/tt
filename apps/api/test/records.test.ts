@@ -69,7 +69,14 @@ describe.skipIf(!DATABASE_URL)("Đạo tâm và kỷ lục qua server", () => {
     const r = (await call("GET", "/records")).json().data;
     expect(r.totals).toMatchObject({ runs: 2, wins: 2, kills: 7600, elitesKilled: 8 });
     expect(r.zones).toEqual([
-      { zoneId: "thanh-van-son", mode: "thuong", cleared: true, bestTimeSec: 960, bestKills: 3800 },
+      {
+        zoneId: "thanh-van-son",
+        mode: "thuong",
+        cleared: true,
+        bestTimeSec: 960,
+        bestKills: 3800,
+        bestFloor: null,
+      },
     ]);
     expect(r.characters).toEqual([
       {

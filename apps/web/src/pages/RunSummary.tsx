@@ -8,6 +8,8 @@ import {
   type RunOutcome,
   makeCatalog,
   Rng,
+  towerFloorNo,
+  towerStage,
   rewardSeed,
   type RunResult,
   type ModeRules,
@@ -74,9 +76,19 @@ export function RunSummary({
     <div className="absolute inset-0 overflow-y-auto bg-black/80 p-4">
       <div className="px-frame flex flex-col gap-3 bg-panel p-4">
         <h2 className={`m-0 text-4xl ${result.status === "victory" ? "text-gold" : "text-text"}`}>
-          {TITLE[result.status]}
+          {rules?.tower && result.status === "victory" ? "Phá trọng tháp" : TITLE[result.status]}
         </h2>
         <dl className="m-0 grid grid-cols-2 gap-x-3 text-xl">
+          {result.floorsCleared !== undefined ? (
+            <>
+              <dt className="text-muted">Đã vượt</dt>
+              <dd className="m-0 text-right text-gold">
+                {result.floorsCleared > 0
+                  ? `Tầng ${towerFloorNo(towerStage(GAME_DATA.zones, zoneId), result.floorsCleared)}`
+                  : "Chưa tầng nào"}
+              </dd>
+            </>
+          ) : null}
           <dt className="text-muted">Thời gian</dt>
           <dd className="m-0 text-right">{fmtTime(result.survivedSec)}</dd>
           <dt className="text-muted">Yêu thú</dt>
@@ -172,6 +184,12 @@ function ServerRewards({
         Ngộ đạo +{o.rewards.insight}
       </p>
       {pills.length > 0 ? <p className="m-0 text-xl text-gold">Nhận {pills.join(", ")}</p> : null}
+      {o.tower && o.tower.newFloors > 0 ? (
+        <p className="m-0 text-xl text-gold">
+          Vượt {o.tower.newFloors} tầng mới: +{o.tower.spiritStones} linh thạch
+          {o.tower.insight > 0 ? `, +${o.tower.insight} Ngộ đạo` : ""} (đã cộng)
+        </p>
+      ) : null}
       {o.daoTam.map((d) => (
         <p key={d.id} className="m-0 text-xl text-gold">
           Đạo tâm hoàn thành: {d.name} (+{d.insight} Ngộ đạo)

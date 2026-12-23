@@ -89,6 +89,12 @@ export function journalLine(e: JournalEntry): JournalLine | null {
     case "record.new": {
       const mode = MODES.find((m) => m.id === p.mode)?.name ?? str(p.mode);
       const where = `${zoneName(p.zoneId)} (${mode}) bằng ${charName(p.characterId)}`;
+      // Leo tháp ghi khi lên tầng cao hơn; phá lại nhanh hơn thì dùng câu kỷ lục giờ ở dưới.
+      if (p.mode === "leo-thap" && p.higher)
+        return {
+          text: `${charName(p.characterId)} leo tới tầng ${num(p.floor)} Tháp Cửu Trọng!`,
+          tone: "gold",
+        };
       if (p.firstClear) return { text: `Lần đầu phá đảo ${where}!`, tone: "gold" };
       const label = p.mode === "vo-tan" ? "sống lâu nhất" : "nhanh nhất";
       return {

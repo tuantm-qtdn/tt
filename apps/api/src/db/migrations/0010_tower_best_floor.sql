@@ -1,0 +1,1 @@
+ALTER TABLE "zone_progress" ADD COLUMN "best_floor" integer;
