@@ -1,4 +1,5 @@
 import {
+  type ElementId,
   type ActiveSkill,
   applyChoice,
   banish,
@@ -163,8 +164,9 @@ export class World {
   // Thiên phú Thần phẩm (mục 1.5).
   private talentFirstCrit = false;
   private firstHitDone = false;
-  private talentLowHp: { below: number; value: number } | null = null;
-  private talentHeal: { every: number; value: number } | null = null;
+  // Thiên phú và bí thuật (mục 1.6) cộng dồn.
+  private readonly lowHpMight: { below: number; value: number }[] = [];
+  private readonly healPerKills: { every: number; value: number }[] = [];
   private readonly revives: number[] = [];
 
   private readonly hash: SpatialHash;
@@ -200,9 +202,22 @@ export class World {
       const e = data.godTalents.find((t) => t.id === id)?.effect;
       if (!e) continue;
       if (e.kind === "firstHitCrit") this.talentFirstCrit = true;
-      else if (e.kind === "lowHpMight") this.talentLowHp = { below: e.below, value: e.value };
+      else if (e.kind === "lowHpMight") this.lowHpMight.push({ below: e.below, value: e.value });
       else if (e.kind === "revive") this.revives.push(e.hpPct);
-      else if (e.kind === "healPerKills") this.talentHeal = { every: e.every, value: e.value };
+      else if (e.kind === "healPerKills")
+        this.healPerKills.push({ every: e.every, value: e.value });
+    }
+    const startPassives: { id: string; level: number }[] = [];
+    for (const e of this.baseStats.secrets) {
+      if (e.kind === "lowHpMight") this.lowHpMight.push({ below: e.below, value: e.value });
+      else if (e.kind === "revive") this.revives.push(e.hpPct);
+      else if (e.kind === "healPerKills")
+        this.healPerKills.push({ every: e.every, value: e.value });
+      else if (e.kind === "passive") {
+        const have = startPassives.find((x) => x.id === e.passive);
+        if (have) have.level = Math.max(have.level, e.level);
+        else startPassives.push({ id: e.passive, level: e.level });
+      }
     }
     this.maxHp = this.baseStats.maxHp;
     this.hp = this.baseStats.maxHp;
@@ -247,11 +262,16 @@ export class World {
         .filter((id) => this.cat.actives.has(id))
         .slice(0, MAX_SLOTS)
         .map((id) => ({ id, level: 1 })),
-      passives: [],
+      // Bí thuật kiểu bị động: vào trận đã có, cấp theo tầng công pháp.
+      passives: startPassives
+        .filter((x) => this.cat.passives.has(x.id))
+        .slice(0, rules.maxPassiveSkills),
       banished: [],
       rerollsLeft: rules.baseRerolls,
       banishesLeft: rules.baseBanishes,
       luck: 0,
+      // Thần thông riêng của công pháp công kích Thiên phẩm trở lên.
+      unlocked: this.baseStats.poolSkills,
     };
     this.mods = runModifiers(this.skills, this.cat, character);
     this.applySkills();
@@ -303,6 +323,13 @@ export class World {
     return this.monsterTypes[this.mtype[i] ?? 0]?.radius ?? 0;
   }
 
+  /** Hệ số thêm cho một đòn: công pháp công kích cùng hệ, thiên phú và bí thuật khi máu thấp. */
+  private hitExtra(element: ElementId): number {
+    let pct = this.baseStats.elementDamage[element] ?? 0;
+    for (const l of this.lowHpMight) if (this.hp < this.maxHp * l.below) pct += l.value;
+    return 1 + pct / 100;
+  }
+
   /** Thần thông ở ô `slot` đánh trúng yêu thú i. */
   hitMonster(i: number, slot: number, knockback: number): void {
     if (!this.malive[i]) return;
@@ -318,10 +345,7 @@ export class World {
       monsterElement: m.element,
       crit: this.talentFirstCrit && !this.firstHitDone ? 100 : this.baseStats.crit,
       critDmg: this.baseStats.critDmg,
-      extra:
-        this.talentLowHp && this.hp < this.maxHp * this.talentLowHp.below
-          ? 1 + this.talentLowHp.value / 100
-          : 1,
+      extra: this.hitExtra(skill.element),
     });
     this.firstHitDone = true;
     const crit = hit.crit;
@@ -650,8 +674,8 @@ export class World {
       this.aliveNormal--;
       if (!minion) {
         this.kills++;
-        const h = this.talentHeal;
-        if (h && this.kills % h.every === 0) this.hp = Math.min(this.maxHp, this.hp + h.value);
+        for (const h of this.healPerKills)
+          if (this.kills % h.every === 0) this.hp = Math.min(this.maxHp, this.hp + h.value);
       }
     }
     if (m.tier === "elite" && !minion) this.elitesKilled++;
