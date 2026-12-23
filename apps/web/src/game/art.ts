@@ -150,6 +150,31 @@ export const ART: Readonly<Record<string, Art>> = {
     palette: { a: "#357530", b: "#7cc048" },
     rows: [".bb.", "babb", ".ba."],
   },
+  "item-heal": {
+    palette: { a: "#f87171", b: "#fecaca", c: "#dfe7f0" },
+    rows: [".cc.", ".aa.", "abba", "aaaa", ".aa."],
+  },
+  "item-magnet": {
+    palette: { a: "#f87171", b: "#dfe7f0" },
+    rows: ["a..a", "a..a", "a..a", "aaaa", "b..b"],
+  },
+  "item-bomb": {
+    palette: { a: "#f3d98b", b: "#cc3a1a", c: "#2b2433" },
+    rows: [".a..", "..c.", ".ccc", "cbcc", ".cc."],
+  },
+  "item-chest": {
+    palette: { a: "#8e5c2c", b: "#f3d98b", c: "#4a2c14" },
+    rows: ["aaaaaa", "abbbba", "cccbcc", "aaaaaa", "aaaaaa"],
+  },
+  "item-boss-chest": {
+    palette: { a: "#c084fc", b: "#facc15", c: "#4a1a8c" },
+    scale: 2,
+    rows: ["aaaaaa", "abbbba", "cccbcc", "aaaaaa", "aaaaaa"],
+  },
+  shrine: {
+    palette: { a: "#dcb47c", b: "#4fd1a1", c: "#8e6638" },
+    rows: [".bb.", ".bb.", "aaaa", ".cc.", ".cc.", "aaaa"],
+  },
   "proj-orb": {
     palette: { a: "#9aa6ba", b: "#ffffff" },
     rows: [".a.", "aba", ".a."],

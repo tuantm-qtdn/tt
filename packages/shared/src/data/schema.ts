@@ -141,6 +141,14 @@ export const SpawnWave = z.object({
 });
 export type SpawnWave = z.infer<typeof SpawnWave>;
 
+export const EliteTrait = z.enum([
+  "fast", // nhanh
+  "shield", // khiên hấp thụ một phần máu
+  "split", // phân thân khi chết
+  "explode", // nổ khi chết, có vùng báo trước
+]);
+export type EliteTrait = z.infer<typeof EliteTrait>;
+
 export const Zone = z.object({
   id: Id,
   name: z.string().min(1),
@@ -152,11 +160,57 @@ export const Zone = z.object({
   durationSec: z.number().int().positive(),
   waves: z.array(SpawnWave).min(1),
   elites: z.array(
-    z.object({ atSec: z.number().int().min(0), id: Id, count: z.number().int().min(1) }),
+    z.object({
+      atSec: z.number().int().min(0),
+      id: Id,
+      count: z.number().int().min(1),
+      /** 1 đến 2 thuộc tính (mục 1.9). */
+      traits: z.array(EliteTrait).min(1).max(2),
+    }),
   ),
   boss: z.object({ atSec: z.number().int().min(0), id: Id }),
 });
 export type Zone = z.infer<typeof Zone>;
+
+/** Đòn của boss; đòn lớn luôn có vùng báo trước (mục 1.9). */
+export const BossAttack = z.discriminatedUnion("kind", [
+  /** Đập xuống chỗ người chơi đang đứng; count > 1 thì rải quanh. */
+  z.object({
+    kind: z.literal("slam"),
+    radius: z.number().positive(),
+    delay: z.number().positive(),
+    damage: z.number().positive(),
+    count: z.number().int().min(1),
+    spread: z.number().min(0),
+  }),
+  /** Sóng quanh boss: đứng gần là trúng. */
+  z.object({
+    kind: z.literal("nova"),
+    radius: z.number().positive(),
+    delay: z.number().positive(),
+    damage: z.number().positive(),
+  }),
+  /** Gọi yêu thú thường ra quanh boss (không tính vào số diệt). */
+  z.object({ kind: z.literal("summon"), monster: Id, count: z.number().int().min(1) }),
+]);
+export type BossAttack = z.infer<typeof BossAttack>;
+
+export const Boss = z.object({
+  /** Id yêu thú tier boss. */
+  id: Id,
+  phases: z
+    .array(
+      z.object({
+        /** Pha bắt đầu khi máu còn dưới tỉ lệ này (pha đầu là 1). */
+        hpBelow: z.number().gt(0).max(1),
+        cooldown: z.number().positive(),
+        speedScale: z.number().positive(),
+        attacks: z.array(BossAttack).min(1),
+      }),
+    )
+    .length(3),
+});
+export type Boss = z.infer<typeof Boss>;
 
 export const CharacterTalent = z.discriminatedUnion("kind", [
   /** Mỗi `every` cấp trong trận, thần thông khởi đầu +amount đạn. */
@@ -201,6 +255,37 @@ export const RunRules = z.object({
   maxBonusChests: z.number().int().min(0),
   /** Linh khí cần để lên cấp kế: first + step·(cấp − 1). */
   xpCurve: z.object({ first: z.number().positive(), step: z.number().min(0) }),
+  /** Thuộc tính tinh anh. */
+  eliteTraits: z.object({
+    fastSpeed: z.number().positive(),
+    shieldFraction: z.number().gt(0).lt(1),
+    splitCount: z.number().int().min(1),
+    splitHpFraction: z.number().gt(0).max(1),
+    explodeRadius: z.number().positive(),
+    explodeDelay: z.number().positive(),
+    explodeDamage: z.number().positive(),
+  }),
+  /** Vật phẩm trên đất rơi từ yêu thú thường, xác suất mỗi con. */
+  drops: z.object({
+    heal: z.number().min(0).max(1),
+    magnet: z.number().min(0).max(1),
+    bomb: z.number().min(0).max(1),
+    healFraction: z.number().gt(0).max(1),
+    bombRadius: z.number().positive(),
+  }),
+  /** Linh đàn thử thách (mục 1.8). */
+  shrines: z.object({
+    firstAtSec: z.number().min(0),
+    everySec: z.number().positive(),
+    distance: z.number().positive(),
+    killCount: z.number().int().min(1),
+    killWithinSec: z.number().positive(),
+    standSec: z.number().positive(),
+    standRadius: z.number().positive(),
+    noHitSec: z.number().positive(),
+    buffMight: z.number().positive(),
+    buffSec: z.number().positive(),
+  }),
   player: z.object({
     /** Chỉ số tạm cho trận khi chưa có computeStats (T12 thay bằng chỉ số thật). */
     baseHp: z.number().positive(),

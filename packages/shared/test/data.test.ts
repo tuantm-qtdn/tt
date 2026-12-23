@@ -60,6 +60,18 @@ describe("dữ liệu trận", () => {
       expect(checkGameData(d).some((e) => e.includes("chỉ được dùng yêu thú thường"))).toBe(true);
     });
 
+    it("pha boss không giảm dần theo máu", () => {
+      const d = clone();
+      d.bosses[0]!.phases[2]!.hpBelow = 0.9;
+      expect(checkGameData(d)).toContain("boss thanh-van-lao-thu: hpBelow các pha phải giảm dần");
+    });
+
+    it("tinh anh không có thuộc tính", () => {
+      const d = clone();
+      d.zones[0]!.elites[0]!.traits = [];
+      expect(checkGameData(d).join("\n")).toMatch(/traits/);
+    });
+
     it("id trùng", () => {
       const d = clone();
       d.monsters.push({ ...d.monsters[0]! });

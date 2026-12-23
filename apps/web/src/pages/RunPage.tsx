@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { Button } from "../components/ui/Button.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
+import type { RunResult } from "@tt/shared";
 import { LevelUpPanel } from "./LevelUpPanel.tsx";
+import { RunSummary } from "./RunSummary.tsx";
 
 const fmtTime = (sec: number) => {
   const s = Math.max(0, Math.floor(sec));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
+
+/** Giai đoạn 1 chỉ có một giới và một tu sĩ; T13 thêm màn chọn. */
+const ZONE = "thanh-van-son";
+const CHARACTER = "kiem-tu";
 
 /** Bảng thử nghiệm chỉ hiện ở bản dev hoặc khi thêm ?dev vào địa chỉ. */
 const showDev = import.meta.env.DEV || new URLSearchParams(location.search).has("dev");
@@ -22,6 +27,8 @@ export function RunPage() {
   const [god, setGod] = useState(false);
   const [levelUp, setLevelUp] = useState<LevelUpView | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const seed = `dev-${runKey}`;
 
   useEffect(() => {
     if (!notice) return;
@@ -32,7 +39,10 @@ export function RunPage() {
   useEffect(() => {
     const bridge = bridgeRef.current;
     const offs = [
-      bridge.onHud((s) => setHud({ ...s })),
+      bridge.onHud((s) => {
+        setHud({ ...s });
+        if (s.status) setResult((r) => r ?? bridge.commands?.result() ?? null);
+      }),
       bridge.onLevelUp(setLevelUp),
       bridge.onNotice(setNotice),
     ];
@@ -44,7 +54,7 @@ export function RunPage() {
       if (cancelled || !host.current) return;
       destroy = createRunGame(
         host.current,
-        { seed: `dev-${runKey}`, zoneId: "thanh-van-son", characterId: "kiem-tu" },
+        { seed: `dev-${runKey}`, zoneId: ZONE, characterId: CHARACTER },
         bridge,
       );
     });
@@ -54,6 +64,7 @@ export function RunPage() {
       destroy?.();
       setHud(null);
       setLevelUp(null);
+      setResult(null);
     };
   }, [runKey]);
 
@@ -74,6 +85,21 @@ export function RunPage() {
           <div className="w-28">
             <ProgressBar value={hud.hp / hud.maxHp} label="Sinh lực" color="#f87171" />
           </div>
+          {hud.boss !== null ? (
+            <div className="mt-1">
+              <span className="text-lg text-[#c084fc]">
+                Thanh Vân Lão Thụ · pha {hud.bossPhase}
+              </span>
+              <ProgressBar value={hud.boss} label="Máu boss" color="#c084fc" />
+            </div>
+          ) : null}
+          {hud.shrine ? (
+            <span className="text-lg text-jade">
+              Linh đàn: {hud.shrine.label} {Math.floor(hud.shrine.progress)}/
+              {Math.floor(hud.shrine.goal)}
+              {hud.shrine.timeLeft !== null ? ` · còn ${Math.ceil(hud.shrine.timeLeft)}s` : ""}
+            </span>
+          ) : null}
           {showDev ? (
             <span className="text-base text-muted">
               {Math.round(hud.fps)} fps · {hud.alive} yêu thú · {hud.gems} linh khí
@@ -90,7 +116,7 @@ export function RunPage() {
         </p>
       ) : null}
 
-      {levelUp && !hud?.dead ? (
+      {levelUp && !hud?.status ? (
         <LevelUpPanel
           view={levelUp}
           onChoose={(i) => cmd()?.choose(i)}
@@ -99,7 +125,7 @@ export function RunPage() {
         />
       ) : null}
 
-      {hud && !hud.dead && !hud.paused && !levelUp ? (
+      {hud && !hud.status && !hud.paused && !levelUp ? (
         <button
           type="button"
           aria-label="Tạm dừng"
@@ -110,32 +136,26 @@ export function RunPage() {
         </button>
       ) : null}
 
-      {hud?.paused && !hud.dead ? (
+      {hud?.paused && !hud.status ? (
         <Overlay title="Tạm dừng">
           <Button variant="primary" onClick={() => cmd()?.resume()}>
             Tiếp tục
           </Button>
-          <Link to="/" className="contents">
-            <Button className="w-full">Rời trận</Button>
-          </Link>
+          <Button onClick={() => cmd()?.retreat()}>Rút lui</Button>
         </Overlay>
       ) : null}
 
-      {hud?.dead ? (
-        <Overlay title="Tử trận">
-          <p className="m-0 text-muted">
-            Trụ được {fmtTime(hud.t)}, diệt {hud.kills} yêu thú, đạt cấp {hud.level}.
-          </p>
-          <Button variant="primary" onClick={() => setRunKey((k) => k + 1)}>
-            Đánh lại
-          </Button>
-          <Link to="/" className="contents">
-            <Button className="w-full">Về động phủ</Button>
-          </Link>
-        </Overlay>
+      {result ? (
+        <RunSummary
+          result={result}
+          zoneId={ZONE}
+          characterId={CHARACTER}
+          seed={seed}
+          onRestart={() => setRunKey((k) => k + 1)}
+        />
       ) : null}
 
-      {showDev && hud && !hud.dead && !levelUp ? (
+      {showDev && hud && !hud.status && !levelUp ? (
         <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1 text-base">
           <DevButton onClick={() => cmd()?.dev.fill(400)}>400 yêu thú</DevButton>
           <DevButton onClick={() => cmd()?.dev.killAround(80)}>Diệt quanh</DevButton>

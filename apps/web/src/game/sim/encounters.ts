@@ -1,0 +1,384 @@
+import type { Boss, BossAttack, EliteTrait } from "@tt/shared";
+import type { World } from "./world.ts";
+
+export const ITEM_CAPACITY = 32;
+export const TELEGRAPH_CAPACITY = 24;
+const PICKUP_RADIUS = 10;
+const SHRINE_TOUCH = 12;
+const SHRINE_TIMEOUT_SEC = 45;
+const TAU = Math.PI * 2;
+
+/** Vật phẩm trên đất (mục 1.8). */
+export const Item = { None: 0, Heal: 1, Magnet: 2, Bomb: 3, Chest: 4, BossChest: 5 } as const;
+
+/** Bit thuộc tính tinh anh, lưu trong World.mtraits. */
+export const TRAIT_BIT: Readonly<Record<EliteTrait, number>> = {
+  fast: 1,
+  shield: 2,
+  split: 4,
+  explode: 8,
+};
+
+export type ShrineKind = "kill" | "stand" | "noHit";
+export const SHRINE_LABEL: Readonly<Record<ShrineKind, string>> = {
+  kill: "Diệt yêu thú",
+  stand: "Đứng trong vòng",
+  noHit: "Không trúng đòn",
+};
+
+/**
+ * Tinh anh, boss, vùng báo trước, vật phẩm trên đất và linh đàn (T09).
+ * Đi chung bước cố định với World và dùng RNG nhánh riêng của World.
+ */
+export class Encounters {
+  // Vật phẩm
+  readonly ix = new Float32Array(ITEM_CAPACITY);
+  readonly iy = new Float32Array(ITEM_CAPACITY);
+  readonly itype = new Uint8Array(ITEM_CAPACITY);
+
+  // Vùng báo trước (đòn boss, tinh anh nổ)
+  readonly tx = new Float32Array(TELEGRAPH_CAPACITY);
+  readonly ty = new Float32Array(TELEGRAPH_CAPACITY);
+  readonly tr = new Float32Array(TELEGRAPH_CAPACITY);
+  readonly tleft = new Float32Array(TELEGRAPH_CAPACITY);
+  readonly tmax = new Float32Array(TELEGRAPH_CAPACITY);
+  private readonly tdmg = new Float32Array(TELEGRAPH_CAPACITY);
+  /** Bám theo boss (sóng quanh boss) hay cố định. */
+  private readonly tfollow = new Uint8Array(TELEGRAPH_CAPACITY);
+
+  private eliteNext = 0;
+  bossIndex = -1;
+  bossSpawned = false;
+  bossMaxHp = 1;
+  bossPhase = 0;
+  private bossCd = 2;
+  private readonly boss: Boss | undefined;
+
+  // Linh đàn
+  shrineState: "none" | "idle" | "active" = "none";
+  shrineKind: ShrineKind = "kill";
+  shrineX = 0;
+  shrineY = 0;
+  shrineTimer = 0;
+  shrineProgress = 0;
+  shrineGoal = 1;
+  private shrineKillsAtStart = 0;
+  private shrineHitsAtStart = 0;
+  private nextShrineAt: number;
+  bonusChests = 0;
+  /** Kết quả linh đàn gần nhất, để HUD báo. */
+  lastShrineResult: string | null = null;
+
+  buffMight = 0;
+  buffLeft = 0;
+
+  constructor(private readonly w: World) {
+    this.boss = w.data.bosses.find((b) => b.id === w.zone.boss.id);
+    this.nextShrineAt = w.data.runRules.shrines.firstAtSec;
+  }
+
+  update(dt: number): void {
+    const w = this.w;
+    this.spawnElites();
+    if (w.timeUp && !this.bossSpawned) this.spawnBoss();
+    this.updateBoss(dt);
+    this.updateTelegraphs(dt);
+    this.updateItems();
+    this.updateShrine(dt);
+    if (this.buffLeft > 0) {
+      this.buffLeft -= dt;
+      if (this.buffLeft <= 0) {
+        this.buffMight = 0;
+        w.refreshStats();
+      }
+    }
+  }
+
+  private spawnElites(): void {
+    const w = this.w;
+    const list = w.zone.elites;
+    while (this.eliteNext < list.length && (list[this.eliteNext]?.atSec ?? Infinity) <= w.t) {
+      const e = list[this.eliteNext++];
+      const m = e ? w.monsterTypes.find((x) => x.id === e.id) : undefined;
+      if (!e || !m) continue;
+      let bits = 0;
+      for (const t of e.traits) bits |= TRAIT_BIT[t];
+      for (let k = 0; k < e.count; k++) {
+        const a = w.rngMisc.float(0, TAU);
+        const i = w.addMonster(
+          m,
+          w.px + Math.cos(a) * w.spawnRadius,
+          w.py + Math.sin(a) * w.spawnRadius,
+        );
+        if (i >= 0) this.applyTraits(i, bits);
+      }
+    }
+  }
+
+  applyTraits(i: number, bits: number): void {
+    const w = this.w;
+    const t = w.data.runRules.eliteTraits;
+    w.mtraits[i] = bits;
+    w.mspeed[i] = bits & TRAIT_BIT.fast ? t.fastSpeed : 1;
+    w.mshield[i] = bits & TRAIT_BIT.shield ? (w.mhp[i] ?? 0) * t.shieldFraction : 0;
+  }
+
+  private spawnBoss(): void {
+    const w = this.w;
+    this.bossSpawned = true;
+    const m = w.monsterTypes.find((x) => x.id === w.zone.boss.id);
+    if (!m) return;
+    const a = w.rngMisc.float(0, TAU);
+    this.bossIndex = w.addMonster(m, w.px + Math.cos(a) * 90, w.py + Math.sin(a) * 90);
+    this.bossMaxHp = m.hp;
+    this.bossCd = 2;
+    w.fx.push(
+      w.fxIndex("poof"),
+      w.mx[this.bossIndex] ?? 0,
+      w.my[this.bossIndex] ?? 0,
+      m.radius * 2,
+    );
+  }
+
+  private updateBoss(dt: number): void {
+    const w = this.w;
+    const b = this.bossIndex;
+    if (b < 0 || !w.malive[b] || !this.boss) return;
+    const ratio = (w.mhp[b] ?? 0) / this.bossMaxHp;
+    let phase = 0;
+    this.boss.phases.forEach((ph, k) => {
+      if (ratio <= ph.hpBelow) phase = k;
+    });
+    const ph = this.boss.phases[phase];
+    if (!ph) return;
+    if (phase !== this.bossPhase) {
+      this.bossPhase = phase;
+      w.notice = `Boss sang pha ${phase + 1}`;
+    }
+    w.mspeed[b] = ph.speedScale;
+    this.bossCd -= dt;
+    if (this.bossCd > 0) return;
+    this.bossCd = ph.cooldown;
+    this.bossAttack(w.rngMisc.pick(ph.attacks));
+  }
+
+  private bossAttack(a: BossAttack): void {
+    const w = this.w;
+    const b = this.bossIndex;
+    const bx = w.mx[b] ?? 0;
+    const by = w.my[b] ?? 0;
+    if (a.kind === "slam") {
+      for (let k = 0; k < a.count; k++) {
+        const ang = w.rngMisc.float(0, TAU);
+        const off = k === 0 ? 0 : a.spread;
+        this.telegraph(
+          w.px + Math.cos(ang) * off,
+          w.py + Math.sin(ang) * off,
+          a.radius,
+          a.delay,
+          a.damage,
+          false,
+        );
+      }
+    } else if (a.kind === "nova") {
+      this.telegraph(bx, by, a.radius, a.delay, a.damage, true);
+    } else {
+      const m = w.monsterTypes.find((x) => x.id === a.monster);
+      if (!m) return;
+      for (let k = 0; k < a.count; k++) {
+        const ang = (k / a.count) * TAU;
+        const i = w.addMonster(m, bx + Math.cos(ang) * 30, by + Math.sin(ang) * 30);
+        if (i >= 0) w.mminion[i] = 1;
+      }
+    }
+  }
+
+  telegraph(x: number, y: number, r: number, delay: number, dmg: number, follow: boolean): void {
+    for (let k = 0; k < TELEGRAPH_CAPACITY; k++) {
+      if ((this.tleft[k] ?? 0) > 0) continue;
+      this.tx[k] = x;
+      this.ty[k] = y;
+      this.tr[k] = r;
+      this.tleft[k] = delay;
+      this.tmax[k] = delay;
+      this.tdmg[k] = dmg;
+      this.tfollow[k] = follow ? 1 : 0;
+      return;
+    }
+  }
+
+  private updateTelegraphs(dt: number): void {
+    const w = this.w;
+    for (let k = 0; k < TELEGRAPH_CAPACITY; k++) {
+      const left = this.tleft[k] ?? 0;
+      if (left <= 0) continue;
+      if (this.tfollow[k] && this.bossIndex >= 0 && w.malive[this.bossIndex]) {
+        this.tx[k] = w.mx[this.bossIndex] ?? 0;
+        this.ty[k] = w.my[this.bossIndex] ?? 0;
+      }
+      const next = left - dt;
+      this.tleft[k] = next;
+      if (next > 0) continue;
+      const x = this.tx[k] ?? 0;
+      const y = this.ty[k] ?? 0;
+      const r = this.tr[k] ?? 0;
+      w.fx.push(w.fxIndex("fire-burst"), x, y, r);
+      const dx = w.px - x;
+      const dy = w.py - y;
+      if (dx * dx + dy * dy <= r * r) w.hurtPlayer(this.tdmg[k] ?? 0, true);
+    }
+  }
+
+  /** Gọi khi một yêu thú chết, trước khi ô được giải phóng. */
+  onKill(i: number): void {
+    const w = this.w;
+    const m = w.monsterTypes[w.mtype[i] ?? 0];
+    if (!m) return;
+    const x = w.mx[i] ?? 0;
+    const y = w.my[i] ?? 0;
+    if (m.tier === "boss") {
+      w.bossKilled = true;
+      this.dropItem(Item.BossChest, x, y);
+      w.notice = "Đã hạ boss! Nhặt rương để kết thúc";
+      return;
+    }
+    if (m.tier === "elite" && !w.mminion[i]) {
+      this.dropItem(Item.Chest, x, y);
+      const bits = w.mtraits[i] ?? 0;
+      const t = w.data.runRules.eliteTraits;
+      if (bits & TRAIT_BIT.explode)
+        this.telegraph(x, y, t.explodeRadius, t.explodeDelay, t.explodeDamage, false);
+      if (bits & TRAIT_BIT.split) {
+        for (let k = 0; k < t.splitCount; k++) {
+          const a = (k / t.splitCount) * TAU;
+          const j = w.addMonster(m, x + Math.cos(a) * 10, y + Math.sin(a) * 10, t.splitHpFraction);
+          // Phân thân không thả rương, không tách tiếp, không tính là tinh anh.
+          if (j >= 0) w.mminion[j] = 1;
+        }
+      }
+      return;
+    }
+    if (m.tier === "normal" && !w.mminion[i]) {
+      const d = w.data.runRules.drops;
+      const r = w.rngMisc.next();
+      if (r < d.heal) this.dropItem(Item.Heal, x, y);
+      else if (r < d.heal + d.magnet) this.dropItem(Item.Magnet, x, y);
+      else if (r < d.heal + d.magnet + d.bomb) this.dropItem(Item.Bomb, x, y);
+    }
+  }
+
+  private dropItem(type: number, x: number, y: number): void {
+    for (let k = 0; k < ITEM_CAPACITY; k++) {
+      if (this.itype[k] !== Item.None) continue;
+      this.itype[k] = type;
+      this.ix[k] = x;
+      this.iy[k] = y;
+      return;
+    }
+  }
+
+  private updateItems(): void {
+    const w = this.w;
+    const r = w.playerRadius + PICKUP_RADIUS;
+    for (let k = 0; k < ITEM_CAPACITY; k++) {
+      const type = this.itype[k] ?? Item.None;
+      if (type === Item.None) continue;
+      const dx = w.px - (this.ix[k] ?? 0);
+      const dy = w.py - (this.iy[k] ?? 0);
+      if (dx * dx + dy * dy > r * r) continue;
+      this.itype[k] = Item.None;
+      this.pickup(type);
+    }
+  }
+
+  private pickup(type: number): void {
+    const w = this.w;
+    const d = w.data.runRules.drops;
+    if (type === Item.Heal) {
+      w.hp = Math.min(w.maxHp, w.hp + w.maxHp * d.healFraction);
+      w.fx.push(w.fxIndex("potion"), w.px, w.py, 10);
+    } else if (type === Item.Magnet) {
+      w.magnetizeAll();
+    } else if (type === Item.Bomb) {
+      w.fx.push(w.fxIndex("fire-burst"), w.px, w.py, d.bombRadius / 2);
+      w.killWithin(d.bombRadius, true);
+    } else {
+      w.collectChest(type === Item.BossChest);
+    }
+  }
+
+  private updateShrine(dt: number): void {
+    const w = this.w;
+    const s = w.data.runRules.shrines;
+    if (this.shrineState === "none") {
+      if (w.t < this.nextShrineAt || w.timeUp) return;
+      const a = w.rngMisc.float(0, TAU);
+      this.shrineX = w.px + Math.cos(a) * s.distance;
+      this.shrineY = w.py + Math.sin(a) * s.distance;
+      this.shrineKind = w.rngMisc.pick<ShrineKind>(["kill", "stand", "noHit"]);
+      this.shrineState = "idle";
+      return;
+    }
+    const dx = w.px - this.shrineX;
+    const dy = w.py - this.shrineY;
+    const d2 = dx * dx + dy * dy;
+    if (this.shrineState === "idle") {
+      if (d2 > SHRINE_TOUCH * SHRINE_TOUCH) return;
+      this.shrineState = "active";
+      this.shrineTimer = 0;
+      this.shrineProgress = 0;
+      this.shrineKillsAtStart = w.kills;
+      this.shrineHitsAtStart = w.hitsTaken;
+      this.shrineGoal =
+        this.shrineKind === "kill"
+          ? s.killCount
+          : this.shrineKind === "stand"
+            ? s.standSec
+            : s.noHitSec;
+      return;
+    }
+    this.shrineTimer += dt;
+    let failed: boolean;
+    if (this.shrineKind === "kill") {
+      this.shrineProgress = w.kills - this.shrineKillsAtStart;
+      failed = this.shrineTimer > s.killWithinSec;
+    } else if (this.shrineKind === "stand") {
+      if (d2 <= s.standRadius * s.standRadius) this.shrineProgress += dt;
+      failed = this.shrineTimer > SHRINE_TIMEOUT_SEC;
+    } else {
+      this.shrineProgress = this.shrineTimer;
+      failed = w.hitsTaken > this.shrineHitsAtStart;
+    }
+    if (this.shrineProgress >= this.shrineGoal) this.finishShrine(true);
+    else if (failed) this.finishShrine(false);
+  }
+
+  private finishShrine(won: boolean): void {
+    const w = this.w;
+    const s = w.data.runRules.shrines;
+    this.shrineState = "none";
+    this.nextShrineAt = w.t + s.everySec;
+    if (!won) {
+      this.lastShrineResult = "Linh đàn: thất bại";
+      w.notice = this.lastShrineResult;
+      return;
+    }
+    w.fx.push(w.fxIndex("level-up"), this.shrineX, this.shrineY, 20);
+    const canChest = this.bonusChests < w.data.runRules.maxBonusChests;
+    const roll = w.rngMisc.int(0, canChest ? 2 : 1);
+    if (roll === 0) {
+      w.hp = w.maxHp;
+      this.lastShrineResult = "Linh đàn: hồi đầy sinh lực";
+    } else if (roll === 1) {
+      this.buffMight = s.buffMight;
+      this.buffLeft = s.buffSec;
+      w.refreshStats();
+      this.lastShrineResult = `Linh đàn: sát thương +${s.buffMight}% trong ${s.buffSec} giây`;
+    } else {
+      this.bonusChests++;
+      this.dropItem(Item.Chest, this.shrineX, this.shrineY);
+      this.lastShrineResult = "Linh đàn: rơi rương";
+    }
+    w.notice = this.lastShrineResult;
+  }
+}
