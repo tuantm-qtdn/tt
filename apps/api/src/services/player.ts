@@ -8,10 +8,11 @@ import {
   StoredSpiritRoot,
   rollSpiritRoot,
 } from "@tt/shared";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
-import { characters, currencies, eventLog, players, zoneProgress } from "../db/schema.ts";
+import { characters, currencies, eventLog, players, runs, zoneProgress } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { toActiveRun } from "./runs.ts";
 
 /** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
 export const newSeed = (): string => randomBytes(16).toString("hex");
@@ -23,10 +24,14 @@ export async function loadState(db: Db): Promise<GameState> {
   const [p] = await db.select().from(players).orderBy(asc(players.createdAt)).limit(1);
   if (!p) return { player: null };
 
-  const [cur, chars, zones] = await Promise.all([
+  const [cur, chars, zones, [active]] = await Promise.all([
     db.select().from(currencies).where(eq(currencies.playerId, p.id)),
     db.select().from(characters).where(eq(characters.playerId, p.id)),
     db.select().from(zoneProgress).where(eq(zoneProgress.playerId, p.id)),
+    db
+      .select()
+      .from(runs)
+      .where(and(eq(runs.playerId, p.id), eq(runs.status, "active"))),
   ]);
 
   const wallet = Object.fromEntries(CurrencyCode.options.map((c) => [c, 0])) as Record<
@@ -62,6 +67,7 @@ export async function loadState(db: Db): Promise<GameState> {
         bestTimeSec: z.bestTimeSec,
         bestKills: z.bestKills,
       })),
+      activeRun: active ? toActiveRun(active) : null,
     },
   };
 }
@@ -99,11 +105,18 @@ export async function createPlayer(db: Db, name: string, seed: string): Promise<
   });
 }
 
-/** Roll lại linh căn, tối đa SPIRIT_ROOT_REROLLS lần. */
+/** Roll lại linh căn, tối đa SPIRIT_ROOT_REROLLS lần, chỉ trước trận đầu tiên. */
 export async function rerollSpiritRoot(db: Db, seed: string): Promise<void> {
   await db.transaction(async (tx) => {
     const [p] = await tx.select().from(players).limit(1).for("update");
     if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
+    const [played] = await tx
+      .select({ id: runs.id })
+      .from(runs)
+      .where(eq(runs.playerId, p.id))
+      .limit(1);
+    if (played)
+      throw new AppError("SPIRIT_ROOT_LOCKED", 409, "Đã vào trận thì không roll lại linh căn được");
     const old = StoredSpiritRoot.parse(p.spiritRoot);
     if (old.rerollsLeft <= 0)
       throw new AppError("NO_SPIRIT_ROOT_REROLLS", 409, "Đã hết lượt roll lại linh căn");

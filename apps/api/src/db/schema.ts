@@ -10,6 +10,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -89,4 +90,35 @@ export const zoneProgress = pgTable(
     bestKills: integer("best_kills").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.playerId, t.zoneId, t.mode] })],
+);
+
+/** Trận survivors (mục 2.8). status: active, victory, dead, retreat, abandoned. */
+export const runs = pgTable(
+  "runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    zoneId: text("zone_id").notNull(),
+    mode: text("mode").notNull(),
+    characterId: text("character_id").notNull(),
+    seed: text("seed").notNull(),
+    loadout: jsonb("loadout")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    status: text("status").notNull().default("active"),
+    result: jsonb("result"),
+    /** RunOutcome đã trả cho client; gửi finish lại thì trả đúng cái này. */
+    outcome: jsonb("outcome"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [
+    // Tối đa một trận đang chơi cho mỗi người chơi.
+    uniqueIndex("runs_one_active_idx")
+      .on(t.playerId)
+      .where(sql`${t.status} = 'active'`),
+    index("runs_player_started_idx").on(t.playerId, t.startedAt.desc()),
+  ],
 );

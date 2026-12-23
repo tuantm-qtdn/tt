@@ -3,6 +3,7 @@ import {
   GAME_DATA,
   makeCatalog,
   Rng,
+  rewardSeed,
   type RunResult,
   validateRunResult,
 } from "@tt/shared";
@@ -39,7 +40,7 @@ export function RunSummary({
   // Linh căn và bonus giả định (Tam linh căn, không bonus) cho tới khi có hồ sơ người chơi.
   const rewards =
     zone && check.ok
-      ? computeRunRewards(Rng.fromSeed(`${seed}:rewards`), result, {
+      ? computeRunRewards(Rng.fromSeed(rewardSeed(seed)), result, {
           zone,
           spiritRootElements: 3,
           cultivationBonus: 0,

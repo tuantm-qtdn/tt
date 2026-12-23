@@ -4,6 +4,7 @@ import {
   REALMS,
   Rng,
   SPIRIT_ROOT_WEIGHTS,
+  gainCultivation,
   rollSpiritRoot,
   spiritRootInfo,
 } from "../src/index.ts";
@@ -64,4 +65,37 @@ describe("linh căn", () => {
 it("có sẵn Kiếm tu và Hỏa pháp tu", () => {
   const defaults = CHARACTERS.filter((c) => c.unlock.kind === "default").map((c) => c.id);
   expect(defaults).toEqual(["kiem-tu", "hoa-phap-tu"]);
+});
+
+describe("cộng tu vi", () => {
+  const exp = (l: number) => REALMS[l]?.expToNext ?? 0;
+
+  it("tự lên giai nhỏ, mang phần dư sang bậc sau", () => {
+    const g = gainCultivation(0, 0, exp(0) + exp(1) + 5, REALMS);
+    expect(g).toEqual({
+      realmLevel: 2,
+      cultivationExp: 5,
+      levelsGained: 2,
+      atBottleneck: false,
+      wasted: 0,
+    });
+  });
+
+  it("dừng ở Luyện Khí tầng 9 vì Trúc Cơ cần đột phá, phần dư bỏ đi", () => {
+    const g = gainCultivation(8, 0, exp(8) + 1000, REALMS);
+    expect(g).toMatchObject({
+      realmLevel: 8,
+      cultivationExp: exp(8),
+      atBottleneck: true,
+      wasted: 1000,
+    });
+  });
+
+  it("bậc cuối không lên nữa", () => {
+    expect(gainCultivation(40, 0, 50, REALMS)).toMatchObject({ realmLevel: 40, wasted: 50 });
+  });
+
+  it("không nhận tu vi âm", () => {
+    expect(() => gainCultivation(0, 0, -1, REALMS)).toThrow();
+  });
 });

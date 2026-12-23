@@ -1,0 +1,33 @@
+import { Auth, SESSION_COOKIE } from "../../src/auth.ts";
+import type { Db } from "../../src/db/client.ts";
+import { buildServer } from "../../src/server.ts";
+
+export const PASSWORD = "mat-khau-thu";
+
+/** Server thật trên database test, đã đăng nhập sẵn. */
+export async function loggedInClient(db: Db) {
+  let seedNo = 0;
+  const app = buildServer({
+    pingDb: async () => {},
+    api: {
+      db,
+      auth: new Auth(PASSWORD),
+      secureCookie: false,
+      now: () => Date.now(),
+      seed: () => `seed-${++seedNo}`,
+    },
+  });
+  const login = await app.inject({
+    method: "POST",
+    url: "/api/v1/auth/login",
+    payload: { password: PASSWORD },
+  });
+  const cookie = login.cookies.find((c) => c.name === SESSION_COOKIE)?.value ?? "";
+  return (method: "GET" | "POST", url: string, body?: object) =>
+    app.inject({
+      method,
+      url: `/api/v1${url}`,
+      ...(body ? { payload: body } : {}),
+      headers: { cookie: `${SESSION_COOKIE}=${cookie}` },
+    });
+}

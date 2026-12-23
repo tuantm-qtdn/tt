@@ -1,10 +1,11 @@
-import { CreatePlayerRequest, LoginRequest } from "@tt/shared";
+import { AbandonRunRequest, CreatePlayerRequest, LoginRequest, StartRunRequest } from "@tt/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
-import type { z } from "zod";
+import { z } from "zod";
 import { type Auth, LoginThrottle, SESSION_COOKIE } from "../auth.ts";
 import type { Db } from "../db/client.ts";
 import { AppError } from "../errors.ts";
 import { createPlayer, loadState, rerollSpiritRoot } from "../services/player.ts";
+import { endRun, startRun } from "../services/runs.ts";
 
 export interface ApiDeps {
   db: Db;
@@ -20,6 +21,12 @@ const PUBLIC = new Set(["/api/v1/auth/login", "/api/v1/auth/logout"]);
 function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   const r = schema.safeParse(body ?? {});
   if (!r.success) throw new AppError("BAD_REQUEST", 400, "Dữ liệu gửi lên không hợp lệ");
+  return r.data;
+}
+
+function runId(id: string): string {
+  const r = z.uuid().safeParse(id);
+  if (!r.success) throw new AppError("RUN_NOT_FOUND", 404, "Không có trận này");
   return r.data;
 }
 
@@ -86,6 +93,25 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post("/player/spirit-root/reroll", async () => {
         await rerollSpiritRoot(deps.db, deps.seed());
         return ok(await loadState(deps.db));
+      });
+
+      api.post("/runs", async (req, reply) => {
+        const body = parse(StartRunRequest, req.body);
+        return reply.code(201).send(ok(await startRun(deps.db, body, deps.seed())));
+      });
+
+      api.post<{ Params: { id: string } }>("/runs/:id/finish", async (req) => {
+        const body = parse(z.object({ result: z.unknown() }), req.body);
+        return ok(
+          await endRun(deps.db, runId(req.params.id), { kind: "finish", result: body.result }),
+        );
+      });
+
+      api.post<{ Params: { id: string } }>("/runs/:id/abandon", async (req) => {
+        const body = parse(AbandonRunRequest, req.body);
+        return ok(
+          await endRun(deps.db, runId(req.params.id), { kind: "abandon", result: body.result }),
+        );
       });
     },
     { prefix: "/api/v1" },

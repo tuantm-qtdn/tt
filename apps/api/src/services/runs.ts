@@ -1,0 +1,213 @@
+import {
+  type ActiveRun,
+  GAME_DATA,
+  REALMS,
+  Rng,
+  type RunMode,
+  type RunOutcome,
+  type RunResult,
+  StoredSpiritRoot,
+  computeRunRewards,
+  gainCultivation,
+  makeCatalog,
+  rewardSeed,
+  validateRunResult,
+} from "@tt/shared";
+import { and, eq, sql } from "drizzle-orm";
+import type { Db } from "../db/client.ts";
+import { characters, currencies, eventLog, players, runs, zoneProgress } from "../db/schema.ts";
+import { AppError } from "../errors.ts";
+
+const catalog = makeCatalog(GAME_DATA);
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+async function lockPlayer(tx: Tx) {
+  const [p] = await tx.select().from(players).limit(1).for("update");
+  if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
+  return p;
+}
+
+export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
+  return {
+    id: r.id,
+    zoneId: r.zoneId,
+    characterId: r.characterId,
+    mode: r.mode as RunMode,
+    seed: r.seed,
+    startedAt: r.startedAt.toISOString(),
+  };
+}
+
+/** POST /runs: kiểm tra giới đã mở, tu sĩ đã mở, chưa có trận đang chơi. */
+export async function startRun(
+  db: Db,
+  req: { zoneId: string; characterId: string; mode: RunMode },
+  seed: string,
+): Promise<ActiveRun> {
+  return db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const zone = GAME_DATA.zones.find((z) => z.id === req.zoneId);
+    if (!zone) throw new AppError("BAD_REQUEST", 400, `Không có giới "${req.zoneId}"`);
+    if (p.realmLevel < zone.unlockRealm)
+      throw new AppError("ZONE_LOCKED", 403, `${zone.name} chưa mở ở cảnh giới hiện tại`);
+    const [ch] = await tx
+      .select()
+      .from(characters)
+      .where(and(eq(characters.playerId, p.id), eq(characters.characterId, req.characterId)));
+    if (!ch?.unlocked) throw new AppError("CHARACTER_LOCKED", 403, "Tu sĩ này chưa mở khóa");
+
+    const [active] = await tx
+      .select({ id: runs.id })
+      .from(runs)
+      .where(and(eq(runs.playerId, p.id), eq(runs.status, "active")));
+    if (active) throw new AppError("RUN_ALREADY_ACTIVE", 409, "Đang có một trận chưa kết thúc");
+
+    const [run] = await tx
+      .insert(runs)
+      .values({
+        playerId: p.id,
+        zoneId: zone.id,
+        mode: req.mode,
+        characterId: req.characterId,
+        seed,
+      })
+      .returning();
+    if (!run) throw new Error("không tạo được trận");
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: "run.started",
+      payload: { runId: run.id, zoneId: zone.id, characterId: req.characterId, mode: req.mode },
+    });
+    return toActiveRun(run);
+  });
+}
+
+const ZERO = { cultivationExp: 0, spiritStones: 0, insight: 0 };
+
+/**
+ * Kết thúc trận (finish) hoặc bỏ trận (abandon) theo luồng mục 2.3: khóa người chơi, kiểm tra
+ * kết quả, tính thưởng bằng seed của trận, cộng tu vi, ghi lại. Trận đã kết thúc thì trả lại
+ * outcome cũ, nên gửi hai lần chỉ nhận thưởng một lần.
+ */
+export async function endRun(
+  db: Db,
+  runId: string,
+  input: { kind: "finish"; result: unknown } | { kind: "abandon"; result: RunResult | undefined },
+): Promise<RunOutcome> {
+  return db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const [run] = await tx
+      .select()
+      .from(runs)
+      .where(and(eq(runs.id, runId), eq(runs.playerId, p.id)))
+      .for("update");
+    if (!run) throw new AppError("RUN_NOT_FOUND", 404, "Không có trận này");
+    if (run.status !== "active") {
+      if (run.outcome) return run.outcome as RunOutcome;
+      throw new AppError("RUN_NOT_ACTIVE", 409, "Trận đã kết thúc");
+    }
+
+    let result: RunResult | null = null;
+    if (input.kind === "finish" || input.result) {
+      const raw =
+        input.kind === "abandon" && input.result
+          ? { ...input.result, status: "retreat" as const }
+          : input.result;
+      const check = validateRunResult(
+        raw,
+        { zoneId: run.zoneId, characterId: run.characterId },
+        catalog,
+      );
+      if (!check.ok)
+        throw new AppError("RUN_RESULT_INVALID", 422, `Kết quả không hợp lệ: ${check.issues[0]}`);
+      result = check.result;
+    }
+
+    const zone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
+    if (!zone) throw new Error(`giới ${run.zoneId} không còn trong dữ liệu`);
+    const root = StoredSpiritRoot.parse(p.spiritRoot);
+    const rewards = result
+      ? computeRunRewards(Rng.fromSeed(rewardSeed(run.seed)), result, {
+          zone,
+          spiritRootElements: root.elements.length,
+          cultivationBonus: 0,
+        })
+      : ZERO;
+
+    const gain = gainCultivation(
+      p.realmLevel,
+      Number(p.cultivationExp),
+      rewards.cultivationExp,
+      REALMS,
+    );
+    const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
+    const outcome: RunOutcome = {
+      runId: run.id,
+      status,
+      rewards,
+      realmBefore: p.realmLevel,
+      realmAfter: gain.realmLevel,
+      levelsGained: gain.levelsGained,
+      atBottleneck: gain.atBottleneck,
+      wastedExp: gain.wasted,
+    };
+
+    await tx
+      .update(players)
+      .set({
+        realmLevel: gain.realmLevel,
+        cultivationExp: String(gain.cultivationExp),
+        version: p.version + 1,
+      })
+      .where(eq(players.id, p.id));
+    const add = async (code: string, amount: number) => {
+      if (amount <= 0) return;
+      await tx
+        .update(currencies)
+        .set({ amount: sql`${currencies.amount} + ${amount}` })
+        .where(and(eq(currencies.playerId, p.id), eq(currencies.code, code)));
+    };
+    await add("linh-thach", rewards.spiritStones);
+    await add("ngo-dao", rewards.insight);
+
+    if (result) {
+      // Thông thạo tu sĩ tăng theo số giây đã chơi (mục 1.8b).
+      await tx
+        .update(characters)
+        .set({ masteryExp: sql`${characters.masteryExp} + ${Math.floor(result.survivedSec)}` })
+        .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
+      const won = result.status === "victory";
+      const time = won ? Math.round(result.survivedSec) : null;
+      await tx
+        .insert(zoneProgress)
+        .values({
+          playerId: p.id,
+          zoneId: run.zoneId,
+          mode: run.mode,
+          cleared: won,
+          bestTimeSec: time,
+          bestKills: result.kills,
+        })
+        .onConflictDoUpdate({
+          target: [zoneProgress.playerId, zoneProgress.zoneId, zoneProgress.mode],
+          set: {
+            cleared: sql`${zoneProgress.cleared} or excluded.cleared`,
+            bestTimeSec: sql`least(${zoneProgress.bestTimeSec}, excluded.best_time_sec)`,
+            bestKills: sql`greatest(${zoneProgress.bestKills}, excluded.best_kills)`,
+          },
+        });
+    }
+
+    await tx
+      .update(runs)
+      .set({ status, result, outcome, endedAt: new Date() })
+      .where(eq(runs.id, run.id));
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: input.kind === "abandon" ? "run.abandoned" : "run.finished",
+      payload: outcome,
+    });
+    return outcome;
+  });
+}
