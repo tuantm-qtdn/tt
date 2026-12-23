@@ -336,6 +336,7 @@ export const ZONE_GROUNDS: readonly GroundEntry[] = [
     zoneId: "van-doc-trach",
     tiles: tiles("swamp", 0, 3),
     light: 0.8,
+    ambience: "fog",
     props: props(
       "doc-cay-1",
       "doc-cay-2",
@@ -350,12 +351,14 @@ export const ZONE_GROUNDS: readonly GroundEntry[] = [
     zoneId: "hoa-diem-son",
     tiles: tiles("volcanic_floor", 0, 6),
     light: 0.75,
+    ambience: "embers",
     props: props("hoa-cay-1", "hoa-cay-2", "hoa-gai", "hoa-gai", "hoa-tuong", "hoa-dan", "hoa-tru"),
   },
   {
     zoneId: "han-bang-coc",
     tiles: tiles("ice", 0, 3),
     light: 0.6,
+    ambience: "snow",
     props: props(
       "bang-cay-1",
       "bang-cay-2",
@@ -370,6 +373,7 @@ export const ZONE_GROUNDS: readonly GroundEntry[] = [
     zoneId: "co-chien-truong",
     tiles: tiles("grey_dirt", 0, 7),
     light: 1.2,
+    ambience: "fog",
     props: props(
       "chien-cay-1",
       "chien-co",
@@ -385,6 +389,7 @@ export const ZONE_GROUNDS: readonly GroundEntry[] = [
     zoneId: "huyet-hai",
     tiles: tiles("demonic_red", 1, 9),
     light: 0.75,
+    ambience: "rain",
     props: props(
       "huyet-cay-1",
       "huyet-cay-2",
@@ -400,18 +405,21 @@ export const ZONE_GROUNDS: readonly GroundEntry[] = [
       (n) => `${DNGN}/floor/black_cobalt${n}.png`,
     ),
     light: 1.2,
+    ambience: "storm",
     props: props("loi-cay", "loi-co", "loi-co", "loi-bia-1", "loi-bia-2", "loi-dan", "loi-tru"),
   },
   {
     zoneId: "hu-khong-loan-luu",
     tiles: tiles("marble_floor", 1, 6),
     light: 1,
+    ambience: "stars",
     props: props("hu-cay", "hu-tua", "hu-tua", "hu-bia", "hu-cau", "hu-tam-giac", "hu-dan"),
   },
   {
     zoneId: "thien-kiep-dai",
     tiles: tiles("white_marble", 0, 9),
     light: 0.42,
+    ambience: "storm",
     props: props(
       "thien-cay-1",
       "thien-cay-2",
