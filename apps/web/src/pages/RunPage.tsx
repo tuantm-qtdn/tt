@@ -1,25 +1,65 @@
-import { useEffect, useRef, useState } from "react";
+import { type ActiveRun, GAME_DATA, type RunOutcome, type RunResult } from "@tt/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { api } from "../api/client.ts";
+import { useGame } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
-import type { RunResult } from "@tt/shared";
+import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
+import type { RunSceneOptions } from "../game/RunScene.ts";
+import { newLog, Recorder, replay } from "../game/sim/replay.ts";
+import { World } from "../game/sim/world.ts";
 import { LevelUpPanel } from "./LevelUpPanel.tsx";
-import { RunSummary } from "./RunSummary.tsx";
+import { RunSummary, type ServerSubmit } from "./RunSummary.tsx";
 
 const fmtTime = (sec: number) => {
   const s = Math.max(0, Math.floor(sec));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/** Giai đoạn 1 chỉ có một giới và một tu sĩ; T13 thêm màn chọn. */
-const ZONE = "thanh-van-son";
-const CHARACTER = "kiem-tu";
+/** Chơi thử (không lưu) vào thẳng giới đầu bằng tu sĩ đầu. */
+const PRACTICE_ZONE = "thanh-van-son";
+const PRACTICE_CHARACTER = "kiem-tu";
+const DT = GAME_DATA.runRules.fixedStep;
 
-/** Bảng thử nghiệm chỉ hiện ở bản dev hoặc khi thêm ?dev vào địa chỉ. */
-const showDev = import.meta.env.DEV || new URLSearchParams(location.search).has("dev");
+const query = () => new URLSearchParams(location.search);
 
-/** Màn trận /run: Phaser vẽ, React lo HUD và lớp phủ (mục 2.8). */
+/**
+ * Màn trận /run (mục 2.8). Có trận đang chơi trên server thì chơi trận đó: chỉ số và seed do
+ * server cấp, nhật ký lưu IndexedDB để mở lại app chơi tiếp, hết trận gửi kết quả. Không có
+ * (hoặc thêm ?practice) thì chơi thử, không lưu.
+ */
 export function RunPage() {
+  const { status } = useGame();
+  // Chốt trận lúc mở màn: hết trận thì server xóa activeRun, nhưng màn tổng kết phải ở lại.
+  const [run, setRun] = useState<ActiveRun | null | undefined>(undefined);
+  useEffect(() => {
+    if (run !== undefined || status.kind === "loading") return;
+    setRun(
+      status.kind === "ready" && !query().has("practice")
+        ? (status.player?.activeRun ?? null)
+        : null,
+    );
+  }, [run, status]);
+  if (run === undefined) return <Loading />;
+  return <RunScreen run={run} />;
+}
+
+function Loading() {
+  return <p className="m-0 grid h-full place-items-center text-muted">Đang mở bí cảnh…</p>;
+}
+
+function RunScreen({ run }: { run: ActiveRun | null }) {
+  const { refresh } = useGame();
+  const navigate = useNavigate();
+  // Bảng thử nghiệm chỉ có khi chơi thử, vì lệnh dev làm trận không chạy lại được từ nhật ký.
+  const showDev = !run && (import.meta.env.DEV || query().has("dev"));
+  const zoneId = run?.zoneId ?? PRACTICE_ZONE;
+  const characterId = run?.characterId ?? PRACTICE_CHARACTER;
+  const bossId = GAME_DATA.zones.find((z) => z.id === zoneId)?.boss.id;
+  const bossName = GAME_DATA.monsters.find((m) => m.id === bossId)?.name ?? "Boss";
+  const [server, setServer] = useState<ServerSubmit | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef(new RunBridge());
   const [hud, setHud] = useState<HudSnapshot | null>(null);
@@ -28,7 +68,27 @@ export function RunPage() {
   const [levelUp, setLevelUp] = useState<LevelUpView | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
-  const seed = `dev-${runKey}`;
+  const seed = run?.seed ?? `dev-${runKey}`;
+
+  const submit = useCallback(
+    async (r: RunResult) => {
+      if (!run) return;
+      setServer({ kind: "sending" });
+      try {
+        const outcome = await api<RunOutcome>("POST", `/runs/${run.id}/finish`, { result: r });
+        setServer({ kind: "done", outcome });
+        await clearRunLog();
+        void refresh();
+      } catch (e) {
+        setServer({ kind: "error", message: e instanceof Error ? e.message : String(e) });
+      }
+    },
+    [run, refresh],
+  );
+
+  useEffect(() => {
+    if (result && run) void submit(result);
+  }, [result, run, submit]);
 
   useEffect(() => {
     if (!notice) return;
@@ -50,14 +110,32 @@ export function RunPage() {
     let destroy: (() => void) | undefined;
     let cancelled = false;
     // Phaser nặng nên chỉ tải khi vào trận.
-    void import("../game/createGame.ts").then(({ createRunGame }) => {
-      if (cancelled || !host.current) return;
-      destroy = createRunGame(
-        host.current,
-        { seed: `dev-${runKey}`, zoneId: ZONE, characterId: CHARACTER },
-        bridge,
-      );
-    });
+    void Promise.all([import("../game/createGame.ts"), run ? loadRunLog() : null]).then(
+      ([{ createRunGame }, saved]) => {
+        if (cancelled || !host.current) return;
+        const resume = run && saved?.runId === run.id ? saved : null;
+        const opts: RunSceneOptions = {
+          prepare: (viewW, viewH) => {
+            if (resume) return { world: replay(resume, DT), recorder: new Recorder(resume) };
+            const start = {
+              seed,
+              zoneId,
+              characterId,
+              viewW,
+              viewH,
+              ...(run ? { stats: run.stats } : {}),
+            };
+            return {
+              world: new World(start),
+              recorder: run ? new Recorder(newLog(run.id, start)) : null,
+            };
+          },
+          ...(run ? { persist: (log) => void saveRunLog(log) } : {}),
+          startPaused: resume !== null && resume.steps > 0,
+        };
+        destroy = createRunGame(host.current, opts, bridge);
+      },
+    );
     return () => {
       cancelled = true;
       off();
@@ -88,7 +166,7 @@ export function RunPage() {
           {hud.boss !== null ? (
             <div className="mt-1">
               <span className="text-lg text-[#c084fc]">
-                Thanh Vân Lão Thụ · pha {hud.bossPhase}
+                {bossName} · pha {hud.bossPhase}
               </span>
               <ProgressBar value={hud.boss} label="Máu boss" color="#c084fc" />
             </div>
@@ -100,7 +178,8 @@ export function RunPage() {
               {hud.shrine.timeLeft !== null ? ` · còn ${Math.ceil(hud.shrine.timeLeft)}s` : ""}
             </span>
           ) : null}
-          {showDev ? (
+          {!run ? <span className="text-base text-muted">Chơi thử, không lưu</span> : null}
+          {showDev || query().has("dev") ? (
             <span className="text-base text-muted">
               {Math.round(hud.fps)} fps · {hud.alive} yêu thú · {hud.gems} linh khí
             </span>
@@ -148,10 +227,12 @@ export function RunPage() {
       {result ? (
         <RunSummary
           result={result}
-          zoneId={ZONE}
-          characterId={CHARACTER}
+          zoneId={zoneId}
+          characterId={characterId}
           seed={seed}
-          onRestart={() => setRunKey((k) => k + 1)}
+          server={server}
+          onRetry={() => void submit(result)}
+          onRestart={() => (run ? void navigate("/vao-tran") : setRunKey((k) => k + 1))}
         />
       ) : null}
 
