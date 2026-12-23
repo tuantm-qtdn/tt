@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 
 const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
   {
@@ -34,6 +35,8 @@ export function ThemPage() {
           </div>
         ),
       )}
+      <h2 className="m-0 text-2xl">Âm thanh</h2>
+      <AudioToggles />
     </div>
   );
 }

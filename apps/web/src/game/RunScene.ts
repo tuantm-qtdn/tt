@@ -1,5 +1,6 @@
 import { FX_MANIFEST, GAME_DATA, maxLevelOf } from "@tt/shared";
 import * as Phaser from "phaser";
+import { audio } from "../audio/audio.ts";
 import { DIGIT_CELL, drawVignette, makeDigits } from "./art.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import { MoveInput } from "./input.ts";
@@ -87,6 +88,8 @@ export class RunScene extends Phaser.Scene {
   private speed = 1;
   private god = false;
   private shownLevelUp = false;
+  /** Trị số khung trước, để biết lúc nào cần phát tiếng. */
+  private heard = { hp: 0, xp: 0, boss: -1 };
   private readonly hud: HudSnapshot = {
     t: 0,
     duration: 0,
@@ -298,6 +301,7 @@ export class RunScene extends Phaser.Scene {
   private publishLevelUp(): void {
     const w = this.world;
     const choices = w.levelUp;
+    if (choices && !this.shownLevelUp) audio.play("len-cap");
     this.shownLevelUp = choices !== null;
     if (!choices) {
       this.bridge.emitLevelUp(null);
@@ -376,6 +380,7 @@ export class RunScene extends Phaser.Scene {
     }
 
     this.sync(delta / 1000);
+    this.listen();
 
     if (w.notice) {
       this.bridge.emitNotice(w.notice);
@@ -431,6 +436,17 @@ export class RunScene extends Phaser.Scene {
         this.setPaused(true);
       }
     }
+  }
+
+  private listen(): void {
+    const w = this.world;
+    const boss = w.encounters.bossIndex;
+    if (w.hp < this.heard.hp) audio.play("bi-thuong");
+    if (w.xp > this.heard.xp) audio.play("linh-khi");
+    if (boss >= 0 && this.heard.boss < 0) audio.play("boss-ra");
+    this.heard.hp = w.hp;
+    this.heard.xp = w.xp;
+    this.heard.boss = boss;
   }
 
   private playOnce(key: string, x: number, y: number, size: number): void {
@@ -594,7 +610,10 @@ export class RunScene extends Phaser.Scene {
       if (!s) continue;
       const type = enc.itype[k] ?? Item.None;
       if (type === Item.None) {
-        if (s.visible) s.setVisible(false);
+        if (s.visible) {
+          s.setVisible(false);
+          audio.play("nhat-do");
+        }
         continue;
       }
       if (this.itemTex[k] !== type) {
@@ -634,6 +653,7 @@ export class RunScene extends Phaser.Scene {
 
     // Số sát thương: bay lên rồi tắt, tối đa maxDamageNumbers cái cùng lúc.
     w.damageNumbers.drain((x, y, value, crit) => {
+      audio.play(crit ? "chi-mang" : "trung");
       const t = this.numbers[this.numberNext];
       this.numberLife[this.numberNext] = NUMBER_LIFE;
       this.numberNext = (this.numberNext + 1) % this.numbers.length;

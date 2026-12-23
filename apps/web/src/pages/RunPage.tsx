@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame } from "../api/game.tsx";
+import { audio } from "../audio/audio.ts";
+import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
@@ -94,6 +96,13 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   useEffect(() => {
     if (result && run) void submit(result);
   }, [result, run, submit]);
+
+  const ended = hud?.status ?? null;
+  const bossAlive = hud !== null && hud.boss !== null;
+  useEffect(() => {
+    if (ended) audio.music(ended === "victory" ? "thang" : "thua");
+    else audio.music(bossAlive ? "boss" : "tran");
+  }, [ended, bossAlive]);
 
   useEffect(() => {
     if (!notice) return;
@@ -231,6 +240,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <Button variant="primary" onClick={() => cmd()?.resume()}>
             Tiếp tục
           </Button>
+          <AudioToggles />
           <Button onClick={() => cmd()?.retreat()}>Rút lui</Button>
         </Overlay>
       ) : null}
@@ -249,7 +259,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
 
       {hud && !hud.status && !levelUp ? <OwnedSkills hud={hud} /> : null}
 
-      {showDev && hud && !hud.status && !levelUp ? (
+      {showDev && hud && !hud.status && !hud.paused && !levelUp ? (
         <div className="absolute inset-x-2 bottom-24 flex flex-wrap gap-1 text-base">
           <DevButton onClick={() => cmd()?.dev.fill(400)}>400 yêu thú</DevButton>
           <DevButton onClick={() => cmd()?.dev.killAround(160)}>Diệt quanh</DevButton>
