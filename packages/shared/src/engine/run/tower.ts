@@ -8,7 +8,7 @@ export interface TowerBoss {
   /** Tầng 10: boss tinh anh. Tầng 5: phân thân yếu hơn của chính boss đó. */
   readonly elite: boolean;
   readonly hpMult: number;
-  /** Nhân sát thương các đòn có vùng báo trước. */
+  /** Nhân sát thương chạm và các đòn có vùng báo trước. */
   readonly damageMult: number;
   readonly cooldownMult: number;
   readonly traits: readonly EliteTrait[];
@@ -21,10 +21,17 @@ export interface TowerFloor {
   readonly count: number;
   readonly perSec: number;
   readonly hpMult: number;
+  /** Nhân sát thương chạm. */
+  readonly damageMult: number;
   readonly monsters: readonly { readonly id: string; readonly weight: number }[];
   readonly boss: TowerBoss | null;
   /** Tinh anh hộ vệ ra cùng boss. */
-  readonly guards: readonly { readonly id: string; readonly traits: readonly EliteTrait[] }[];
+  readonly guards: readonly {
+    readonly id: string;
+    readonly hpMult: number;
+    readonly damageMult: number;
+    readonly traits: readonly EliteTrait[];
+  }[];
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -34,6 +41,7 @@ export function towerFloors(zone: Zone): TowerFloor[] {
   // Yêu thú thường theo thứ tự xuất hiện trong giới, từ yếu tới mạnh.
   const normals = [...new Set(zone.waves.flatMap((w) => w.monsters.map((m) => m.id)))];
   const elites = [...new Set(zone.elites.map((e) => e.id))];
+  const power = zone.tier > 1 ? TOWER.upperStages : { hpMult: 1, damageMult: 1 };
   return TOWER.mixes.map((mix, k) => {
     const floor = k + 1;
     const isTop = floor === TOWER.floors;
@@ -43,7 +51,8 @@ export function towerFloors(zone: Zone): TowerFloor[] {
       floor,
       count: boss ? boss.escorts : TOWER.count.base + TOWER.count.perFloor * floor,
       perSec: r3(TOWER.perSec.base + TOWER.perSec.perFloor * floor),
-      hpMult: r3(1 + TOWER.hpPerFloor * k),
+      hpMult: r3(power.hpMult * (1 + TOWER.hpPerFloor * k)),
+      damageMult: r3(power.damageMult * (1 + TOWER.damagePerFloor * k)),
       monsters: mix.map((i) => ({
         id: normals[Math.min(i, normals.length - 1)] ?? "",
         weight: 1,
@@ -52,13 +61,13 @@ export function towerFloors(zone: Zone): TowerFloor[] {
         ? {
             id: zone.boss.id,
             elite: isTop,
-            hpMult: boss.hpMult,
-            damageMult: boss.damageMult,
+            hpMult: r3(power.hpMult * boss.hpMult),
+            damageMult: r3(power.damageMult * boss.damageMult),
             cooldownMult: boss.cooldownMult,
             traits: boss.traits,
           }
         : null,
-      guards: isTop ? elites.map((id) => ({ id, traits: TOWER.guardTraits })) : [],
+      guards: isTop ? elites.map((id) => ({ id, ...power, traits: TOWER.guardTraits })) : [],
     };
   });
 }

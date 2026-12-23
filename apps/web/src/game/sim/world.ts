@@ -669,6 +669,7 @@ export class World {
         this.px + Math.cos(a) * this.spawnRadius,
         this.py + Math.sin(a) * this.spawnRadius,
         f.hpMult,
+        f.damageMult,
       );
     }
     if (this.floorSpawned < f.count || this.alive > 0 || f.boss?.elite) return;
