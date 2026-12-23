@@ -1,6 +1,7 @@
 import { GAME_DATA } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import atlas from "../public/sprites/atlas.json" with { type: "json" };
+import { ITEM_ARTS, itemCell } from "../src/game/item-manifest.ts";
 import {
   characterSprite,
   GROUNDS,
@@ -33,5 +34,15 @@ describe("sprite-manifest", () => {
   it("phi kiếm xoay theo hướng bay, cầu lửa thì không", () => {
     expect(spriteFacing("proj-sword")).toBeCloseTo(0);
     expect(spriteFacing("proj-fire")).toBeNull();
+  });
+});
+
+describe("item-manifest", () => {
+  it("mọi mẫu trang bị đều có hình", () => {
+    expect(GAME_DATA.gearTemplates.filter((g) => !itemCell(g.id)).map((g) => g.id)).toEqual([]);
+  });
+
+  it("khóa không trùng", () => {
+    expect(new Set(ITEM_ARTS.map((a) => a.key)).size).toBe(ITEM_ARTS.length);
   });
 });
