@@ -1,6 +1,8 @@
 import { GAME_DATA, TOWER, towerFirstClear, towerFloorNo, towerUnlocked } from "@tt/shared";
 import type { Player } from "../api/game.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
+import { SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { StagePicker } from "../components/ui/StagePicker.tsx";
 
 const ZONES = GAME_DATA.zones;
 
@@ -41,60 +43,54 @@ export function ThapPanel(props: {
   onChange: (zoneId: string) => void;
 }) {
   const rows = towerRows(props.zones);
+  const row = rows.find((r) => r.zoneId === props.value);
+  const zone = row ? ZONES[row.stage] : undefined;
+  const left = row && zone ? towerFirstClear(zone, row.best, TOWER.floors) : null;
   return (
-    <section aria-label="Tháp Cửu Trọng" className="flex flex-col gap-2">
-      <h2 className="m-0 flex justify-between text-xl text-muted">
+    <div className="flex flex-col gap-2">
+      <p className="m-0 flex justify-between text-lg text-muted">
         <span>Tháp Cửu Trọng</span>
         <span className="text-gold">
           Tầng cao nhất {towerTop(rows)}/{ZONES.length * TOWER.floors}
         </span>
-      </h2>
-      {rows.map((r) => {
-        const zone = ZONES[r.stage];
-        if (!zone) return null;
-        const boss = GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name;
-        const left = towerFirstClear(zone, r.best, TOWER.floors);
-        return (
-          <button
-            key={r.zoneId}
-            type="button"
-            disabled={!r.open}
-            aria-pressed={r.zoneId === props.value}
-            onClick={() => props.onChange(r.zoneId)}
-            className={`px-frame flex flex-col gap-1 p-3 text-left text-lg disabled:opacity-50 ${
-              r.zoneId === props.value ? "bg-panel-2 [--px-c:var(--color-jade)]" : "bg-panel"
-            }`}
-          >
-            <span className="flex justify-between gap-2">
-              <span className="text-xl text-gold">
-                Tầng {towerFloorNo(r.stage, 1)}–{towerFloorNo(r.stage, TOWER.floors)}
+      </p>
+      <StagePicker
+        label="Trọng tháp"
+        value={props.value}
+        onChange={props.onChange}
+        stages={rows.map((r) => ({
+          zoneId: r.zoneId,
+          boss: ZONES[r.stage]?.boss.id ?? "",
+          name: `Tầng ${towerFloorNo(r.stage, 1)}–${towerFloorNo(r.stage, TOWER.floors)}`,
+          note: ZONES[r.stage]?.name ?? "",
+          done: r.cleared,
+          locked: r.open ? null : "Phá trọng dưới để mở",
+        }))}
+      >
+        {row?.open && zone ? (
+          <>
+            <p className="m-0 flex justify-between">
+              <span className="text-muted">
+                Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
               </span>
-              <span className={r.cleared ? "text-jade" : "text-muted"}>
-                {r.cleared
-                  ? "đã phá"
-                  : r.open
-                    ? `${r.best}/${TOWER.floors} tầng`
-                    : "phá trọng dưới để mở"}
+              <span className={row.cleared ? "text-jade" : ""}>
+                {row.cleared ? "Đã phá" : `${row.best}/${TOWER.floors} tầng`}
               </span>
-            </span>
-            {r.open ? (
-              <>
-                <ProgressBar value={r.best / TOWER.floors} label={`Tiến độ trọng ${r.stage + 1}`} />
-                <span className="text-muted">
-                  {zone.name} · boss {boss}
-                  {zone.mechanicDesc ? ` · ${zone.mechanicDesc}` : ""}
-                </span>
-                {left.floors > 0 ? (
-                  <span className="text-muted">
-                    Thưởng lần đầu còn: {left.spiritStones.toLocaleString("vi-VN")} linh thạch,{" "}
-                    {left.insight} Ngộ đạo
-                  </span>
-                ) : null}
-              </>
+            </p>
+            <ProgressBar value={row.best / TOWER.floors} label={`Tiến độ trọng ${row.stage + 1}`} />
+            {zone.mechanicDesc ? <p className="m-0 text-muted">{zone.mechanicDesc}</p> : null}
+            {left && left.floors > 0 ? (
+              <p className="m-0 flex flex-wrap items-center gap-x-2">
+                <span className="text-muted">Thưởng lần đầu còn</span>
+                <SmallIcon icon="linh-thach" label="linh thạch" />
+                {left.spiritStones.toLocaleString("vi-VN")}
+                <SmallIcon icon="ngo-dao" label="Ngộ đạo" />
+                {left.insight}
+              </p>
             ) : null}
-          </button>
-        );
-      })}
-    </section>
+          </>
+        ) : null}
+      </StagePicker>
+    </div>
   );
 }

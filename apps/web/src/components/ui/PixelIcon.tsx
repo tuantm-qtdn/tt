@@ -1,6 +1,16 @@
 /** Icon vẽ trên lưới 8×8, mỗi ô là một pixel. "#" là pixel tô. */
 type Glyph =
-  "pause" | "reroll" | "ban" | "lock" | "filter" | "sort" | "back" | "settings" | "up" | "close";
+  | "pause"
+  | "reroll"
+  | "ban"
+  | "lock"
+  | "filter"
+  | "sort"
+  | "back"
+  | "settings"
+  | "up"
+  | "close"
+  | "check";
 
 const GLYPHS: Record<Glyph, readonly string[]> = {
   pause: [
@@ -81,6 +91,16 @@ const GLYPHS: Record<Glyph, readonly string[]> = {
     "...##...",
     "...##...",
     "...##...",
+    "........",
+  ],
+  check: [
+    "........",
+    ".......#",
+    "......##",
+    "#....##.",
+    "##..##..",
+    ".####...",
+    "..##....",
     "........",
   ],
   close: [

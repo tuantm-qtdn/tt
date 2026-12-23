@@ -1,24 +1,48 @@
 import type { ModeRules, RunMode } from "@tt/shared";
 
-export const MODES: readonly { id: RunMode; name: string; desc: string }[] = [
-  { id: "thuong", name: "Lịch luyện", desc: "Chế độ chính: sống hết giờ rồi hạ boss." },
+export const MODES: readonly {
+  id: RunMode;
+  name: string;
+  desc: string;
+  /** Mã hình trong lưới vật phẩm. */
+  icon: string;
+}[] = [
+  {
+    id: "thuong",
+    icon: "xich-tieu-kiem",
+    name: "Lịch luyện",
+    desc: "Chế độ chính: sống hết giờ rồi hạ boss.",
+  },
   {
     id: "leo-thap",
+    icon: "linh-lung-thap",
     name: "Leo tháp",
     desc: "Diệt hết yêu thú để lên tầng. Tầng 5 có boss, tầng 10 có boss tinh anh.",
   },
-  { id: "tam-ma", name: "Tâm ma", desc: "Giới đã phá đảo: yêu thú mạnh gấp đôi, thưởng gấp đôi." },
+  {
+    id: "tam-ma",
+    icon: "huyet-phu",
+    name: "Tâm ma",
+    desc: "Giới đã phá đảo: yêu thú mạnh gấp đôi, thưởng gấp đôi.",
+  },
   {
     id: "vo-tan",
+    icon: "phien-thien-an",
     name: "Vô tận",
     desc: "Thiên kiếp vô tận: không giới hạn giờ, sống càng lâu càng tốt.",
   },
   {
     id: "ngay",
+    icon: "hoang-phu",
     name: "Thử thách ngày",
     desc: "Cùng một thử thách cả ngày, lần đầu thưởng gấp rưỡi.",
   },
-  { id: "tu-tao", name: "Tự tạo", desc: "Tự chỉnh để luyện tập, không có thưởng." },
+  {
+    id: "tu-tao",
+    icon: "dong-lo",
+    name: "Tự tạo",
+    desc: "Tự chỉnh để luyện tập, không có thưởng.",
+  },
 ];
 
 const x = (v: number) => `×${(Math.round(v * 100) / 100).toLocaleString("vi-VN")}`;

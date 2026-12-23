@@ -24,13 +24,22 @@ interface Props {
   selectedId?: string | null;
   onSelect: (id: string) => void;
   renderIcon?: (n: TreeNode) => ReactNode;
+  /** Chiều cao khung, mặc định 60% màn. */
+  className?: string;
 }
 
 /**
  * Cây kéo bằng một ngón, chụm hai ngón hoặc nút +/− để phóng to (dùng được một tay).
  * Nút là <button> nên chạm, Tab và Enter đều chọn được.
  */
-export function TreeView({ nodes, focusId, selectedId, onSelect, renderIcon }: Props) {
+export function TreeView({
+  nodes,
+  focusId,
+  selectedId,
+  onSelect,
+  renderIcon,
+  className = "h-[60vh]",
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
   const b = useMemo(() => treeBounds(nodes), [nodes]);
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
@@ -42,7 +51,7 @@ export function TreeView({ nodes, focusId, selectedId, onSelect, renderIcon }: P
     const focus = nodes.find((n) => n.id === focusId) ?? nodes[0];
     if (!el || !focus) return;
     const { cx, cy } = nodeCenter(focus, b);
-    setView({ scale: 1, x: el.clientWidth / 2 - cx, y: el.clientHeight / 3 - cy });
+    setView({ scale: 1, x: el.clientWidth / 2 - cx, y: Math.min(12, el.clientHeight / 3 - cy) });
     // Chỉ căn giữa khi đổi cây (không theo từng lần nút đổi trạng thái).
   }, [focusId, b.width, b.height]);
 
@@ -91,10 +100,10 @@ export function TreeView({ nodes, focusId, selectedId, onSelect, renderIcon }: P
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
   return (
-    <div className="relative">
+    <div className={`relative min-h-64 ${className}`}>
       <div
         ref={box}
-        className="px-frame relative h-[60vh] min-h-80 touch-none overflow-hidden bg-ink select-none"
+        className="px-frame absolute inset-0 touch-none overflow-hidden bg-panel-2 select-none"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -130,7 +139,7 @@ export function TreeView({ nodes, focusId, selectedId, onSelect, renderIcon }: P
                     y1={a.cy}
                     x2={c.cx}
                     y2={c.cy}
-                    stroke={lit ? "var(--color-gold)" : "var(--color-line)"}
+                    stroke={lit ? "var(--color-qi)" : "var(--color-line)"}
                     strokeWidth={lit ? 4 : 2}
                     strokeDasharray={lit ? undefined : "4 4"}
                   />
@@ -157,9 +166,9 @@ export function TreeView({ nodes, focusId, selectedId, onSelect, renderIcon }: P
                 onClick={() => {
                   if (moved.current < 8) onSelect(n.id);
                 }}
-                className={`px-frame absolute flex flex-col items-center justify-center bg-panel ${
-                  n.state === "locked" ? "opacity-40" : ""
-                } ${sel ? "bg-panel-2" : ""}`}
+                className={`px-frame absolute flex flex-col items-center justify-center ${
+                  n.state === "locked" ? "opacity-60" : ""
+                } ${sel || isActive(n) ? "bg-on" : "bg-panel"}`}
                 style={{
                   left: c.cx - NODE / 2,
                   top: c.cy - NODE / 2,
@@ -188,7 +197,7 @@ export function TreeView({ nodes, focusId, selectedId, onSelect, renderIcon }: P
           type="button"
           aria-label="Phóng to"
           onClick={() => zoomButton(1.25)}
-          className="px-frame size-11 bg-panel text-2xl"
+          className="px-btn size-11 bg-panel text-2xl"
         >
           +
         </button>
@@ -196,7 +205,7 @@ export function TreeView({ nodes, focusId, selectedId, onSelect, renderIcon }: P
           type="button"
           aria-label="Thu nhỏ"
           onClick={() => zoomButton(0.8)}
-          className="px-frame size-11 bg-panel text-2xl"
+          className="px-btn size-11 bg-panel text-2xl"
         >
           −
         </button>
