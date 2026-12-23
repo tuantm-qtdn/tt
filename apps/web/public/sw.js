@@ -1,8 +1,10 @@
 // Service worker của Tu Tiên (T32).
 // - /api/* không bao giờ đi qua cache: dữ liệu luôn lấy từ máy chủ.
-// - Tệp có hash trong /assets/ và ảnh, âm thanh: lấy cache trước, tải lần đầu thì lưu lại.
+// - Tệp có hash trong /assets/: lấy cache trước.
+// - Ảnh, âm thanh (/sprites, /audio, /fx, không có hash): lấy mạng trước, mất mạng mới dùng cache.
 // - Trang HTML: lấy mạng trước, mất mạng thì dùng bản đã lưu để ít nhất mở được khung game.
-const VERSION = "tt-v1";
+// Đổi VERSION thì cache cũ bị xóa khi service worker mới kích hoạt.
+const VERSION = "tt-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/sprites/icon-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -23,11 +25,17 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-const isStatic = (p) =>
-  p.startsWith("/assets/") ||
-  p.startsWith("/sprites/") ||
-  p.startsWith("/audio/") ||
-  p.startsWith("/fx/");
+const isHashed = (p) => p.startsWith("/assets/");
+const isMedia = (p) => p.startsWith("/sprites/") || p.startsWith("/audio/") || p.startsWith("/fx/");
+
+const save = (req, res) => {
+  // Không lưu phản hồi một phần (audio dùng Range) hay lỗi.
+  if (res.ok && res.status === 200) {
+    const copy = res.clone();
+    void caches.open(VERSION).then((c) => c.put(req, copy));
+  }
+  return res;
+};
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -50,20 +58,19 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  if (isStatic(url.pathname)) {
+  // Tệp có hash trong tên không bao giờ đổi nội dung: lấy cache trước.
+  if (isHashed(url.pathname)) {
+    e.respondWith(caches.match(req).then((hit) => hit ?? fetch(req).then((res) => save(req, res))));
+    return;
+  }
+
+  // Ảnh, âm thanh không có hash và có thể được sửa tại chỗ (atlas.png...): lấy mạng trước
+  // để luôn có bản mới, chỉ dùng cache khi mất mạng.
+  if (isMedia(url.pathname)) {
     e.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ??
-          fetch(req).then((res) => {
-            // Không lưu phản hồi một phần (audio dùng Range) hay lỗi.
-            if (res.ok && res.status === 200) {
-              const copy = res.clone();
-              void caches.open(VERSION).then((c) => c.put(req, copy));
-            }
-            return res;
-          }),
-      ),
+      fetch(req)
+        .then((res) => save(req, res))
+        .catch(() => caches.match(req).then((r) => r ?? Response.error())),
     );
   }
 });
