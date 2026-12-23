@@ -70,6 +70,7 @@ export async function loadState(db: Db): Promise<GameState> {
       cultivationExp: Number(p.cultivationExp),
       spiritRoot: StoredSpiritRoot.parse(p.spiritRoot),
       pillToxicity: p.pillToxicity,
+      alchemyExp: p.alchemyExp,
       version: p.version,
       currencies: wallet,
       characters: chars

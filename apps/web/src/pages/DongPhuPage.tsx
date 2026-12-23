@@ -131,7 +131,7 @@ function Cultivation({ player }: { player: Player }) {
                 <span className="text-gold">{Math.round((chance ?? 0) * 100)}%</span>
               </>
             ) : (
-              <span className="text-muted">cần {pillName}, thắng một trận để nhận</span>
+              <span className="text-muted">cần {pillName}, luyện ở Luyện đan (tab Thêm)</span>
             )}
           </p>
           <Button variant="gold" disabled={busy || !best} onClick={doBreak}>

@@ -475,3 +475,45 @@ export const Technique = z
     message: "chỉ công kích mới có thần thông riêng",
   });
 export type Technique = z.infer<typeof Technique>;
+
+/** Thảo dược (mục 1.7). Rơi trong bí cảnh từ giới bậc `zoneTier` trở lên. */
+export const Herb = z.object({
+  id: Id,
+  name: z.string().min(1),
+  desc: z.string().min(1),
+  element: ElementId,
+  zoneTier: z.number().int().min(1),
+});
+export type Herb = z.infer<typeof Herb>;
+
+/** Hiệu dụng của đan khi dùng. Giá trị là mức Phàm phẩm, nhân hệ số phẩm của viên đan. */
+export const PillEffect = z.discriminatedUnion("kind", [
+  /** Tu vi đan: cộng % tu vi cần để lên bậc hiện tại. */
+  z.object({ kind: z.literal("cultivation"), pct: z.number().positive() }),
+  /** Đột phá đan: dùng khi đột phá, không dùng trực tiếp. */
+  z.object({ kind: z.literal("breakthrough") }),
+  /** Buff đan: cộng chỉ số cho `runs` trận kế tiếp. */
+  z.object({
+    kind: z.literal("buff"),
+    stat: GearStat,
+    value: z.number().positive(),
+    runs: z.number().int().min(1),
+  }),
+  /** Tẩy tủy đan: roll lại linh căn, cần phẩm tối thiểu. */
+  z.object({ kind: z.literal("reroot"), minTier: z.number().int().min(1).max(7) }),
+]);
+export type PillEffect = z.infer<typeof PillEffect>;
+
+/** Đan phương: công thức ra một loại đan. */
+export const Recipe = z.object({
+  /** Cũng là mã viên đan trong kho chồng. */
+  id: Id,
+  name: z.string().min(1),
+  desc: z.string().min(1),
+  /** Cấp đan phương, so với cấp Đan thuật. */
+  level: z.number().int().min(1),
+  baseChance: z.number().min(0).max(1),
+  herbs: z.array(z.object({ herb: Id, qty: z.number().int().min(1) })).min(1),
+  effect: PillEffect,
+});
+export type Recipe = z.infer<typeof Recipe>;

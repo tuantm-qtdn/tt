@@ -3,7 +3,7 @@ import { CHARACTERS } from "./characters.ts";
 import { AFFIXES, GEAR_SLOTS, GEAR_TEMPLATES, GOD_TALENTS } from "./equipment.ts";
 import { FUSIONS } from "./fusions.ts";
 import { MONSTERS } from "./monsters.ts";
-import { REALMS } from "./realms.ts";
+import { BREAKTHROUGH_PILLS, REALMS } from "./realms.ts";
 import { RUN_RULES } from "./run-rules.ts";
 import {
   ActiveSkill,
@@ -15,6 +15,8 @@ import {
   GodTalent,
   Monster,
   Technique,
+  Herb,
+  Recipe,
   PassiveSkill,
   Realm,
   RunRules,
@@ -23,6 +25,7 @@ import {
 } from "./schema.ts";
 import { ACTIVE_SKILLS, PASSIVE_SKILLS } from "./skills.ts";
 import { TECHNIQUES } from "./techniques.ts";
+import { HERBS, RECIPES } from "./alchemy.ts";
 import { ZONES } from "./zones.ts";
 import { skillStatsAt } from "../engine/skill-stats.ts";
 import { FX_MANIFEST } from "./fx-manifest.ts";
@@ -41,6 +44,8 @@ export const GameData = z.object({
   affixes: z.array(Affix),
   godTalents: z.array(GodTalent),
   techniques: z.array(Technique),
+  herbs: z.array(Herb),
+  recipes: z.array(Recipe),
   runRules: RunRules,
 });
 export type GameData = z.infer<typeof GameData>;
@@ -59,6 +64,8 @@ export const GAME_DATA: GameData = {
   affixes: [...AFFIXES],
   godTalents: [...GOD_TALENTS],
   techniques: [...TECHNIQUES],
+  herbs: [...HERBS],
+  recipes: [...RECIPES],
   runRules: RUN_RULES,
 };
 
@@ -114,6 +121,25 @@ export function checkGameData(data: GameData): string[] {
     "techniques",
     data.techniques.map((t) => t.id),
   );
+  const herbIds = unique(
+    "herbs",
+    data.herbs.map((h) => h.id),
+  );
+  unique(
+    "recipes",
+    data.recipes.map((r) => r.id),
+  );
+  for (const r of data.recipes) {
+    for (const h of r.herbs)
+      if (!herbIds.has(h.herb)) errors.push(`${r.id}: không có thảo dược "${h.herb}"`);
+    if (new Set(r.herbs.map((h) => h.herb)).size !== r.herbs.length)
+      errors.push(`${r.id}: thảo dược lặp`);
+    const isPill = BREAKTHROUGH_PILLS.some((p) => p.id === r.id);
+    if (isPill !== (r.effect.kind === "breakthrough"))
+      errors.push(`${r.id}: đan đột phá phải trùng mã trong BREAKTHROUGH_PILLS`);
+  }
+  for (const p of BREAKTHROUGH_PILLS)
+    if (!data.recipes.some((r) => r.id === p.id)) errors.push(`${p.id}: chưa có đan phương`);
   const techniqueSkills = new Set<string>();
   for (const t of data.techniques) {
     if (t.skill) {
@@ -281,5 +307,6 @@ export * from "./realms.ts";
 export * from "./run-rules.ts";
 export * from "./schema.ts";
 export * from "./techniques.ts";
+export * from "./alchemy.ts";
 export * from "./skills.ts";
 export * from "./zones.ts";

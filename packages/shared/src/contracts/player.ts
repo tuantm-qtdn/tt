@@ -31,6 +31,8 @@ export const GameState = z.object({
       cultivationExp: z.number().min(0),
       spiritRoot: StoredSpiritRoot,
       pillToxicity: z.number().int().min(0),
+      /** Kinh nghiệm Đan thuật (mục 1.7). */
+      alchemyExp: z.number().int().min(0).default(0),
       version: z.number().int().min(0),
       currencies: z.record(CurrencyCode, z.number().min(0)),
       characters: z.array(

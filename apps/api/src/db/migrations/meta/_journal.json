@@ -43,6 +43,13 @@
       "when": 1798046232815,
       "tag": "0005_gifted_wrecking_crew",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798047200109,
+      "tag": "0006_crazy_tomas",
+      "breakpoints": true
     }
   ]
 }
