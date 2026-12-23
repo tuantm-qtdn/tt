@@ -22,13 +22,18 @@ export const ITEM_SHEET: IconSheet = {
   keys: ITEM_ARTS.map((a) => a.key),
 };
 
-/** Khóa là mã thần thông trong dữ liệu, nên thêm thần thông mà thiếu hình thì bake báo lỗi. */
+/**
+ * Khóa là mã thần thông trong dữ liệu, nên thêm thần thông mà thiếu hình thì bake báo lỗi.
+ * Thần thông riêng của công pháp (`technique`) chưa có hình nên tạm để ngoài lưới.
+ */
 export const SKILL_SHEET: IconSheet = {
   file: "skills.png",
   dir: "tu-ve/than-thong",
   cell: 32,
   columns: 8,
-  keys: [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].map((s) => s.id),
+  keys: [...GAME_DATA.activeSkills.filter((s) => !s.technique), ...GAME_DATA.passiveSkills].map(
+    (s) => s.id,
+  ),
 };
 
 /** Tài nguyên dùng mã tiền tệ của server; ngũ hành là `he-<mã>`, chỉ số là `stat-<mã>`. */
