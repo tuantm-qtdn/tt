@@ -14,7 +14,7 @@ import {
   spriteFacing,
   spriteScale,
 } from "./sprite-manifest.ts";
-import { ELEMENT_TINT, projectileTexture } from "./visuals.ts";
+import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
 /** Máy chậm thì bỏ bớt, không cố đuổi kịp (tránh vòng xoáy càng chậm càng nhiều bước). */
@@ -56,6 +56,7 @@ export class RunScene extends Phaser.Scene {
   private world!: World;
   private input2!: MoveInput;
   private player!: Phaser.GameObjects.Image;
+  private playerShadow!: Phaser.GameObjects.Ellipse;
   private ground!: Phaser.GameObjects.TileSprite;
   private monsterSprites: Phaser.GameObjects.Image[] = [];
   private monsterTex!: Int16Array;
@@ -213,6 +214,7 @@ export class RunScene extends Phaser.Scene {
         this.add.image(0, 0, ATLAS, "item-chest").setVisible(false).setDepth(6),
       );
     this.shrine = this.add.image(0, 0, ATLAS, "shrine").setVisible(false).setDepth(6);
+    this.playerShadow = this.add.ellipse(0, 0, 24, 9, 0x000000, 0.45).setDepth(8);
     this.player = this.add.image(0, 0, ATLAS, characterSprite(w.character.id)).setDepth(20);
     cam.startFollow(this.player, true);
     this.input2 = new MoveInput(this);
@@ -460,6 +462,7 @@ export class RunScene extends Phaser.Scene {
     const walking = this.input2.x !== 0 || this.input2.y !== 0;
     const hop = walking ? Math.abs(Math.sin(w.t * 12)) * 2 : 0;
     this.player.setPosition(w.px, w.py).setDisplayOrigin(16, 16 + hop);
+    this.playerShadow.setPosition(w.px, w.py + 15);
     // Hình gốc cầm vũ khí bên trái.
     this.player.setFlipX(w.facing > 0);
     this.player.setAlpha(w.invuln > 0 && Math.floor(w.t * 20) % 2 === 0 ? 0.5 : 1);
@@ -577,6 +580,8 @@ export class RunScene extends Phaser.Scene {
         continue;
       }
       if (!s.visible) s.setVisible(true);
+      const tex = summonTexture(skill);
+      if (s.frame.name !== tex) s.setFrame(tex);
       const sx = ars.sx[k] ?? 0;
       if (Math.abs(sx - s.x) > 0.2) s.setFlipX(sx > s.x);
       s.setPosition(sx, ars.sy[k] ?? 0);

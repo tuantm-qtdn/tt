@@ -1,5 +1,6 @@
 import {
   cellAt,
+  CHARACTER_SHEET,
   type IconSheet,
   ITEM_SHEET,
   sheetRows,
@@ -7,6 +8,7 @@ import {
   SMALL_SHEET,
   TECHNIQUE_SHEET,
 } from "../../game/icon-sheets.ts";
+import { characterSprite } from "../../game/sprite-manifest.ts";
 
 /** Bội số nguyên để pixel không nhòe. */
 type Zoom = 1 | 2 | 3;
@@ -51,6 +53,11 @@ export const SkillIcon = ({ skill, ...rest }: IconProps & { skill: string }) => 
 /** Bí tịch 32×32 của một công pháp, theo mã trong dữ liệu. Khung phẩm chất do nơi dùng tự bọc. */
 export const TechniqueIcon = ({ technique, ...rest }: IconProps & { technique: string }) => (
   <SheetIcon sheet={TECHNIQUE_SHEET} id={technique} {...rest} />
+);
+
+/** Hình tu sĩ 32×32, theo mã tu sĩ. */
+export const CharacterIcon = ({ character, ...rest }: IconProps & { character: string }) => (
+  <SheetIcon sheet={CHARACTER_SHEET} id={characterSprite(character)} {...rest} />
 );
 
 /** Icon 16×16: tài nguyên, `he-<mã hệ>`, `stat-<mã chỉ số>`. */

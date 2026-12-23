@@ -91,6 +91,7 @@ apps/web/art/tu-ve/
 - tu-ve/cong-phap/truong-xuan-cong.png
 - tu-ve/cong-phap/van-moc-sinh-sat.png
 - tu-ve/cong-phap/xich-diem-giap.png
+- tu-ve/cuu-vi-ho.png
 - tu-ve/hoi-huyet-dan.png
 - tu-ve/icon-nho/dao-qua.png
 - tu-ve/icon-nho/he-hoa.png
@@ -120,6 +121,7 @@ apps/web/art/tu-ve/
 - tu-ve/icon-nho/stat-spd.png
 - tu-ve/icon-nho/tinh-thiet.png
 - tu-ve/icon-nho/tu-vi.png
+- tu-ve/logo.png
 - tu-ve/phi-kiem.png
 - tu-ve/ruong-boss.png
 - tu-ve/ruong.png

@@ -99,6 +99,8 @@ export const SPRITES: readonly SpriteEntry[] = [
     outline: "#4fd1a1",
   },
 
+  { key: "cuu-vi-ho", name: "Cửu Vĩ Hồ", layers: ["tu-ve/cuu-vi-ho.png"] },
+
   // Đạn thần thông
   { key: "proj-sword", name: "Phi kiếm", layers: ["tu-ve/phi-kiem.png"], facing: 0 },
   { key: "proj-water", name: "Thủy tiễn", layers: ["dcss/effect/icicle2.png"], facing: 0 },

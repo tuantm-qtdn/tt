@@ -1,5 +1,6 @@
 import { ELEMENTS, GAME_DATA, GEAR_STAT_INFO } from "@tt/shared";
 import { ITEM_ARTS } from "./item-manifest.ts";
+import { characterSprite } from "./sprite-manifest.ts";
 
 /**
  * Một lưới icon cùng cỡ: `pnpm bake:sprites` lấy `apps/web/art/<dir>/<khóa>.png` theo thứ tự
@@ -7,7 +8,8 @@ import { ITEM_ARTS } from "./item-manifest.ts";
  */
 export interface IconSheet {
   readonly file: string;
-  readonly dir: string;
+  /** Bỏ trống thì khóa là khóa trong SPRITES (hình đã ghép nhiều lớp). */
+  readonly dir?: string;
   /** Cạnh một ô, pixel. */
   readonly cell: number;
   readonly columns: number;
@@ -31,6 +33,14 @@ export const SKILL_SHEET: IconSheet = {
   cell: 32,
   columns: 8,
   keys: [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].map((s) => s.id),
+};
+
+/** Hình tu sĩ cho giao diện, giống hệt hình trong trận. */
+export const CHARACTER_SHEET: IconSheet = {
+  file: "characters.png",
+  cell: 32,
+  columns: 5,
+  keys: GAME_DATA.characters.map((c) => characterSprite(c.id)),
 };
 
 /** Bí tịch theo mã công pháp: dáng theo loại, màu và ấn theo hệ. */
@@ -62,6 +72,7 @@ export const SMALL_SHEET: IconSheet = {
 export const ICON_SHEETS: readonly IconSheet[] = [
   ITEM_SHEET,
   SKILL_SHEET,
+  CHARACTER_SHEET,
   TECHNIQUE_SHEET,
   SMALL_SHEET,
 ];
