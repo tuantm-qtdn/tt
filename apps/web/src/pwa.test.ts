@@ -1,0 +1,21 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const manifest = JSON.parse(
+  readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"),
+) as { display: string; orientation: string; icons: { sizes: string; purpose?: string }[] };
+
+describe("PWA", () => {
+  it("manifest đủ điều kiện cài: standalone, dọc, có icon 192, 512 và maskable", () => {
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.orientation).toBe("portrait");
+    const sizes = manifest.icons.map((i) => i.sizes);
+    expect(sizes).toContain("192x192");
+    expect(sizes).toContain("512x512");
+    expect(manifest.icons.some((i) => i.purpose === "maskable")).toBe(true);
+  });
+  it("service worker không cache /api", () => {
+    const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+    expect(sw).toContain('url.pathname.startsWith("/api/")');
+  });
+});
