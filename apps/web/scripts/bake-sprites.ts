@@ -9,8 +9,10 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
+import { DOLL_ACTIONS, DOLL_FRAME, dollAnim, DOLLS, dollSheet } from "../src/game/doll-anim.ts";
 import { cellAt, ICON_SHEETS, sheetRows } from "../src/game/icon-sheets.ts";
 import {
+  characterSprite,
   GROUND_TILES,
   GROUNDS,
   groundTexture,
@@ -19,6 +21,7 @@ import {
   type SpriteEntry,
   SPRITES,
 } from "../src/game/sprite-manifest.ts";
+import { poseDoll } from "./doll-rig.ts";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ART = join(WEB, "art");
@@ -190,6 +193,18 @@ for (const g of GROUNDS) {
 }
 
 const sprites = new Map(SPRITES.map((e) => [e.key, e]));
+
+// Tu sĩ: mỗi người một dải khung động tác.
+for (const id of DOLLS) {
+  const paths = sprites.get(characterSprite(id))?.layers;
+  if (!paths) throw new Error(`không có hình tu sĩ ${id}`);
+  const layers = paths.map((path) => ({ path, img: load(path) }));
+  const poses = DOLL_ACTIONS.flatMap((a) => dollAnim(id, a).poses);
+  const strip = blank(DOLL_FRAME.w * poses.length, DOLL_FRAME.h);
+  poses.forEach((p, i) => over(strip, poseDoll(layers, p), i * DOLL_FRAME.w, 0));
+  images.set(`${dollSheet(id)}.png`, strip);
+}
+
 for (const sheet of ICON_SHEETS) {
   const out = blank(sheet.columns * sheet.cell, sheetRows(sheet) * sheet.cell);
   sheet.keys.forEach((key, i) => {
