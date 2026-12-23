@@ -1,6 +1,9 @@
 import {
   type ActiveRun,
+  BREAKTHROUGH_RULES,
   GAME_DATA,
+  type PlayerRunStats,
+  PlayerRunStatsSchema,
   REALMS,
   Rng,
   type RunMode,
@@ -8,28 +11,50 @@ import {
   type RunResult,
   StoredSpiritRoot,
   computeRunRewards,
+  computeStats,
   gainCultivation,
+  nextGate,
   makeCatalog,
   rewardSeed,
   validateRunResult,
 } from "@tt/shared";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, lte, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { Db } from "../db/client.ts";
-import { characters, currencies, eventLog, players, runs, zoneProgress } from "../db/schema.ts";
+import {
+  buffs,
+  characters,
+  currencies,
+  eventLog,
+  players,
+  runs,
+  stacks,
+  zoneProgress,
+} from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 
 const catalog = makeCatalog(GAME_DATA);
 
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-async function lockPlayer(tx: Tx) {
+export async function lockPlayer(tx: Tx) {
   const [p] = await tx.select().from(players).limit(1).for("update");
   if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
   return p;
 }
 
+const Loadout = z.object({
+  stats: PlayerRunStatsSchema,
+  buffs: z.array(z.object({ code: z.string(), value: z.number() })),
+});
+
 export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
+  const loadout = Loadout.safeParse(r.loadout);
+  // Trận tạo trước T12 không có loadout: dùng chỉ số gốc.
+  const fallback: PlayerRunStats = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
   return {
+    stats: loadout.success ? loadout.data.stats : fallback,
+    buffs: loadout.success ? loadout.data.buffs : [],
     id: r.id,
     zoneId: r.zoneId,
     characterId: r.characterId,
@@ -57,11 +82,26 @@ export async function startRun(
       .where(and(eq(characters.playerId, p.id), eq(characters.characterId, req.characterId)));
     if (!ch?.unlocked) throw new AppError("CHARACTER_LOCKED", 403, "Tu sĩ này chưa mở khóa");
 
-    const [active] = await tx
+    const [playing] = await tx
       .select({ id: runs.id })
       .from(runs)
       .where(and(eq(runs.playerId, p.id), eq(runs.status, "active")));
-    if (active) throw new AppError("RUN_ALREADY_ACTIVE", 409, "Đang có một trận chưa kết thúc");
+    if (playing) throw new AppError("RUN_ALREADY_ACTIVE", 409, "Đang có một trận chưa kết thúc");
+
+    // Buff (đan, Tâm ma) dùng cho trận này: chụp vào loadout rồi trừ một lượt.
+    const active = await tx
+      .select()
+      .from(buffs)
+      .where(and(eq(buffs.playerId, p.id), gt(buffs.runsLeft, 0)));
+    const used = active.map((b) => ({ code: b.code, value: Number(b.value) }));
+    const stats = computeStats({ realmLevel: p.realmLevel, buffs: used }, GAME_DATA);
+    if (active.length > 0) {
+      await tx
+        .update(buffs)
+        .set({ runsLeft: sql`${buffs.runsLeft} - 1` })
+        .where(eq(buffs.playerId, p.id));
+      await tx.delete(buffs).where(and(eq(buffs.playerId, p.id), lte(buffs.runsLeft, 0)));
+    }
 
     const [run] = await tx
       .insert(runs)
@@ -71,6 +111,7 @@ export async function startRun(
         mode: req.mode,
         characterId: req.characterId,
         seed,
+        loadout: { stats, buffs: used },
       })
       .returning();
     if (!run) throw new Error("không tạo được trận");
@@ -142,6 +183,17 @@ export async function endRun(
       REALMS,
     );
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
+    // Tạm thời tới T23: thắng thì rơi đan đột phá cho đại cảnh giới kế tiếp.
+    const gate = result?.status === "victory" ? nextGate(p.realmLevel, REALMS) : null;
+    const drops = gate?.breakthrough
+      ? [
+          {
+            code: gate.breakthrough.pill,
+            quality: BREAKTHROUGH_RULES.victoryPill.quality,
+            qty: BREAKTHROUGH_RULES.victoryPill.qty,
+          },
+        ]
+      : [];
     const outcome: RunOutcome = {
       runId: run.id,
       status,
@@ -151,7 +203,17 @@ export async function endRun(
       levelsGained: gain.levelsGained,
       atBottleneck: gain.atBottleneck,
       wastedExp: gain.wasted,
+      stacks: drops,
     };
+    for (const d of drops) {
+      await tx
+        .insert(stacks)
+        .values({ playerId: p.id, ...d })
+        .onConflictDoUpdate({
+          target: [stacks.playerId, stacks.code, stacks.quality],
+          set: { qty: sql`${stacks.qty} + excluded.qty` },
+        });
+    }
 
     await tx
       .update(players)

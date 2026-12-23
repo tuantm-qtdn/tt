@@ -9,5 +9,7 @@ export * from "./contracts/run.ts";
 export * from "./contracts/player.ts";
 export * from "./contracts/runs.ts";
 export * from "./engine/cultivation.ts";
+export * from "./engine/breakthrough.ts";
+export * from "./engine/stats.ts";
 export * from "./data/run-rewards.ts";
 export * from "./data/spirit-roots.ts";

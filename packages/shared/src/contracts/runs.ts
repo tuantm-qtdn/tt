@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { Id } from "../data/schema.ts";
 import { RunResult } from "./run.ts";
+
+export const QualityIdSchema = z.enum(QUALITIES.map((q) => q.id) as [QualityId, ...QualityId[]]);
 
 /** Chế độ chơi (mục 1.8c). Giai đoạn 2 chỉ có trận thường. */
 export const RunMode = z.enum(["thuong"]);
@@ -13,6 +16,26 @@ export const StartRunRequest = z.object({
 });
 export type StartRunRequest = z.infer<typeof StartRunRequest>;
 
+export const PlayerRunStatsSchema = z.object({
+  maxHp: z.number().positive(),
+  atk: z.number().positive(),
+  damagePct: z.number(),
+});
+
+export const BuffView = z.object({
+  code: Id,
+  value: z.number(),
+  runsLeft: z.number().int().min(0),
+});
+export type BuffView = z.infer<typeof BuffView>;
+
+export const StackView = z.object({
+  code: Id,
+  quality: QualityIdSchema,
+  qty: z.number().int().min(0),
+});
+export type StackView = z.infer<typeof StackView>;
+
 /** Trận đang chơi, có trong POST /runs và GET /state để mở lại app thì chơi tiếp. */
 export const ActiveRun = z.object({
   id: z.uuid(),
@@ -21,6 +44,9 @@ export const ActiveRun = z.object({
   mode: RunMode,
   seed: z.string().min(1),
   startedAt: z.string(),
+  /** Chỉ số server tính lúc vào trận, kể cả buff đã dùng cho trận này. */
+  stats: PlayerRunStatsSchema,
+  buffs: z.array(z.object({ code: Id, value: z.number() })),
 });
 export type ActiveRun = z.infer<typeof ActiveRun>;
 
@@ -47,8 +73,26 @@ export const RunOutcome = z.object({
   levelsGained: z.number().int().min(0),
   atBottleneck: z.boolean(),
   wastedExp: z.number().int().min(0),
+  /** Đan, nguyên liệu nhận được. */
+  stacks: z.array(StackView),
 });
 export type RunOutcome = z.infer<typeof RunOutcome>;
 
 /** Seed phần thưởng suy ra từ seed trận; client dùng cùng hàm để tính thử ở màn tổng kết. */
 export const rewardSeed = (runSeed: string): string => `${runSeed}:rewards`;
+
+export const BreakthroughRequest = z.object({
+  /** Phẩm đan muốn dùng; bỏ trống thì dùng viên tốt nhất đang có. */
+  pillQuality: QualityIdSchema.optional(),
+});
+export type BreakthroughRequest = z.infer<typeof BreakthroughRequest>;
+
+export const BreakthroughResult = z.object({
+  success: z.boolean(),
+  chance: z.number(),
+  realmBefore: z.number().int().min(0),
+  realmAfter: z.number().int().min(0),
+  lostExp: z.number().int().min(0),
+  pill: z.object({ code: Id, quality: QualityIdSchema }),
+});
+export type BreakthroughResult = z.infer<typeof BreakthroughResult>;

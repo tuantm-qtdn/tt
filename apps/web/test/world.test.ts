@@ -209,3 +209,18 @@ describe("thần thông trong trận", () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe("chỉ số từ server", () => {
+  it("dùng máu, công và Tâm ma server trả ở POST /runs", () => {
+    const w = new World({ ...START, stats: { maxHp: 250, atk: 20, damagePct: -20 } });
+    expect(w.maxHp).toBe(250);
+    expect(w.hp).toBe(250);
+    expect(w.mods.might).toBe(-20);
+    expect(w.baseStats.atk).toBe(20);
+  });
+
+  it("không có thì dùng chỉ số gốc", () => {
+    const w = new World(START);
+    expect(w.baseStats).toEqual({ maxHp: 100, atk: 10, damagePct: 0 });
+  });
+});

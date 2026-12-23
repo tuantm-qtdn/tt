@@ -1,0 +1,100 @@
+import { REALMS, Rng, type RunResult } from "@tt/shared";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { players } from "../src/db/schema.ts";
+import { loggedInClient } from "./helpers/app.ts";
+import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
+
+const victory: RunResult = {
+  status: "victory",
+  survivedSec: 960,
+  kills: 3800,
+  elitesKilled: 4,
+  bossKilled: true,
+  chestsOpened: 5,
+  level: 42,
+  finalSkills: [{ id: "ngu-kiem", level: 8 }],
+  damageBySkill: { "ngu-kiem": 500000 },
+};
+
+const seedFor = (success: boolean, chance: number) => {
+  for (let i = 0; ; i++) if (Rng.fromSeed(`bt-${i}`).chance(chance) === success) return `bt-${i}`;
+};
+
+describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
+  let database: Awaited<ReturnType<typeof freshDatabase>>;
+  let call: Awaited<ReturnType<typeof loggedInClient>>;
+  const full = REALMS[8]!.expToNext;
+  const state = async () => (await call("GET", "/state")).json().data.player;
+  const win = async () => {
+    const run = (
+      await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" })
+    ).json().data;
+    return {
+      run,
+      out: (await call("POST", `/runs/${run.id}/finish`, { result: victory })).json().data,
+    };
+  };
+  const toBottleneck = () =>
+    database.db.update(players).set({ realmLevel: 8, cultivationExp: String(full) });
+
+  beforeAll(async () => {
+    database = await freshDatabase();
+    call = await loggedInClient(database.db);
+    await call("POST", "/player", { name: "Tuấn" });
+  });
+  afterAll(async () => {
+    await database?.drop();
+  });
+
+  it("chưa đủ tu vi thì NOT_ENOUGH_EXP", async () => {
+    const res = await call("POST", "/cultivation/breakthrough", {});
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: { code: "NOT_ENOUGH_EXP" } });
+  });
+
+  it("đủ tu vi nhưng thiếu đan thì NO_BREAKTHROUGH_PILL", async () => {
+    await toBottleneck();
+    const res = await call("POST", "/cultivation/breakthrough", {});
+    expect(res.json()).toMatchObject({ error: { code: "NO_BREAKTHROUGH_PILL" } });
+  });
+
+  it("thắng trận rơi Trúc Cơ Đan, vào trận có chỉ số theo cảnh giới", async () => {
+    const { run, out } = await win();
+    expect(out.stacks).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
+    expect(run.stats.maxHp).toBeGreaterThan(100);
+    expect(run.stats.damagePct).toBe(0);
+    expect((await state()).stacks).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
+  });
+
+  it("thất bại: mất đúng 20% tu vi, mất đan, trận kế tiếp −20% sát thương rồi hết", async () => {
+    await toBottleneck();
+    call.nextSeed(seedFor(false, 0.9));
+    const res = await call("POST", "/cultivation/breakthrough", {});
+    expect(res.statusCode).toBe(200);
+    const { result, state: s } = res.json().data;
+    expect(result).toMatchObject({ success: false, chance: 0.9, realmAfter: 8 });
+    expect(result.lostExp).toBe(Math.floor(full * 0.2));
+    expect(s.player.cultivationExp).toBe(full - Math.floor(full * 0.2));
+    expect(s.player.stacks).toEqual([]);
+    expect(s.player.buffs).toEqual([{ code: "tam-ma", value: -20, runsLeft: 1 }]);
+
+    const first = await win();
+    expect(first.run.stats.damagePct).toBe(-20);
+    expect(first.run.buffs).toEqual([{ code: "tam-ma", value: -20 }]);
+    expect((await state()).buffs).toEqual([]);
+    const second = await win();
+    expect(second.run.stats.damagePct).toBe(0);
+  });
+
+  it("thành công: lên Trúc Cơ Sơ kỳ, tu vi về 0, chỉ số tăng", async () => {
+    await toBottleneck();
+    const before = (await state()).stacks[0].qty;
+    call.nextSeed(seedFor(true, 0.9));
+    const { result, state: s } = (await call("POST", "/cultivation/breakthrough", {})).json().data;
+    expect(result).toMatchObject({ success: true, realmBefore: 8, realmAfter: 9 });
+    expect(s.player).toMatchObject({ realmLevel: 9, cultivationExp: 0 });
+    expect(s.player.stacks[0]?.qty ?? 0).toBe(before - 1);
+    const lk = (await win()).run.stats.maxHp;
+    expect(lk).toBeGreaterThan(Math.round(100 * REALMS[8]!.statMultiplier));
+  });
+});

@@ -57,10 +57,20 @@ function buildRealms(): Realm[] {
 /** 41 bậc, L = 0..40. `REALMS[L]` là bậc L. */
 export const REALMS: readonly Realm[] = buildRealms();
 
+/** Tên đan đột phá, theo đại cảnh giới nó mở (vd "Trúc Cơ Đan"). */
+export const BREAKTHROUGH_PILLS: readonly { id: string; name: string }[] = MAJORS.flatMap((m) =>
+  m.pill ? [{ id: m.pill, name: `${m.name} Đan` }] : [],
+);
+
 /** Đan đột phá cộng 5% mỗi bậc phẩm trên Phàm, tỉ lệ tối đa 95% (mục 1.3). */
 export const BREAKTHROUGH_RULES = {
   pillQualityBonus: 0.05,
   maxChance: 0.95,
   failExpLoss: 0.2,
   heartDemon: { code: "tam-ma", damagePct: -20, runs: 1 },
+  /**
+   * Tạm thời cho tới khi có luyện đan (T23): mỗi trận thắng rơi 1 viên đan đột phá Phàm phẩm
+   * cho đại cảnh giới kế tiếp, để giai đoạn 2 vẫn đột phá được.
+   */
+  victoryPill: { quality: "pham", qty: 1 },
 } as const;
