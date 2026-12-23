@@ -11,6 +11,7 @@ import {
   type GameData,
   hitDamage,
   type LevelUpChoice,
+  type PlayerRunStats,
   makeCatalog,
   type Monster,
   openChest,
@@ -39,6 +40,8 @@ export interface RunStart {
   /** Kích thước khung nhìn theo pixel trận, để sinh yêu thú ngay ngoài màn hình. */
   readonly viewW: number;
   readonly viewH: number;
+  /** Chỉ số server trả ở POST /runs. Bỏ trống thì dùng chỉ số gốc (chơi thử không lưu). */
+  readonly stats?: PlayerRunStats | undefined;
 }
 
 export const GEM_CAPACITY = 600;
@@ -150,6 +153,9 @@ export class World {
   gems = 0;
   private lastGem = -1;
 
+  /** Chỉ số gốc của trận: từ server hoặc mặc định. */
+  readonly baseStats: PlayerRunStats;
+
   private readonly hash: SpatialHash;
   private readonly scratch = new Int32Array(SCRATCH);
 
@@ -177,8 +183,9 @@ export class World {
     this.damageNumbers = new DamageQueue(data.runRules.maxDamageNumbers);
 
     const p = data.runRules.player;
-    this.maxHp = p.baseHp;
-    this.hp = p.baseHp;
+    this.baseStats = start.stats ?? { maxHp: p.baseHp, atk: p.baseAtk, damagePct: 0 };
+    this.maxHp = this.baseStats.maxHp;
+    this.hp = this.baseStats.maxHp;
     this.moveSpeed = p.moveSpeed;
     this.magnet = p.magnet;
     this.playerRadius = p.radius;
@@ -234,10 +241,11 @@ export class World {
   private applySkills(): void {
     const mods = runModifiers(this.skills, this.cat, this.character);
     if (this.encounters) mods.might += this.encounters.buffMight;
+    mods.might += this.baseStats.damagePct;
     this.mods = mods;
     const p = this.data.runRules.player;
     const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
-    this.maxHp = p.baseHp * (1 + mods.maxHp / 100);
+    this.maxHp = this.baseStats.maxHp * (1 + mods.maxHp / 100);
     this.hp = Math.min(this.maxHp, this.maxHp * ratio);
     this.moveSpeed = p.moveSpeed * (1 + mods.moveSpeed / 100);
     this.magnet = p.magnet * (1 + mods.magnet / 100);
@@ -278,7 +286,7 @@ export class World {
     if (!skill || !st || !m) return;
     const p = this.data.runRules.player;
     const hit = hitDamage(this.rngCombat, {
-      atk: p.baseAtk,
+      atk: this.baseStats.atk,
       coefficient: st.damage,
       monsterDef: m.def,
       skillElement: skill.element,

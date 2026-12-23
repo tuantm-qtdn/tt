@@ -3,14 +3,24 @@ import {
   CHARACTERS,
   CurrencyCode,
   type GameState,
+  QualityIdSchema,
   Rng,
   SPIRIT_ROOT_REROLLS,
   StoredSpiritRoot,
   rollSpiritRoot,
 } from "@tt/shared";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
-import { characters, currencies, eventLog, players, runs, zoneProgress } from "../db/schema.ts";
+import {
+  buffs,
+  characters,
+  currencies,
+  eventLog,
+  players,
+  runs,
+  stacks,
+  zoneProgress,
+} from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { toActiveRun } from "./runs.ts";
 
@@ -24,7 +34,7 @@ export async function loadState(db: Db): Promise<GameState> {
   const [p] = await db.select().from(players).orderBy(asc(players.createdAt)).limit(1);
   if (!p) return { player: null };
 
-  const [cur, chars, zones, [active]] = await Promise.all([
+  const [cur, chars, zones, [active], buffRows, stackRows] = await Promise.all([
     db.select().from(currencies).where(eq(currencies.playerId, p.id)),
     db.select().from(characters).where(eq(characters.playerId, p.id)),
     db.select().from(zoneProgress).where(eq(zoneProgress.playerId, p.id)),
@@ -32,6 +42,14 @@ export async function loadState(db: Db): Promise<GameState> {
       .select()
       .from(runs)
       .where(and(eq(runs.playerId, p.id), eq(runs.status, "active"))),
+    db
+      .select()
+      .from(buffs)
+      .where(and(eq(buffs.playerId, p.id), gt(buffs.runsLeft, 0))),
+    db
+      .select()
+      .from(stacks)
+      .where(and(eq(stacks.playerId, p.id), gt(stacks.qty, 0))),
   ]);
 
   const wallet = Object.fromEntries(CurrencyCode.options.map((c) => [c, 0])) as Record<
@@ -68,6 +86,10 @@ export async function loadState(db: Db): Promise<GameState> {
         bestKills: z.bestKills,
       })),
       activeRun: active ? toActiveRun(active) : null,
+      buffs: buffRows.map((b) => ({ code: b.code, value: Number(b.value), runsLeft: b.runsLeft })),
+      stacks: stackRows
+        .map((x) => ({ code: x.code, quality: QualityIdSchema.parse(x.quality), qty: x.qty }))
+        .sort((a, b) => a.code.localeCompare(b.code) || a.quality.localeCompare(b.quality)),
     },
   };
 }

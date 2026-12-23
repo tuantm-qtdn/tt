@@ -122,3 +122,33 @@ export const runs = pgTable(
     index("runs_player_started_idx").on(t.playerId, t.startedAt.desc()),
   ],
 );
+
+/** Buff đan, Tâm ma: hết theo số trận, không theo giờ (mục 2.5). */
+export const buffs = pgTable(
+  "buffs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    value: numeric("value", { precision: 12, scale: 4 }).notNull(),
+    runsLeft: integer("runs_left").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("buffs_player_idx").on(t.playerId)],
+);
+
+/** Đồ xếp chồng: thảo dược, đan dược, bí tịch, nguyên liệu. */
+export const stacks = pgTable(
+  "stacks",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    quality: text("quality").notNull(),
+    qty: integer("qty").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.code, t.quality] })],
+);

@@ -1,10 +1,17 @@
-import { AbandonRunRequest, CreatePlayerRequest, LoginRequest, StartRunRequest } from "@tt/shared";
+import {
+  AbandonRunRequest,
+  BreakthroughRequest,
+  CreatePlayerRequest,
+  LoginRequest,
+  StartRunRequest,
+} from "@tt/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { type Auth, LoginThrottle, SESSION_COOKIE } from "../auth.ts";
 import type { Db } from "../db/client.ts";
 import { AppError } from "../errors.ts";
 import { createPlayer, loadState, rerollSpiritRoot } from "../services/player.ts";
+import { doBreakthrough } from "../services/cultivation.ts";
 import { endRun, startRun } from "../services/runs.ts";
 
 export interface ApiDeps {
@@ -93,6 +100,12 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post("/player/spirit-root/reroll", async () => {
         await rerollSpiritRoot(deps.db, deps.seed());
         return ok(await loadState(deps.db));
+      });
+
+      api.post("/cultivation/breakthrough", async (req) => {
+        const { pillQuality } = parse(BreakthroughRequest, req.body);
+        const result = await doBreakthrough(deps.db, pillQuality, deps.seed());
+        return ok({ result, state: await loadState(deps.db) });
       });
 
       api.post("/runs", async (req, reply) => {
