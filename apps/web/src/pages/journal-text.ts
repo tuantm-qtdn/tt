@@ -1,5 +1,15 @@
-import { ELEMENTS, GAME_DATA, type JournalEntry, QUALITIES, REALMS, stackName } from "@tt/shared";
+import {
+  ACHIEVEMENTS,
+  achievementTitle,
+  ELEMENTS,
+  GAME_DATA,
+  type JournalEntry,
+  QUALITIES,
+  REALMS,
+  stackName,
+} from "@tt/shared";
 import { fmtDuration } from "./KyLucPage.tsx";
+import { rewardText } from "./achievement-text.ts";
 import { MODES } from "./mode-text.ts";
 
 export type Tone = "gold" | "jade" | "red" | "text";
@@ -138,6 +148,18 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       const tree = GAME_DATA.meridianTrees.find((t) => t.characterId === p.characterId);
       const n = tree?.nodes.find((x) => x.id === p.nodeId);
       return { text: `${charName(p.characterId)} đả thông huyệt ${n?.name ?? ""}.`, tone: "text" };
+    }
+    case "achievement.claimed": {
+      const names = arr(p.claimed).map((c) => {
+        const a = ACHIEVEMENTS.find((x) => x.id === obj(c).id);
+        return a ? achievementTitle(a, num(obj(c).to)) : str(obj(c).id);
+      });
+      const reward = rewardText(obj(p.reward));
+      return {
+        text: `Nhận thưởng thành tựu${reward ? `: ${reward}` : ""}.`,
+        tone: "gold",
+        detail: names.join(", "),
+      };
     }
     case "save.restored":
       return { text: "Khôi phục dữ liệu từ bản sao lưu.", tone: "gold" };

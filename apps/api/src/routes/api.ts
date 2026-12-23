@@ -1,5 +1,6 @@
 import {
   AbandonRunRequest,
+  ClaimAchievementsRequest,
   BreakthroughRequest,
   CreatePlayerRequest,
   DevGrantRequest,
@@ -35,6 +36,7 @@ import { craftPills, usePill } from "../services/alchemy.ts";
 import { upgradeMeta } from "../services/meta.ts";
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
+import { claimAchievements } from "../services/achievements.ts";
 import { getJournal } from "../services/journal.ts";
 import {
   autoSnapshot,
@@ -255,6 +257,10 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post("/runs", async (req, reply) => {
         const body = parse(StartRunRequest, req.body);
         return reply.code(201).send(ok(await startRun(deps.db, body, deps.seed(), deps.now())));
+      });
+
+      api.post("/achievements/claim", async (req) => {
+        return ok(await claimAchievements(deps.db, parse(ClaimAchievementsRequest, req.body)));
       });
 
       api.get("/journal", async () => ok(await getJournal(deps.db)));
