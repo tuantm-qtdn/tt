@@ -12,9 +12,10 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
+import { SHORTCUTS } from "../app/menu.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
 import { RootView } from "./GateScreens.tsx";
@@ -22,27 +23,42 @@ import { RootView } from "./GateScreens.tsx";
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmt = (n: number) => n.toLocaleString("vi-VN");
 
-/** Màn chính (mục 2.7): cảnh giới, tu vi, đột phá, tài nguyên, vào trận. */
+/** Màn chính (mục 2.7): động phủ, tu vi và đột phá, lối tắt sang màn phụ, trận đang dở. */
 export function DongPhuPage() {
   const player = usePlayer();
   if (!player) return null;
   return (
-    <div className="flex flex-col gap-4 p-5">
+    <div className="flex flex-col">
       <div
-        aria-hidden="true"
-        className="px-frame h-32 shrink-0 bg-center bg-no-repeat"
-        style={{ backgroundImage: "url(/sprites/scene-dong-phu.png)", imageRendering: "pixelated" }}
-      />
-      <header>
-        <h1 className="m-0 text-3xl text-gold">{player.name}</h1>
-        <p className="m-0 text-lg">
+        className="relative h-[240px] shrink-0 bg-no-repeat"
+        style={{
+          backgroundImage: "url(/sprites/scene-dong-phu.png)",
+          backgroundSize: "1536px 384px",
+          backgroundPosition: "center -72px",
+          imageRendering: "pixelated",
+        }}
+      >
+        <p className="absolute inset-x-0 bottom-0 m-0 bg-[#0a0d14cc] px-4 py-1.5 text-lg">
           <RootView elements={player.spiritRoot.elements} />
         </p>
+      </div>
+      <div className="flex flex-col gap-3 p-3">
         <RerollRoot player={player} />
-      </header>
-      <Cultivation player={player} />
-      <Wallet player={player} />
-      <RunEntry player={player} />
+        <Cultivation player={player} />
+        <nav aria-label="Lối tắt" className="grid grid-cols-4 gap-2">
+          {SHORTCUTS.map((s) => (
+            <Link
+              key={s.to}
+              to={s.to}
+              className="px-btn flex h-[84px] flex-col items-center justify-center gap-1 whitespace-nowrap bg-panel text-lg leading-none text-text no-underline"
+            >
+              <ItemIcon item={s.icon} />
+              {s.name}
+            </Link>
+          ))}
+        </nav>
+        <RunEntry player={player} />
+      </div>
     </div>
   );
 }
@@ -131,7 +147,7 @@ function Cultivation({ player }: { player: Player }) {
                 <span className="text-gold">{Math.round((chance ?? 0) * 100)}%</span>
               </>
             ) : (
-              <span className="text-muted">cần {pillName}, luyện ở Luyện đan (tab Thêm)</span>
+              <span className="text-muted">cần {pillName}, luyện ở mục Luyện đan</span>
             )}
           </p>
           <Button variant="gold" disabled={busy || !best} onClick={doBreak}>
@@ -153,50 +169,17 @@ function Cultivation({ player }: { player: Player }) {
   );
 }
 
-function Wallet({ player }: { player: Player }) {
-  const c = player.currencies;
-  return (
-    <Card className="grid grid-cols-3 gap-2 text-center text-lg">
-      <div>
-        <div className="text-gold">
-          <SmallIcon icon="linh-thach" /> {fmt(c["linh-thach"] ?? 0)}
-        </div>
-        <div className="text-muted">Linh thạch</div>
-      </div>
-      <div>
-        <div>
-          <SmallIcon icon="ngo-dao" /> {fmt(c["ngo-dao"] ?? 0)}
-        </div>
-        <div className="text-muted">Ngộ đạo</div>
-      </div>
-      <div>
-        <div>
-          <SmallIcon icon="tinh-thiet" /> {fmt(c["tinh-thiet"] ?? 0)}
-        </div>
-        <div className="text-muted">Tinh thiết</div>
-      </div>
-    </Card>
-  );
-}
-
 function RunEntry({ player }: { player: Player }) {
   const { refresh } = useGame();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = player.activeRun;
-  if (!run)
-    return (
-      <Link to="/vao-tran" className="contents">
-        <Button variant="primary" className="w-full">
-          Vào trận
-        </Button>
-      </Link>
-    );
+  if (!run) return null;
   return (
     <Card className="flex flex-col gap-2">
       <p className="m-0 text-xl">Đang có một trận chưa xong.</p>
       <Link to="/run" className="contents">
-        <Button variant="primary" className="w-full">
+        <Button variant="danger" className="w-full">
           Chơi tiếp
         </Button>
       </Link>

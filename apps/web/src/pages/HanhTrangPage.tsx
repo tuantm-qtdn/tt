@@ -1,5 +1,8 @@
 import {
   AFFIXES,
+  bestUpgrades,
+  characterSheet,
+  ENHANCE_MAIN_PER_LEVEL,
   type EnhanceResult,
   enhanceCost,
   enhanceFailChance,
@@ -8,22 +11,30 @@ import {
   GEAR_STAT_INFO,
   type GearSlot,
   type GearStat,
+  gearWith,
   type ItemView,
   MAX_ENHANCE,
+  powerWith,
   QUALITIES,
   type QualityId,
   salvageYield,
   type SalvageResult,
+  SHEET_STATS,
 } from "@tt/shared";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
-import { useGame, usePlayer } from "../api/game.tsx";
+import { type Player, useGame, usePlayer } from "../api/game.tsx";
+import { useInventory } from "../api/inventory.ts";
+import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { ItemCell } from "../components/ui/ItemCell.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
-import { QualityBadge } from "../components/ui/QualityBadge.tsx";
+import { Segmented } from "../components/ui/Segmented.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { DanDuocList } from "./DanDuocList.tsx";
+import { fmtSheet, SHEET_STAT_INFO } from "./sheet-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const quality = (id: string) => QUALITIES.find((q) => q.id === id);
@@ -36,171 +47,155 @@ export function fmtStat(stat: GearStat, value: number): string {
   return `${info.name} +${v.toLocaleString("vi-VN")}${info.pct ? "%" : ""}`;
 }
 
-/** Tổng chỉ số một món, cường hóa đã nhân vào chỉ số chính (giống computeStats). */
-export function itemTotals(item: ItemView | undefined): Map<GearStat, number> {
-  const out = new Map<GearStat, number>();
-  if (!item) return out;
-  const mult = 1 + 0.06 * item.enhanceLevel;
-  for (const m of item.main) out.set(m.stat, (out.get(m.stat) ?? 0) + m.value * mult);
-  for (const a of item.affixes) out.set(a.stat, (out.get(a.stat) ?? 0) + a.value);
-  return out;
-}
+type SortKey = "quality" | "power" | "level";
 
-/** Màn Hành trang (mục 2.7): đồ đang mặc của từng tu sĩ, túi đồ lọc theo nhóm và phẩm. */
+/** Màn Hành trang (mục 2.7): túi đồ lọc theo nhóm và phẩm, xem trước chỉ số khi mặc. */
 export function HanhTrangPage() {
   const player = usePlayer();
   const { refresh } = useGame();
-  const unlocked = useMemo(() => player?.characters.filter((c) => c.unlocked) ?? [], [player]);
-  const [characterId, setCharacterId] = useState(unlocked[0]?.id ?? "kiem-tu");
-  const [items, setItems] = useState<ItemView[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [slot, setSlot] = useState<GearSlot | "">("");
+  const { items, error, load } = useInventory();
+  const characterId = useSelectedCharacter(player);
+  const [params, setParams] = useSearchParams();
+  const slot = GEAR_SLOTS.find((s) => s.id === params.get("slot"))?.id ?? "";
+  const setSlot = (s: GearSlot | "") => setParams(s ? { slot: s } : {}, { replace: true });
   const [q, setQ] = useState<QualityId | "">("");
+  const [sort, setSort] = useState<SortKey>("quality");
   const [openId, setOpenId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [view, setView] = useState<"gear" | "pills">("gear");
-
-  const load = useCallback(async () => {
-    try {
-      setItems(await api<ItemView[]>("GET", "/inventory"));
-      setError(null);
-    } catch (e) {
-      setError(errText(e));
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const [view, setView] = useState<"gear" | "pills" | "herbs">("gear");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
 
   /** Sau mỗi lệnh: tải lại túi đồ và tài nguyên. */
   const after = useCallback(async () => {
     await Promise.all([load(), refresh()]);
   }, [load, refresh]);
 
+  const worn = useMemo(
+    () => (items ?? []).filter((i) => i.equippedBy === characterId),
+    [items, characterId],
+  );
+  /** Lực chiến nếu mặc từng món, cho mũi tên và cách xếp theo lực chiến. */
+  const powers = useMemo(() => {
+    if (!player || !items) return null;
+    return {
+      now: powerWith(player, characterId, worn, GAME_DATA),
+      of: new Map(
+        items.map((i) => [i.id, powerWith(player, characterId, gearWith(worn, i), GAME_DATA)]),
+      ),
+    };
+  }, [player, items, worn, characterId]);
+
   if (!player) return null;
-  const worn = (items ?? []).filter((i) => i.equippedBy === characterId);
+  const tier = (i: ItemView) => quality(i.quality)?.tier ?? 0;
+  const power = (i: ItemView) => powers?.of.get(i.id) ?? 0;
   const bag = (items ?? [])
     .filter((i) => (!slot || i.slot === slot) && (!q || i.quality === q))
     .sort(
       (a, b) =>
-        (quality(b.quality)?.tier ?? 0) - (quality(a.quality)?.tier ?? 0) ||
+        (sort === "power" ? power(b) - power(a) : 0) ||
+        (sort === "level" ? b.itemLevel - a.itemLevel : 0) ||
+        tier(b) - tier(a) ||
         b.itemLevel - a.itemLevel,
     );
   const open = items?.find((i) => i.id === openId) ?? null;
 
+  const equipBest = () => {
+    const picks = bestUpgrades(player, characterId, items ?? [], GAME_DATA);
+    if (picks.length === 0) {
+      setMsg("Đang mặc bộ tốt nhất rồi.");
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    (async () => {
+      try {
+        for (const i of picks)
+          await api("POST", `/characters/${characterId}/equip`, { itemId: i.id });
+        setMsg(`Đã mặc ${picks.length} món tốt hơn.`);
+      } catch (e) {
+        setMsg(errText(e));
+      }
+      // Lỗi giữa chừng thì vài món đã mặc: vẫn tải lại.
+      await after();
+    })().finally(() => setBusy(false));
+  };
+
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <header className="flex items-baseline justify-between">
-        <h1 className="m-0 text-3xl text-gold">Hành trang</h1>
-        <span className="flex items-center gap-1 text-lg">
-          <SmallIcon icon="tinh-thiet" />
-          {(player.currencies["tinh-thiet"] ?? 0).toLocaleString("vi-VN")}
-          <SmallIcon icon="linh-thach" />
-          {(player.currencies["linh-thach"] ?? 0).toLocaleString("vi-VN")}
-        </span>
-      </header>
+    <div className="flex flex-col gap-3 p-3">
+      <h1 className="sr-only">Hành trang</h1>
+      <Segmented
+        label="Mục"
+        options={[
+          ["gear", "Trang bị"],
+          ["pills", "Đan dược"],
+          ["herbs", "Thảo dược"],
+        ]}
+        value={view}
+        onChange={setView}
+      />
 
-      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Mục">
-        {(
-          [
-            ["gear", "Trang bị"],
-            ["pills", "Đan dược"],
-          ] as const
-        ).map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={view === id}
-            onClick={() => setView(id)}
-            className={`min-h-11 border-b-2 text-xl ${view === id ? "border-gold text-gold" : "border-transparent text-muted"}`}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-
-      {view === "pills" ? (
-        <DanDuocList />
+      {view !== "gear" ? (
+        <DanDuocList show={view} />
       ) : (
         <>
-          <div className="flex gap-2" role="tablist" aria-label="Tu sĩ">
-            {unlocked.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                role="tab"
-                aria-selected={c.id === characterId}
-                onClick={() => setCharacterId(c.id)}
-                className={`px-frame min-h-11 flex-1 text-xl ${
-                  c.id === characterId
-                    ? "bg-panel-2 text-gold [--px-c:var(--color-gold)]"
-                    : "bg-panel text-muted"
-                }`}
+          <div role="group" aria-label="Lọc theo nhóm" className="grid grid-cols-6 gap-1.5">
+            <SlotButton label="Mọi nhóm" active={!slot} onClick={() => setSlot("")}>
+              Tất
+            </SlotButton>
+            {GEAR_SLOTS.map((s) => (
+              <SlotButton
+                key={s.id}
+                label={s.name}
+                active={slot === s.id}
+                onClick={() => setSlot(s.id)}
               >
-                {GAME_DATA.characters.find((d) => d.id === c.id)?.name ?? c.id}
-              </button>
+                <ItemIcon item={GAME_DATA.gearTemplates.find((t) => t.slot === s.id)?.id ?? ""} />
+              </SlotButton>
             ))}
           </div>
 
-          <section aria-label="Đang mặc" className="grid grid-cols-5 gap-2">
-            {GEAR_SLOTS.map((s) => {
-              const it = worn.find((i) => i.slot === s.id);
-              return it ? (
-                <ItemCell key={s.id} item={it} onClick={() => setOpenId(it.id)} />
-              ) : (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSlot(s.id)}
-                  className="px-frame grid aspect-square place-items-center bg-panel"
-                  aria-label={`${s.name}: trống, lọc túi theo nhóm này`}
-                >
-                  <span style={{ filter: "brightness(0) invert(1)", opacity: 0.15 }}>
-                    <ItemIcon
-                      item={GAME_DATA.gearTemplates.find((t) => t.slot === s.id)?.id ?? ""}
-                    />
-                  </span>
-                </button>
-              );
-            })}
-          </section>
-
-          <div className="flex gap-2">
-            <select
-              aria-label="Lọc theo nhóm"
-              value={slot}
-              onChange={(e) => setSlot(e.target.value as GearSlot | "")}
-              className="px-frame min-h-11 flex-1 bg-panel px-2 text-lg text-text"
-            >
-              <option value="">Mọi nhóm</option>
-              {GEAR_SLOTS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Lọc theo phẩm"
-              value={q}
-              onChange={(e) => setQ(e.target.value as QualityId | "")}
-              className="px-frame min-h-11 flex-1 bg-panel px-2 text-lg text-text"
-            >
+          <div className="grid grid-cols-3 gap-1.5">
+            <Select label="Tu sĩ" value={characterId} onChange={selectCharacter}>
+              {player.characters
+                .filter((c) => c.unlocked)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {GAME_DATA.characters.find((d) => d.id === c.id)?.name ?? c.id}
+                  </option>
+                ))}
+            </Select>
+            <Select label="Lọc theo phẩm" value={q} onChange={(v) => setQ(v as QualityId | "")}>
               <option value="">Mọi phẩm</option>
               {QUALITIES.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.name}
                 </option>
               ))}
-            </select>
-            <Button onClick={() => setBulkOpen(true)} className="whitespace-nowrap px-3">
-              Phân giải
-            </Button>
+            </Select>
+            <Select label="Xếp theo" value={sort} onChange={(v) => setSort(v as SortKey)}>
+              <option value="quality">Phẩm cao</option>
+              <option value="power">Lực chiến</option>
+              <option value="level">Cấp đồ</option>
+            </Select>
           </div>
 
+          <div className="grid grid-cols-[3fr_2fr] gap-2">
+            <Button variant="primary" disabled={busy || !items?.length} onClick={equipBest}>
+              Mặc đồ tốt nhất
+            </Button>
+            <Button onClick={() => setBulkOpen(true)}>Phân giải</Button>
+          </div>
+          {msg ? (
+            <p role="status" className="m-0 text-lg text-gold">
+              {msg}
+            </p>
+          ) : null}
           {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
           {items === null ? (
-            <p className="m-0 text-muted">Đang mở túi…</p>
+            error ? null : (
+              <p className="m-0 text-muted">Đang mở túi…</p>
+            )
           ) : bag.length === 0 ? (
             <p className="m-0 text-lg text-muted">
               {items.length === 0
@@ -210,7 +205,13 @@ export function HanhTrangPage() {
           ) : (
             <section aria-label="Túi đồ" className="grid grid-cols-5 gap-2">
               {bag.map((it) => (
-                <ItemCell key={it.id} item={it} onClick={() => setOpenId(it.id)} />
+                <ItemCell
+                  key={it.id}
+                  item={it}
+                  showWorn
+                  better={!it.equippedBy && power(it) > (powers?.now ?? Infinity)}
+                  onClick={() => setOpenId(it.id)}
+                />
               ))}
             </section>
           )}
@@ -219,10 +220,11 @@ export function HanhTrangPage() {
 
       {open ? (
         <ItemDetail
+          key={open.id}
           item={open}
+          player={player}
           characterId={characterId}
-          worn={worn.find((i) => i.slot === open.slot && i.id !== open.id)}
-          wallet={player.currencies}
+          worn={worn}
           onClose={() => setOpenId(null)}
           onChanged={after}
         />
@@ -237,53 +239,68 @@ export function HanhTrangPage() {
   );
 }
 
-function ItemCell({ item, onClick }: { item: ItemView; onClick: () => void }) {
-  const qq = quality(item.quality);
-  const t = template(item.templateId);
+function SlotButton(props: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
-      onClick={onClick}
-      aria-label={`${t?.name ?? item.templateId}, ${qq?.name}${item.enhanceLevel ? ` +${item.enhanceLevel}` : ""}`}
-      className="px-frame relative grid aspect-square place-items-center bg-panel-2"
-      style={{ ["--px-c" as string]: qq?.color }}
+      aria-label={props.label}
+      aria-pressed={props.active}
+      onClick={props.onClick}
+      className={`px-frame grid h-11 place-items-center text-xl ${
+        props.active ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel"
+      }`}
     >
-      <ItemIcon item={item.templateId} />
-      {item.enhanceLevel > 0 ? (
-        <span className="absolute right-0.5 top-0 text-base leading-none text-gold">
-          +{item.enhanceLevel}
-        </span>
-      ) : null}
-      {item.locked ? (
-        <span className="absolute bottom-0 left-0.5 text-base leading-none text-muted">khóa</span>
-      ) : null}
-      {item.equippedBy ? (
-        <span className="absolute bottom-0 right-0.5 text-base leading-none text-jade">mặc</span>
-      ) : null}
+      {props.children}
     </button>
+  );
+}
+
+function Select(props: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <select
+      aria-label={props.label}
+      value={props.value}
+      onChange={(e) => props.onChange(e.target.value)}
+      className="px-frame min-h-11 min-w-0 bg-panel px-1.5 text-lg text-text"
+    >
+      {props.children}
+    </select>
   );
 }
 
 function ItemDetail({
   item,
+  player,
   characterId,
   worn,
-  wallet,
   onClose,
   onChanged,
 }: {
   item: ItemView;
+  player: Player;
   characterId: string;
-  worn: ItemView | undefined;
-  wallet: Record<string, number>;
+  worn: readonly ItemView[];
   onClose: () => void;
   onChanged: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [confirmSalvage, setConfirmSalvage] = useState(false);
+  const wallet = player.currencies;
   const t = template(item.templateId);
   const qq = quality(item.quality);
   const mine = item.equippedBy === characterId;
+  const who = GAME_DATA.characters.find((c) => c.id === characterId)?.name ?? "";
   const otherWearer =
     item.equippedBy && !mine
       ? GAME_DATA.characters.find((c) => c.id === item.equippedBy)?.name
@@ -292,11 +309,23 @@ function ItemDetail({
   const fail = enhanceFailChance(item.enhanceLevel);
   const canPay =
     (wallet["tinh-thiet"] ?? 0) >= cost.tinhThiet && (wallet["linh-thach"] ?? 0) >= cost.linhThach;
-  const mult = 1 + 0.06 * item.enhanceLevel;
+  const maxed = item.enhanceLevel >= MAX_ENHANCE;
+  const mult = 1 + ENHANCE_MAIN_PER_LEVEL * item.enhanceLevel;
+
+  // Chỉ số cả người trước và sau: mặc món này, hoặc tháo nếu đang mặc.
+  const now = characterSheet(player, characterId, worn, GAME_DATA);
+  const next = characterSheet(
+    player,
+    characterId,
+    mine ? worn.filter((g) => g.id !== item.id) : gearWith(worn, item),
+    GAME_DATA,
+  );
+  const changed = SHEET_STATS.filter((s) => now.values[s] !== next.values[s]);
 
   const run = (fn: () => Promise<string | null>) => {
     setBusy(true);
     setMsg(null);
+    setConfirmSalvage(false);
     fn()
       .then(async (m) => {
         await onChanged();
@@ -306,47 +335,47 @@ function ItemDetail({
       .finally(() => setBusy(false));
   };
 
-  // So với món tu sĩ đang mặc cùng nhóm: chênh lệch từng chỉ số.
-  const mineTotals = itemTotals(item);
-  const wornTotals = itemTotals(worn);
-  const diffStats = [...new Set([...mineTotals.keys(), ...wornTotals.keys()])];
-
   return (
     <Modal
       open
       title={`${t?.name ?? item.templateId}${item.enhanceLevel ? ` +${item.enhanceLevel}` : ""}`}
       onClose={onClose}
     >
-      <div className="flex flex-col gap-2 text-lg">
+      <div className="flex flex-col gap-3 text-lg">
         <div className="flex items-center gap-3">
           <span
-            className="px-frame grid place-items-center bg-panel-2 p-1"
-            style={{ ["--px-c" as string]: qq?.color }}
+            className="px-frame grid shrink-0 place-items-center p-1"
+            style={{
+              ["--px-c" as string]: qq?.color,
+              backgroundColor: `color-mix(in srgb, ${qq?.color} 16%, var(--color-panel-2))`,
+            }}
           >
             <ItemIcon item={item.templateId} zoom={2} />
           </span>
-          <div>
-            <QualityBadge quality={item.quality} />
-            <div className="text-muted">
-              {slotName(item.slot)} · cấp đồ {item.itemLevel}
-            </div>
+          <div className="flex min-w-0 flex-col leading-tight">
+            <span className="text-muted">
+              <span style={{ color: qq?.color }}>{qq?.name}</span> · {slotName(item.slot)} · cấp đồ{" "}
+              {item.itemLevel}
+            </span>
+            {item.main.map((m) => (
+              <span key={m.stat}>{fmtStat(m.stat, m.value * mult)}</span>
+            ))}
+            {t?.skill ? (
+              <span className="text-jade">
+                Thần thông: {GAME_DATA.activeSkills.find((s) => s.id === t.skill)?.name}
+              </span>
+            ) : null}
           </div>
         </div>
-        {t?.skill ? (
-          <p className="m-0 text-jade">
-            Thần thông: {GAME_DATA.activeSkills.find((s) => s.id === t.skill)?.name}
-          </p>
+        {item.affixes.length > 0 ? (
+          <div className="flex flex-col leading-tight text-[#93c5fd]">
+            {item.affixes.map((a) => (
+              <span key={a.id}>
+                {AFFIXES.find((x) => x.id === a.id)?.name}: {fmtStat(a.stat, a.value)}
+              </span>
+            ))}
+          </div>
         ) : null}
-        {item.main.map((m) => (
-          <p key={m.stat} className="m-0">
-            {fmtStat(m.stat, m.value * mult)}
-          </p>
-        ))}
-        {item.affixes.map((a) => (
-          <p key={a.id} className="m-0 text-[#93c5fd]">
-            {AFFIXES.find((x) => x.id === a.id)?.name}: {fmtStat(a.stat, a.value)}
-          </p>
-        ))}
         {item.talent ? (
           <p className="m-0 text-gold">
             {GAME_DATA.godTalents.find((x) => x.id === item.talent)?.name}:{" "}
@@ -354,70 +383,59 @@ function ItemDetail({
           </p>
         ) : null}
 
-        {!mine ? (
-          <section className="px-frame bg-panel-2 p-2">
-            <h3 className="m-0 text-lg text-muted">
-              So với {worn ? (template(worn.templateId)?.name ?? "đồ đang mặc") : "ô trống"}
-            </h3>
-            {diffStats.map((s) => {
-              const d = (mineTotals.get(s) ?? 0) - (wornTotals.get(s) ?? 0);
-              if (Math.abs(d) < 0.05) return null;
-              const info = GEAR_STAT_INFO[s];
-              return (
-                <p key={s} className={`m-0 ${d > 0 ? "text-jade" : "text-[#f87171]"}`}>
-                  {info.name} {d > 0 ? "+" : "−"}
-                  {(Math.round(Math.abs(d) * 10) / 10).toLocaleString("vi-VN")}
-                  {info.pct ? "%" : ""}
-                </p>
-              );
-            })}
-          </section>
-        ) : null}
+        <section className="px-inset p-2">
+          <h3 className="m-0 flex justify-between text-xl font-normal text-gold">
+            <span>{mine ? "Lực chiến nếu tháo" : `Lực chiến ${who} nếu mặc`}</span>
+            <span>
+              {now.power.toLocaleString("vi-VN")} → {next.power.toLocaleString("vi-VN")}
+            </span>
+          </h3>
+          {changed.map((s) => {
+            const up = next.values[s] > now.values[s];
+            return (
+              <p key={s} className="m-0 flex items-center gap-2 leading-7">
+                <SmallIcon icon={SHEET_STAT_INFO[s].icon} />
+                <span className="flex-1 text-muted">{SHEET_STAT_INFO[s].name}</span>
+                <span>
+                  <span className="text-muted">{fmtSheet(s, now.values[s])} → </span>
+                  <span className={up ? "text-jade" : "text-[#ff8f85]"}>
+                    {fmtSheet(s, next.values[s])}
+                  </span>
+                </span>
+              </p>
+            );
+          })}
+        </section>
 
         {otherWearer ? <p className="m-0 text-muted">{otherWearer} đang mặc món này.</p> : null}
-        {msg ? <p className="m-0 text-gold">{msg}</p> : null}
+        {msg ? (
+          <p role="status" className="m-0 text-gold">
+            {msg}
+          </p>
+        ) : null}
 
-        <div className="grid grid-cols-2 gap-2">
-          {mine ? (
-            <Button
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await api("POST", `/characters/${characterId}/unequip`, { slot: item.slot });
-                  return "Đã tháo.";
-                })
+        <Button
+          variant={mine ? "secondary" : "primary"}
+          className="min-h-13 text-2xl"
+          disabled={busy || otherWearer !== null}
+          onClick={() =>
+            run(async () => {
+              if (mine) {
+                await api("POST", `/characters/${characterId}/unequip`, { slot: item.slot });
+                return "Đã tháo.";
               }
-            >
-              Tháo
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              disabled={busy || otherWearer !== null}
-              onClick={() =>
-                run(async () => {
-                  await api("POST", `/characters/${characterId}/equip`, { itemId: item.id });
-                  return "Đã mặc.";
-                })
-              }
-            >
-              Mặc
-            </Button>
-          )}
-          <Button
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                await api("POST", `/items/${item.id}/lock`, { locked: !item.locked });
-                return item.locked ? "Đã mở khóa." : "Đã khóa.";
-              })
-            }
-          >
-            {item.locked ? "Mở khóa" : "Khóa"}
-          </Button>
+              await api("POST", `/characters/${characterId}/equip`, { itemId: item.id });
+              return "Đã mặc.";
+            })
+          }
+        >
+          {mine ? "Tháo" : `Mặc cho ${who}`}
+        </Button>
+        <div className="grid grid-cols-3 gap-2">
           <Button
             variant="gold"
-            disabled={busy || item.locked || item.enhanceLevel >= MAX_ENHANCE || !canPay}
+            className="px-1"
+            disabled={busy || item.locked || maxed || !canPay}
             onClick={() =>
               run(async () => {
                 const r = await api<EnhanceResult>("POST", `/items/${item.id}/enhance`);
@@ -430,28 +448,43 @@ function ItemDetail({
             Cường hóa
           </Button>
           <Button
-            disabled={busy || item.locked || item.equippedBy !== null}
+            className="px-1"
+            disabled={busy}
             onClick={() =>
               run(async () => {
-                const r = await api<SalvageResult>("POST", "/items/salvage", { ids: [item.id] });
-                onClose();
-                return `Nhận ${r.tinhThiet} tinh thiết.`;
+                await api("POST", `/items/${item.id}/lock`, { locked: !item.locked });
+                return item.locked ? "Đã mở khóa." : "Đã khóa.";
               })
             }
           >
-            Phân giải
+            {item.locked ? "Mở khóa" : "Khóa"}
+          </Button>
+          <Button
+            className="px-1"
+            variant={confirmSalvage ? "danger" : "secondary"}
+            disabled={busy || item.locked || item.equippedBy !== null}
+            onClick={() => {
+              if (!confirmSalvage) {
+                setConfirmSalvage(true);
+                return;
+              }
+              run(async () => {
+                await api<SalvageResult>("POST", "/items/salvage", { ids: [item.id] });
+                onClose();
+                return null;
+              });
+            }}
+          >
+            {confirmSalvage ? "Chắc chắn?" : "Phân giải"}
           </Button>
         </div>
-        {item.enhanceLevel < MAX_ENHANCE ? (
-          <p className="m-0 text-base text-muted">
-            Cường hóa: {cost.tinhThiet} tinh thiết, {cost.linhThach} linh thạch
-            {fail > 0 ? `, ${Math.round(fail * 100)}% thất bại` : ""}. Phân giải ra{" "}
-            {salvageYield(item.quality, item.enhanceLevel)} tinh thiết.
-          </p>
-        ) : null}
-        {item.locked ? (
-          <p className="m-0 text-base text-muted">Đồ khóa không cường hóa, phân giải được.</p>
-        ) : null}
+        <p className="m-0 text-base text-muted">
+          {maxed
+            ? "Đã cường hóa tối đa."
+            : `Cường hóa +${item.enhanceLevel + 1}: ${cost.tinhThiet} tinh thiết, ${cost.linhThach} linh thạch${fail > 0 ? `, ${Math.round(fail * 100)}% thất bại` : ""}.`}{" "}
+          Phân giải ra {salvageYield(item.quality, item.enhanceLevel)} tinh thiết.
+          {item.locked ? " Đồ khóa không cường hóa, phân giải được." : ""}
+        </p>
       </div>
     </Modal>
   );

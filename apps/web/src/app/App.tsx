@@ -5,7 +5,6 @@ import { DevSpritesPage } from "../pages/DevSpritesPage.tsx";
 import { DevUiPage } from "../pages/DevUiPage.tsx";
 import { DongPhuPage } from "../pages/DongPhuPage.tsx";
 import { HanhTrangPage } from "../pages/HanhTrangPage.tsx";
-import { ThemPage } from "../pages/ThemPage.tsx";
 import { LuyenDanPage } from "../pages/LuyenDanPage.tsx";
 import { LinhMachPage } from "../pages/LinhMachPage.tsx";
 import { KinhMachPage } from "../pages/KinhMachPage.tsx";
@@ -33,7 +32,6 @@ export function App() {
             <Route path="hanh-trang" element={<HanhTrangPage />} />
             <Route path="cong-phap" element={<CongPhapPage />} />
             <Route path="tu-si" element={<TuSiPage />} />
-            <Route path="them" element={<ThemPage />} />
             <Route path="them/luyen-dan" element={<LuyenDanPage />} />
             <Route path="them/linh-mach" element={<LinhMachPage />} />
             <Route path="them/ky-luc" element={<KyLucPage />} />

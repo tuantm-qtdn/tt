@@ -1,29 +1,20 @@
-import type { ItemView } from "@tt/shared";
 import { describe, expect, it } from "vitest";
-import { fmtStat, itemTotals } from "./HanhTrangPage.tsx";
+import { shortNumber } from "../app/TopBar.tsx";
+import { fmtStat } from "./HanhTrangPage.tsx";
+import { fmtPart, fmtSheet } from "./sheet-text.ts";
 
-const item = (over: Partial<ItemView> = {}): ItemView => ({
-  id: "x",
-  templateId: "thiet-kiem",
-  slot: "weapon",
-  quality: "pham",
-  itemLevel: 0,
-  enhanceLevel: 0,
-  main: [{ stat: "atk", value: 10 }],
-  affixes: [{ id: "a", stat: "atk", value: 2 }],
-  talent: null,
-  equippedBy: null,
-  locked: false,
-  ...over,
-});
-
-describe("Hành trang", () => {
-  it("cộng chỉ số chính đã nhân cường hóa với affix", () => {
-    expect(itemTotals(item()).get("atk")).toBe(12);
-    expect(itemTotals(item({ enhanceLevel: 5 })).get("atk")).toBeCloseTo(15);
-    expect(itemTotals(undefined).size).toBe(0);
-  });
+describe("số liệu trên giao diện", () => {
   it("định dạng chỉ số kiểu Việt", () => {
     expect(fmtStat("crit", 3.25)).toMatch(/\+3,3%$/);
+    expect(fmtSheet("atk", 71.4)).toBe("71,4");
+    expect(fmtSheet("moveSpeed", 11)).toBe("+11%");
+    expect(fmtSheet("might", -20)).toBe("-20%");
+    expect(fmtPart("regen", 1.2)).toBe("+1,2/s");
+  });
+  it("rút gọn tài nguyên, không làm tròn lên", () => {
+    expect(shortNumber(9999)).toBe("9.999");
+    expect(shortNumber(12_490)).toBe("12,4K");
+    expect(shortNumber(999_999)).toBe("999,9K");
+    expect(shortNumber(3_190_000)).toBe("3,1M");
   });
 });

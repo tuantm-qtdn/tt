@@ -12,7 +12,7 @@ import {
 import { characterSprite } from "../../game/sprite-manifest.ts";
 
 /** Bội số nguyên để pixel không nhòe. */
-type Zoom = 1 | 2 | 3;
+type Zoom = 1 | 2 | 3 | 4;
 
 interface IconProps {
   /** Tên đọc cho trình đọc màn hình; bỏ trống khi ngay cạnh đã có chữ. */
