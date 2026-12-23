@@ -19,6 +19,7 @@ import {
   Recipe,
   MetaNode,
   MeridianTree,
+  DaoChallenge,
   MasteryRules,
   PassiveSkill,
   Realm,
@@ -31,6 +32,7 @@ import { TECHNIQUES } from "./techniques.ts";
 import { HERBS, RECIPES } from "./alchemy.ts";
 import { META_NODES } from "./meta.ts";
 import { MASTERY_RULES, MERIDIAN_TREES } from "./meridians.ts";
+import { DAO_TAM } from "./dao-tam.ts";
 import { ZONES } from "./zones.ts";
 import { skillStatsAt } from "../engine/skill-stats.ts";
 import { FX_MANIFEST } from "./fx-manifest.ts";
@@ -53,6 +55,7 @@ export const GameData = z.object({
   recipes: z.array(Recipe),
   metaNodes: z.array(MetaNode),
   meridianTrees: z.array(MeridianTree),
+  daoTam: z.array(DaoChallenge),
   masteryRules: MasteryRules,
   runRules: RunRules,
 });
@@ -76,6 +79,7 @@ export const GAME_DATA: GameData = {
   recipes: [...RECIPES],
   metaNodes: [...META_NODES],
   meridianTrees: [...MERIDIAN_TREES],
+  daoTam: [...DAO_TAM],
   masteryRules: MASTERY_RULES,
   runRules: RUN_RULES,
 };
@@ -276,6 +280,21 @@ export function checkGameData(data: GameData): string[] {
     if (u.kind === "zoneCleared" && !data.zones.some((z) => z.id === u.zoneId))
       errors.push(`${c.id}: điều kiện mở khóa trỏ tới giới không có`);
   }
+  unique(
+    "daoTam",
+    data.daoTam.map((d) => d.id),
+  );
+  for (const c of data.characters)
+    if (data.daoTam.filter((d) => d.characterId === c.id).length !== 5)
+      errors.push(`${c.id}: Đạo tâm cần đúng 5 thử thách`);
+  for (const d of data.daoTam) {
+    const g = d.goal;
+    if (
+      (g.kind === "clear" || g.kind === "clearNoHeal") &&
+      !data.zones.some((z) => z.id === g.zoneId)
+    )
+      errors.push(`${d.id}: không có giới "${g.zoneId}"`);
+  }
   for (const z of data.zones) {
     const m = z.mechanic;
     if (m?.kind === "tide" && m.minRadius >= m.maxRadius)
@@ -360,5 +379,6 @@ export * from "./techniques.ts";
 export * from "./alchemy.ts";
 export * from "./meta.ts";
 export * from "./meridians.ts";
+export * from "./dao-tam.ts";
 export * from "./skills.ts";
 export * from "./zones.ts";

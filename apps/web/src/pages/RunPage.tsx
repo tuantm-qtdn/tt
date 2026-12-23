@@ -252,6 +252,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           zoneId={zoneId}
           characterId={characterId}
           seed={seed}
+          rules={run?.rules}
           server={server}
           onRetry={() => void submit(result)}
           onRestart={() => (run ? void navigate("/vao-tran") : setRunKey((k) => k + 1))}

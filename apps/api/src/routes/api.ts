@@ -34,7 +34,7 @@ import { devGrant } from "../services/dev.ts";
 import { craftPills, usePill } from "../services/alchemy.ts";
 import { upgradeMeta } from "../services/meta.ts";
 import { openMeridian } from "../services/meridians.ts";
-import { unlockCharacter } from "../services/characters.ts";
+import { getRecords, unlockCharacter } from "../services/characters.ts";
 import { endRun, getDaily, startRun } from "../services/runs.ts";
 import {
   equipTechnique,
@@ -223,6 +223,8 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         const body = parse(StartRunRequest, req.body);
         return reply.code(201).send(ok(await startRun(deps.db, body, deps.seed(), deps.now())));
       });
+
+      api.get("/records", async () => ok(await getRecords(deps.db)));
 
       api.get("/daily", async () => ok(await getDaily(deps.db, deps.now())));
 

@@ -142,6 +142,10 @@ export const RunOutcome = z.object({
   stacks: z.array(StackView),
   /** Trang bị rơi, đã vào túi. Trận lưu trước T16 không có. */
   items: z.array(ItemView).default([]),
+  /** Thử thách Đạo tâm vừa hoàn thành trong trận này. */
+  daoTam: z
+    .array(z.object({ id: Id, name: z.string(), insight: z.number().int().min(0) }))
+    .default([]),
 });
 export type RunOutcome = z.infer<typeof RunOutcome>;
 

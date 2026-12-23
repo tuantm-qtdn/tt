@@ -1,7 +1,13 @@
-import { CHARACTERS, characterUnlock, type UnlockContext } from "@tt/shared";
+import {
+  CHARACTERS,
+  GAME_DATA,
+  characterUnlock,
+  type RecordsView,
+  type UnlockContext,
+} from "@tt/shared";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
-import { characters, eventLog, runs, zoneProgress } from "../db/schema.ts";
+import { characters, eventLog, players, runs, zoneProgress } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
@@ -64,4 +70,62 @@ export async function unlockCharacter(
       .values({ playerId: p.id, type: "character.unlocked", payload: { characterId } });
     return { characterId };
   });
+}
+
+/** GET /records: tổng hợp từ runs (trừ Tự tạo) và zone_progress. */
+export async function getRecords(db: Db): Promise<RecordsView> {
+  const [p] = await db.select({ id: players.id }).from(players).limit(1);
+  if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
+  const rows = await db
+    .select({
+      characterId: runs.characterId,
+      runs: sql<string>`count(*)`,
+      wins: sql<string>`count(*) filter (where ${runs.result}->>'status' = 'victory')`,
+      kills: sql<string>`coalesce(sum((${runs.result}->>'kills')::int), 0)`,
+      bestKills: sql<string>`coalesce(max((${runs.result}->>'kills')::int), 0)`,
+      bestLevel: sql<string>`coalesce(max((${runs.result}->>'level')::int), 0)`,
+      longestSec: sql<string>`coalesce(max((${runs.result}->>'survivedSec')::float), 0)`,
+      playSec: sql<string>`coalesce(sum((${runs.result}->>'survivedSec')::float), 0)`,
+    })
+    .from(runs)
+    .where(
+      and(eq(runs.playerId, p.id), sql`${runs.result} is not null`, sql`${runs.mode} <> 'tu-tao'`),
+    )
+    .groupBy(runs.characterId);
+  const rec = await playerRecords(db, p.id);
+  const zones = await db.select().from(zoneProgress).where(eq(zoneProgress.playerId, p.id));
+  const order = new Map(CHARACTERS.map((c, i) => [c.id, i]));
+  const zoneOrder = new Map(GAME_DATA.zones.map((z, i) => [z.id, i]));
+  const n = (v: string | undefined) => Number(v ?? 0);
+  return {
+    totals: {
+      runs: rows.reduce((s, r) => s + n(r.runs), 0),
+      wins: rec.wins,
+      kills: rows.reduce((s, r) => s + n(r.kills), 0),
+      elitesKilled: rec.elitesKilled,
+      playSec: Math.round(rows.reduce((s, r) => s + n(r.playSec), 0)),
+      crafts: rec.crafts,
+    },
+    zones: zones
+      .filter((z) => z.mode !== "tu-tao")
+      .map((z) => ({
+        zoneId: z.zoneId,
+        mode: z.mode,
+        cleared: z.cleared,
+        bestTimeSec: z.bestTimeSec,
+        bestKills: z.bestKills,
+      }))
+      .sort((a, b) => (zoneOrder.get(a.zoneId) ?? 99) - (zoneOrder.get(b.zoneId) ?? 99)),
+    characters: rows
+      .map((r) => ({
+        characterId: r.characterId,
+        runs: n(r.runs),
+        wins: n(r.wins),
+        bestKills: n(r.bestKills),
+        bestLevel: n(r.bestLevel),
+        longestSec: Math.round(n(r.longestSec)),
+        playSec: Math.round(n(r.playSec)),
+      }))
+      .sort((a, b) => (order.get(a.characterId) ?? 99) - (order.get(b.characterId) ?? 99)),
+  };
 }

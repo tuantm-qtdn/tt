@@ -69,11 +69,15 @@ describe.skipIf(!DATABASE_URL)("trang bị qua server", () => {
     expect(res.json().data.map((i: { id: string }) => i.id)).toEqual([id]);
     const worn = await startStats();
     const g = sword("kiem-1", "dia");
-    const realmLevel = (await call("GET", "/state")).json().data.player.realmLevel;
+    const player = (await call("GET", "/state")).json().data.player;
+    const realmLevel = player.realmLevel;
+    // Trận thắng ở beforeAll đã xong vài thử thách Đạo tâm của Kiếm tu.
+    const done = player.characters.find((c: { id: string }) => c.id === "kiem-tu").daoTam;
     const expected = computeStats(
       {
         realmLevel,
         buffs: [],
+        daoTam: { characterId: "kiem-tu", done },
         gear: [
           {
             templateId: g.templateId,
@@ -88,8 +92,10 @@ describe.skipIf(!DATABASE_URL)("trang bị qua server", () => {
     );
     expect(worn).toMatchObject({ atk: expected.atk, crit: expected.crit, maxHp: expected.maxHp });
     expect(worn.atk).toBeGreaterThan(bare.atk);
-    // Hỏa pháp tu không mặc gì nên không đổi.
-    expect((await startStats("hoa-phap-tu")).atk).toBe(bare.atk);
+    // Hỏa pháp tu không mặc gì, chưa có Đạo tâm: chỉ số gốc theo cảnh giới.
+    expect((await startStats("hoa-phap-tu")).atk).toBe(
+      computeStats({ realmLevel, buffs: [] }, GAME_DATA).atk,
+    );
   });
 
   it("một món chỉ được một tu sĩ mặc; mặc món khác cùng nhóm thì món cũ về túi", async () => {

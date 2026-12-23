@@ -26,3 +26,4 @@ export * from "./contracts/alchemy.ts";
 export * from "./engine/meta.ts";
 export * from "./engine/meridians.ts";
 export * from "./engine/characters.ts";
+export * from "./engine/dao-tam.ts";

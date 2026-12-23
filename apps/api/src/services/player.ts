@@ -26,7 +26,7 @@ import { toActiveRun } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
 import { playerRecords } from "./characters.ts";
-import { openedMeridians } from "./meridians.ts";
+import { doneDao, openedMeridians } from "./meridians.ts";
 
 /** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
 export const newSeed = (): string => randomBytes(16).toString("hex");
@@ -84,6 +84,7 @@ export async function loadState(db: Db): Promise<GameState> {
           unlocked: false,
           masteryExp: "0",
           meridians: [],
+          daoHeart: {},
         })),
       ]
         .map((c) => ({
@@ -91,6 +92,7 @@ export async function loadState(db: Db): Promise<GameState> {
           unlocked: c.unlocked,
           masteryExp: Number(c.masteryExp),
           meridians: openedMeridians(c.meridians),
+          daoTam: doneDao(c.daoHeart),
         }))
         .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99)),
       zones: zones.map((z) => ({

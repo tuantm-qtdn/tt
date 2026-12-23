@@ -125,6 +125,8 @@ export class World {
   bossKilled = false;
   chestsOpened = 0;
   hitsTaken = 0;
+  /** Đan hồi máu đã nhặt (Đạo tâm "không nhặt đan"). */
+  healsPicked = 0;
   dead = false;
   timeUp = false;
   /** Kết thúc trận; null là đang đánh. */
@@ -496,6 +498,7 @@ export class World {
         level: s.level,
       })),
       damageBySkill: Object.fromEntries(this.damageBySkill),
+      healsPicked: this.healsPicked,
     };
   }
 

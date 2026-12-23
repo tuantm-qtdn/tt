@@ -319,6 +319,7 @@ export class Encounters {
     const d = w.data.runRules.drops;
     if (type === Item.Heal) {
       w.hp = Math.min(w.maxHp, w.hp + w.maxHp * d.healFraction * w.healPickupMult);
+      w.healsPicked++;
       w.fx.push(w.fxIndex("potion"), w.px, w.py, 20);
     } else if (type === Item.Magnet) {
       w.magnetizeAll();

@@ -15,5 +15,7 @@ export const RunResult = z.object({
   level: z.number().int().min(1),
   finalSkills: z.array(z.object({ id: Id, level: z.number().int().min(1) })),
   damageBySkill: z.record(Id, z.number().min(0)),
+  /** Số đan hồi máu đã nhặt (Đạo tâm "không nhặt đan"). Client cũ không gửi thì coi như 0. */
+  healsPicked: z.number().int().min(0).optional(),
 });
 export type RunResult = z.infer<typeof RunResult>;

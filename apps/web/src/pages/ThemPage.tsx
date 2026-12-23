@@ -12,7 +12,11 @@ const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
     name: "Linh mạch",
     desc: "Cây nâng cấp dùng chung cho mọi tu sĩ, mua bằng linh thạch.",
   },
-  { to: null, name: "Kỷ lục", desc: "Sắp có." },
+  {
+    to: "/them/ky-luc",
+    name: "Kỷ lục",
+    desc: "Kỷ lục cá nhân theo giới, chế độ và tu sĩ.",
+  },
   { to: null, name: "Nhật ký", desc: "Sắp có." },
   { to: null, name: "Cài đặt", desc: "Sắp có." },
 ];

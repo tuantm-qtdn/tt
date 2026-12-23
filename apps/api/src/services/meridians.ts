@@ -12,6 +12,10 @@ export const openedMeridians = (raw: unknown): string[] => {
   return r.success ? r.data : [];
 };
 
+/** Thử thách Đạo tâm đã xong, lưu trong characters.dao_heart dạng { id: thời điểm }. */
+export const doneDao = (raw: unknown): string[] =>
+  raw && typeof raw === "object" && !Array.isArray(raw) ? Object.keys(raw) : [];
+
 export async function characterMeridians(
   tx: Db | Tx,
   playerId: string,
