@@ -1,5 +1,6 @@
 /**
- * Ghép hình gốc trong apps/web/art/ thành atlas cho màn trận theo sprite-manifest.ts.
+ * Ghép hình gốc trong apps/web/art/ thành atlas cho màn trận (sprite-manifest.ts)
+ * và lưới icon vật phẩm (item-manifest.ts).
  *
  *   pnpm bake:sprites           ghi vào apps/web/public/sprites/
  *   pnpm bake:sprites --check   chỉ báo lỗi nếu file đã commit khác với bản bake lại
@@ -8,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
+import { ITEM_ARTS, ITEM_CELL, ITEM_COLUMNS } from "../src/game/item-manifest.ts";
 import {
   GROUND_TILES,
   GROUNDS,
@@ -186,6 +188,18 @@ for (const g of GROUNDS) {
   images.set(`${groundTexture(g.zoneId)}.png`, img);
 }
 
+const items = blank(
+  ITEM_COLUMNS * ITEM_CELL,
+  Math.ceil(ITEM_ARTS.length / ITEM_COLUMNS) * ITEM_CELL,
+);
+ITEM_ARTS.forEach((a, i) => {
+  const img = load(`tu-ve/vat-pham/${a.key}.png`);
+  if (img.width !== ITEM_CELL || img.height !== ITEM_CELL)
+    throw new Error(`${a.key}: cần ${ITEM_CELL}×${ITEM_CELL}`);
+  over(items, img, (i % ITEM_COLUMNS) * ITEM_CELL, Math.floor(i / ITEM_COLUMNS) * ITEM_CELL);
+});
+images.set("items.png", items);
+
 const texts = new Map<string, string>();
 texts.set(
   "atlas.json",
@@ -237,5 +251,5 @@ if (check) {
   mkdirSync(OUT, { recursive: true });
   for (const [n, img] of images) writeFileSync(join(OUT, n), PNG.sync.write(img));
   for (const [n, t] of texts) writeFileSync(join(OUT, n), t);
-  console.log(`${SPRITES.length} hình, atlas ${atlas.width}×${atlas.height}, ghi vào ${OUT}`);
+  console.log(`${SPRITES.length} hình trận, ${ITEM_ARTS.length} vật phẩm, ghi vào ${OUT}`);
 }

@@ -1,3 +1,5 @@
+import { ItemIcon } from "../components/ui/ItemIcon.tsx";
+import { ITEM_GROUPS } from "../game/item-manifest.ts";
 import { GROUNDS, groundTexture, SPRITES } from "../game/sprite-manifest.ts";
 import { useEffect, useState } from "react";
 
@@ -7,7 +9,7 @@ interface Atlas {
 
 const ZOOM = 2;
 
-/** Trang xem mọi hình trong atlas trên nền thật của giới: /dev/sprites. */
+/** Trang xem mọi hình màn trận trên nền thật của giới, và mọi vật phẩm: /dev/sprites. */
 export function DevSpritesPage() {
   const [atlas, setAtlas] = useState<Atlas | null>(null);
 
@@ -58,6 +60,19 @@ export function DevSpritesPage() {
           );
         })}
       </ul>
+      {ITEM_GROUPS.map((g) => (
+        <section key={g.id} className="flex flex-col gap-2">
+          <h2 className="m-0 text-2xl text-gold">{g.name}</h2>
+          <ul className="m-0 grid list-none grid-cols-4 gap-2 p-0">
+            {g.items.map((a) => (
+              <li key={a.key} className="flex flex-col items-center gap-1 text-center leading-none">
+                <ItemIcon item={a.key} label={a.name} zoom={2} />
+                <span>{a.name}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
