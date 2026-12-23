@@ -12,4 +12,6 @@ export const RUN_REWARDS = {
    * Trang bị rơi từ tinh anh, boss, rương (mục 1.8); chết vẫn giữ. Cấp đồ = cấp giới × itemLevelPerTier.
    */
   gear: { itemLevelPerTier: 5, eliteChance: 0.5, chestChance: 0.5, bossDrops: 2 },
+  /** Bí tịch công pháp (mục 1.6): boss chắc rơi, tinh anh có cơ hội. Phẩm rút như đồ. */
+  scrolls: { bossDrops: 1, eliteChance: 0.15 },
 } as const;

@@ -1,5 +1,5 @@
 import {
-  BREAKTHROUGH_PILLS,
+  stackName,
   computeRunRewards,
   GAME_DATA,
   QUALITIES,
@@ -150,7 +150,7 @@ function ServerRewards({
     );
   const o = server.outcome;
   const pills = o.stacks.map((s) => {
-    const name = BREAKTHROUGH_PILLS.find((p) => p.id === s.code)?.name ?? s.code;
+    const name = stackName(s.code);
     const q = QUALITIES.find((x) => x.id === s.quality)?.name ?? s.quality;
     return `${name} (${q}) ×${s.qty}`;
   });

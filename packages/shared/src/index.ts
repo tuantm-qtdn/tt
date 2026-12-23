@@ -19,3 +19,5 @@ export * from "./data/run-rewards.ts";
 export * from "./data/spirit-roots.ts";
 export * from "./contracts/dev.ts";
 export * from "./engine/techniques.ts";
+export * from "./engine/stack-names.ts";
+export * from "./contracts/techniques.ts";

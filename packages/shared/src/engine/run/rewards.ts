@@ -4,6 +4,8 @@ import type { Zone } from "../../data/schema.ts";
 import { SPIRIT_ROOTS } from "../../data/spirit-roots.ts";
 import { type GeneratedItem, generateItem, rollQuality } from "../itemgen.ts";
 import type { Rng } from "../rng.ts";
+import type { QualityId } from "../../data/qualities.ts";
+import { TECHNIQUES } from "../../data/techniques.ts";
 
 export interface RewardContext {
   readonly zone: Zone;
@@ -20,6 +22,8 @@ export interface RunRewards {
   readonly spiritStones: number;
   readonly insight: number;
   readonly items: readonly GeneratedItem[];
+  /** Bí tịch công pháp rơi được. */
+  readonly scrolls: readonly { techniqueId: string; quality: QualityId }[];
 }
 
 /**
@@ -66,5 +70,15 @@ export function computeRunRewards(
     items.push(generateItem(rng, { quality, itemLevel: ctx.zone.tier * g.itemLevelPerTier }));
   }
 
-  return { cultivationExp, spiritStones, insight, items };
+  // Bí tịch rút sau đồ, cùng lý do.
+  const sc = rules.scrolls;
+  let scrollDrops = result.bossKilled ? sc.bossDrops : 0;
+  for (let i = 0; i < result.elitesKilled; i++) if (rng.chance(sc.eliteChance)) scrollDrops++;
+  const scrolls: { techniqueId: string; quality: QualityId }[] = [];
+  for (let i = 0; i < scrollDrops; i++) {
+    const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
+    scrolls.push({ techniqueId: rng.pick(TECHNIQUES).id, quality });
+  }
+
+  return { cultivationExp, spiritStones, insight, items, scrolls };
 }

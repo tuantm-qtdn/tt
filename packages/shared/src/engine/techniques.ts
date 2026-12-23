@@ -33,6 +33,12 @@ export interface TechniqueEffects {
   readonly secrets: readonly ResolvedSecret[];
 }
 
+/** Bí tịch nằm trong kho chồng (stacks) với mã `bi-tich-<mã công pháp>`. */
+export const SCROLL_PREFIX = "bi-tich-";
+export const scrollCode = (techniqueId: string): string => `${SCROLL_PREFIX}${techniqueId}`;
+export const scrollTechnique = (code: string): string | null =>
+  code.startsWith(SCROLL_PREFIX) ? code.slice(SCROLL_PREFIX.length) : null;
+
 const tierOf = (q: QualityId): number => QUALITIES.find((x) => x.id === q)?.tier ?? 1;
 
 /** Cảnh giới tối thiểu để học công pháp phẩm này. */
