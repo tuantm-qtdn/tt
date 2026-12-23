@@ -199,6 +199,8 @@ export const RunRules = z.object({
   /** Linh khí cần để lên cấp kế: first + step·(cấp − 1). */
   xpCurve: z.object({ first: z.number().positive(), step: z.number().min(0) }),
   player: z.object({
+    /** Sinh lực tạm cho trận khi chưa có computeStats (T12 thay bằng chỉ số thật). */
+    baseHp: z.number().positive(),
     moveSpeed: z.number().positive(),
     magnet: z.number().positive(),
     radius: z.number().positive(),
