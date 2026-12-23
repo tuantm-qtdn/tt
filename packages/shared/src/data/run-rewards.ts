@@ -1,0 +1,11 @@
+/** Đổi kết quả trận thành phần thưởng lâu dài (mục 1.3, 1.8). Trang bị, thảo dược thêm ở T15, T23. */
+export const RUN_REWARDS = {
+  /** TuVi = (perMinute·phút sống + perElite·tinh anh + perBoss·boss) · cấp giới · linh căn · (1 + bonus). */
+  cultivation: { perMinute: 10, perElite: 50, perBoss: 300 },
+  /** Linh thạch theo số yêu thú, dao động ±spread. */
+  spiritStones: { perKill: 0.2, spread: 0.1 },
+  /** Chỉ nhận khi thắng (chết hoặc rút lui mất thưởng hoàn thành). */
+  completion: { spiritStones: 200, insight: 3 },
+  /** Ngộ đạo điểm theo phút sống. */
+  insight: { perMinute: 0.2 },
+} as const;

@@ -192,6 +192,10 @@ export const RunRules = z.object({
   baseBanishes: z.number().int().min(0),
   maxAliveMonsters: z.number().int().min(1),
   maxDamageNumbers: z.number().int().min(1),
+  /** Sau khi hết giờ, trận đấu boss được kéo dài tối đa bao nhiêu giây. */
+  bossFightMaxSec: z.number().int().min(0),
+  /** Rương tối đa từ linh đàn và vật phẩm trên đất trong một trận (để kiểm tra kết quả). */
+  maxBonusChests: z.number().int().min(0),
   /** Linh khí cần để lên cấp kế: first + step·(cấp − 1). */
   xpCurve: z.object({ first: z.number().positive(), step: z.number().min(0) }),
   player: z.object({
