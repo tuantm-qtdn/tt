@@ -24,3 +24,4 @@ export * from "./contracts/techniques.ts";
 export * from "./engine/alchemy.ts";
 export * from "./contracts/alchemy.ts";
 export * from "./engine/meta.ts";
+export * from "./engine/meridians.ts";

@@ -25,6 +25,7 @@ import { AppError } from "../errors.ts";
 import { toActiveRun } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
+import { openedMeridians } from "./meridians.ts";
 
 /** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
 export const newSeed = (): string => randomBytes(16).toString("hex");
@@ -79,6 +80,7 @@ export async function loadState(db: Db): Promise<GameState> {
           id: c.characterId,
           unlocked: c.unlocked,
           masteryExp: Number(c.masteryExp),
+          meridians: openedMeridians(c.meridians),
         }))
         .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99)),
       zones: zones.map((z) => ({

@@ -36,7 +36,13 @@ export const GameState = z.object({
       version: z.number().int().min(0),
       currencies: z.record(CurrencyCode, z.number().min(0)),
       characters: z.array(
-        z.object({ id: Id, unlocked: z.boolean(), masteryExp: z.number().min(0) }),
+        z.object({
+          id: Id,
+          unlocked: z.boolean(),
+          masteryExp: z.number().min(0),
+          /** Huyệt đã mở trong Kinh mạch đồ. */
+          meridians: z.array(Id).default([]),
+        }),
       ),
       zones: z.array(
         z.object({

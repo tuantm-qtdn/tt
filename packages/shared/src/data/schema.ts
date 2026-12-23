@@ -546,3 +546,30 @@ export const MetaNode = z.object({
   y: z.number().int(),
 });
 export type MetaNode = z.infer<typeof MetaNode>;
+
+/** Huyệt trong Kinh mạch đồ của một tu sĩ: mở một lần bằng điểm thông thạo. */
+export const MeridianNode = z.object({
+  id: Id,
+  name: z.string().min(1),
+  requires: z.array(Id),
+  /** Số điểm thông thạo để mở. */
+  cost: z.number().int().min(1),
+  stats: z.array(z.object({ stat: GearStat, value: z.number().positive() })).min(1),
+  x: z.number().int(),
+  y: z.number().int(),
+});
+export type MeridianNode = z.infer<typeof MeridianNode>;
+
+export const MeridianTree = z.object({
+  characterId: Id,
+  nodes: z.array(MeridianNode),
+});
+export type MeridianTree = z.infer<typeof MeridianTree>;
+
+/** Thông thạo: cấp L cần tổng base × L^exponent giây chơi bằng tu sĩ đó. Mỗi cấp 1 điểm. */
+export const MasteryRules = z.object({
+  base: z.number().positive(),
+  exponent: z.number().min(1),
+  maxLevel: z.number().int().min(1),
+});
+export type MasteryRules = z.infer<typeof MasteryRules>;
