@@ -41,6 +41,14 @@ Thêm hoặc đổi màu hiệu ứng trong `packages/shared/src/data/fx-manifes
 
 Sửa `apps/api/src/db/schema.ts` thì chạy `pnpm db:generate` để tạo migration mới.
 
+## Bản chạy thật
+
+Một web service trên Render (Frankfurt) phục vụ cả web lẫn API, dữ liệu nằm ở Supabase (project `tutien`). Merge vào `main` là Render tự deploy.
+
+- Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @tt/web build`
+- Start: `pnpm db:migrate && pnpm --filter @tt/api start` (chạy migration rồi mới mở server)
+- Biến môi trường: `DATABASE_URL`, đặt trên Render, không commit. Dùng chuỗi Session pooler (cổng 5432) của Supabase, vì Render không nối được địa chỉ IPv6 của kết nối trực tiếp.
+
 ## Cấu trúc
 
 - `apps/web`: giao diện (React, Phaser)
