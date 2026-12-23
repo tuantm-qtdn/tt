@@ -25,6 +25,7 @@ import { AppError } from "../errors.ts";
 import { toActiveRun } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
+import { listAchievements } from "./achievements.ts";
 import { playerRecords } from "./characters.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
 
@@ -108,6 +109,7 @@ export async function loadState(db: Db): Promise<GameState> {
       techniques: await listTechniques(db, p.id),
       meta: await ownedMeta(db, p.id),
       records: await playerRecords(db, p.id),
+      achievements: await listAchievements(db, p.id),
       stacks: stackRows
         .map((x) => ({ code: x.code, quality: QualityIdSchema.parse(x.quality), qty: x.qty }))
         .sort((a, b) => a.code.localeCompare(b.code) || a.quality.localeCompare(b.quality)),

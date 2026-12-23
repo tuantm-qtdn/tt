@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { ElementId, Id } from "../data/schema.ts";
+import { AchievementView } from "./achievements.ts";
+import { CurrencyCode } from "./common.ts";
 import { ActiveRun, BuffView, StackView } from "./runs.ts";
 import { TechniqueView } from "./techniques.ts";
 
@@ -15,9 +17,6 @@ export const StoredSpiritRoot = z.object({
   rerollsLeft: z.number().int().min(0),
 });
 export type StoredSpiritRoot = z.infer<typeof StoredSpiritRoot>;
-
-export const CurrencyCode = z.enum(["linh-thach", "ngo-dao", "tinh-thiet"]);
-export type CurrencyCode = z.infer<typeof CurrencyCode>;
 
 /**
  * GET /state (mục 2.4). Tu vi và tiền là số JS thường: tối đa vài triệu, dưới 2^53.
@@ -72,6 +71,8 @@ export const GameState = z.object({
         .default({ elitesKilled: 0, wins: 0, crafts: 0, clearedZones: [] }),
       /** Nút Linh mạch đã mua. */
       meta: z.array(z.object({ nodeId: Id, level: z.number().int().min(1) })).default([]),
+      /** Tiến độ và số bậc đã nhận của mọi thành tựu, theo thứ tự ACHIEVEMENTS. */
+      achievements: z.array(AchievementView).default([]),
     })
     .nullable(),
 });

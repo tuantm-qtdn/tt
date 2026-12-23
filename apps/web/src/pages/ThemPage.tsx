@@ -1,7 +1,14 @@
 import { Link } from "react-router";
+import { claimableTiers } from "@tt/shared";
+import { usePlayer } from "../api/game.tsx";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 
 const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
+  {
+    to: "/huong-dan",
+    name: "Hướng dẫn chơi",
+    desc: "Cách đánh, công thức dung hợp, đột phá, trang bị, các giới.",
+  },
   {
     to: "/them/luyen-dan",
     name: "Luyện đan",
@@ -11,6 +18,11 @@ const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
     to: "/them/linh-mach",
     name: "Linh mạch",
     desc: "Cây nâng cấp dùng chung cho mọi tu sĩ, mua bằng linh thạch.",
+  },
+  {
+    to: "/them/thanh-tuu",
+    name: "Thành tựu",
+    desc: "Đạt mốc để nhận linh thạch, ngộ đạo, tinh thiết.",
   },
   {
     to: "/them/ky-luc",
@@ -31,6 +43,7 @@ const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
 
 /** Tab Thêm (mục 2.7): các màn phụ. */
 export function ThemPage() {
+  const ready = claimableTiers(usePlayer()?.achievements ?? []);
   return (
     <div className="flex flex-col gap-3 p-4">
       <h1 className="m-0 text-3xl text-gold">Thêm</h1>
@@ -41,7 +54,12 @@ export function ThemPage() {
             to={it.to}
             className="px-frame block bg-panel p-3 text-text no-underline"
           >
-            <span className="block text-2xl text-gold">{it.name}</span>
+            <span className="block text-2xl text-gold">
+              {it.name}
+              {it.to === "/them/thanh-tuu" && ready > 0 ? (
+                <span className="ml-2 bg-gold px-2 text-lg text-ink">{ready} thưởng</span>
+              ) : null}
+            </span>
             <span className="text-lg text-muted">{it.desc}</span>
           </Link>
         ) : (

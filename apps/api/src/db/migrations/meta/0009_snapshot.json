@@ -1,9 +1,69 @@
 {
-  "id": "2227a47b-8c74-46b5-866e-1607058ae600",
+  "id": "e9e017f5-af77-4e90-b595-27644df49b2f",
   "prevId": "d9b5bfcb-6f74-4c6c-80a9-5c35f47f0102",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.achievement_claims": {
+      "name": "achievement_claims",
+      "schema": "",
+      "columns": {
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "achievement_id": {
+          "name": "achievement_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tier": {
+          "name": "tier",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "claimed_at": {
+          "name": "claimed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "achievement_claims_player_id_players_id_fk": {
+          "name": "achievement_claims_player_id_players_id_fk",
+          "tableFrom": "achievement_claims",
+          "tableTo": "players",
+          "columnsFrom": [
+            "player_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "achievement_claims_player_id_achievement_id_pk": {
+          "name": "achievement_claims_player_id_achievement_id_pk",
+          "columns": [
+            "player_id",
+            "achievement_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.buffs": {
       "name": "buffs",
       "schema": "",
@@ -990,12 +1050,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
-        },
-        "best_floor": {
-          "name": "best_floor",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},

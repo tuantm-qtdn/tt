@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { GearSlot, Id } from "../data/schema.ts";
-import { QualityIdSchema } from "./common.ts";
+import { CurrencyCode, QualityIdSchema } from "./common.ts";
 import { ItemView } from "./items.ts";
-import { CurrencyCode } from "./player.ts";
 
 /**
  * POST /dev/grant (T19): sinh đồ và tài nguyên để test. Route chỉ có khi NODE_ENV=development,

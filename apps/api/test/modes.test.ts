@@ -139,6 +139,7 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
     expect(up.out.tower).toMatchObject({ floor: 11, newFloors: 1 });
     const state = (await call("GET", "/state")).json().data.player;
     expect(state.zones.filter((z: { mode: string }) => z.mode === "leo-thap")).toHaveLength(2);
+    expect(state.achievements.find((a: { id: string }) => a.id === "dang-thap").progress).toBe(11);
     const log = (await call("GET", "/journal")).json().data;
     const floors = JSON.stringify(log).match(/"higher":true/g);
     expect(floors).toHaveLength(3);

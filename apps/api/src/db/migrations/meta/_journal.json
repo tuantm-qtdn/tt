@@ -68,8 +68,15 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1798062890286,
-      "tag": "0009_chunky_tag",
+      "when": 1798062800718,
+      "tag": "0009_achievement_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798063091464,
+      "tag": "0010_tower_best_floor",
       "breakpoints": true
     }
   ]
