@@ -1,9 +1,13 @@
+import { join, sep } from "node:path";
+import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
 
 export interface ServerDeps {
   /** Ném lỗi nếu không kết nối được database. */
   pingDb: () => Promise<void>;
   logger?: boolean;
+  /** Thư mục bản build của web (đường dẫn tuyệt đối). Bỏ trống thì chỉ chạy API. */
+  webRoot?: string | undefined;
 }
 
 export function buildServer(deps: ServerDeps): FastifyInstance {
@@ -21,5 +25,32 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     }
   });
 
+  if (deps.webRoot) serveWeb(app, deps.webRoot);
+
   return app;
+}
+
+/** Phục vụ web cùng địa chỉ với API, nên không cần CORS. */
+function serveWeb(app: FastifyInstance, root: string): void {
+  app.register(fastifyStatic, {
+    root,
+    cacheControl: false,
+    setHeaders: (reply, path) => {
+      // Chỉ file trong assets/ có hash trong tên nên mới cache lâu được.
+      const hashed = path.startsWith(join(root, "assets") + sep);
+      reply.header("cache-control", hashed ? "public, max-age=31536000, immutable" : "no-cache");
+    },
+  });
+
+  // Đường dẫn của React Router (vd /run) trả index.html; API hoặc file thiếu vẫn là 404.
+  app.setNotFoundHandler((req, reply) => {
+    const isApi = req.url === "/api" || req.url.startsWith("/api/");
+    const isRead = req.method === "GET" || req.method === "HEAD";
+    const wantsPage = isRead && (req.headers.accept ?? "").includes("text/html");
+    if (!isApi && wantsPage) return reply.sendFile("index.html");
+    return reply.code(404).send({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Không tìm thấy" },
+    });
+  });
 }

@@ -1,0 +1,47 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildServer } from "../src/server.ts";
+
+describe("phục vụ web", () => {
+  let webRoot: string;
+  const get = (url: string, accept = "text/html") =>
+    buildServer({ pingDb: async () => {}, webRoot }).inject({
+      method: "GET",
+      url,
+      headers: { accept },
+    });
+
+  beforeAll(() => {
+    webRoot = mkdtempSync(join(tmpdir(), "tt-web-"));
+    mkdirSync(join(webRoot, "assets"));
+    writeFileSync(join(webRoot, "index.html"), "<title>Tu Tiên</title>");
+    writeFileSync(join(webRoot, "assets", "app-abc123.js"), "1;");
+  });
+  afterAll(() => rmSync(webRoot, { recursive: true, force: true }));
+
+  it.each(["/", "/run", "/run?dev"])("%s trả index.html và không cache", async (url) => {
+    const res = await get(url);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain("Tu Tiên");
+    expect(res.headers["cache-control"]).toBe("no-cache");
+  });
+
+  it("file có hash được cache lâu", async () => {
+    const res = await get("/assets/app-abc123.js", "*/*");
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["cache-control"]).toContain("immutable");
+  });
+
+  it("API không tồn tại và file thiếu trả 404 dạng JSON", async () => {
+    for (const res of [await get("/api/nope"), await get("/assets/nope.js", "*/*")]) {
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
+    }
+  });
+
+  it("/health vẫn là của API", async () => {
+    expect((await get("/health")).json()).toMatchObject({ ok: true });
+  });
+});
