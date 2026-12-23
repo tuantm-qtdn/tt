@@ -10,7 +10,12 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r --parallel run typecheck",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev:api": "pnpm --filter @tt/api dev",
+    "db:up": "docker compose up -d db",
+    "db:generate": "pnpm --filter @tt/api db:generate",
+    "db:migrate": "pnpm --filter @tt/api db:migrate",
+    "test": "pnpm -r run test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

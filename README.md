@@ -13,7 +13,19 @@ pnpm install
 pnpm lint
 pnpm typecheck
 pnpm format:check
+pnpm test
 ```
+
+Backend và database:
+
+```bash
+cp .env.example .env
+pnpm db:up        # Postgres qua Docker Compose
+pnpm db:migrate   # chạy lại nhiều lần vẫn an toàn
+pnpm dev:api      # http://localhost:3000/health
+```
+
+Sửa `apps/api/src/db/schema.ts` thì chạy `pnpm db:generate` để tạo migration mới.
 
 ## Cấu trúc
 

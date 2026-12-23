@@ -1,4 +1,17 @@
-// Khung tạm cho T01; T02 thay bằng server Fastify.
-import { QUALITIES } from "@tt/shared";
+import { createDb } from "./db/client.ts";
+import { loadEnv } from "./env.ts";
+import { buildServer } from "./server.ts";
 
-export const qualityCount: number = QUALITIES.length;
+const env = loadEnv();
+const database = createDb(env.DATABASE_URL);
+const app = buildServer({ pingDb: database.ping, logger: true });
+
+const shutdown = async () => {
+  await app.close();
+  await database.close();
+  process.exit(0);
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+
+await app.listen({ port: env.PORT, host: env.HOST });
