@@ -21,8 +21,8 @@ importers:
         specifier: 17.15.1
         version: 17.15.1
       pixelfx:
-        specifier: github:patch-gg/pixelfx#5294518ce7c72e48b6100a744596e0acf57f2826
-        version: git+https://git@github.com:patch-gg/pixelfx.git#5294518ce7c72e48b6100a744596e0acf57f2826
+        specifier: https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826
+        version: https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826
       prettier:
         specifier: 3.10.3
         version: 3.10.3
@@ -1562,8 +1562,8 @@ packages:
     resolution: {integrity: sha512-bk1ZMTwG/Vymx+zPoa28MhNzucFvXJWp3csrSuxuHPSMeUettaCoQ5Jvg07mtC4JGNpcfTwz41oVCnNgBK9+vA==}
     hasBin: true
 
-  pixelfx@git+https://git@github.com:patch-gg/pixelfx.git#5294518ce7c72e48b6100a744596e0acf57f2826:
-    resolution: {commit: 5294518ce7c72e48b6100a744596e0acf57f2826, repo: git@github.com:patch-gg/pixelfx.git, type: git}
+  pixelfx@https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826:
+    resolution: {tarball: https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826}
     version: 0.3.1
     engines: {node: '>=18'}
 
@@ -3002,7 +3002,7 @@ snapshots:
       sonic-boom: 4.2.1
       thread-stream: 4.2.1
 
-  pixelfx@git+https://git@github.com:patch-gg/pixelfx.git#5294518ce7c72e48b6100a744596e0acf57f2826: {}
+  pixelfx@https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826: {}
 
   postcss@8.5.35:
     dependencies:
