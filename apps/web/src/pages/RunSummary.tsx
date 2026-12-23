@@ -1,4 +1,5 @@
 import {
+  claimableTiers,
   stackName,
   computeRunRewards,
   GAME_DATA,
@@ -13,6 +14,7 @@ import {
   validateRunResult,
 } from "@tt/shared";
 import { Link } from "react-router";
+import { usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 
@@ -142,6 +144,8 @@ function ServerRewards({
   server: ServerSubmit;
   onRetry?: (() => void) | undefined;
 }) {
+  // RunPage tải lại /state sau khi ghi trận, nên số này gồm cả mốc vừa đạt.
+  const ready = claimableTiers(usePlayer()?.achievements ?? []);
   if (server.kind === "sending")
     return <p className="m-0 text-xl text-muted">Đang ghi kết quả lên động phủ…</p>;
   if (server.kind === "error")
@@ -173,6 +177,11 @@ function ServerRewards({
           Đạo tâm hoàn thành: {d.name} (+{d.insight} Ngộ đạo)
         </p>
       ))}
+      {ready > 0 ? (
+        <Link to="/them/thanh-tuu" className="text-xl text-gold">
+          {ready} thưởng thành tựu chờ nhận ›
+        </Link>
+      ) : null}
       {o.items.length > 0 ? (
         <p className="m-0 text-xl">
           Trang bị:{" "}

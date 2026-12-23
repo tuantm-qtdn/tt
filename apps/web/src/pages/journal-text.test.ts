@@ -46,6 +46,20 @@ describe("Nhật ký", () => {
     expect(run?.detail).toMatch(/^Đồ hiếm: .+ \(Thiên phẩm\) · Đạo tâm: Nhập môn$/);
   });
 
+  it("viết sự kiện nhận thưởng thành tựu", () => {
+    const line = journalLine(
+      e("achievement.claimed", {
+        claimed: [
+          { id: "do-long", from: 0, to: 2 },
+          { id: "bach-thang", from: 0, to: 1 },
+        ],
+        reward: { "linh-thach": 1500, "tinh-thiet": 100 },
+      }),
+    );
+    expect(line?.text).toBe("Nhận thưởng thành tựu: +1.500 linh thạch, +100 tinh thiết.");
+    expect(line?.detail).toBe("Đồ Long II, Bách Chiến Bách Thắng I");
+  });
+
   it("loại lạ hoặc dữ liệu thiếu không làm vỡ", () => {
     expect(journalLine(e("khong-biet", {}))).toBeNull();
     expect(journalLine(e("run.finished", null))?.text).toBe(
