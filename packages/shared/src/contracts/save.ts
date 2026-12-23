@@ -17,6 +17,7 @@ export const SAVE_TABLES = [
   "items",
   "techniques",
   "meta_upgrades",
+  "achievement_claims",
 ] as const;
 export type SaveTable = (typeof SAVE_TABLES)[number];
 
@@ -39,6 +40,8 @@ export const SaveData = z.object({
     items: z.array(Row),
     techniques: z.array(Row),
     meta_upgrades: z.array(Row),
+    /** Bản save trước khi có thành tựu không có bảng này: coi như chưa nhận gì. */
+    achievement_claims: z.array(Row).default([]),
   }),
 });
 export type SaveData = z.infer<typeof SaveData>;

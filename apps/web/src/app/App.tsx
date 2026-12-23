@@ -10,6 +10,7 @@ import { LuyenDanPage } from "../pages/LuyenDanPage.tsx";
 import { LinhMachPage } from "../pages/LinhMachPage.tsx";
 import { KinhMachPage } from "../pages/KinhMachPage.tsx";
 import { KyLucPage } from "../pages/KyLucPage.tsx";
+import { ThanhTuuPage } from "../pages/ThanhTuuPage.tsx";
 import { NhatKyPage } from "../pages/NhatKyPage.tsx";
 import { CaiDatPage } from "../pages/CaiDatPage.tsx";
 import { TuSiPage } from "../pages/TuSiPage.tsx";
@@ -36,6 +37,7 @@ export function App() {
             <Route path="them" element={<ThemPage />} />
             <Route path="them/luyen-dan" element={<LuyenDanPage />} />
             <Route path="them/linh-mach" element={<LinhMachPage />} />
+            <Route path="them/thanh-tuu" element={<ThanhTuuPage />} />
             <Route path="them/ky-luc" element={<KyLucPage />} />
             <Route path="them/nhat-ky" element={<NhatKyPage />} />
             <Route path="them/cai-dat" element={<CaiDatPage />} />
