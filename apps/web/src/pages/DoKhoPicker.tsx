@@ -44,11 +44,11 @@ export function DoKhoPicker(props: {
             aria-pressed={m === value}
             aria-label={`${modeName(m)}${!open(m) ? ", chưa mở" : cleared(m) ? ", đã phá đảo" : ""}`}
             onClick={() => props.onChange(m)}
-            className={`px-frame flex h-13 min-w-0 flex-col items-center justify-center gap-1 text-base leading-none ${
+            className={`px-frame flex h-15 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-base leading-none ${
               m === value ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel-2"
             } ${open(m) ? "" : "text-muted"}`}
           >
-            <span className="whitespace-nowrap tracking-tight">{modeName(m)}</span>
+            <span>{modeName(m)}</span>
             <span className={`h-3 ${cleared(m) ? "text-jade" : "text-muted"}`}>
               {!open(m) ? (
                 <PixelIcon name="lock" size={12} />
@@ -61,6 +61,11 @@ export function DoKhoPicker(props: {
       </div>
       {def ? (
         <>
+          {!open(def.mode) && before ? (
+            <p className="m-0 flex items-center gap-2 text-muted">
+              <PixelIcon name="lock" size={12} /> Phá đảo {modeName(before)} ở giới này để mở
+            </p>
+          ) : null}
           <p className="m-0">{def.desc}</p>
           <p className="m-0 text-gold">{rulesText(modeRules(def.mode)).join(" · ")}</p>
           {cleared(def.mode) ? null : (
@@ -70,11 +75,6 @@ export function DoKhoPicker(props: {
               +{vn(def.firstClear.insight * tier)}
             </p>
           )}
-          {!open(def.mode) && before ? (
-            <p className="m-0 flex items-center gap-2 text-muted">
-              <PixelIcon name="lock" size={12} /> Phá đảo {modeName(before)} ở giới này để mở
-            </p>
-          ) : null}
         </>
       ) : null}
     </section>
