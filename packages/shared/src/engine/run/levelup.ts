@@ -22,6 +22,7 @@ const FALLBACKS: readonly LevelUpChoice[] = [
 export function levelUpCandidates(state: RunSkillState, cat: Catalog): LevelUpChoice[] {
   const rules = cat.data.runRules;
   const banned = new Set(state.banished);
+  const unlocked = new Set(state.unlocked ?? []);
   const ownedActive = new Map(state.actives.map((s) => [s.id, s.level]));
   const ownedPassive = new Map(state.passives.map((s) => [s.id, s.level]));
   // Đã dung hợp thì thần thông gốc không được đưa ra lại.
@@ -32,6 +33,7 @@ export function levelUpCandidates(state: RunSkillState, cat: Catalog): LevelUpCh
 
   for (const s of cat.data.activeSkills) {
     if (banned.has(s.id) || s.evolved || replaced.has(s.id)) continue;
+    if (s.technique && !unlocked.has(s.id) && !ownedActive.has(s.id)) continue;
     const lv = ownedActive.get(s.id);
     if (lv === undefined) {
       if (state.actives.length < rules.maxActiveSkills)

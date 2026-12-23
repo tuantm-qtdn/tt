@@ -14,6 +14,7 @@ import {
   GearTemplate,
   GodTalent,
   Monster,
+  Technique,
   PassiveSkill,
   Realm,
   RunRules,
@@ -21,6 +22,7 @@ import {
   Zone,
 } from "./schema.ts";
 import { ACTIVE_SKILLS, PASSIVE_SKILLS } from "./skills.ts";
+import { TECHNIQUES } from "./techniques.ts";
 import { ZONES } from "./zones.ts";
 import { skillStatsAt } from "../engine/skill-stats.ts";
 import { FX_MANIFEST } from "./fx-manifest.ts";
@@ -38,6 +40,7 @@ export const GameData = z.object({
   gearTemplates: z.array(GearTemplate),
   affixes: z.array(Affix),
   godTalents: z.array(GodTalent),
+  techniques: z.array(Technique),
   runRules: RunRules,
 });
 export type GameData = z.infer<typeof GameData>;
@@ -55,6 +58,7 @@ export const GAME_DATA: GameData = {
   gearTemplates: [...GEAR_TEMPLATES],
   affixes: [...AFFIXES],
   godTalents: [...GOD_TALENTS],
+  techniques: [...TECHNIQUES],
   runRules: RUN_RULES,
 };
 
@@ -105,6 +109,26 @@ export function checkGameData(data: GameData): string[] {
     "fusions",
     data.fusions.map((f) => f.id),
   );
+
+  unique(
+    "techniques",
+    data.techniques.map((t) => t.id),
+  );
+  const techniqueSkills = new Set<string>();
+  for (const t of data.techniques) {
+    if (t.skill) {
+      const sk = skills.get(t.skill);
+      if (!sk) errors.push(`${t.id}: không có thần thông "${t.skill}"`);
+      else if (!sk.technique) errors.push(`${t.id}: "${t.skill}" phải có technique = true`);
+      else if (sk.element !== t.element) errors.push(`${t.id}: "${t.skill}" khác hệ công pháp`);
+      techniqueSkills.add(t.skill);
+    }
+    if (t.secret?.kind === "passive" && !passives.has(t.secret.passive))
+      errors.push(`${t.id}: không có bị động "${t.secret.passive}"`);
+  }
+  for (const s of data.activeSkills)
+    if (s.technique && !techniqueSkills.has(s.id))
+      errors.push(`${s.id}: thần thông công pháp không thuộc công pháp nào`);
 
   const fusedFrom = new Set<string>();
   const results = new Set<string>();
@@ -256,5 +280,6 @@ export * from "./qualities.ts";
 export * from "./realms.ts";
 export * from "./run-rules.ts";
 export * from "./schema.ts";
+export * from "./techniques.ts";
 export * from "./skills.ts";
 export * from "./zones.ts";

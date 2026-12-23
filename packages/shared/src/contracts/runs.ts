@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { QualityIdSchema } from "./common.ts";
-import { Id, RunStat } from "../data/schema.ts";
+import { ElementId, Id, RunStat, SecretEffect } from "../data/schema.ts";
 import { ItemView } from "./items.ts";
 import { RunResult } from "./run.ts";
 
@@ -27,6 +27,19 @@ export const PlayerRunStatsSchema = z.object({
   mods: z.partialRecord(RunStat, z.number()).default({}),
   extraSkills: z.array(Id).default([]),
   talents: z.array(Id).default([]),
+  expPct: z.number().min(0).default(0),
+  elementDamage: z.partialRecord(ElementId, z.number()).default({}),
+  poolSkills: z.array(Id).default([]),
+  secrets: z
+    .array(
+      z.discriminatedUnion("kind", [
+        SecretEffect.options[0],
+        SecretEffect.options[1],
+        SecretEffect.options[2],
+        z.object({ kind: z.literal("passive"), passive: Id, level: z.number().int().min(1) }),
+      ]),
+    )
+    .default([]),
 });
 
 export const BuffView = z.object({

@@ -66,6 +66,8 @@ export const ActiveSkill = z
     /** Mức tăng khi lên cấp 2..8, cộng dồn vào base. Thần thông dung hợp không có. */
     upgrades: z.array(SkillStatsDelta),
     evolved: z.boolean(),
+    /** Thần thông riêng của công pháp công kích: chỉ vào bảng lên cấp khi đã lắp công pháp đó. */
+    technique: z.boolean().optional(),
   })
   .refine((s) => s.upgrades.length === (s.evolved ? 0 : 7), {
     message: "thần thông thường có đúng 7 lần nâng (cấp 1 đến 8), thần thông dung hợp không có",
@@ -417,3 +419,59 @@ export const GodTalent = z.object({
   slots: z.array(GearSlot).optional(),
 });
 export type GodTalent = z.infer<typeof GodTalent>;
+
+/** 5 loại công pháp (mục 1.6). */
+export const TechniqueKind = z.enum(["tam-phap", "cong-kich", "than-phap", "ho-the", "bi-thuat"]);
+export type TechniqueKind = z.infer<typeof TechniqueKind>;
+
+/**
+ * Bí thuật: bị động có sẵn từ đầu trận. Giá trị là mức tầng 1, Phàm phẩm; tầng, phẩm và cùng hệ
+ * nhân vào (riêng `passive` thì tầng quyết định cấp bị động lúc vào trận).
+ */
+export const SecretEffect = z.discriminatedUnion("kind", [
+  /** Dưới ngưỡng % máu thì +value% sát thương. */
+  z.object({ kind: z.literal("lowHpMight"), below: z.number().min(0).max(1), value: z.number() }),
+  /** Mỗi `every` yêu thú diệt được thì hồi value sinh lực. */
+  z.object({
+    kind: z.literal("healPerKills"),
+    every: z.number().int().min(1),
+    value: z.number().positive(),
+  }),
+  /** Hồi sinh một lần mỗi trận với % máu (tối đa 100). */
+  z.object({ kind: z.literal("revive"), hpPct: z.number().positive() }),
+  /** Vào trận đã có sẵn bị động này. */
+  z.object({ kind: z.literal("passive"), passive: Id }),
+]);
+export type SecretEffect = z.infer<typeof SecretEffect>;
+
+export const Technique = z
+  .object({
+    id: Id,
+    name: z.string().min(1),
+    desc: z.string().min(1),
+    kind: TechniqueKind,
+    element: ElementId,
+    /** Chỉ số cộng vào computeStats ở tầng 1, Phàm phẩm. */
+    stats: z.partialRecord(GearStat, z.number().positive()).default({}),
+    /** Tâm pháp: % tu vi nhận sau trận. */
+    expPct: z.number().positive().optional(),
+    /** Công kích: % sát thương cho thần thông cùng hệ. */
+    elementDamage: z.number().positive().optional(),
+    /** Công kích: thần thông riêng, từ Thiên phẩm thì vào bảng lên cấp trong trận. */
+    skill: Id.optional(),
+    /** Bí thuật. */
+    secret: SecretEffect.optional(),
+  })
+  .refine((t) => (t.kind === "tam-phap") === (t.expPct !== undefined), {
+    message: "chỉ tâm pháp mới có expPct, và tâm pháp phải có",
+  })
+  .refine((t) => (t.kind === "cong-kich") === (t.elementDamage !== undefined), {
+    message: "chỉ công kích mới có elementDamage, và công kích phải có",
+  })
+  .refine((t) => (t.kind === "bi-thuat") === (t.secret !== undefined), {
+    message: "chỉ bí thuật mới có secret, và bí thuật phải có",
+  })
+  .refine((t) => t.skill === undefined || t.kind === "cong-kich", {
+    message: "chỉ công kích mới có thần thông riêng",
+  });
+export type Technique = z.infer<typeof Technique>;

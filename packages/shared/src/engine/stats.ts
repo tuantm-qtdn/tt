@@ -1,5 +1,6 @@
 import type { GameData } from "../data/index.ts";
-import type { GearStat, RunStat } from "../data/schema.ts";
+import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
+import { type EquippedTechnique, type ResolvedSecret, techniqueEffects } from "./techniques.ts";
 
 /** Chỉ số gốc đưa vào trận (POST /runs). Client không tự tính, chỉ dùng số này (mục 2.8). */
 export interface PlayerRunStats {
@@ -20,6 +21,14 @@ export interface PlayerRunStats {
   readonly extraSkills: readonly string[];
   /** Thiên phú Thần phẩm đang mặc. */
   readonly talents: readonly string[];
+  /** Tâm pháp: % tu vi nhận sau trận (server dùng khi kết thúc trận). */
+  readonly expPct: number;
+  /** Công kích: % sát thương thêm cho thần thông theo hệ. */
+  readonly elementDamage: Partial<Record<ElementId, number>>;
+  /** Thần thông riêng của công pháp công kích Thiên phẩm trở lên, vào bảng lên cấp. */
+  readonly poolSkills: readonly string[];
+  /** Bí thuật đã lắp, có sẵn từ đầu trận. */
+  readonly secrets: readonly ResolvedSecret[];
 }
 
 /** Một món đang mặc, đủ để tính chỉ số. */
@@ -37,6 +46,9 @@ export interface StatsInput {
   readonly buffs: readonly { code: string; value: number }[];
   /** Đồ tu sĩ được chọn đang mặc. */
   readonly gear?: readonly EquippedGear[];
+  /** Công pháp đang lắp và linh căn (để tính cùng hệ +20%). */
+  readonly techniques?: readonly EquippedTechnique[];
+  readonly spiritRoot?: readonly ElementId[];
 }
 
 /** Buff nào cộng vào chỉ số nào. Đan buff thêm ở T24. */
@@ -63,7 +75,7 @@ const GEAR_TO_RUN: Partial<Record<GearStat, RunStat>> = {
 
 /**
  * Hàm duy nhất tính chỉ số cuối (mục 1.4): gốc theo cảnh giới, cộng phẳng từ trang bị, nhân
- * tổng % bonus, rồi buff. Công pháp (T21) cộng vào đây sau.
+ * tổng % bonus, rồi buff. Công pháp cộng phẳng như trang bị.
  */
 export function computeStats(input: StatsInput, data: GameData): PlayerRunStats {
   const realm = data.realms[input.realmLevel];
@@ -82,6 +94,9 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     if (tpl?.skill && !extraSkills.includes(tpl.skill)) extraSkills.push(tpl.skill);
     if (g.talent) talents.push(g.talent);
   }
+  const tech = techniqueEffects(input.techniques ?? [], input.spiritRoot ?? [], data);
+  for (const [k, v] of Object.entries(tech.stats) as [GearStat, number][]) add(k, v);
+
   for (const id of talents) {
     const e = data.godTalents.find((t) => t.id === id)?.effect;
     if (e?.kind === "stat") add(e.stat, e.value);
@@ -111,5 +126,9 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     mods,
     extraSkills,
     talents,
+    expPct: tech.expPct,
+    elementDamage: tech.elementDamage,
+    poolSkills: tech.poolSkills.filter((id) => !extraSkills.includes(id)),
+    secrets: tech.secrets,
   };
 }
