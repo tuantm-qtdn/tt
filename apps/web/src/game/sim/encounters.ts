@@ -268,11 +268,14 @@ export class Encounters {
   }
 
   private dropItem(type: number, x: number, y: number): void {
+    const w = this.w;
     for (let k = 0; k < ITEM_CAPACITY; k++) {
       if (this.itype[k] !== Item.None) continue;
       this.itype[k] = type;
-      this.ix[k] = x;
-      this.iy[k] = y;
+      // Đẩy khỏi vật cản để lúc nào cũng nhặt được.
+      w.obstacles.resolve(x, y, w.playerRadius);
+      this.ix[k] = w.obstacles.x;
+      this.iy[k] = w.obstacles.y;
       return;
     }
   }
@@ -313,8 +316,13 @@ export class Encounters {
     if (this.shrineState === "none") {
       if (w.t < this.nextShrineAt || w.timeUp) return;
       const a = w.rngMisc.float(0, TAU);
-      this.shrineX = w.px + Math.cos(a) * s.distance;
-      this.shrineY = w.py + Math.sin(a) * s.distance;
+      w.obstacles.resolve(
+        w.px + Math.cos(a) * s.distance,
+        w.py + Math.sin(a) * s.distance,
+        w.playerRadius,
+      );
+      this.shrineX = w.obstacles.x;
+      this.shrineY = w.obstacles.y;
       this.shrineKind = w.rngMisc.pick<ShrineKind>(["kill", "stand", "noHit"]);
       this.shrineState = "idle";
       return;

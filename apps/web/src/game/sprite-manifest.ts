@@ -22,6 +22,8 @@ export interface SpriteEntry {
   readonly outline?: string;
   /** Bội số nguyên khi vẽ trong trận. */
   readonly scale?: 1 | 2 | 3;
+  /** Vật cản trong trận: hình tròn bán kính `radius`, tâm lệch xuống `dy` pixel. */
+  readonly solid?: { readonly radius: number; readonly dy: number };
   /** Đạn xoay theo hướng bay; giá trị là góc (độ) của hình gốc so với hướng sang phải. */
   readonly facing?: number;
 }
@@ -30,6 +32,9 @@ const DOLL = "dcss/player";
 const MON = "dcss/mon";
 const TREE = "dcss/dngn/trees";
 const COLUMN = "dcss/dngn/statues/crumbled_column";
+
+const TREE_SOLID = { radius: 24, dy: 0 };
+const COLUMN_SOLID = { radius: 10, dy: 4 };
 
 export const SPRITES: readonly SpriteEntry[] = [
   // Tu sĩ: khóa là "tu-" + mã trong shared/data/characters.
@@ -214,15 +219,33 @@ export const SPRITES: readonly SpriteEntry[] = [
     outline: "#4fd1a1",
   },
 
-  // Đạo cụ nền, chỉ để nhìn, không va chạm.
-  { key: "prop-tree-1", name: "Cổ thụ 1", layers: [`${TREE}/mangrove1.png`], scale: 2 },
-  { key: "prop-tree-2", name: "Cổ thụ 2", layers: [`${TREE}/mangrove2.png`], scale: 2 },
-  { key: "prop-tree-3", name: "Cổ thụ 3", layers: [`${TREE}/mangrove3.png`], scale: 2 },
+  // Đạo cụ nền. Cây và trụ đổ chặn đường, bụi cây đi xuyên được.
+  {
+    key: "prop-tree-1",
+    name: "Cổ thụ 1",
+    layers: [`${TREE}/mangrove1.png`],
+    scale: 2,
+    solid: TREE_SOLID,
+  },
+  {
+    key: "prop-tree-2",
+    name: "Cổ thụ 2",
+    layers: [`${TREE}/mangrove2.png`],
+    scale: 2,
+    solid: TREE_SOLID,
+  },
+  {
+    key: "prop-tree-3",
+    name: "Cổ thụ 3",
+    layers: [`${TREE}/mangrove3.png`],
+    scale: 2,
+    solid: TREE_SOLID,
+  },
   { key: "prop-bush-1", name: "Bụi cây 1", layers: [`${MON}/fungi_plants/bush2.png`] },
   { key: "prop-bush-2", name: "Bụi cây 2", layers: [`${MON}/fungi_plants/bush4.png`] },
-  { key: "prop-column-1", name: "Trụ đổ 1", layers: [`${COLUMN}_2.png`] },
-  { key: "prop-column-2", name: "Trụ đổ 2", layers: [`${COLUMN}_4.png`] },
-  { key: "prop-column-3", name: "Trụ đổ 3", layers: [`${COLUMN}_6.png`] },
+  { key: "prop-column-1", name: "Trụ đổ 1", layers: [`${COLUMN}_2.png`], solid: COLUMN_SOLID },
+  { key: "prop-column-2", name: "Trụ đổ 2", layers: [`${COLUMN}_4.png`], solid: COLUMN_SOLID },
+  { key: "prop-column-3", name: "Trụ đổ 3", layers: [`${COLUMN}_6.png`], solid: COLUMN_SOLID },
 ];
 
 /** Nền từng giới: các ô 32×32 rải theo hàm băm cố định thành một ảnh lặp 8×8 ô. */
@@ -302,6 +325,8 @@ export const SCENES: readonly SceneEntry[] = [
 const byKey = new Map(SPRITES.map((s) => [s.key, s]));
 
 export const hasSprite = (key: string): boolean => byKey.has(key);
+
+export const spriteSolid = (key: string) => byKey.get(key)?.solid ?? null;
 
 export const spriteScale = (key: string): number => byKey.get(key)?.scale ?? 1;
 
