@@ -5,7 +5,7 @@ import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { SkillIcon } from "../components/ui/SheetIcon.tsx";
+import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { clearRunLog } from "../game/run-store.ts";
 
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
@@ -79,7 +79,7 @@ export function VaoTranPage() {
                 c.id === characterId ? "bg-panel-2 [--px-c:var(--color-jade)]" : "bg-panel"
               }`}
             >
-              <SkillIcon skill={def.startSkill} zoom={2} />
+              <CharacterIcon character={def.id} zoom={2} />
               <span>
                 <span className="text-xl text-gold">{def.name}</span>
                 <span className="block text-muted">

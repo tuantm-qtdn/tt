@@ -189,12 +189,15 @@ for (const g of GROUNDS) {
   images.set(`${groundTexture(g.zoneId)}.png`, img);
 }
 
+const sprites = new Map(SPRITES.map((e) => [e.key, e]));
 for (const sheet of ICON_SHEETS) {
   const out = blank(sheet.columns * sheet.cell, sheetRows(sheet) * sheet.cell);
   sheet.keys.forEach((key, i) => {
-    const img = load(`${sheet.dir}/${key}.png`);
+    const sprite = sheet.dir ? undefined : sprites.get(key);
+    if (!sheet.dir && !sprite) throw new Error(`${sheet.file}: không có hình ${key}`);
+    const img = sprite ? compose(sprite) : load(`${sheet.dir}/${key}.png`);
     if (img.width !== sheet.cell || img.height !== sheet.cell)
-      throw new Error(`${sheet.dir}/${key}: cần ${sheet.cell}×${sheet.cell}`);
+      throw new Error(`${sheet.file}, ${key}: cần ${sheet.cell}×${sheet.cell}`);
     const { x, y } = cellAt(sheet, i);
     over(out, img, x, y);
   });
@@ -202,7 +205,6 @@ for (const sheet of ICON_SHEETS) {
 }
 
 // Cảnh ghép sẵn cho giao diện: mỗi ô một gạch nền, rồi đặt đồ vật theo pixel.
-const sprites = new Map(SPRITES.map((e) => [e.key, e]));
 for (const s of SCENES) {
   const img = blank((s.rows[0]?.length ?? 0) * TILE, s.rows.length * TILE);
   s.rows.forEach((row, r) => {
@@ -219,6 +221,22 @@ for (const s of SCENES) {
     over(img, e ? compose(e) : load(p.file ?? ""), p.x, p.y);
   }
   images.set(`${s.key}.png`, img);
+}
+
+// Icon ứng dụng: phóng bội số nguyên rồi kéo mép ra cho đủ cỡ.
+const logo = load("tu-ve/logo.png");
+for (const size of [32, 180, 192, 512]) {
+  const zoom = Math.floor(size / logo.width);
+  const pad = Math.floor((size - logo.width * zoom) / 2);
+  const src = (v: number) => Math.min(logo.width - 1, Math.max(0, Math.floor((v - pad) / zoom)));
+  const out = blank(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (src(y) * logo.width + src(x)) * 4;
+      out.data.set(logo.data.subarray(i, i + 4), (y * size + x) * 4);
+    }
+  }
+  images.set(`icon-${size}.png`, out);
 }
 
 const texts = new Map<string, string>();

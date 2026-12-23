@@ -25,6 +25,10 @@ export function projectileTexture(skill: ActiveSkill): string {
   return BY_ELEMENT[skill.element];
 }
 
+/** Hình linh thú theo thần thông triệu hồi. */
+export const summonTexture = (skill: ActiveSkill): string =>
+  skill.id === "cuu-vi-thien-ho" ? "cuu-vi-ho" : "linh-ho";
+
 export const ELEMENT_TINT: Readonly<Record<ElementId, number>> = {
   kim: 0xf3d98b,
   moc: 0x7cc048,
