@@ -1,4 +1,5 @@
 import {
+  ALCHEMY_SHEET,
   cellAt,
   CHARACTER_SHEET,
   type IconSheet,
@@ -53,6 +54,11 @@ export const SkillIcon = ({ skill, ...rest }: IconProps & { skill: string }) => 
 /** Bí tịch 32×32 của một công pháp, theo mã trong dữ liệu. Khung phẩm chất do nơi dùng tự bọc. */
 export const TechniqueIcon = ({ technique, ...rest }: IconProps & { technique: string }) => (
   <SheetIcon sheet={TECHNIQUE_SHEET} id={technique} {...rest} />
+);
+
+/** Thảo dược, đan và lò đan 32×32, theo mã trong dữ liệu luyện đan. */
+export const AlchemyIcon = ({ code, ...rest }: IconProps & { code: string }) => (
+  <SheetIcon sheet={ALCHEMY_SHEET} id={code} {...rest} />
 );
 
 /** Hình tu sĩ 32×32, theo mã tu sĩ. */

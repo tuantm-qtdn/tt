@@ -1,5 +1,11 @@
-import { ItemIcon, SkillIcon, SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
-import { SKILL_SHEET, SMALL_SHEET, TECHNIQUE_SHEET } from "../game/icon-sheets.ts";
+import {
+  AlchemyIcon,
+  ItemIcon,
+  SkillIcon,
+  SmallIcon,
+  TechniqueIcon,
+} from "../components/ui/SheetIcon.tsx";
+import { ALCHEMY_SHEET, SKILL_SHEET, SMALL_SHEET, TECHNIQUE_SHEET } from "../game/icon-sheets.ts";
 import { ITEM_GROUPS } from "../game/item-manifest.ts";
 import { GROUNDS, groundTexture, SPRITES } from "../game/sprite-manifest.ts";
 import { useEffect, useState } from "react";
@@ -71,6 +77,12 @@ export function DevSpritesPage() {
       <div className="flex flex-wrap gap-2">
         {TECHNIQUE_SHEET.keys.map((k) => (
           <TechniqueIcon key={k} technique={k} label={k} zoom={2} />
+        ))}
+      </div>
+      <h2 className="m-0 text-2xl text-gold">Luyện đan</h2>
+      <div className="flex flex-wrap gap-2">
+        {ALCHEMY_SHEET.keys.map((k) => (
+          <AlchemyIcon key={k} code={k} label={k} zoom={2} />
         ))}
       </div>
       <h2 className="m-0 text-2xl text-gold">Icon nhỏ</h2>
