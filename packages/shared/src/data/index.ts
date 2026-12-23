@@ -1,9 +1,11 @@
+import { BOSSES } from "./bosses.ts";
 import { CHARACTERS } from "./characters.ts";
 import { FUSIONS } from "./fusions.ts";
 import { MONSTERS } from "./monsters.ts";
 import { RUN_RULES } from "./run-rules.ts";
 import {
   ActiveSkill,
+  Boss,
   Character,
   Fusion,
   Monster,
@@ -25,6 +27,7 @@ export const GameData = z.object({
   monsters: z.array(Monster),
   zones: z.array(Zone),
   characters: z.array(Character),
+  bosses: z.array(Boss),
   runRules: RunRules,
 });
 export type GameData = z.infer<typeof GameData>;
@@ -37,6 +40,7 @@ export const GAME_DATA: GameData = {
   monsters: [...MONSTERS],
   zones: [...ZONES],
   characters: [...CHARACTERS],
+  bosses: [...BOSSES],
   runRules: RUN_RULES,
 };
 
@@ -147,6 +151,22 @@ export function checkGameData(data: GameData): string[] {
     if (z.boss.atSec !== z.durationSec) errors.push(`${z.id}: boss phải ra lúc hết giờ`);
   }
 
+  for (const b of data.bosses) {
+    if (monsters.get(b.id)?.tier !== "boss")
+      errors.push(`boss ${b.id}: không phải yêu thú tier boss`);
+    let prev = Infinity;
+    for (const ph of b.phases) {
+      if (ph.hpBelow >= prev) errors.push(`boss ${b.id}: hpBelow các pha phải giảm dần`);
+      prev = ph.hpBelow;
+      for (const a of ph.attacks) {
+        if (a.kind === "summon" && monsters.get(a.monster)?.tier !== "normal") {
+          errors.push(`boss ${b.id}: gọi "${a.monster}" không phải yêu thú thường`);
+        }
+      }
+    }
+    if (b.phases[0]?.hpBelow !== 1) errors.push(`boss ${b.id}: pha đầu phải có hpBelow = 1`);
+  }
+
   for (const c of data.characters) {
     const s = skills.get(c.startSkill);
     if (!s) errors.push(`${c.id}: không có thần thông khởi đầu "${c.startSkill}"`);
@@ -156,6 +176,7 @@ export function checkGameData(data: GameData): string[] {
   return errors;
 }
 
+export * from "./bosses.ts";
 export * from "./characters.ts";
 export * from "./elements.ts";
 export * from "./fusions.ts";

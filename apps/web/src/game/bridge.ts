@@ -1,3 +1,5 @@
+import type { RunResult } from "@tt/shared";
+
 /** Kênh giữa Phaser và React (mục 2.8): React chỉ đọc ảnh chụp HUD và gửi lệnh, không đụng mô phỏng. */
 export interface HudSnapshot {
   t: number;
@@ -14,6 +16,12 @@ export interface HudSnapshot {
   dead: boolean;
   timeUp: boolean;
   paused: boolean;
+  /** Máu boss 0..1, null khi chưa có boss. */
+  boss: number | null;
+  bossPhase: number;
+  /** Linh đàn đang thử thách: tên và tiến độ. */
+  shrine: { label: string; progress: number; goal: number; timeLeft: number | null } | null;
+  status: "victory" | "dead" | "retreat" | null;
 }
 
 export interface LevelUpCard {
@@ -37,6 +45,9 @@ export interface RunCommands {
   pause(): void;
   resume(): void;
   choose(index: number): void;
+  retreat(): void;
+  /** Kết quả trận để hiện màn tổng kết (chưa lưu ở giai đoạn 1). */
+  result(): RunResult | null;
   reroll(): void;
   banish(index: number): void;
   /** Chỉ để thử nghiệm. */

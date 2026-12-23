@@ -1,9 +1,10 @@
-import { FX_MANIFEST, GAME_DATA, maxLevelOf, type ChestOutcome } from "@tt/shared";
+import { FX_MANIFEST, GAME_DATA, maxLevelOf } from "@tt/shared";
 import * as Phaser from "phaser";
 import { DIGIT_CELL, makeTextures } from "./art.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import { MoveInput } from "./input.ts";
 import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim/arsenal.ts";
+import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
 import { GEM_CAPACITY, World, type RunStart } from "./sim/world.ts";
 import { ELEMENT_TINT, projectileTexture, rotates } from "./visuals.ts";
 
@@ -16,7 +17,14 @@ const NUMBER_LIFE = 0.6;
 
 /** Hiệu ứng cần nạp: hiệu ứng của mọi thần thông và tia trúng chung. */
 const FX_KEYS = [
-  ...new Set(["hit-spark", ...GAME_DATA.activeSkills.flatMap((s) => (s.fx ? [s.fx] : []))]),
+  ...new Set([
+    "hit-spark",
+    "poof",
+    "potion",
+    "fire-burst",
+    "level-up",
+    ...GAME_DATA.activeSkills.flatMap((s) => (s.fx ? [s.fx] : [])),
+  ]),
 ];
 
 /** Vẽ World bằng Phaser. Mọi sprite tạo sẵn một lần; mỗi frame chỉ đổi vị trí và ẩn hiện. */
@@ -31,6 +39,10 @@ export class RunScene extends Phaser.Scene {
   private projSprites: Phaser.GameObjects.Image[] = [];
   private projTex: (string | null)[] = [];
   private areaGfx!: Phaser.GameObjects.Graphics;
+  private warnGfx!: Phaser.GameObjects.Graphics;
+  private itemSprites: Phaser.GameObjects.Image[] = [];
+  private itemTex = new Uint8Array(ITEM_CAPACITY);
+  private shrine!: Phaser.GameObjects.Image;
   private areaSprites: Phaser.GameObjects.Sprite[] = [];
   private areaSerial = new Uint32Array(AREA_CAPACITY);
   private summonSprites: Phaser.GameObjects.Sprite[] = [];
@@ -61,6 +73,10 @@ export class RunScene extends Phaser.Scene {
     dead: false,
     timeUp: false,
     paused: false,
+    boss: null,
+    bossPhase: 0,
+    shrine: null,
+    status: null,
   };
 
   constructor(
@@ -144,6 +160,10 @@ export class RunScene extends Phaser.Scene {
         this.add.bitmapText(0, 0, "digits", "").setVisible(false).setDepth(30).setOrigin(0.5),
       );
 
+    this.warnGfx = this.add.graphics().setDepth(4);
+    for (let k = 0; k < ITEM_CAPACITY; k++)
+      this.itemSprites.push(this.add.image(0, 0, "item-chest").setVisible(false).setDepth(6));
+    this.shrine = this.add.image(0, 0, "shrine").setVisible(false).setDepth(6);
     this.player = this.add.image(0, 0, "player").setDepth(20);
     cam.startFollow(this.player, true);
     this.input2 = new MoveInput(this);
@@ -151,6 +171,11 @@ export class RunScene extends Phaser.Scene {
     this.bridge.commands = {
       pause: () => this.setPaused(true),
       resume: () => this.setPaused(false),
+      retreat: () => {
+        w.retreat();
+        this.setPaused(false);
+      },
+      result: () => (w.ended ? w.toResult() : null),
       choose: (i) => {
         if (w.chooseLevelUp(i)) this.publishLevelUp();
       },
@@ -173,7 +198,7 @@ export class RunScene extends Phaser.Scene {
           w.pendingLevelUps += n;
           w.level += n;
         },
-        chest: () => this.bridge.emitNotice(describeChest(w.openChest(), w)),
+        chest: () => w.collectChest(false),
       },
     };
 
@@ -245,10 +270,13 @@ export class RunScene extends Phaser.Scene {
     this.input2.update();
 
     // Có lượt lên cấp chưa chọn thì dừng mô phỏng và mở bảng (mục 1.8).
-    if (!w.levelUp && w.openLevelUp()) this.publishLevelUp();
+    if (w.ended) {
+      if (this.shownLevelUp) this.bridge.emitLevelUp(null);
+      this.shownLevelUp = false;
+    } else if (!w.levelUp && w.openLevelUp()) this.publishLevelUp();
     else if (w.levelUp && !this.shownLevelUp) this.publishLevelUp();
 
-    if (!w.levelUp) {
+    if (!w.levelUp && !w.ended) {
       this.acc += Math.min(delta, 250) / 1000;
       let steps = 0;
       const max = MAX_STEPS_PER_FRAME * this.speed;
@@ -268,7 +296,12 @@ export class RunScene extends Phaser.Scene {
 
     this.sync(delta / 1000);
 
-    if (time - this.hudAt >= HUD_EVERY_MS || w.dead) {
+    if (w.notice) {
+      this.bridge.emitNotice(w.notice);
+      w.notice = null;
+    }
+
+    if (time - this.hudAt >= HUD_EVERY_MS || w.ended) {
       this.hudAt = time;
       const h = this.hud;
       h.t = w.t;
@@ -284,6 +317,25 @@ export class RunScene extends Phaser.Scene {
       h.fps = this.game.loop.actualFps;
       h.dead = w.dead;
       h.timeUp = w.timeUp;
+      h.status = w.status;
+      const enc = w.encounters;
+      h.boss =
+        enc.bossIndex >= 0 && w.malive[enc.bossIndex]
+          ? (w.mhp[enc.bossIndex] ?? 0) / enc.bossMaxHp
+          : null;
+      h.bossPhase = enc.bossPhase + 1;
+      h.shrine =
+        enc.shrineState === "active"
+          ? {
+              label: SHRINE_LABEL[enc.shrineKind],
+              progress: enc.shrineProgress,
+              goal: enc.shrineGoal,
+              timeLeft:
+                enc.shrineKind === "kill"
+                  ? Math.max(0, w.data.runRules.shrines.killWithinSec - enc.shrineTimer)
+                  : null,
+            }
+          : null;
       this.bridge.emitHud(h);
     }
   }
@@ -400,6 +452,44 @@ export class RunScene extends Phaser.Scene {
       s.setPosition(ars.sx[k] ?? 0, ars.sy[k] ?? 0);
     }
 
+    // Vật phẩm trên đất, linh đàn, vùng báo trước
+    const enc = w.encounters;
+    for (let k = 0; k < ITEM_CAPACITY; k++) {
+      const s = this.itemSprites[k];
+      if (!s) continue;
+      const type = enc.itype[k] ?? Item.None;
+      if (type === Item.None) {
+        if (s.visible) s.setVisible(false);
+        continue;
+      }
+      if (this.itemTex[k] !== type) {
+        s.setTexture(ITEM_TEXTURE[type] ?? "item-chest");
+        this.itemTex[k] = type;
+      }
+      s.setPosition(enc.ix[k] ?? 0, (enc.iy[k] ?? 0) + Math.sin(w.t * 4 + k) * 1.5);
+      if (!s.visible) s.setVisible(true);
+    }
+    const warn = this.warnGfx;
+    warn.clear();
+    if (enc.shrineState !== "none") {
+      this.shrine.setVisible(true).setPosition(enc.shrineX, enc.shrineY);
+      const sr =
+        enc.shrineState === "active" && enc.shrineKind === "stand"
+          ? w.data.runRules.shrines.standRadius
+          : 12;
+      warn.lineStyle(1, 0x4fd1a1, 0.7).strokeCircle(enc.shrineX, enc.shrineY, sr);
+    } else if (this.shrine.visible) {
+      this.shrine.setVisible(false);
+    }
+    for (let k = 0; k < TELEGRAPH_CAPACITY; k++) {
+      const left = enc.tleft[k] ?? 0;
+      if (left <= 0) continue;
+      const r = enc.tr[k] ?? 0;
+      const p = 1 - left / Math.max(0.001, enc.tmax[k] ?? 1);
+      warn.fillStyle(0xf87171, 0.12 + 0.2 * p).fillCircle(enc.tx[k] ?? 0, enc.ty[k] ?? 0, r * p);
+      warn.lineStyle(1, 0xf87171, 0.9).strokeCircle(enc.tx[k] ?? 0, enc.ty[k] ?? 0, r);
+    }
+
     // Hiệu ứng trúng đòn
     w.fx.drain((kind, x, y, size) => {
       const key = this.fxKeyByIndex[kind];
@@ -432,18 +522,16 @@ export class RunScene extends Phaser.Scene {
   }
 }
 
+const ITEM_TEXTURE: Readonly<Record<number, string>> = {
+  [Item.Heal]: "item-heal",
+  [Item.Magnet]: "item-magnet",
+  [Item.Bomb]: "item-bomb",
+  [Item.Chest]: "item-chest",
+  [Item.BossChest]: "item-boss-chest",
+};
+
 /** Phóng hiệu ứng pixelfx (khung thường 100 đến 260 px) cho vừa bán kính đòn trong trận. */
 function fitScale(sprite: Phaser.GameObjects.Sprite, radius: number): number {
   const size = Math.max(sprite.frame.width, sprite.frame.height) || 1;
   return Math.min(1, Math.max(0.12, (radius * 2.6) / size));
-}
-
-function describeChest(out: ChestOutcome, w: World): string {
-  if (out.kind === "fused")
-    return `Dung hợp: ${w.cat.actives.get(out.fusion.result)?.name ?? out.fusion.result}`;
-  if (out.kind === "upgraded") {
-    const name = w.cat.actives.get(out.id)?.name ?? w.cat.passives.get(out.id)?.name ?? out.id;
-    return `Rương: ${name} lên cấp ${out.level}`;
-  }
-  return "Rương trống";
 }

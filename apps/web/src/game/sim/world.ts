@@ -19,6 +19,7 @@ import {
   Rng,
   rollLevelUpChoices,
   type RunModifiers,
+  type RunResult,
   runModifiers,
   type RunSkillState,
   type SkillStats,
@@ -27,6 +28,7 @@ import {
   type Zone,
 } from "@tt/shared";
 import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
+import { Encounters } from "./encounters.ts";
 import { DamageQueue, FxQueue } from "./events.ts";
 import { SpatialHash } from "./spatial-hash.ts";
 
@@ -61,11 +63,11 @@ export class World {
   readonly cat: Catalog;
   readonly character: Character;
   private readonly rngSpawn: Rng;
-  private readonly rngMisc: Rng;
+  readonly rngMisc: Rng;
   readonly rngCombat: Rng;
   private readonly rngLevel: Rng;
   private readonly rngChest: Rng;
-  private readonly spawnRadius: number;
+  readonly spawnRadius: number;
   readonly viewW: number;
   readonly viewH: number;
 
@@ -73,6 +75,7 @@ export class World {
   skills: RunSkillState;
   mods: RunModifiers;
   readonly arsenal: Arsenal;
+  readonly encounters: Encounters;
   /** Lựa chọn đang hiện trên bảng lên cấp; null là không mở bảng. */
   levelUp: LevelUpChoice[] | null = null;
   readonly damageBySkill = new Map<string, number>();
@@ -101,8 +104,16 @@ export class World {
   /** Số lần lên cấp chưa xử lý (T08 mở bảng chọn cho mỗi lần). */
   pendingLevelUps = 0;
   kills = 0;
+  elitesKilled = 0;
+  bossKilled = false;
+  chestsOpened = 0;
+  hitsTaken = 0;
   dead = false;
   timeUp = false;
+  /** Kết thúc trận; null là đang đánh. */
+  status: RunResult["status"] | null = null;
+  /** Thông báo ngắn cho HUD; Phaser đọc rồi xóa. */
+  notice: string | null = null;
 
   // Yêu thú
   readonly capacity: number;
@@ -112,6 +123,14 @@ export class World {
   readonly mtype: Uint8Array;
   readonly malive: Uint8Array;
   readonly mflip: Int8Array;
+  /** Bit thuộc tính tinh anh (TRAIT_BIT). */
+  readonly mtraits: Uint8Array;
+  /** Nhân tốc độ riêng (tinh anh nhanh, boss theo pha). */
+  readonly mspeed: Float32Array;
+  /** Khiên còn lại, hấp thụ sát thương trước máu. */
+  readonly mshield: Float32Array;
+  /** 1 nếu là phân thân hoặc yêu thú boss gọi ra: không tính vào số diệt, không thả đồ. */
+  readonly mminion: Uint8Array;
   private readonly freeMonsters: Int32Array;
   private freeMonsterTop: number;
   alive = 0;
@@ -172,6 +191,10 @@ export class World {
     this.mtype = new Uint8Array(cap);
     this.malive = new Uint8Array(cap);
     this.mflip = new Int8Array(cap);
+    this.mtraits = new Uint8Array(cap);
+    this.mspeed = new Float32Array(cap);
+    this.mshield = new Float32Array(cap);
+    this.mminion = new Uint8Array(cap);
     this.freeMonsters = new Int32Array(cap);
     for (let i = 0; i < cap; i++) this.freeMonsters[i] = cap - 1 - i;
     this.freeMonsterTop = cap;
@@ -189,6 +212,7 @@ export class World {
     this.hash = new SpatialHash(cap, Math.max(16, biggest * 2));
 
     this.arsenal = new Arsenal(this);
+    this.encounters = new Encounters(this);
     const rules = data.runRules;
     this.skills = {
       actives: [{ id: character.startSkill, level: 1 }],
@@ -203,8 +227,13 @@ export class World {
   }
 
   /** Tính lại chỉ số trận và thần thông sau mỗi thay đổi (lên cấp, dung hợp). */
+  refreshStats(): void {
+    this.applySkills();
+  }
+
   private applySkills(): void {
     const mods = runModifiers(this.skills, this.cat, this.character);
+    if (this.encounters) mods.might += this.encounters.buffMight;
     this.mods = mods;
     const p = this.data.runRules.player;
     const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
@@ -248,7 +277,7 @@ export class World {
     const m = this.monsterTypes[this.mtype[i] ?? 0];
     if (!skill || !st || !m) return;
     const p = this.data.runRules.player;
-    const { damage, crit } = hitDamage(this.rngCombat, {
+    const hit = hitDamage(this.rngCombat, {
       atk: p.baseAtk,
       coefficient: st.damage,
       monsterDef: m.def,
@@ -257,6 +286,14 @@ export class World {
       crit: p.baseCrit,
       critDmg: p.baseCritDmg,
     });
+    const crit = hit.crit;
+    let damage = hit.damage;
+    const shield = this.mshield[i] ?? 0;
+    if (shield > 0) {
+      const absorbed = Math.min(shield, damage * 0.7);
+      this.mshield[i] = shield - absorbed;
+      damage -= absorbed;
+    }
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
     this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
     const x = this.mx[i] ?? 0;
@@ -327,13 +364,54 @@ export class World {
     return out;
   }
 
+  /** Nhặt rương trên đất. Rương boss mở xong thì thắng trận. */
+  collectChest(boss: boolean): void {
+    this.chestsOpened++;
+    const out = this.openChest();
+    if (out.kind === "fused")
+      this.notice = `Dung hợp: ${this.cat.actives.get(out.fusion.result)?.name ?? out.fusion.result}`;
+    else if (out.kind === "upgraded") {
+      const name =
+        this.cat.actives.get(out.id)?.name ?? this.cat.passives.get(out.id)?.name ?? out.id;
+      this.notice = `Rương: ${name} lên cấp ${out.level}`;
+    } else this.notice = "Rương: đã đạt tối đa";
+    if (boss) this.status = "victory";
+  }
+
+  get ended(): boolean {
+    return this.status !== null;
+  }
+
+  /** Rút lui giữa trận: giữ những gì đã có, mất thưởng hoàn thành. */
+  retreat(): void {
+    if (!this.status) this.status = "retreat";
+  }
+
+  /** Kết quả gửi lên POST /runs/:id/finish (mục 2.8). */
+  toResult(): RunResult {
+    return {
+      status: this.status ?? "retreat",
+      survivedSec: this.t,
+      kills: this.kills,
+      elitesKilled: this.elitesKilled,
+      bossKilled: this.bossKilled,
+      chestsOpened: this.chestsOpened,
+      level: this.level,
+      finalSkills: [...this.skills.actives, ...this.skills.passives].map((s) => ({
+        id: s.id,
+        level: s.level,
+      })),
+      damageBySkill: Object.fromEntries(this.damageBySkill),
+    };
+  }
+
   get xpToNext(): number {
     return xpToNext(this.level, this.data.runRules);
   }
 
   /** Một bước mô phỏng. (ix, iy) là hướng di chuyển, độ dài tối đa 1. */
   step(dt: number, ix: number, iy: number): void {
-    if (this.dead) return;
+    if (this.status) return;
     this.steps++;
     // Nhân thay vì cộng dồn để 54.000 bước không trôi số thực (900 thay vì 899,9999).
     this.t = Math.round(this.steps * dt * 1e6) / 1e6;
@@ -355,6 +433,9 @@ export class World {
     this.rebuildHash();
     this.moveMonsters(dt);
     this.arsenal.update(dt);
+    this.encounters.update(dt);
+    if (!this.status && this.t > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
+      this.status = "retreat";
     const before = this.level;
     this.updateGems(dt);
     if (this.level !== before) this.applySkills();
@@ -392,6 +473,10 @@ export class World {
     this.mhp[i] = m.hp * hpScale;
     this.mtype[i] = this.typeIndex.get(m.id) ?? 0;
     this.malive[i] = 1;
+    this.mtraits[i] = 0;
+    this.mspeed[i] = 1;
+    this.mshield[i] = 0;
+    this.mminion[i] = 0;
     this.alive++;
     if (m.tier === "normal") this.aliveNormal++;
     return i;
@@ -438,8 +523,9 @@ export class World {
         d = this.spawnRadius;
       }
       if (d > 0.001) {
-        x += (dx / d) * m.speed * dt;
-        y += (dy / d) * m.speed * dt;
+        const sp = m.speed * (this.mspeed[i] ?? 1);
+        x += (dx / d) * sp * dt;
+        y += (dy / d) * sp * dt;
         this.mflip[i] = dx < 0 ? 1 : 0;
       }
 
@@ -474,12 +560,17 @@ export class World {
     }
   }
 
-  private hurtPlayer(dmg: number): void {
+  /** Người chơi trúng đòn. Đòn có vùng báo trước trúng cả khi đang bất tử ngắn. */
+  hurtPlayer(dmg: number, telegraphed = false): void {
+    if (this.status) return;
+    if (!telegraphed && this.invuln > 0) return;
     this.hp -= Math.max(1, dmg - this.mods.armor);
+    this.hitsTaken++;
     this.invuln = this.data.runRules.player.invulnSec;
     if (this.hp <= 0) {
       this.hp = 0;
       this.dead = true;
+      this.status = "dead";
     }
   }
 
@@ -487,15 +578,20 @@ export class World {
   killMonster(i: number): void {
     if (!this.malive[i]) return;
     const m = this.monsterTypes[this.mtype[i] ?? 0];
+    if (m) this.encounters.onKill(i);
     this.malive[i] = 0;
     this.alive--;
     this.freeMonsters[this.freeMonsterTop++] = i;
     if (!m) return;
+    const minion = this.mminion[i] === 1;
     if (m.tier === "normal") {
       this.aliveNormal--;
-      this.kills++;
+      if (!minion) this.kills++;
     }
-    if (m.xp > 0) this.dropGem(this.mx[i] ?? 0, this.my[i] ?? 0, m.xp);
+    if (m.tier === "elite" && !minion) this.elitesKilled++;
+    if (m.tier !== "boss" && m.radius >= 5)
+      this.fx.push(this.fxIndex("poof"), this.mx[i] ?? 0, this.my[i] ?? 0, m.radius);
+    if (m.xp > 0 && !minion) this.dropGem(this.mx[i] ?? 0, this.my[i] ?? 0, m.xp);
   }
 
   private dropGem(x: number, y: number, value: number): void {
@@ -561,11 +657,12 @@ export class World {
   }
 
   /** Diệt mọi yêu thú trong bán kính r quanh người chơi. Dùng cho thử nghiệm và bạo phá phù. */
-  killWithin(r: number): number {
+  killWithin(r: number, normalsOnly = false): number {
     let n = 0;
     const r2 = r * r;
     for (let i = 0; i < this.capacity; i++) {
       if (!this.malive[i]) continue;
+      if (normalsOnly && this.monsterTypes[this.mtype[i] ?? 0]?.tier !== "normal") continue;
       const dx = (this.mx[i] ?? 0) - this.px;
       const dy = (this.my[i] ?? 0) - this.py;
       if (dx * dx + dy * dy <= r2) {
