@@ -1,4 +1,11 @@
-import { GAME_DATA, computeStats, makeCatalog, spawnBudget, validateRunResult } from "@tt/shared";
+import {
+  GAME_DATA,
+  computeStats,
+  levelUpCandidates,
+  makeCatalog,
+  spawnBudget,
+  validateRunResult,
+} from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import { GEM_CAPACITY, World } from "../src/game/sim/world.ts";
 
@@ -253,5 +260,57 @@ describe("trang bị trong trận", () => {
     expect(w.hp).toBeCloseTo(w.maxHp / 2);
     w.hurtPlayer(10_000, true);
     expect(w.status).toBe("dead");
+  });
+});
+
+describe("công pháp trong trận", () => {
+  const stats = computeStats(
+    {
+      realmLevel: 20,
+      buffs: [],
+      spiritRoot: ["kim"],
+      techniques: [
+        { techniqueId: "kim-phong-kiem-quyet", quality: "thien", layer: 1 },
+        { techniqueId: "ly-hoa-kiem-tam", quality: "pham", layer: 5 },
+        { techniqueId: "khoi-moc-hoi-xuan", quality: "pham", layer: 1 },
+      ],
+    },
+    GAME_DATA,
+  );
+
+  it("bí thuật thành bị động có sẵn, thần thông riêng vào bảng lên cấp", () => {
+    const w = new World({ ...START, stats });
+    expect(w.skills.passives).toEqual([{ id: "kiem-tam", level: 3 }]);
+    expect(w.mods.might).toBeGreaterThan(0);
+    const ids = levelUpCandidates(w.skills, makeCatalog(GAME_DATA)).map((c) => c.id);
+    expect(ids).toContain("canh-kim-kiem-khi");
+    const plain = new World(START);
+    expect(levelUpCandidates(plain.skills, makeCatalog(GAME_DATA)).map((c) => c.id)).not.toContain(
+      "canh-kim-kiem-khi",
+    );
+  });
+
+  it("bí thuật hồi sinh chạy như thiên phú", () => {
+    const w = new World({ ...START, stats });
+    w.hurtPlayer(1e9, true);
+    expect(w.status).toBeNull();
+    expect(w.hp).toBeGreaterThan(0);
+  });
+
+  it("công kích cùng hệ tăng sát thương thần thông hệ đó", () => {
+    const hit = (s: typeof stats) => {
+      const w = new World({ ...START, stats: s });
+      w.step(DT, 0, 0);
+      return w;
+    };
+    expect(stats.elementDamage.kim).toBeGreaterThan(0);
+    // Cùng seed, chỉ khác % sát thương hệ Kim: đòn của Ngự Kiếm (Kim) mạnh hơn.
+    const a = hit({ ...stats, secrets: [], elementDamage: {} });
+    const b = hit({ ...stats, secrets: [], elementDamage: { kim: 50 } });
+    const dmg = (w: World) => {
+      for (let s = 0; s < 600; s++) w.step(DT, 0, 0);
+      return [...w.damageBySkill.values()].reduce((x, y) => x + y, 0) / Math.max(1, w.kills);
+    };
+    expect(dmg(b)).toBeGreaterThan(dmg(a));
   });
 });
