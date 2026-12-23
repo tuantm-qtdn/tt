@@ -1,14 +1,18 @@
 import { BOSSES } from "./bosses.ts";
 import { CHARACTERS } from "./characters.ts";
+import { AFFIXES, GEAR_SLOTS, GEAR_TEMPLATES, GOD_TALENTS } from "./equipment.ts";
 import { FUSIONS } from "./fusions.ts";
 import { MONSTERS } from "./monsters.ts";
 import { REALMS } from "./realms.ts";
 import { RUN_RULES } from "./run-rules.ts";
 import {
   ActiveSkill,
+  Affix,
   Boss,
   Character,
   Fusion,
+  GearTemplate,
+  GodTalent,
   Monster,
   PassiveSkill,
   Realm,
@@ -31,6 +35,9 @@ export const GameData = z.object({
   characters: z.array(Character),
   bosses: z.array(Boss),
   realms: z.array(Realm),
+  gearTemplates: z.array(GearTemplate),
+  affixes: z.array(Affix),
+  godTalents: z.array(GodTalent),
   runRules: RunRules,
 });
 export type GameData = z.infer<typeof GameData>;
@@ -45,6 +52,9 @@ export const GAME_DATA: GameData = {
   characters: [...CHARACTERS],
   bosses: [...BOSSES],
   realms: [...REALMS],
+  gearTemplates: [...GEAR_TEMPLATES],
+  affixes: [...AFFIXES],
+  godTalents: [...GOD_TALENTS],
   runRules: RUN_RULES,
 };
 
@@ -191,12 +201,55 @@ export function checkGameData(data: GameData): string[] {
     if (newMajor !== (r.breakthrough !== null))
       errors.push(`realm ${r.name}: chỉ bậc đầu của đại cảnh giới mới cần đột phá`);
   });
+
+  unique(
+    "gear",
+    data.gearTemplates.map((g) => g.id),
+  );
+  unique(
+    "affix",
+    data.affixes.map((x) => x.id),
+  );
+  unique(
+    "talent",
+    data.godTalents.map((x) => x.id),
+  );
+  for (const slot of GEAR_SLOTS) {
+    const list = data.gearTemplates.filter((g) => g.slot === slot.id);
+    if (list.length < 3) errors.push(`nhóm ${slot.id}: cần ít nhất 3 mẫu, có ${list.length}`);
+    for (const g of list) {
+      const stats = g.main.map((m) => m.stat).join(",");
+      if (stats !== slot.main.join(","))
+        errors.push(`${g.id}: chỉ số chính "${stats}" phải là "${slot.main.join(",")}"`);
+      if ((slot.id === "artifact") !== (g.skill !== undefined))
+        errors.push(`${g.id}: chỉ pháp bảo mới có thần thông riêng`);
+      if (g.skill) {
+        const s = skills.get(g.skill);
+        if (!s) errors.push(`${g.id}: không có thần thông "${g.skill}"`);
+        else if (s.evolved) errors.push(`${g.id}: pháp bảo không mang thần thông dung hợp`);
+      }
+    }
+  }
+  for (const x of data.affixes) {
+    if (x.min > x.max) errors.push(`affix ${x.id}: min lớn hơn max`);
+  }
+  const statsPerSlot = new Map(GEAR_SLOTS.map((sl) => [sl.id, new Set<string>()]));
+  for (const x of data.affixes)
+    for (const sl of x.slots ?? GEAR_SLOTS.map((g) => g.id)) statsPerSlot.get(sl)?.add(x.stat);
+  // Thần phẩm cần 5 affix khác chỉ số trên mọi nhóm.
+  for (const [sl, set] of statsPerSlot)
+    if (set.size < 5) errors.push(`nhóm ${sl}: chỉ có ${set.size} loại affix, cần ít nhất 5`);
+  for (const sl of GEAR_SLOTS) {
+    const n = data.godTalents.filter((x) => !x.slots || x.slots.includes(sl.id)).length;
+    if (n === 0) errors.push(`nhóm ${sl.id}: không có thiên phú Thần phẩm nào`);
+  }
   return errors;
 }
 
 export * from "./bosses.ts";
 export * from "./characters.ts";
 export * from "./elements.ts";
+export * from "./equipment.ts";
 export * from "./fusions.ts";
 export * from "./monsters.ts";
 export * from "./qualities.ts";

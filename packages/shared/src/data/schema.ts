@@ -317,3 +317,103 @@ export const Realm = z.object({
   breakthrough: z.object({ pill: Id, baseChance: z.number().min(0).max(1) }).nullable(),
 });
 export type Realm = z.infer<typeof Realm>;
+
+/** 10 nhóm trang bị (mục 1.5). */
+export const GearSlot = z.enum([
+  "weapon",
+  "head",
+  "body",
+  "hands",
+  "belt",
+  "feet",
+  "jade",
+  "ring",
+  "necklace",
+  "artifact",
+]);
+export type GearSlot = z.infer<typeof GearSlot>;
+
+/**
+ * Chỉ số trên trang bị. Nhóm đầu là chỉ số nhân vật (mục 1.4), nhóm sau là chỉ số trận
+ * (giống tâm pháp bị động, mục 1.9). computeStats cộng chúng ở T16.
+ */
+export const GearStat = z.enum([
+  "atk", // + công phẳng
+  "hp", // + sinh lực phẳng
+  "def", // + thủ phẳng, giảm sát thương nhận
+  "spd", // % tốc độ di chuyển
+  "crit", // % bạo kích
+  "critDmg", // % bạo thương
+  "dodge", // % né
+  "luck", // + cơ duyên
+  "hpPct", // % sinh lực
+  "lifesteal", // % hút máu
+  "might", // % sát thương
+  "area", // % diện tích
+  "cooldown", // % giảm hồi chiêu
+  "amount", // + số đạn
+  "magnet", // % tầm hút
+  "regen", // sinh lực hồi mỗi giây
+  "growth", // % linh khí nhận
+  "duration", // % thời lượng
+]);
+export type GearStat = z.infer<typeof GearStat>;
+
+const GearStatValue = z.object({ stat: GearStat, value: z.number().positive() });
+
+export const GearTemplate = z.object({
+  id: Id,
+  slot: GearSlot,
+  name: z.string().min(1),
+  desc: z.string().min(1),
+  /** Chỉ số chính ở cấp đồ 0, Phàm phẩm; nhân phẩm chất, 1.12^cấp đồ và cường hóa. */
+  main: z.array(GearStatValue),
+  /** Chỉ pháp bảo: thần thông chủ động riêng mang vào trận. */
+  skill: Id.optional(),
+});
+export type GearTemplate = z.infer<typeof GearTemplate>;
+
+export const Affix = z.object({
+  id: Id,
+  name: z.string().min(1),
+  stat: GearStat,
+  /** Khoảng gốc ở cấp đồ 0; giá trị = khoảng × 1.12^cấp × roll 0.6..1.0 (mục 1.5). */
+  min: z.number().positive(),
+  max: z.number().positive(),
+  weight: z.number().positive(),
+  /** Chỉ ra ở các nhóm này; bỏ trống là mọi nhóm. */
+  slots: z.array(GearSlot).optional(),
+  /** Chỉ số trận nguyên đơn vị (số đạn) thì không nhân theo cấp đồ. */
+  flat: z.boolean().optional(),
+});
+export type Affix = z.infer<typeof Affix>;
+
+/** Thiên phú của đồ Thần phẩm: hiệu ứng đặc biệt (mục 1.1, 1.5). */
+export const GodTalent = z.object({
+  id: Id,
+  name: z.string().min(1),
+  desc: z.string().min(1),
+  effect: z.discriminatedUnion("kind", [
+    /** Đòn đầu mỗi trận chắc chắn bạo kích. */
+    z.object({ kind: z.literal("firstHitCrit") }),
+    /** Dưới ngưỡng % máu thì +value% sát thương. */
+    z.object({
+      kind: z.literal("lowHpMight"),
+      below: z.number().min(0).max(1),
+      value: z.number(),
+    }),
+    /** Hồi sinh một lần mỗi trận với % máu. */
+    z.object({ kind: z.literal("revive"), hpPct: z.number().positive() }),
+    /** Mỗi `every` yêu thú diệt được thì hồi value sinh lực. */
+    z.object({
+      kind: z.literal("healPerKills"),
+      every: z.number().int().min(1),
+      value: z.number().positive(),
+    }),
+    /** Cộng thẳng một chỉ số. */
+    z.object({ kind: z.literal("stat"), stat: GearStat, value: z.number() }),
+  ]),
+  /** Chỉ ra ở các nhóm này; bỏ trống là mọi nhóm. */
+  slots: z.array(GearSlot).optional(),
+});
+export type GodTalent = z.infer<typeof GodTalent>;
