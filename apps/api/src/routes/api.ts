@@ -7,6 +7,7 @@ import {
   LockRequest,
   UnequipRequest,
   LoginRequest,
+  SalvageRequest,
   StartRunRequest,
 } from "@tt/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
@@ -16,7 +17,14 @@ import type { Db } from "../db/client.ts";
 import { AppError } from "../errors.ts";
 import { createPlayer, loadState, rerollSpiritRoot } from "../services/player.ts";
 import { doBreakthrough } from "../services/cultivation.ts";
-import { equip, listInventory, setLocked, unequip } from "../services/inventory.ts";
+import {
+  enhanceItem,
+  equip,
+  listInventory,
+  salvage,
+  setLocked,
+  unequip,
+} from "../services/inventory.ts";
 import { endRun, startRun } from "../services/runs.ts";
 
 export interface ApiDeps {
@@ -136,6 +144,14 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post<{ Params: { id: string } }>("/items/:id/lock", async (req) => {
         const { locked } = parse(LockRequest, req.body);
         return ok(await setLocked(deps.db, itemIdParam(req.params.id), locked));
+      });
+
+      api.post<{ Params: { id: string } }>("/items/:id/enhance", async (req) => {
+        return ok(await enhanceItem(deps.db, itemIdParam(req.params.id), deps.seed()));
+      });
+
+      api.post("/items/salvage", async (req) => {
+        return ok(await salvage(deps.db, parse(SalvageRequest, req.body)));
       });
 
       api.post("/runs", async (req, reply) => {

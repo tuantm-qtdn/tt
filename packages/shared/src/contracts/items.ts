@@ -28,3 +28,27 @@ export type InventoryQuery = z.infer<typeof InventoryQuery>;
 export const EquipRequest = z.object({ itemId: z.uuid() });
 export const UnequipRequest = z.object({ slot: GearSlot });
 export const LockRequest = z.object({ locked: z.boolean() });
+
+/** Phân giải theo danh sách id, hoặc mọi món dưới một phẩm (không tính đồ khóa, đồ đang mặc). */
+export const SalvageRequest = z
+  .object({
+    ids: z.array(z.uuid()).min(1).max(500).optional(),
+    belowQuality: QualityIdSchema.optional(),
+  })
+  .refine((r) => (r.ids === undefined) !== (r.belowQuality === undefined), {
+    message: "cần đúng một trong ids hoặc belowQuality",
+  });
+export type SalvageRequest = z.infer<typeof SalvageRequest>;
+
+export const EnhanceResult = z.object({
+  success: z.boolean(),
+  item: ItemView,
+  cost: z.object({ tinhThiet: z.number().int(), linhThach: z.number().int() }),
+});
+export type EnhanceResult = z.infer<typeof EnhanceResult>;
+
+export const SalvageResult = z.object({
+  salvaged: z.number().int().min(0),
+  tinhThiet: z.number().int().min(0),
+});
+export type SalvageResult = z.infer<typeof SalvageResult>;
