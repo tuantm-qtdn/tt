@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  DIFFICULTIES,
   ENDLESS_SEC,
   GAME_DATA,
   ZONES,
   dailyChallenge,
+  difficultyUnlocked,
   elitesSpawnedBy,
   makeCatalog,
   modeRules,
@@ -38,6 +40,29 @@ describe("chế độ chơi (T29)", () => {
       ),
     );
     expect(days.size).toBeGreaterThan(1);
+  });
+
+  it("độ khó: bậc sau luôn khó hơn và thưởng nhiều hơn bậc trước", () => {
+    const rules = [modeRules("thuong"), ...DIFFICULTIES.map((d) => modeRules(d.mode))];
+    rules.slice(1).forEach((r, i) => {
+      const prev = rules[i];
+      if (!prev) return;
+      for (const k of ["hpMult", "damageMult", "rewardMult", "lootLuck", "itemLevelBonus"] as const)
+        expect(r[k], k).toBeGreaterThan(prev[k]);
+      expect(r.speedMult).toBeGreaterThanOrEqual(prev.speedMult);
+      expect(r.eliteExtra).toBeGreaterThanOrEqual(prev.eliteExtra);
+      expect(r.bossCooldownMult).toBeLessThanOrEqual(prev.bossCooldownMult);
+    });
+  });
+
+  it("độ khó mở lần lượt theo từng giới", () => {
+    const done = (mode: string, zoneId = "a") => ({ zoneId, mode, cleared: true });
+    expect(difficultyUnlocked("tam-ma", "a", [])).toBe(false);
+    expect(difficultyUnlocked("tam-ma", "a", [done("leo-thap"), done("thuong", "b")])).toBe(false);
+    expect(difficultyUnlocked("tam-ma", "a", [done("thuong")])).toBe(true);
+    expect(difficultyUnlocked("tuyet-dia", "a", [done("thuong")])).toBe(false);
+    expect(difficultyUnlocked("tuyet-dia", "a", [done("tam-ma")])).toBe(true);
+    expect(difficultyUnlocked("tam-ma", "a", [{ ...done("thuong"), cleared: false }])).toBe(false);
   });
 
   it("Tâm ma gấp đôi; Tự tạo đổi mật độ, thời lượng và không thưởng", () => {

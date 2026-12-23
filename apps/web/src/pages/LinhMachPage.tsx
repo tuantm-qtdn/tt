@@ -1,4 +1,4 @@
-import { GAME_DATA, metaBlocker, metaCost, type MetaNode } from "@tt/shared";
+import { GAME_DATA, metaBlocker, metaCost, metaSpent, type MetaNode } from "@tt/shared";
 import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client.ts";
@@ -20,6 +20,7 @@ export function LinhMachPage() {
   const { refresh } = useGame();
   const [sel, setSel] = useState<string | null>(GAME_DATA.metaNodes[0]?.id ?? null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!player) return null;
 
@@ -28,7 +29,7 @@ export function LinhMachPage() {
   const byId = new Map(GAME_DATA.metaNodes.map((m) => [m.id, m]));
   const nodes: TreeNode[] = GAME_DATA.metaNodes.map((m) => {
     const lv = level(m.id);
-    const block = metaBlocker(m, player.meta);
+    const block = metaBlocker(m, player.meta, GAME_DATA);
     const affordable = stones >= metaCost(m, lv);
     return {
       id: m.id,
@@ -41,7 +42,7 @@ export function LinhMachPage() {
       state:
         block === "MAX"
           ? "owned"
-          : block === "LOCKED"
+          : block === "LOCKED" || block === "EXCLUSIVE"
             ? "locked"
             : nodeState(false, true, affordable),
     };
@@ -55,6 +56,27 @@ export function LinhMachPage() {
       .then(async (r) => {
         await refresh();
         setMsg(`Đã lên cấp ${r.level}, trừ ${vnd(r.cost)} linh thạch.`);
+      })
+      .catch((e: unknown) => setMsg(errText(e)))
+      .finally(() => setBusy(false));
+  };
+
+  const lockText = (m: MetaNode): string => {
+    const block = metaBlocker(m, player.meta, GAME_DATA);
+    if (block === "LOCKED")
+      return `Cần mở trước: ${m.requires.map((r) => byId.get(r)?.name ?? r).join(", ")}`;
+    if (block === "EXCLUSIVE") return "Đã chọn Đạo Quả khác. Tẩy tủy để chọn lại.";
+    return "";
+  };
+
+  const reset = () => {
+    setBusy(true);
+    setAsking(false);
+    setMsg(null);
+    api<{ refunded: number }>("POST", "/meta/reset")
+      .then(async (r) => {
+        await refresh();
+        setMsg(`Đã tẩy tủy, hoàn ${vnd(r.refunded)} linh thạch.`);
       })
       .catch((e: unknown) => setMsg(errText(e)))
       .finally(() => setBusy(false));
@@ -78,7 +100,27 @@ export function LinhMachPage() {
         <span className="text-lg text-muted">
           {bought}/{total}
         </span>
+        <Button
+          className="px-2! text-lg!"
+          disabled={busy || bought === 0}
+          onClick={() => setAsking(true)}
+        >
+          Tẩy tủy
+        </Button>
       </header>
+      {asking ? (
+        <Card className="flex flex-col gap-2 text-lg">
+          <p className="m-0">
+            Trả mọi nút về cấp 0 và nhận lại {vnd(metaSpent(player.meta, GAME_DATA))} linh thạch?
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={() => setAsking(false)}>Thôi</Button>
+            <Button variant="danger" onClick={reset}>
+              Tẩy tủy
+            </Button>
+          </div>
+        </Card>
+      ) : null}
       <TreeView
         className="flex-1"
         nodes={nodes}
@@ -106,8 +148,7 @@ export function LinhMachPage() {
           level={level(node.id)}
           stones={stones}
           busy={busy}
-          locked={metaBlocker(node, player.meta) === "LOCKED"}
-          requires={node.requires.map((r) => byId.get(r)?.name ?? r)}
+          locked={lockText(node)}
           msg={msg}
           onBuy={() => buy(node)}
         />
@@ -121,8 +162,8 @@ function NodeCard(props: {
   level: number;
   stones: number;
   busy: boolean;
-  locked: boolean;
-  requires: string[];
+  /** Lý do chưa mua được; rỗng là mua được. */
+  locked: string;
   msg: string | null;
   onBuy: () => void;
 }) {
@@ -145,12 +186,12 @@ function NodeCard(props: {
         )}
       </p>
       <p role="status" className="m-0 min-h-6 text-base text-gold">
-        {props.msg ?? (props.locked ? `Cần mở trước: ${props.requires.join(", ")}` : "")}
+        {props.msg ?? props.locked}
       </p>
       <Button
         variant="primary"
         className="flex items-center justify-center gap-2"
-        disabled={props.busy || max || props.locked || props.stones < cost}
+        disabled={props.busy || max || props.locked !== "" || props.stones < cost}
         onClick={props.onBuy}
       >
         {max ? (

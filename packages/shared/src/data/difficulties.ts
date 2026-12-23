@@ -27,8 +27,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Tuyệt địa",
     desc: "Bầy đông hơn, mỗi đợt tinh anh thêm một con.",
     rules: {
-      hpMult: 3,
-      damageMult: 2.6,
+      hpMult: 3.5,
+      damageMult: 3,
       densityMult: 1.15,
       eliteExtra: 1,
       rewardMult: 2.5,
@@ -42,8 +42,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Thiên phạt",
     desc: "Yêu thú nhanh hơn, boss ra đòn dồn dập.",
     rules: {
-      hpMult: 4.5,
-      damageMult: 3.4,
+      hpMult: 6,
+      damageMult: 4.2,
       speedMult: 1.08,
       densityMult: 1.25,
       eliteExtra: 1,
@@ -59,8 +59,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Hỗn Độn",
     desc: "Bậc cao nhất: mọi thứ cùng khó, đồ rơi gần bằng giới kế tiếp.",
     rules: {
-      hpMult: 6,
-      damageMult: 4,
+      hpMult: 9,
+      damageMult: 5.5,
       speedMult: 1.12,
       densityMult: 1.35,
       eliteExtra: 2,

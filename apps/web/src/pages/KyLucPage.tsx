@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { Card } from "../components/ui/Card.tsx";
 import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
-import { MODES } from "./mode-text.ts";
+import { modeName } from "./mode-text.ts";
 
 /** 75 giây ra "1:15", 3725 ra "1:02:05". */
 export function fmtDuration(sec: number): string {
@@ -16,7 +16,6 @@ export function fmtDuration(sec: number): string {
 }
 
 const zoneName = (id: string) => GAME_DATA.zones.find((z) => z.id === id)?.name ?? id;
-const modeName = (id: string) => MODES.find((m) => m.id === id)?.name ?? id;
 const charName = (id: string) => GAME_DATA.characters.find((c) => c.id === id)?.name ?? id;
 const vn = (n: number) => n.toLocaleString("vi-VN");
 

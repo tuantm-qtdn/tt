@@ -1,4 +1,5 @@
 import {
+  DIFFICULTIES,
   type EquippedGear,
   type EquippedTechnique,
   GAME_DATA,
@@ -22,8 +23,10 @@ import {
   meridianTree,
   metaBlocker,
   metaCost,
+  modeRules,
   modeZone,
   NORMAL_RULES,
+  type RunMode,
   type RunResult,
   salvageYield,
   spawnBudget,
@@ -68,6 +71,22 @@ export class Profile {
         meridians: { characterId: this.characterId, opened: this.opened },
       },
       GAME_DATA,
+    );
+  }
+
+  /** Đánh thử một trận mà không nhận thưởng: hồ sơ giữ nguyên. */
+  attempt(zoneId: string, mode: RunMode, skill: BotSkill = "thuong", seed = "can-bang"): BotRun {
+    return playRun(
+      {
+        seed,
+        zoneId,
+        characterId: this.characterId,
+        viewW: 400,
+        viewH: 800,
+        stats: this.stats(),
+        rules: modeRules(mode),
+      },
+      skill,
     );
   }
 
@@ -256,6 +275,28 @@ export function profileEntering(characterId: string, zoneId: string, seed: strin
     if (here && next) while (p.realm < next.unlockRealm) p.grind(here.id);
   }
   return p;
+}
+
+/**
+ * Leo bốn bậc độ khó của một giới như người chơi thật: thắng thì lên bậc kế, thua thì cày thêm hai
+ * trận ở bậc cao nhất đã qua rồi thử lại. Trả số lần thử của từng bậc; hết lượt thì là Infinity.
+ */
+export function climb(p: Profile, zoneId: string, maxTries: number): number[] {
+  const out: number[] = [];
+  let best: RunMode = "thuong";
+  p.grind(zoneId);
+  for (const d of DIFFICULTIES) {
+    let tries = 1;
+    while (p.attempt(zoneId, d.mode).result.status !== "victory") {
+      if (++tries > maxTries) return [...out, Infinity];
+      p.grind(zoneId, modeRules(best));
+      p.grind(zoneId, modeRules(best));
+    }
+    out.push(tries);
+    best = d.mode;
+    p.grind(zoneId, modeRules(best));
+  }
+  return out;
 }
 
 /** Sức mạnh gộp: sát thương × sức chịu đòn, chỉ để so hai bộ đồ. */

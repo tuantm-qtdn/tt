@@ -44,7 +44,7 @@ const slotName = (s: string) => GEAR_SLOTS.find((x) => x.id === s)?.name ?? s;
 export function fmtStat(stat: GearStat, value: number): string {
   const info = GEAR_STAT_INFO[stat];
   const v = Math.round(value * 10) / 10;
-  return `${info.name} +${v.toLocaleString("vi-VN")}${info.pct ? "%" : ""}`;
+  return `${info.name} ${v < 0 ? "−" : "+"}${Math.abs(v).toLocaleString("vi-VN")}${info.pct ? "%" : ""}`;
 }
 
 type SortKey = "quality" | "power" | "level";

@@ -47,4 +47,17 @@ describe.skipIf(!DATABASE_URL)("Linh mạch qua server", () => {
     expect(run.stats.mods.magnet).toBeGreaterThanOrEqual(8);
     expect(run.stats.maxHp).toBeGreaterThanOrEqual(150);
   });
+
+  it("tẩy tủy hoàn đủ linh thạch, xóa mọi nút; làm lại lần nữa thì không hoàn gì", async () => {
+    const run = (await call("GET", "/state")).json().data.player.activeRun;
+    if (run) await call("POST", `/runs/${run.id}/abandon`);
+    const before = await state();
+    const r = (await call("POST", "/meta/reset")).json().data;
+    expect(r.refunded).toBeGreaterThan(0);
+    const after = await state();
+    expect(after.meta).toEqual([]);
+    expect(after.currencies["linh-thach"]).toBe(100000);
+    expect(after.currencies["linh-thach"]).toBe(before.currencies["linh-thach"] + r.refunded);
+    expect((await call("POST", "/meta/reset")).json().data.refunded).toBe(0);
+  });
 });
