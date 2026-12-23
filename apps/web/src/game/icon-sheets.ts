@@ -1,4 +1,4 @@
-import { ELEMENTS, GAME_DATA, GEAR_STAT_INFO } from "@tt/shared";
+import { ELEMENTS, FURNACE_CODE, GAME_DATA, GEAR_STAT_INFO, HERBS, RECIPES } from "@tt/shared";
 import { ITEM_ARTS } from "./item-manifest.ts";
 import { characterSprite } from "./sprite-manifest.ts";
 
@@ -52,6 +52,15 @@ export const TECHNIQUE_SHEET: IconSheet = {
   keys: GAME_DATA.techniques.map((t) => t.id),
 };
 
+/** Thảo dược, đan (mã đan trùng mã đan phương) và lò đan. Phẩm của lò thể hiện bằng khung. */
+export const ALCHEMY_SHEET: IconSheet = {
+  file: "alchemy.png",
+  dir: "tu-ve/luyen-dan",
+  cell: 32,
+  columns: 9,
+  keys: [...HERBS.map((h) => h.id), ...RECIPES.map((r) => r.id), FURNACE_CODE],
+};
+
 /** Tài nguyên dùng mã tiền tệ của server; ngũ hành là `he-<mã>`, chỉ số là `stat-<mã>`. */
 export const SMALL_SHEET: IconSheet = {
   file: "small.png",
@@ -74,6 +83,7 @@ export const ICON_SHEETS: readonly IconSheet[] = [
   SKILL_SHEET,
   CHARACTER_SHEET,
   TECHNIQUE_SHEET,
+  ALCHEMY_SHEET,
   SMALL_SHEET,
 ];
 
