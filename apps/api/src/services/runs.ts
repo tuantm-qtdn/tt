@@ -17,6 +17,14 @@ import {
   makeCatalog,
   rewardSeed,
   validateRunResult,
+  type CustomRules,
+  type DailyView,
+  ModeRules,
+  NORMAL_RULES,
+  dailyChallenge,
+  modeRules,
+  modeZone,
+  vnDate,
 } from "@tt/shared";
 import { and, eq, gt, lte, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -50,7 +58,50 @@ export async function lockPlayer(tx: Tx) {
 const Loadout = z.object({
   stats: PlayerRunStatsSchema,
   buffs: z.array(z.object({ code: z.string(), value: z.number() })),
+  rules: ModeRules.default(NORMAL_RULES),
 });
+
+/** Thử thách ngày của người chơi: bốc trong các giới và tu sĩ đã mở. */
+export async function dailyFor(
+  tx: Db | Tx,
+  p: { id: string; realmLevel: number },
+  now: number,
+): Promise<DailyView> {
+  const date = vnDate(now);
+  const zones = GAME_DATA.zones.filter((z) => p.realmLevel >= z.unlockRealm).map((z) => z.id);
+  const chars = (
+    await tx
+      .select({ id: characters.characterId })
+      .from(characters)
+      .where(and(eq(characters.playerId, p.id), eq(characters.unlocked, true)))
+  )
+    .map((c) => c.id)
+    .sort(
+      (a, b) =>
+        GAME_DATA.characters.findIndex((c) => c.id === a) -
+        GAME_DATA.characters.findIndex((c) => c.id === b),
+    );
+  const d = dailyChallenge(date, zones, chars);
+  const [done] = await tx
+    .select({ id: runs.id })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.playerId, p.id),
+        eq(runs.mode, "ngay"),
+        eq(runs.seed, d.seed),
+        sql`${runs.result} is not null`,
+      ),
+    )
+    .limit(1);
+  return { date, ...d, completed: Boolean(done) };
+}
+
+export async function getDaily(db: Db, now: number): Promise<DailyView> {
+  const [p] = await db.select().from(players).limit(1);
+  if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
+  return dailyFor(db, p, now);
+}
 
 export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
   const loadout = Loadout.safeParse(r.loadout);
@@ -61,6 +112,7 @@ export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
   return {
     stats: loadout.success ? loadout.data.stats : fallback,
     buffs: loadout.success ? loadout.data.buffs : [],
+    rules: loadout.success ? loadout.data.rules : NORMAL_RULES,
     id: r.id,
     zoneId: r.zoneId,
     characterId: r.characterId,
@@ -73,11 +125,35 @@ export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
 /** POST /runs: kiểm tra giới đã mở, tu sĩ đã mở, chưa có trận đang chơi. */
 export async function startRun(
   db: Db,
-  req: { zoneId: string; characterId: string; mode: RunMode },
-  seed: string,
+  input: { zoneId: string; characterId: string; mode: RunMode; custom?: CustomRules | undefined },
+  randomSeed: string,
+  now: number = Date.now(),
 ): Promise<ActiveRun> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
+    // Thử thách ngày: giới, tu sĩ, seed và quy tắc do server bốc theo ngày (mục 1.8c).
+    let req = input;
+    let seed = randomSeed;
+    let rules = modeRules(input.mode, input.custom);
+    if (input.mode === "ngay") {
+      const d = await dailyFor(tx, p, now);
+      req = { ...input, zoneId: d.zoneId, characterId: d.characterId };
+      seed = d.seed;
+      rules = d.completed ? { ...d.rules, rewardMult: 1 } : d.rules;
+    }
+    if (input.mode === "tam-ma") {
+      const [cleared] = await tx
+        .select({ c: zoneProgress.cleared })
+        .from(zoneProgress)
+        .where(
+          and(
+            eq(zoneProgress.playerId, p.id),
+            eq(zoneProgress.zoneId, input.zoneId),
+            eq(zoneProgress.mode, "thuong"),
+          ),
+        );
+      if (!cleared?.c) throw new AppError("MODE_LOCKED", 403, "Tâm ma mở sau khi phá đảo giới này");
+    }
     const zone = GAME_DATA.zones.find((z) => z.id === req.zoneId);
     if (!zone) throw new AppError("BAD_REQUEST", 400, `Không có giới "${req.zoneId}"`);
     if (p.realmLevel < zone.unlockRealm)
@@ -129,7 +205,7 @@ export async function startRun(
         mode: req.mode,
         characterId: req.characterId,
         seed,
-        loadout: { stats, buffs: used },
+        loadout: { stats, buffs: used, rules },
       })
       .returning();
     if (!run) throw new Error("không tạo được trận");
@@ -207,7 +283,11 @@ export async function endRun(
           : input.result;
       const check = validateRunResult(
         raw,
-        { zoneId: run.zoneId, characterId: run.characterId },
+        {
+          zoneId: run.zoneId,
+          characterId: run.characterId,
+          rules: Loadout.safeParse(run.loadout).data?.rules,
+        },
         catalog,
       );
       if (!check.ok)
@@ -215,19 +295,30 @@ export async function endRun(
       result = check.result;
     }
 
-    const zone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
-    if (!zone) throw new Error(`giới ${run.zoneId} không còn trong dữ liệu`);
+    const baseZone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
+    if (!baseZone) throw new Error(`giới ${run.zoneId} không còn trong dữ liệu`);
     const root = StoredSpiritRoot.parse(p.spiritRoot);
     const loadout = Loadout.safeParse(run.loadout);
-    const rewards = result
-      ? computeRunRewards(Rng.fromSeed(rewardSeed(run.seed)), result, {
-          zone,
-          spiritRootElements: root.elements.length,
-          // Tâm pháp chụp vào loadout lúc vào trận.
-          cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
-          luck: loadout.success ? (loadout.data.stats.mods.luck ?? 0) : 0,
-        })
-      : ZERO;
+    const rules = loadout.data?.rules ?? NORMAL_RULES;
+    const zone = modeZone(baseZone, rules);
+    const raw =
+      result && rules.rewardMult > 0
+        ? computeRunRewards(Rng.fromSeed(rewardSeed(run.seed)), result, {
+            zone,
+            spiritRootElements: root.elements.length,
+            // Tâm pháp chụp vào loadout lúc vào trận.
+            cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
+            luck: loadout.success ? (loadout.data.stats.mods.luck ?? 0) : 0,
+          })
+        : ZERO;
+    // Tâm ma gấp đôi, Thử thách ngày lần đầu gấp rưỡi; Tự tạo là luyện tập (rewardMult 0).
+    const mult = rules.rewardMult;
+    const rewards = {
+      ...raw,
+      cultivationExp: Math.round(raw.cultivationExp * mult),
+      spiritStones: Math.round(raw.spiritStones * mult),
+      insight: Math.round(raw.insight * mult),
+    };
 
     const gain = gainCultivation(
       p.realmLevel,
@@ -285,14 +376,16 @@ export async function endRun(
     await add("linh-thach", rewards.spiritStones);
     await add("ngo-dao", rewards.insight);
 
-    if (result) {
+    if (result && run.mode !== "tu-tao") {
       // Thông thạo tu sĩ tăng theo số giây đã chơi (mục 1.8b).
       await tx
         .update(characters)
         .set({ masteryExp: sql`${characters.masteryExp} + ${Math.floor(result.survivedSec)}` })
         .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
       const won = result.status === "victory";
-      const time = won ? Math.round(result.survivedSec) : null;
+      // Vô tận: kỷ lục là sống lâu nhất; các chế độ khác là phá đảo nhanh nhất.
+      const endless = rules.endless;
+      const time = won || endless ? Math.round(result.survivedSec) : null;
       await tx
         .insert(zoneProgress)
         .values({
@@ -307,7 +400,9 @@ export async function endRun(
           target: [zoneProgress.playerId, zoneProgress.zoneId, zoneProgress.mode],
           set: {
             cleared: sql`${zoneProgress.cleared} or excluded.cleared`,
-            bestTimeSec: sql`least(${zoneProgress.bestTimeSec}, excluded.best_time_sec)`,
+            bestTimeSec: endless
+              ? sql`greatest(${zoneProgress.bestTimeSec}, excluded.best_time_sec)`
+              : sql`least(${zoneProgress.bestTimeSec}, excluded.best_time_sec)`,
             bestKills: sql`greatest(${zoneProgress.bestKills}, excluded.best_kills)`,
           },
         });

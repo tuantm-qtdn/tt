@@ -2,11 +2,15 @@ import { RunResult } from "../../contracts/run.ts";
 import type { Zone } from "../../data/schema.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
 import { elitesSpawnedBy, spawnBudget } from "./spawn.ts";
+import { modeZone } from "./modes.ts";
+import type { ModeRules } from "../../contracts/runs.ts";
 import { levelForXp } from "./xp.ts";
 
 export interface RunConfig {
   readonly zoneId: string;
   readonly characterId: string;
+  /** Quy tắc chế độ lúc vào trận; bỏ trống là Lịch luyện. */
+  readonly rules?: ModeRules | undefined;
 }
 
 export type RunValidation =
@@ -28,8 +32,11 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   const r = parsed.data;
   const issues: string[] = [];
   const rules = cat.data.runRules;
-  const zone: Zone | undefined = cat.data.zones.find((z) => z.id === config.zoneId);
-  if (!zone) return { ok: false, issues: [`không có giới "${config.zoneId}"`] };
+  const baseZone: Zone | undefined = cat.data.zones.find((z) => z.id === config.zoneId);
+  if (!baseZone) return { ok: false, issues: [`không có giới "${config.zoneId}"`] };
+  const zone = config.rules ? modeZone(baseZone, config.rules) : baseZone;
+  if (config.rules?.endless && r.status === "victory")
+    issues.push("Thiên kiếp vô tận không có kết thúc thắng");
   if (!cat.data.characters.some((c) => c.id === config.characterId)) {
     issues.push(`không có tu sĩ "${config.characterId}"`);
   }

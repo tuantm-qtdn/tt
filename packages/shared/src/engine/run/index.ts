@@ -7,3 +7,4 @@ export * from "./state.ts";
 export * from "./validate.ts";
 export * from "./xp.ts";
 export * from "./modifiers.ts";
+export * from "./modes.ts";

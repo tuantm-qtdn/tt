@@ -448,3 +448,22 @@ describe("cơ chế riêng của giới (T28)", () => {
     expect(phat.hp - before).toBeCloseTo(phat.maxHp * 0.01 * DT, 3);
   });
 });
+
+describe("chế độ chơi trong trận (T29)", () => {
+  it("Tâm ma: yêu thú máu gấp đôi; Vô tận: hạ boss không kết thúc trận", async () => {
+    const { modeRules } = await import("@tt/shared");
+    const normal = new World(START);
+    const tamMa = new World({ ...START, rules: modeRules("tam-ma") });
+    const m = GAME_DATA.monsters[0];
+    if (!m) throw new Error("thiếu yêu thú");
+    const a = normal.addMonster(m, 100, 0);
+    const b = tamMa.addMonster(m, 100, 0);
+    expect(tamMa.mhp[b]).toBe(2 * (normal.mhp[a] ?? 0));
+    const endless = new World({ ...START, rules: modeRules("vo-tan") });
+    expect(endless.zone.durationSec).toBe(3600);
+    endless.collectChest(true);
+    expect(endless.status).toBeNull();
+    normal.collectChest(true);
+    expect(normal.status).toBe("victory");
+  });
+});

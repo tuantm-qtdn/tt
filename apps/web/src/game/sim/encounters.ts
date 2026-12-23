@@ -134,7 +134,7 @@ export class Encounters {
     if (!m) return;
     const a = w.rngMisc.float(0, TAU);
     this.bossIndex = w.addMonster(m, w.px + Math.cos(a) * 180, w.py + Math.sin(a) * 180);
-    this.bossMaxHp = m.hp;
+    this.bossMaxHp = m.hp * w.rules.hpMult;
     this.bossCd = 2;
     w.fx.push(
       w.fxIndex("poof"),
