@@ -17,7 +17,13 @@ interface FxLib {
   loadEffect(id: string): Promise<unknown>;
   renderFrames(
     fx: unknown,
-    opts: { seed: number; bg: "none"; actor: false; options?: Readonly<Record<string, unknown>> },
+    opts: {
+      seed: number;
+      bg: "none";
+      actor: false;
+      fps?: number;
+      options?: Readonly<Record<string, unknown>>;
+    },
   ): Rendered;
   spriteSheet(
     fx: unknown,
@@ -41,6 +47,7 @@ for (const e of FX_MANIFEST) {
     seed: e.seed,
     bg: "none",
     actor: false,
+    ...(e.fps ? { fps: e.fps } : {}),
     ...(e.options ? { options: e.options } : {}),
   });
   const sheet = lib.spriteSheet(fx, r, e.key);

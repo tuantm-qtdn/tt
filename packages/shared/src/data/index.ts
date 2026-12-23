@@ -15,6 +15,7 @@ import {
 import { ACTIVE_SKILLS, PASSIVE_SKILLS } from "./skills.ts";
 import { ZONES } from "./zones.ts";
 import { skillStatsAt } from "../engine/skill-stats.ts";
+import { FX_MANIFEST } from "./fx-manifest.ts";
 import { z } from "zod";
 
 export const GameData = z.object({
@@ -104,7 +105,10 @@ export function checkGameData(data: GameData): string[] {
     fusedFrom.add(f.skill);
     results.add(f.result);
   }
+  const fxKeys = new Set(FX_MANIFEST.map((f) => f.key));
   for (const s of data.activeSkills) {
+    if (s.fx !== null && !fxKeys.has(s.fx))
+      errors.push(`${s.id}: hiệu ứng "${s.fx}" không có trong FX_MANIFEST`);
     for (let lv = 1; lv <= s.upgrades.length + 1; lv++) {
       const r = SkillStats.safeParse(skillStatsAt(s, lv));
       if (!r.success) {
