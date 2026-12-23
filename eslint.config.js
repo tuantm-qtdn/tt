@@ -38,5 +38,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Trong test, dữ liệu mẫu chắc chắn có phần tử; `!` gọn hơn kiểm tra từng chỗ.
+    files: ["**/test/**/*.{ts,tsx}"],
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
   prettier,
 );
