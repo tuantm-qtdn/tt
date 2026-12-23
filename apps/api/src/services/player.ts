@@ -101,6 +101,7 @@ export async function loadState(db: Db): Promise<GameState> {
         cleared: z.cleared,
         bestTimeSec: z.bestTimeSec,
         bestKills: z.bestKills,
+        bestFloor: z.bestFloor,
       })),
       activeRun: active ? toActiveRun(active) : null,
       buffs: buffRows.map((b) => ({ code: b.code, value: Number(b.value), runsLeft: b.runsLeft })),

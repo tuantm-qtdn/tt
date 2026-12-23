@@ -53,6 +53,8 @@ export const GameState = z.object({
           cleared: z.boolean(),
           bestTimeSec: z.number().int().min(0).nullable(),
           bestKills: z.number().int().min(0),
+          /** Leo tháp: số tầng cao nhất đã vượt trong trọng này; chế độ khác là null. */
+          bestFloor: z.number().int().min(0).nullable().default(null),
         }),
       ),
       activeRun: ActiveRun.nullable(),
@@ -93,6 +95,8 @@ export const RecordsView = z.object({
       /** Lịch luyện, Tâm ma: phá đảo nhanh nhất; Vô tận: sống lâu nhất. */
       bestTimeSec: z.number().int().min(0).nullable(),
       bestKills: z.number().int().min(0),
+      /** Leo tháp: số tầng cao nhất đã vượt trong trọng này; chế độ khác là null. */
+      bestFloor: z.number().int().min(0).nullable().default(null),
     }),
   ),
   characters: z.array(

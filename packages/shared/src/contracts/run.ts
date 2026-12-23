@@ -17,5 +17,7 @@ export const RunResult = z.object({
   damageBySkill: z.record(Id, z.number().min(0)),
   /** Số đan hồi máu đã nhặt (Đạo tâm "không nhặt đan"). Client cũ không gửi thì coi như 0. */
   healsPicked: z.number().int().min(0).optional(),
+  /** Leo tháp: số tầng đã vượt trong trọng này (0..10). Chế độ khác không gửi. */
+  floorsCleared: z.number().int().min(0).max(10).optional(),
 });
 export type RunResult = z.infer<typeof RunResult>;

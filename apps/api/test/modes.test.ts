@@ -1,4 +1,4 @@
-import type { RunResult } from "@tt/shared";
+import { GAME_DATA, type RunResult, TOWER } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { players, zoneProgress } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
@@ -96,5 +96,51 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
       result: { ...dead, status: "victory", survivedSec: 1000, bossKilled: true },
     });
     expect(code(bad)).toBe("RUN_RESULT_INVALID");
+  });
+
+  it("Leo tháp: trọng mở dần, thưởng tầng mới một lần, giữ tầng cao nhất", async () => {
+    const zones = async () =>
+      (await call("GET", "/state"))
+        .json()
+        .data.player.zones.find((x: { mode: string }) => x.mode === "leo-thap");
+    const req = { zoneId: "thanh-van-son", characterId: "kiem-tu", mode: "leo-thap" };
+    // Test trước để lại một trận đang mở.
+    const open = (await call("GET", "/state")).json().data.player.activeRun;
+    if (open) await call("POST", `/runs/${open.id}/abandon`, {});
+    const second = GAME_DATA.zones[1]?.id ?? "";
+    expect(code(await call("POST", "/runs", { ...req, zoneId: second }))).toBe("MODE_LOCKED");
+
+    const first = await play(req, { ...dead, floorsCleared: 5, elitesKilled: 1 });
+    expect(first.run.rules.tower).toBe(true);
+    const fc = TOWER.firstClear;
+    expect(first.out.tower).toEqual({
+      floor: 5,
+      bestFloor: 5,
+      newFloors: 5,
+      spiritStones: 4 * fc.normal.spiritStones + fc.boss.spiritStones,
+      insight: fc.boss.insight,
+    });
+    const worse = await play(req, { ...dead, floorsCleared: 3 });
+    expect(worse.out.tower).toMatchObject({ floor: 3, bestFloor: 5, newFloors: 0 });
+    expect(await zones()).toMatchObject({ bestFloor: 5, cleared: false, bestTimeSec: null });
+
+    const win = await play(req, {
+      ...dead,
+      status: "victory",
+      bossKilled: true,
+      elitesKilled: 3,
+      floorsCleared: 10,
+    });
+    expect(win.out.tower).toMatchObject({ bestFloor: 10, newFloors: 5 });
+    expect(await zones()).toMatchObject({ bestFloor: 10, cleared: true, bestTimeSec: 240 });
+
+    // Trọng hai mở theo tháp dù cảnh giới chưa tới; phá tháp không tính là phá đảo giới.
+    const up = await play({ ...req, zoneId: second }, { ...dead, floorsCleared: 1, kills: 50 });
+    expect(up.out.tower).toMatchObject({ floor: 11, newFloors: 1 });
+    const state = (await call("GET", "/state")).json().data.player;
+    expect(state.zones.filter((z: { mode: string }) => z.mode === "leo-thap")).toHaveLength(2);
+    const log = (await call("GET", "/journal")).json().data;
+    const floors = JSON.stringify(log).match(/"higher":true/g);
+    expect(floors).toHaveLength(3);
   });
 });

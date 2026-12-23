@@ -1,4 +1,4 @@
-import { GAME_DATA, type RecordsView } from "@tt/shared";
+import { GAME_DATA, type RecordsView, towerFloorNo, towerStage } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client.ts";
@@ -70,9 +70,16 @@ export function KyLucPage() {
                   <span>
                     <span className="text-gold">{zoneName(z.zoneId)}</span>{" "}
                     <span className="text-muted">· {modeName(z.mode)}</span>
-                    {z.cleared ? <span className="text-jade"> · đã phá đảo</span> : null}
+                    {z.cleared ? (
+                      <span className="text-jade">
+                        {z.mode === "leo-thap" ? " · đã phá trọng" : " · đã phá đảo"}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="text-muted">
+                    {z.mode === "leo-thap" && z.bestFloor
+                      ? `Cao nhất tầng ${towerFloorNo(towerStage(GAME_DATA.zones, z.zoneId), z.bestFloor)} · `
+                      : ""}
                     {z.bestTimeSec !== null
                       ? `${z.mode === "vo-tan" ? "Sống lâu nhất" : "Nhanh nhất"} ${fmtDuration(z.bestTimeSec)} · `
                       : ""}

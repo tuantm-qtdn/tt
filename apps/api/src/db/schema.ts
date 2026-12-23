@@ -89,6 +89,8 @@ export const zoneProgress = pgTable(
     cleared: boolean("cleared").notNull().default(false),
     bestTimeSec: integer("best_time_sec"),
     bestKills: integer("best_kills").notNull().default(0),
+    /** Leo tháp: số tầng cao nhất đã vượt trong trọng ứng với giới này. */
+    bestFloor: integer("best_floor"),
   },
   (t) => [primaryKey({ columns: [t.playerId, t.zoneId, t.mode] })],
 );

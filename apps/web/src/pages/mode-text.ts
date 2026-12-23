@@ -2,6 +2,11 @@ import type { ModeRules, RunMode } from "@tt/shared";
 
 export const MODES: readonly { id: RunMode; name: string; desc: string }[] = [
   { id: "thuong", name: "Lịch luyện", desc: "Chế độ chính: sống hết giờ rồi hạ boss." },
+  {
+    id: "leo-thap",
+    name: "Leo tháp",
+    desc: "Diệt hết yêu thú để lên tầng. Tầng 5 có boss, tầng 10 có boss tinh anh.",
+  },
   { id: "tam-ma", name: "Tâm ma", desc: "Giới đã phá đảo: yêu thú mạnh gấp đôi, thưởng gấp đôi." },
   {
     id: "vo-tan",

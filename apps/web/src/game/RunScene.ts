@@ -104,6 +104,8 @@ export class RunScene extends Phaser.Scene {
   private speed = 1;
   private god = false;
   private shownLevelUp = false;
+  /** Số tầng tháp đã báo; đổi thì lóe sáng lên tầng. */
+  private shownFloor = 0;
   /** Trị số khung trước, để biết lúc nào cần phát tiếng. */
   private heard = { hp: 0, xp: 0, boss: -1 };
   private readonly hud: HudSnapshot = {
@@ -125,6 +127,7 @@ export class RunScene extends Phaser.Scene {
     paused: false,
     boss: null,
     bossPhase: 0,
+    tower: null,
     shrine: null,
     status: null,
   };
@@ -186,6 +189,7 @@ export class RunScene extends Phaser.Scene {
     this.world = prepared.world;
     this.recorder = prepared.recorder;
     const w = this.world;
+    this.shownFloor = w.floorsCleared;
 
     this.ground = this.add
       .tileSprite(0, 0, cam.width, cam.height, groundTexture(w.zone.id))
@@ -412,6 +416,11 @@ export class RunScene extends Phaser.Scene {
 
     this.sync(delta / 1000);
     this.listen();
+    if (w.floorsCleared !== this.shownFloor) {
+      this.shownFloor = w.floorsCleared;
+      this.cameras.main.flash(350, 243, 217, 139);
+      audio.play("len-cap");
+    }
 
     if (w.notice) {
       this.bridge.emitNotice(w.notice);
@@ -448,6 +457,15 @@ export class RunScene extends Phaser.Scene {
           ? (w.mhp[enc.bossIndex] ?? 0) / enc.bossMaxHp
           : null;
       h.bossPhase = enc.bossPhase + 1;
+      const floor = w.floor;
+      h.tower = floor
+        ? {
+            floor: floor.floor,
+            left: w.floorLeft,
+            resting: w.floorBreak > 0,
+            boss: floor.boss ? (floor.boss.elite ? "elite" : "mid") : null,
+          }
+        : null;
       h.shrine =
         enc.shrineState === "active"
           ? {
@@ -673,6 +691,14 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(1, 0x4fd1a1, 0.7).strokeCircle(enc.shrineX, enc.shrineY, sr);
     } else if (this.shrine.visible) {
       this.shrine.setVisible(false);
+    }
+    if (enc.bossElite && enc.bossIndex >= 0) {
+      // Hào quang boss tinh anh: vòng ngoài sáng khi còn khiên.
+      const b = enc.bossIndex;
+      const r = w.monsterRadius(b) + 6 + 2 * Math.sin(w.t * 5);
+      warn.lineStyle(2, 0xf3d98b, 0.9).strokeCircle(w.mx[b] ?? 0, w.my[b] ?? 0, r);
+      if ((w.mshield[b] ?? 0) > 0)
+        warn.lineStyle(2, 0x7dd3fc, 0.9).strokeCircle(w.mx[b] ?? 0, w.my[b] ?? 0, r + 6);
     }
     for (let k = 0; k < TELEGRAPH_CAPACITY; k++) {
       const left = enc.tleft[k] ?? 0;

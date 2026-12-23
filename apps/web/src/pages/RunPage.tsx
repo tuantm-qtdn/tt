@@ -1,4 +1,11 @@
-import { type ActiveRun, GAME_DATA, type RunOutcome, type RunResult } from "@tt/shared";
+import {
+  type ActiveRun,
+  GAME_DATA,
+  type RunOutcome,
+  type RunResult,
+  towerFloorNo,
+  towerStage,
+} from "@tt/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client.ts";
@@ -66,6 +73,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const characterId = run?.characterId ?? PRACTICE_CHARACTER;
   const bossId = GAME_DATA.zones.find((z) => z.id === zoneId)?.boss.id;
   const bossName = GAME_DATA.monsters.find((m) => m.id === bossId)?.name ?? "Boss";
+  const floorNo = (floor: number) => towerFloorNo(towerStage(GAME_DATA.zones, zoneId), floor);
   const [server, setServer] = useState<ServerSubmit | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef(new RunBridge());
@@ -172,10 +180,12 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <ProgressBar value={hud.xp / hud.xpNext} label="Linh khí" color="var(--color-qi)" />
           <div className="flex items-center justify-between text-lg leading-none">
             <span className="text-gold">Cấp {hud.level}</span>
-            <span className="text-2xl">{fmtTime(hud.t)}</span>
+            <span className="text-2xl">
+              {hud.tower ? `Tầng ${floorNo(hud.tower.floor)}` : fmtTime(hud.t)}
+            </span>
             <span className="flex items-center gap-1 text-muted">
-              <SmallIcon icon="stat-critDmg" label="Diệt" />
-              {hud.kills}
+              <SmallIcon icon="stat-critDmg" label={hud.tower ? "Còn lại" : "Diệt"} />
+              {hud.tower ? `còn ${hud.tower.left}` : hud.kills}
             </span>
           </div>
           <div className="flex items-center gap-1">
@@ -186,7 +196,12 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           </div>
           {hud.boss !== null ? (
             <div className="mt-1">
-              <span className="text-lg text-[#c084fc]">
+              <span className="block pr-14 text-lg leading-tight text-[#c084fc]">
+                {hud.tower?.boss === "elite"
+                  ? "Tinh anh "
+                  : hud.tower?.boss === "mid"
+                    ? "Phân thân "
+                    : ""}
                 {bossName} · pha {hud.bossPhase}
               </span>
               <ProgressBar value={hud.boss} label="Máu boss" color="#c084fc" />
@@ -209,6 +224,19 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : (
         <p className="absolute inset-0 m-0 grid place-items-center text-muted">Đang mở bí cảnh…</p>
       )}
+
+      {hud?.tower?.resting && !hud.status && !levelUp ? (
+        <p className="pointer-events-none absolute inset-x-6 top-1/3 m-0 text-center text-4xl text-gold [text-shadow:2px_2px_0_#000]">
+          Tầng {floorNo(hud.tower.floor)}
+          <span className="block text-2xl text-text">
+            {hud.tower.boss === "elite"
+              ? "Boss tinh anh"
+              : hud.tower.boss === "mid"
+                ? "Boss"
+                : `${hud.tower.left} yêu thú`}
+          </span>
+        </p>
+      ) : null}
 
       {notice ? (
         <p className="px-frame pointer-events-none absolute inset-x-6 top-24 m-0 bg-panel/90 p-2 text-center text-xl text-gold">
@@ -255,7 +283,11 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           rules={run?.rules}
           server={server}
           onRetry={() => void submit(result)}
-          onRestart={() => (run ? void navigate("/vao-tran") : setRunKey((k) => k + 1))}
+          onRestart={() =>
+            run
+              ? void navigate(run.mode === "leo-thap" ? "/vao-tran?mode=leo-thap" : "/vao-tran")
+              : setRunKey((k) => k + 1)
+          }
         />
       ) : null}
 
