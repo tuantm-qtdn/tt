@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
+import { audio } from "../audio/audio.ts";
 import { useGame } from "../api/game.tsx";
 import { CreatePlayerScreen, LoginScreen, OfflineScreen } from "../pages/GateScreens.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
@@ -6,6 +8,7 @@ import { TABS } from "./tabs.ts";
 
 /** Khung dọc rộng tối đa 430 px, căn giữa trên máy tính. */
 export function MobileLayout() {
+  useEffect(() => audio.music("dong-phu"), []);
   return (
     <div className="mx-auto flex h-dvh max-w-[430px] flex-col border-x-2 border-line bg-ink">
       <main className="flex-1 overflow-y-auto">
