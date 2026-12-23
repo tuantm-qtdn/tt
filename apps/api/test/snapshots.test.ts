@@ -1,4 +1,5 @@
 import type { RunResult } from "@tt/shared";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
@@ -29,6 +30,8 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     delete p.activeRun;
     return p;
   };
+  const q = (query: ReturnType<typeof sql>) =>
+    database.db.execute<Record<string, string>>(query) as Promise<Record<string, string>[]>;
   const inventory = async () => (await call("GET", "/inventory")).json().data;
   const list = async () =>
     (await call("GET", "/snapshots")).json().data as { id: string; reason: string }[];
@@ -107,6 +110,23 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     expect((await call("POST", "/import", { format: "khac" })).json().error.code).toBe(
       "BAD_REQUEST",
     );
+  });
+
+  it("số lớn hơn 2^53 không bị làm tròn khi sao lưu và khôi phục", async () => {
+    const big = "12345678901234567890";
+    const money = "98765432109876543210";
+    await q(sql`update players set cultivation_exp = ${big}`);
+    await q(sql`update currencies set amount = ${money} where code = 'linh-thach'`);
+    const save = (await call("GET", "/export")).json().data;
+    expect(save.tables.players[0].cultivation_exp).toBe(big);
+    const snap = (await call("POST", "/snapshots")).json().data;
+    await q(sql`update players set cultivation_exp = 1`);
+    await q(sql`update currencies set amount = 1 where code = 'linh-thach'`);
+    await call("POST", `/snapshots/${snap.id}/restore`);
+    const [p] = await q(sql`select cultivation_exp::text as e from players`);
+    const [c] = await q(sql`select amount::text as a from currencies where code = 'linh-thach'`);
+    expect(p?.e).toBe(big);
+    expect(c?.a).toBe(money);
   });
 
   it("bản cũ thiếu cột mới vẫn khôi phục được", async () => {

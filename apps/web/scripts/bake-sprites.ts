@@ -239,6 +239,26 @@ for (const size of [32, 180, 192, 512]) {
   images.set(`icon-${size}.png`, out);
 }
 
+// Icon maskable: Android cắt theo hình tròn/bo góc, nên logo nằm gọn trong vùng an toàn
+// (hình tròn đường kính 80%), phần ngoài tô màu nền của logo.
+{
+  const size = 512;
+  const zoom = Math.floor((size * 0.8) / Math.SQRT2 / logo.width);
+  const pad = Math.floor((size - logo.width * zoom) / 2);
+  const out = blank(size, size);
+  const edge = logo.data.subarray(0, 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const lx = Math.floor((x - pad) / zoom);
+      const ly = Math.floor((y - pad) / zoom);
+      const inside = lx >= 0 && ly >= 0 && lx < logo.width && ly < logo.height;
+      const i = (ly * logo.width + lx) * 4;
+      out.data.set(inside ? logo.data.subarray(i, i + 4) : edge, (y * size + x) * 4);
+    }
+  }
+  images.set("icon-maskable-512.png", out);
+}
+
 const texts = new Map<string, string>();
 texts.set(
   "atlas.json",

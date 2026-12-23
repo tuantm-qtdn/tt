@@ -1,5 +1,5 @@
 import type { SnapshotView } from "@tt/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame } from "../api/game.tsx";
@@ -7,6 +7,7 @@ import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
+import { isIos, isStandalone, pwa } from "../pwa.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -169,6 +170,8 @@ export function CaiDatPage() {
         )}
       </section>
 
+      <InstallCard />
+
       <h2 className="m-0 text-2xl">Âm thanh</h2>
       <AudioToggles />
 
@@ -191,5 +194,28 @@ export function CaiDatPage() {
         </Button>
       </Modal>
     </div>
+  );
+}
+
+/** Cài game lên màn hình chính: Android/Chrome có nút, iPhone thì hướng dẫn. */
+function InstallCard() {
+  const canInstall = useSyncExternalStore(pwa.subscribe, pwa.canInstall);
+  if (isStandalone()) return null;
+  return (
+    <section aria-label="Cài lên màn hình chính" className="flex flex-col gap-2">
+      <h2 className="m-0 text-2xl">Cài lên màn hình chính</h2>
+      {canInstall ? (
+        <Button variant="primary" onClick={() => void pwa.install()}>
+          Cài Tu Tiên
+        </Button>
+      ) : (
+        <p className="m-0 text-lg text-muted">
+          {isIos()
+            ? "Trên iPhone: bấm nút Chia sẻ của Safari rồi chọn “Thêm vào MH chính”."
+            : "Mở menu trình duyệt rồi chọn “Cài đặt ứng dụng” hoặc “Thêm vào màn hình chính”."}{" "}
+          Game sẽ mở toàn màn hình, khóa dọc như một app.
+        </p>
+      )}
+    </section>
   );
 }

@@ -7,10 +7,77 @@
     <link rel="icon" type="image/png" href="/sprites/icon-32.png" />
     <link rel="apple-touch-icon" href="/sprites/icon-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tu Tiên" />
+    <style>
+      /* Màn chờ hiện ngay khi mở app, trước khi React chạy; React thay #root khi sẵn sàng. */
+      html,
+      body {
+        margin: 0;
+        background: #0e1014;
+      }
+      .splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        color: #f3d98b;
+        font:
+          600 28px/1.2 system-ui,
+          sans-serif;
+      }
+      .splash img {
+        width: 96px;
+        height: 96px;
+        image-rendering: pixelated;
+      }
+      .splash small {
+        color: #a3a7ae;
+        font-size: 16px;
+        font-weight: 400;
+      }
+      /* Khóa dọc: điện thoại xoay ngang thì nhắc xoay lại. */
+      .xoay-doc {
+        display: none;
+      }
+      @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+        .xoay-doc {
+          position: fixed;
+          inset: 0;
+          z-index: 9999;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          background: #0e1014;
+          color: #f3d98b;
+          font:
+            600 22px/1.3 system-ui,
+            sans-serif;
+          text-align: center;
+        }
+      }
+    </style>
     <title>Tu Tiên</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="splash" role="status">
+        <img src="/sprites/icon-192.png" alt="" />
+        Tu Tiên
+        <small>Đang nhập định…</small>
+      </div>
+    </div>
+    <div class="xoay-doc" role="alert">
+      <span style="font-size: 40px">⟳</span>
+      Xoay dọc điện thoại để chơi
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

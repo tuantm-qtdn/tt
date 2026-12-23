@@ -33,8 +33,24 @@ async function schemaVersion(tx: Tx): Promise<number> {
 async function dump(tx: Tx, playerId: string, now: number): Promise<SaveData> {
   const tables = {} as Record<SaveTable, Record<string, unknown>[]>;
   for (const t of SAVE_TABLES) {
+    // Cột numeric/bigint ghi thành chuỗi: số JSON qua JS mất chính xác khi vượt 2^53.
+    // jsonb_populate_record đọc lại chuỗi vào các cột này được, nên khôi phục không đổi.
+    const columns = await tx.execute<{ c: string; t: string }>(
+      sql`select column_name as c, data_type as t from information_schema.columns
+          where table_schema = 'public' and table_name = ${t} order by ordinal_position`,
+    );
+    const select = sql.join(
+      columns.map(({ c, t: type }) =>
+        type === "numeric" || type === "bigint"
+          ? sql`x.${sql.identifier(c)}::text as ${sql.identifier(c)}`
+          : sql`x.${sql.identifier(c)}`,
+      ),
+      sql`, `,
+    );
     const r = await tx.execute<{ rows: Record<string, unknown>[] }>(
-      sql`select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) as rows from ${sql.identifier(t)} x where ${sql.identifier(keyOf(t))} = ${playerId}`,
+      sql`select coalesce(jsonb_agg(to_jsonb(y)), '[]'::jsonb) as rows from (
+            select ${select} from ${sql.identifier(t)} x where x.${sql.identifier(keyOf(t))} = ${playerId}
+          ) y`,
     );
     tables[t] = r[0]?.rows ?? [];
   }
