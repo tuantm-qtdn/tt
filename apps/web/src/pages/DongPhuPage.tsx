@@ -17,6 +17,7 @@ import { Card } from "../components/ui/Card.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
+import { HuongDanCard } from "./HuongDanPage.tsx";
 import { RootView } from "./GateScreens.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -43,6 +44,7 @@ export function DongPhuPage() {
       <Cultivation player={player} />
       <Wallet player={player} />
       <RunEntry player={player} />
+      <HuongDanCard />
     </div>
   );
 }

@@ -3,6 +3,11 @@ import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 
 const ITEMS: readonly { to: string | null; name: string; desc: string }[] = [
   {
+    to: "/huong-dan",
+    name: "Hướng dẫn chơi",
+    desc: "Cách đánh, công thức dung hợp, đột phá, trang bị, các giới.",
+  },
+  {
     to: "/them/luyen-dan",
     name: "Luyện đan",
     desc: "Luyện tu vi đan, đột phá đan, buff đan từ thảo dược.",
