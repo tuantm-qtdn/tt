@@ -1,5 +1,6 @@
 import {
   ALCHEMY_SHEET,
+  BOSS_SHEET,
   cellAt,
   CHARACTER_SHEET,
   type IconSheet,
@@ -64,6 +65,11 @@ export const AlchemyIcon = ({ code, ...rest }: IconProps & { code: string }) => 
 /** Hình tu sĩ 32×32, theo mã tu sĩ. */
 export const CharacterIcon = ({ character, ...rest }: IconProps & { character: string }) => (
   <SheetIcon sheet={CHARACTER_SHEET} id={characterSprite(character)} {...rest} />
+);
+
+/** Boss 34×34, theo mã yêu thú. */
+export const BossIcon = ({ boss, ...rest }: IconProps & { boss: string }) => (
+  <SheetIcon sheet={BOSS_SHEET} id={boss} {...rest} />
 );
 
 /** Icon 16×16: tài nguyên, `he-<mã hệ>`, `stat-<mã chỉ số>`. */
