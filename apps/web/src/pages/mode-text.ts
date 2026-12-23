@@ -1,4 +1,4 @@
-import type { ModeRules, RunMode } from "@tt/shared";
+import { difficultyOf, type ModeRules, type RunMode } from "@tt/shared";
 
 export const MODES: readonly {
   id: RunMode;
@@ -20,12 +20,6 @@ export const MODES: readonly {
     desc: "Diệt hết yêu thú để lên tầng. Tầng 5 có boss, tầng 10 có boss tinh anh.",
   },
   {
-    id: "tam-ma",
-    icon: "huyet-phu",
-    name: "Tâm ma",
-    desc: "Giới đã phá đảo: yêu thú mạnh gấp đôi, thưởng gấp đôi.",
-  },
-  {
     id: "vo-tan",
     icon: "phien-thien-an",
     name: "Vô tận",
@@ -45,6 +39,10 @@ export const MODES: readonly {
   },
 ];
 
+/** Tên chế độ hoặc bậc độ khó. */
+export const modeName = (id: string): string =>
+  MODES.find((m) => m.id === id)?.name ?? difficultyOf(id)?.name ?? id;
+
 const x = (v: number) => `×${(Math.round(v * 100) / 100).toLocaleString("vi-VN")}`;
 
 /** Các dòng mô tả quy tắc khác Lịch luyện. */
@@ -54,9 +52,14 @@ export function rulesText(r: ModeRules): string[] {
   if (r.damageMult !== 1) out.push(`Sát thương yêu thú ${x(r.damageMult)}`);
   if (r.speedMult !== 1) out.push(`Tốc độ yêu thú ${x(r.speedMult)}`);
   if (r.densityMult !== 1) out.push(`Mật độ ${x(r.densityMult)}`);
+  if (r.eliteExtra > 0) out.push(`Mỗi đợt thêm ${r.eliteExtra} tinh anh`);
+  if (r.bossCooldownMult < 1)
+    out.push(`Boss ra đòn nhanh hơn ${Math.round((1 / r.bossCooldownMult - 1) * 100)}%`);
   if (r.endless) out.push("Không giới hạn thời gian");
   else if (r.durationSec !== null) out.push(`${Math.round(r.durationSec / 60)} phút`);
   if (r.rewardMult === 0) out.push("Không thưởng");
   else if (r.rewardMult !== 1) out.push(`Thưởng ${x(r.rewardMult)}`);
+  if (r.lootLuck > 0) out.push(`Cơ duyên khi rơi đồ +${r.lootLuck}`);
+  if (r.itemLevelBonus > 0) out.push(`Đồ rơi cao hơn ${r.itemLevelBonus} cấp`);
   return out;
 }

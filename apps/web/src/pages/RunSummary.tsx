@@ -184,6 +184,12 @@ function ServerRewards({
         Ngộ đạo +{o.rewards.insight}
       </p>
       {pills.length > 0 ? <p className="m-0 text-xl text-gold">Nhận {pills.join(", ")}</p> : null}
+      {o.firstClear ? (
+        <p className="m-0 text-xl text-gold">
+          Lần đầu phá đảo độ khó này: +{o.firstClear.spiritStones} linh thạch, +
+          {o.firstClear.insight} Ngộ đạo (đã cộng)
+        </p>
+      ) : null}
       {o.tower && o.tower.newFloors > 0 ? (
         <p className="m-0 text-xl text-gold">
           Vượt {o.tower.newFloors} tầng mới: +{o.tower.spiritStones} linh thạch

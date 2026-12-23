@@ -1,4 +1,5 @@
 import type { CustomRules, ModeRules, RunMode } from "../../contracts/runs.ts";
+import { difficultyOf } from "../../data/difficulties.ts";
 import type { Zone } from "../../data/schema.ts";
 import { TOWER } from "../../data/tower.ts";
 import { Rng } from "../rng.ts";
@@ -16,6 +17,10 @@ export const NORMAL_RULES: ModeRules = {
   durationSec: null,
   endless: false,
   rewardMult: 1,
+  bossCooldownMult: 1,
+  eliteExtra: 0,
+  lootLuck: 0,
+  itemLevelBonus: 0,
   tower: false,
 };
 
@@ -26,7 +31,10 @@ export function modeRules(mode: RunMode, custom?: CustomRules): ModeRules {
     case "ngay":
       return NORMAL_RULES;
     case "tam-ma":
-      return { ...NORMAL_RULES, hpMult: 2, damageMult: 2, rewardMult: 2 };
+    case "tuyet-dia":
+    case "thien-phat":
+    case "hon-don":
+      return { ...NORMAL_RULES, ...difficultyOf(mode)?.rules };
     case "leo-thap":
       return { ...NORMAL_RULES, tower: true };
     case "vo-tan":
@@ -72,6 +80,7 @@ export function modeZone(zone: Zone, rules: ModeRules): Zone {
           toSec: Math.min(ENDLESS_SEC, from + 120),
           perSec: last.perSec + n,
           hpScale: r3(last.hpScale * 1.3 ** n),
+          dmgScale: r3((last.dmgScale ?? 1) * 1.1 ** n),
           monsters: normals.map((id) => ({ id, weight: 1 })),
         });
       }
@@ -87,8 +96,10 @@ export function modeZone(zone: Zone, rules: ModeRules): Zone {
       elites,
     };
   }
+  const extra = (e: Zone["elites"][number]) => ({ ...e, count: e.count + rules.eliteExtra });
   const d = rules.durationSec;
-  if (d === null || d === zone.durationSec) return { ...zone, waves: zone.waves.map(density) };
+  if (d === null || d === zone.durationSec)
+    return { ...zone, waves: zone.waves.map(density), elites: zone.elites.map(extra) };
   const k = d / zone.durationSec;
   const t = (x: number) => Math.round(x * k);
   return {
@@ -97,7 +108,7 @@ export function modeZone(zone: Zone, rules: ModeRules): Zone {
     waves: zone.waves
       .map((w) => ({ ...density(w), fromSec: t(w.fromSec), toSec: t(w.toSec) }))
       .filter((w) => w.toSec > w.fromSec),
-    elites: zone.elites.map((e) => ({ ...e, atSec: t(e.atSec) })),
+    elites: zone.elites.map((e) => ({ ...extra(e), atSec: t(e.atSec) })),
     boss: { ...zone.boss, atSec: d },
   };
 }

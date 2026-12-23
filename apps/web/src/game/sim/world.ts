@@ -1,4 +1,5 @@
 import {
+  damageAfterArmor,
   type ElementId,
   type ActiveSkill,
   applyChoice,
@@ -60,6 +61,8 @@ export const GEM_CAPACITY = 600;
 const ELITE_HEADROOM = 32;
 const SCRATCH = 64;
 const TAU = Math.PI * 2;
+/** Hút máu hồi tối đa phần này của sinh lực mỗi giây. */
+const LIFESTEAL_PER_SEC = 0.05;
 
 /** Trạng thái một viên linh khí. */
 const Gem = { Free: 0, Idle: 1, Flying: 2 } as const;
@@ -160,6 +163,8 @@ export class World {
   readonly mtraits: Uint8Array;
   /** Nhân tốc độ riêng (tinh anh nhanh, boss theo pha). */
   readonly mspeed: Float32Array;
+  /** Nhân sát thương chạm theo đợt sinh. */
+  readonly mdmg: Float32Array;
   /** Khiên còn lại, hấp thụ sát thương trước máu. */
   readonly mshield: Float32Array;
   /** Giây choáng còn lại (thiên phú Lôi tu). */
@@ -201,6 +206,11 @@ export class World {
   readonly healPickupMult: number;
   private readonly regenPct: number;
   private readonly lifesteal: number;
+  /** Phần hút máu còn được hồi; đầy lại theo thời gian nên hút máu không thành bất tử. */
+  private stealLeft = 0;
+  /** Cương khí hộ thể: 1 là đang có, 0 là đang tụ lại trong wardTimer giây. */
+  ward = 0;
+  private wardTimer = 0;
 
   private readonly hash: SpatialHash;
   private readonly scratch = new Int32Array(SCRATCH);
@@ -258,7 +268,12 @@ export class World {
     const ct = character.talent;
     this.damageTakenMult = ct.kind === "tank" ? 1 - ct.damageTakenPct / 100 : 1;
     this.stun = ct.kind === "stun" ? { chance: ct.chance / 100, sec: ct.sec } : null;
-    this.healPickupMult = ct.kind === "pickupHeal" ? ct.mult : ct.kind === "bloodPact" ? 0 : 1;
+    this.healPickupMult =
+      ct.kind === "bloodPact"
+        ? 0
+        : (ct.kind === "pickupHeal" ? ct.mult : 1) * (1 + this.baseStats.healPct / 100);
+    this.ward = this.baseStats.wardSec > 0 ? 1 : 0;
+    this.pendingLevelUps = this.baseStats.startPicks;
     this.regenPct = ct.kind === "regenPct" ? ct.pct / 100 : 0;
     this.lifesteal = this.baseStats.lifesteal + (ct.kind === "bloodPact" ? ct.lifesteal : 0);
     this.maxHp = this.baseStats.maxHp;
@@ -277,6 +292,7 @@ export class World {
     this.mflip = new Int8Array(cap);
     this.mtraits = new Uint8Array(cap);
     this.mspeed = new Float32Array(cap);
+    this.mdmg = new Float32Array(cap);
     this.mshield = new Float32Array(cap);
     this.mminion = new Uint8Array(cap);
     this.mstun = new Float32Array(cap);
@@ -314,6 +330,7 @@ export class World {
       rerollsLeft: rules.baseRerolls + this.baseStats.extraRerolls,
       banishesLeft: rules.baseBanishes + this.baseStats.extraBanishes,
       luck: 0,
+      extraChoices: this.baseStats.extraChoices,
       // Thần thông riêng của công pháp công kích Thiên phẩm trở lên.
       unlocked: this.baseStats.poolSkills,
     };
@@ -327,7 +344,13 @@ export class World {
   }
 
   private applySkills(): void {
+    const p0 = this.data.runRules.player;
     const mods = runModifiers(this.skills, this.cat, this.character);
+    // Giáp và hồi máu của bị động là số phẳng cho 100 sinh lực; nhân theo sinh lực gốc để giới sau
+    // chúng vẫn có ích như ở giới đầu.
+    const body = this.baseStats.maxHp / p0.baseHp;
+    mods.armor *= body;
+    mods.regen *= body;
     if (this.encounters) mods.might += this.encounters.buffMight;
     mods.might += this.baseStats.damagePct;
     for (const [k, v] of Object.entries(this.baseStats.mods) as [keyof RunModifiers, number][])
@@ -389,7 +412,9 @@ export class World {
       monsterElement: m.element,
       crit: this.talentFirstCrit && !this.firstHitDone ? 100 : this.baseStats.crit,
       critDmg: this.baseStats.critDmg,
-      extra: this.hitExtra(skill.element),
+      extra:
+        this.hitExtra(skill.element) *
+        (m.tier === "normal" ? 1 : 1 + this.baseStats.bossDamage / 100),
     });
     this.firstHitDone = true;
     const crit = hit.crit;
@@ -401,8 +426,11 @@ export class World {
       damage -= absorbed;
     }
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
-    if (this.lifesteal > 0)
-      this.hp = Math.min(this.maxHp, this.hp + (damage * this.lifesteal) / 100);
+    if (this.lifesteal > 0) {
+      const heal = Math.min(this.stealLeft, (damage * this.lifesteal) / 100);
+      this.stealLeft -= heal;
+      this.hp = Math.min(this.maxHp, this.hp + heal);
+    }
     if (this.stun && m.tier !== "boss" && this.rngCombat.chance(this.stun.chance))
       this.mstun[i] = this.stun.sec;
     this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
@@ -551,6 +579,12 @@ export class World {
 
     const regen = this.mods.regen + this.maxHp * this.regenPct;
     if (regen > 0) this.hp = Math.min(this.maxHp, this.hp + regen * dt);
+    const stealCap = this.maxHp * LIFESTEAL_PER_SEC;
+    this.stealLeft = Math.min(stealCap, this.stealLeft + stealCap * dt);
+    if (this.wardTimer > 0) {
+      this.wardTimer -= dt;
+      if (this.wardTimer <= 0) this.ward = 1;
+    }
 
     if (this.floors) this.climb(this.floors, dt);
     else this.spawn();
@@ -571,7 +605,12 @@ export class World {
     const max = this.data.runRules.maxAliveMonsters;
     while (this.spawned < budget) {
       this.spawned++;
-      const { monster, hpScale } = pickSpawn(this.rngSpawn, this.zone, this.t, this.monsterById);
+      const { monster, hpScale, dmgScale } = pickSpawn(
+        this.rngSpawn,
+        this.zone,
+        this.t,
+        this.monsterById,
+      );
       if (this.aliveNormal >= max) {
         // Đủ 400 con: cộng máu cho một con đang sống thay vì sinh thêm (mục 1.9).
         const i = this.randomAlive();
@@ -585,6 +624,7 @@ export class World {
         this.px + Math.cos(a) * this.spawnRadius,
         this.py + Math.sin(a) * this.spawnRadius,
         hpScale,
+        dmgScale,
       );
     }
   }
@@ -643,7 +683,7 @@ export class World {
   }
 
   /** Thêm một yêu thú bất kỳ (tinh anh, boss ở T09 cũng dùng hàm này). Trả chỉ số ô hoặc -1. */
-  addMonster(m: Monster, x: number, y: number, hpScale = 1): number {
+  addMonster(m: Monster, x: number, y: number, hpScale = 1, dmgScale = 1): number {
     if (this.freeMonsterTop === 0) return -1;
     const i = this.freeMonsters[--this.freeMonsterTop] ?? -1;
     this.mx[i] = x;
@@ -653,6 +693,7 @@ export class World {
     this.malive[i] = 1;
     this.mtraits[i] = 0;
     this.mspeed[i] = 1;
+    this.mdmg[i] = dmgScale;
     this.mshield[i] = 0;
     this.mminion[i] = 0;
     this.mstun[i] = 0;
@@ -742,7 +783,7 @@ export class World {
         const cx = this.px - x;
         const cy = this.py - y;
         const r = pr + m.radius;
-        if (cx * cx + cy * cy < r * r) this.hurtPlayer(m.damage);
+        if (cx * cx + cy * cy < r * r) this.hurtPlayer(m.damage * (this.mdmg[i] ?? 1));
       }
     }
   }
@@ -752,8 +793,18 @@ export class World {
     if (this.status) return;
     if (!telegraphed && this.invuln > 0) return;
     this.invuln = this.data.runRules.player.invulnSec;
+    if (this.ward > 0) {
+      // Cương khí (Linh mạch) đỡ trọn một đòn rồi tụ lại.
+      this.ward = 0;
+      this.wardTimer = this.baseStats.wardSec;
+      this.fx.push(this.fxIndex("divine-shield"), this.px, this.py, 28);
+      return;
+    }
     if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
-    this.hp -= Math.max(1, (dmg * this.rules.damageMult - this.mods.armor) * this.damageTakenMult);
+    this.hp -= Math.max(
+      1,
+      damageAfterArmor(dmg * this.rules.damageMult, this.mods.armor) * this.damageTakenMult,
+    );
     this.hitsTaken++;
     this.checkDeath();
   }

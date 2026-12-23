@@ -1,6 +1,6 @@
 import { dailyChallenge, modeRules } from "@tt/shared";
 import { describe, expect, it } from "vitest";
-import { rulesText } from "./mode-text.ts";
+import { modeName, rulesText } from "./mode-text.ts";
 
 describe("mô tả chế độ", () => {
   it("Lịch luyện không có dòng nào, Tâm ma gấp đôi", () => {
@@ -9,7 +9,14 @@ describe("mô tả chế độ", () => {
       "Máu yêu thú ×2",
       "Sát thương yêu thú ×2",
       "Thưởng ×2",
+      "Cơ duyên khi rơi đồ +5",
+      "Đồ rơi cao hơn 1 cấp",
     ]);
+    expect(rulesText(modeRules("hon-don"))).toEqual(
+      expect.arrayContaining(["Mỗi đợt thêm 2 tinh anh", "Boss ra đòn nhanh hơn 54%"]),
+    );
+    expect(modeName("hon-don")).toBe("Hỗn Độn");
+    expect(modeName("vo-tan")).toBe("Vô tận");
     expect(rulesText(modeRules("vo-tan"))).toEqual(["Không giới hạn thời gian"]);
     expect(
       rulesText(

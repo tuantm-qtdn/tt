@@ -1,4 +1,5 @@
 import type { Boss, ElementId, EliteTrait, Monster, Zone, ZoneMechanic } from "./schema.ts";
+import { WAVE_CURVE } from "./wave-curve.ts";
 
 /**
  * Giới 2 đến 9 (mục 1.8). Mỗi giới 5 yêu thú thường, 2 tinh anh, 1 boss; số liệu sinh từ khuôn của
@@ -15,9 +16,9 @@ const ROLE: Record<Role, Omit<Monster, "id" | "name" | "tier" | "element">> = {
   hunter: { hp: 30, damage: 8, def: 2, speed: 104, radius: 12, xp: 3 },
   brute: { hp: 70, damage: 10, def: 8, speed: 40, radius: 16, xp: 5 },
 };
-const ELITE_A = { hp: 900, damage: 14, def: 6, speed: 96, radius: 20, xp: 40 };
-const ELITE_B = { hp: 1600, damage: 18, def: 10, speed: 44, radius: 24, xp: 60 };
-const BOSS = { hp: 18000, damage: 24, def: 12, speed: 52, radius: 36, xp: 0 };
+const ELITE_A = { hp: 900, damage: 14, def: 6, speed: 84, radius: 20, xp: 40 };
+const ELITE_B = { hp: 4000, damage: 18, def: 10, speed: 44, radius: 24, xp: 60 };
+const BOSS = { hp: 45000, damage: 24, def: 12, speed: 52, radius: 36, xp: 0 };
 
 interface Spec {
   id: string;
@@ -253,9 +254,15 @@ const SPECS: Spec[] = [
   },
 ];
 
-/** Máu và thủ nhân theo sức tấn công ở cảnh giới mở giới; sát thương theo sinh lực. */
-const hpScale = (s: Spec) => 1.08 ** s.unlockRealm * (1 + 0.15 * (s.tier - 1));
-const dmgScale = (s: Spec) => 1.08 ** s.unlockRealm * (1 + 0.08 * (s.tier - 1));
+/**
+ * Máu và sát thương theo cấp giới, khớp với sức một tu sĩ vừa mở giới (cảnh giới, đồ giới trước, Linh
+ * mạch): đồ mỗi giới mạnh hơn 1.12^5 lần nên yêu thú phải tăng theo cấp số nhân, không theo cảnh giới.
+ * Đo bằng bot ở apps/web/test/balance.
+ */
+const HP_BY_TIER = [1, 7, 13, 34, 85, 320, 1500, 4000, 13000] as const;
+const DAMAGE_BY_TIER = [1, 3.2, 6.4, 14, 38, 75, 210, 520, 1500] as const;
+const hpScale = (s: Spec) => HP_BY_TIER[s.tier - 1] ?? 1;
+const dmgScale = (s: Spec) => DAMAGE_BY_TIER[s.tier - 1] ?? 1;
 const r1 = (v: number) => Math.round(v);
 
 function scaled(
@@ -294,54 +301,49 @@ function waves(s: Spec): Zone["waves"] {
   const [a, b, c, d, e] = s.monsters.map(([id]) => id) as [string, string, string, string, string];
   const k = s.durationSec / 900;
   const t = (x: number) => Math.round(x * k);
-  const w = (
-    from: number,
-    to: number,
-    perSec: number,
-    hp: number,
-    ms: [string, number][],
-  ): Zone["waves"][number] => ({
-    fromSec: t(from),
-    toSec: t(to),
-    perSec,
-    hpScale: hp,
-    monsters: ms.map(([id, weight]) => ({ id, weight })),
-  });
-  return [
-    w(0, 60, 1, 1, [
+  const monsters: [string, number][][] = [
+    [
       [a, 2],
       [b, 1],
-    ]),
-    w(60, 180, 2, 1, [
+    ],
+    [
       [a, 3],
       [b, 2],
       [c, 1],
-    ]),
-    w(180, 300, 3, 1.2, [
+    ],
+    [
       [b, 2],
       [c, 2],
       [d, 1],
-    ]),
-    w(300, 480, 4, 1.5, [
+    ],
+    [
       [c, 2],
       [d, 3],
       [a, 2],
-    ]),
-    w(480, 660, 5, 2, [
+    ],
+    [
       [c, 2],
       [d, 3],
       [e, 1],
-    ]),
-    w(660, 840, 6, 2.8, [
+    ],
+    [
       [d, 3],
       [e, 2],
       [b, 2],
-    ]),
-    w(840, 900, 8, 3.5, [
+    ],
+    [
       [d, 2],
       [e, 2],
-    ]),
+    ],
   ];
+  return WAVE_CURVE.map((w, i) => ({
+    fromSec: t(w.from),
+    toSec: t(w.to),
+    perSec: w.perSec,
+    hpScale: w.hp,
+    dmgScale: w.dmg,
+    monsters: (monsters[i] ?? []).map(([id, weight]) => ({ id, weight })),
+  }));
 }
 
 export const ZONE_PACK: readonly Zone[] = SPECS.map((s) => {

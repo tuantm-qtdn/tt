@@ -33,10 +33,10 @@ export function pickSpawn(
   zone: Zone,
   t: number,
   monsters: ReadonlyMap<string, Monster>,
-): { monster: Monster; hpScale: number } {
+): { monster: Monster; hpScale: number; dmgScale: number } {
   const wave = waveAt(zone, t);
   const entry = rng.weighted(wave.monsters, (m) => m.weight);
   const monster = monsters.get(entry.id);
   if (!monster) throw new RangeError(`${zone.id}: không có yêu thú "${entry.id}"`);
-  return { monster, hpScale: wave.hpScale };
+  return { monster, hpScale: wave.hpScale, dmgScale: wave.dmgScale ?? 1 };
 }

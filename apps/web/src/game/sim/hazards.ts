@@ -52,6 +52,14 @@ export class Hazards {
     if (m?.kind === "tribulation") this.timer = m.everySec;
   }
 
+  /**
+   * Đòn của giới tính theo phần sinh lực nên không yếu đi khi người chơi mạnh lên. Vì vậy ở độ khó
+   * cao chỉ nhân căn bậc hai của hệ số sát thương (hurtPlayer nhân phần còn lại).
+   */
+  private damage(fraction: number): number {
+    return (this.w.maxHp * fraction) / Math.sqrt(this.w.rules.damageMult);
+  }
+
   get poolCount(): number {
     return this.mech?.kind === "poisonPools" ? Math.min(POOL_CAPACITY, this.mech.count) : 0;
   }
@@ -108,7 +116,7 @@ export class Hazards {
             w.py + Math.sin(a) * d,
             m.radius,
             m.delay,
-            w.maxHp * m.damage,
+            this.damage(m.damage),
             false,
             lightning ? m.monsterHpFraction : 0,
             lightning ? this.fxLightning : -1,
@@ -165,7 +173,7 @@ export class Hazards {
               w.py,
               m.radius,
               m.delay,
-              w.maxHp * m.damage * (1 + m.growth * (this.wave - 1)),
+              this.damage(m.damage * (1 + m.growth * (this.wave - 1))),
               false,
               0.3,
               this.fxLightning,

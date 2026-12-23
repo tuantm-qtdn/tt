@@ -6,16 +6,27 @@ import { RunResult } from "./run.ts";
 
 /**
  * Chế độ chơi (mục 1.8c): thuong là Lịch luyện, vo-tan là Thiên kiếp vô tận, ngay là Thử thách ngày,
- * tu-tao là Tự tạo, tam-ma là Tâm ma, leo-thap là Tháp Cửu Trọng.
+ * tu-tao là Tự tạo. Tâm ma tới Hỗn Độn là các bậc độ khó của giới (data/difficulties.ts).
+ * leo-thap là Tháp Cửu Trọng.
  */
-export const RunMode = z.enum(["thuong", "vo-tan", "ngay", "tu-tao", "tam-ma", "leo-thap"]);
+export const RunMode = z.enum([
+  "thuong",
+  "vo-tan",
+  "ngay",
+  "tu-tao",
+  "tam-ma",
+  "tuyet-dia",
+  "thien-phat",
+  "hon-don",
+  "leo-thap",
+]);
 export type RunMode = z.infer<typeof RunMode>;
 
 /** Quy tắc một trận theo chế độ. Server tính lúc vào trận, client và kiểm tra kết quả dùng chung. */
 export const ModeRules = z.object({
   /** Nhân máu, sát thương, tốc độ yêu thú. */
-  hpMult: z.number().min(0.25).max(5),
-  damageMult: z.number().min(0.25).max(5),
+  hpMult: z.number().min(0.25).max(50),
+  damageMult: z.number().min(0.25).max(50),
   speedMult: z.number().min(0.25).max(3),
   /** Nhân số yêu thú sinh ra mỗi giây. */
   densityMult: z.number().min(0.25).max(5),
@@ -25,6 +36,14 @@ export const ModeRules = z.object({
   endless: z.boolean(),
   /** Nhân thưởng sau trận; 0 là trận luyện tập không thưởng. */
   rewardMult: z.number().min(0).max(5),
+  // Các trường dưới có default để trận lưu trước khi có độ khó vẫn đọc được.
+  /** Nhân thời gian nghỉ giữa hai đòn của boss; nhỏ hơn 1 là đánh dồn hơn. */
+  bossCooldownMult: z.number().min(0.25).max(2).default(1),
+  /** Thêm ngần này con vào mỗi đợt tinh anh. */
+  eliteExtra: z.number().int().min(0).max(5).default(0),
+  /** Cộng vào Cơ duyên và cấp đồ khi rút phần thưởng. */
+  lootLuck: z.number().min(0).max(100).default(0),
+  itemLevelBonus: z.number().int().min(0).max(10).default(0),
   /** Leo tháp: đi từng tầng, giới quyết định trọng. Có default để loadout cũ vẫn đọc được. */
   tower: z.boolean().default(false),
 });
@@ -74,6 +93,14 @@ export const PlayerRunStatsSchema = z.object({
     .default([]),
   extraRerolls: z.number().int().min(0).default(0),
   extraBanishes: z.number().int().min(0).default(0),
+  extraChoices: z.number().int().min(0).default(0),
+  startPicks: z.number().int().min(0).default(0),
+  bossDamage: z.number().min(0).default(0),
+  healPct: z.number().min(0).default(0),
+  wardSec: z.number().min(0).default(0),
+  stonesPct: z.number().min(0).default(0),
+  insightPct: z.number().min(0).default(0),
+  extraHerbs: z.number().int().min(0).default(0),
 });
 
 export const BuffView = z.object({
@@ -144,6 +171,11 @@ export const RunOutcome = z.object({
   stacks: z.array(StackView),
   /** Trang bị rơi, đã vào túi. Trận lưu trước T16 không có. */
   items: z.array(ItemView).default([]),
+  /** Thưởng một lần khi phá đảo bậc độ khó này ở giới này lần đầu (đã gộp trong rewards). */
+  firstClear: z
+    .object({ insight: z.number().int().min(0), spiritStones: z.number().int().min(0) })
+    .nullable()
+    .default(null),
   /** Thử thách Đạo tâm vừa hoàn thành trong trận này. */
   daoTam: z
     .array(z.object({ id: Id, name: z.string(), insight: z.number().int().min(0) }))

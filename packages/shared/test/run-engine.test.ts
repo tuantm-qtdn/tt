@@ -238,8 +238,8 @@ describe("validateRunResult", () => {
 describe("spawnBudget, levelForXp", () => {
   it("trần sinh cộng đúng theo từng đợt và dừng ở hết giờ", () => {
     expect(spawnBudget(zone, 0)).toBe(0);
-    expect(spawnBudget(zone, 60)).toBe(60);
-    expect(spawnBudget(zone, 120)).toBe(60 + 120);
+    expect(spawnBudget(zone, 60)).toBe(72);
+    expect(spawnBudget(zone, 120)).toBe(72 + 144);
     expect(spawnBudget(zone, 900)).toBe(spawnBudget(zone, 2000));
   });
 

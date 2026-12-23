@@ -35,6 +35,19 @@ export interface PlayerRunStats {
   /** Linh mạch: thêm lượt làm mới, cấm trong trận. */
   readonly extraRerolls: number;
   readonly extraBanishes: number;
+  /** Linh mạch: thêm lựa chọn mỗi lần lên cấp, số lần chọn miễn phí lúc vào trận. */
+  readonly extraChoices: number;
+  readonly startPicks: number;
+  /** % sát thương thêm lên tinh anh và boss. */
+  readonly bossDamage: number;
+  /** % hồi thêm khi nhặt đan. */
+  readonly healPct: number;
+  /** Cương khí đỡ một đòn, hồi lại sau ngần này giây; 0 là không có. */
+  readonly wardSec: number;
+  /** Phần thưởng sau trận: % linh thạch, % Ngộ đạo, số thảo dược thêm. */
+  readonly stonesPct: number;
+  readonly insightPct: number;
+  readonly extraHerbs: number;
 }
 
 /** Một món đang mặc, đủ để tính chỉ số. */
@@ -68,9 +81,26 @@ const BUFF_STAT: Readonly<Record<string, "damagePct">> = { "tam-ma": "damagePct"
 
 /** Chỉ số chính tăng 6% mỗi cấp cường hóa (mục 1.5). */
 export const ENHANCE_MAIN_PER_LEVEL = 0.06;
-/** Thủ trên đồ đổi ra giáp trong trận (trừ phẳng mỗi đòn). */
+/** Thủ trên đồ đổi ra giáp trong trận (xem damageAfterArmor). */
 export const DEF_TO_ARMOR = 0.2;
-export const MAX_DODGE = 60;
+export const MAX_DODGE = 45;
+/** Trần chỉ số cộng từ ngoài trận, để bị động trong trận vẫn còn đáng chọn và yêu thú vẫn đuổi kịp. */
+export const GEAR_CAPS = {
+  moveSpeed: 40,
+  area: 80,
+  cooldown: 30,
+  magnet: 200,
+  growth: 80,
+  duration: 80,
+  amount: 4,
+} as const satisfies Partial<Record<RunStat, number>>;
+
+/**
+ * Sát thương còn lại sau giáp: giáp bằng đòn đánh thì giảm một nửa. Tính theo tỉ lệ nên giáp có ích
+ * như nhau ở mọi giới, không bao giờ làm đòn đánh về 0.
+ */
+export const damageAfterArmor = (damage: number, armor: number): number =>
+  damage <= 0 ? 0 : (damage * damage) / (damage + Math.max(0, armor));
 
 /** Chỉ số trang bị nào cộng thẳng vào chỉ số trận nào. */
 const GEAR_TO_RUN: Partial<Record<GearStat, RunStat>> = {
@@ -137,6 +167,8 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     const v = sum[g];
     if (v) mods[r] = (mods[r] ?? 0) + v;
   }
+  for (const [k, cap] of Object.entries(GEAR_CAPS) as [RunStat, number][])
+    if ((mods[k] ?? 0) > cap) mods[k] = cap;
   if (sum.def) mods.armor = Math.round(sum.def * DEF_TO_ARMOR * 10) / 10;
 
   let damagePct = sum.might ?? 0;
@@ -149,15 +181,15 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     ),
     atk: r1(p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)),
     damagePct: r1(damagePct),
-    crit: r1(p.baseCrit + (sum.crit ?? 0)),
+    crit: r1(Math.min(100, p.baseCrit + (sum.crit ?? 0))),
     critDmg: r1(p.baseCritDmg + (sum.critDmg ?? 0)),
     dodge: r1(Math.min(MAX_DODGE, sum.dodge ?? 0)),
     lifesteal: r1(sum.lifesteal ?? 0),
     mods,
     extraSkills,
     talents,
-    expPct: tech.expPct,
-    elementDamage: tech.elementDamage,
+    expPct: tech.expPct + meta.expPct,
+    elementDamage: addElements(tech.elementDamage, meta.elementDamage),
     poolSkills: tech.poolSkills.filter((id) => !extraSkills.includes(id)),
     secrets:
       meta.revivePct > 0
@@ -165,5 +197,23 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
         : tech.secrets,
     extraRerolls: meta.rerolls,
     extraBanishes: meta.banishes,
+    extraChoices: meta.choices,
+    startPicks: meta.startPicks,
+    bossDamage: meta.bossDamage,
+    healPct: meta.healPct,
+    wardSec: meta.wardSec,
+    stonesPct: meta.stonesPct,
+    insightPct: meta.insightPct,
+    extraHerbs: meta.extraHerbs,
   };
+}
+
+function addElements(
+  a: Partial<Record<ElementId, number>>,
+  b: Partial<Record<ElementId, number>>,
+): Partial<Record<ElementId, number>> {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b) as [ElementId, number][])
+    out[k] = Math.round(((out[k] ?? 0) + v) * 100) / 100;
+  return out;
 }

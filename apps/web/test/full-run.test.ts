@@ -1,8 +1,9 @@
-import { GAME_DATA, makeCatalog, validateRunResult } from "@tt/shared";
+import { computeStats, GAME_DATA, makeCatalog, validateRunResult } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import { Item, ITEM_CAPACITY } from "../src/game/sim/encounters.ts";
 import { GEM_CAPACITY, World } from "../src/game/sim/world.ts";
 
+const bare = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
 const DT = GAME_DATA.runRules.fixedStep;
 
 /** Người chơi máy: đi nhặt vật phẩm, linh khí gần nhất, không có thì đi vòng; lên cấp ưu tiên thần thông. */
@@ -47,6 +48,8 @@ describe("trọn một trận Thanh Vân Sơn", () => {
       characterId: "kiem-tu",
       viewW: 400,
       viewH: 800,
+      // Sức của người đã chơi vài trận: tay trắng thì chưa hạ nổi boss (xem test/balance).
+      stats: { ...bare, atk: 40, maxHp: 400 },
     });
     let step = 0;
     let shrines = 0;

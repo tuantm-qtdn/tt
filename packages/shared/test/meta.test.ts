@@ -7,6 +7,7 @@ import {
   metaBlocker,
   metaCost,
   metaEffects,
+  metaSpent,
 } from "../src/index.ts";
 
 const node = (id: string) => {
@@ -22,10 +23,26 @@ describe("Linh mạch", () => {
   });
 
   it("chưa mở nút trước thì không mua được; tối đa thì dừng", () => {
-    expect(metaBlocker(node("linh-mach-goc"), [])).toBeNull();
-    expect(metaBlocker(node("kim-phong"), [])).toBe("LOCKED");
-    expect(metaBlocker(node("kim-phong"), [{ nodeId: "linh-mach-goc", level: 1 }])).toBeNull();
-    expect(metaBlocker(node("linh-mach-goc"), [{ nodeId: "linh-mach-goc", level: 5 }])).toBe("MAX");
+    expect(metaBlocker(node("linh-mach-goc"), [], GAME_DATA)).toBeNull();
+    expect(metaBlocker(node("kim-phong"), [], GAME_DATA)).toBe("LOCKED");
+    expect(
+      metaBlocker(node("kim-phong"), [{ nodeId: "linh-mach-goc", level: 1 }], GAME_DATA),
+    ).toBeNull();
+    expect(
+      metaBlocker(node("linh-mach-goc"), [{ nodeId: "linh-mach-goc", level: 5 }], GAME_DATA),
+    ).toBe("MAX");
+  });
+
+  it("Đạo Quả chỉ chọn được một; tẩy tủy tính đủ linh thạch đã tiêu", () => {
+    const fruits = META_NODES.filter((n) => n.exclusive);
+    expect(fruits).toHaveLength(3);
+    const [a, b] = fruits;
+    if (!a || !b) throw new Error("thiếu Đạo Quả");
+    const roots = [...a.requires, ...b.requires].map((nodeId) => ({ nodeId, level: 1 }));
+    expect(metaBlocker(b, roots, GAME_DATA)).toBeNull();
+    expect(metaBlocker(b, [...roots, { nodeId: a.id, level: 1 }], GAME_DATA)).toBe("EXCLUSIVE");
+    expect(metaSpent([{ nodeId: "linh-mach-goc", level: 2 }], GAME_DATA)).toBe(100 + 160);
+    expect(metaSpent([], GAME_DATA)).toBe(0);
   });
 
   it("giá tăng theo cấp", () => {

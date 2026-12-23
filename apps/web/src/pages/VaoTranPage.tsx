@@ -2,6 +2,7 @@ import {
   type ActiveRun,
   type CustomRules,
   type DailyView,
+  difficultyUnlocked,
   GAME_DATA,
   modeRules,
   REALMS,
@@ -17,6 +18,7 @@ import { Card } from "../components/ui/Card.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 import { clearRunLog } from "../game/run-store.ts";
+import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
 import { MODES, rulesText } from "./mode-text.ts";
 import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 
@@ -36,6 +38,8 @@ export function VaoTranPage() {
     // Leo xong một lượt thì quay lại đúng chế độ tháp.
     params.get("mode") === "leo-thap" ? "leo-thap" : "thuong",
   );
+  // Bậc độ khó đang xem ở Lịch luyện; đổi giới thì giữ nguyên nếu giới mới đã mở bậc đó.
+  const [level, setLevel] = useState<RunMode>("thuong");
   const [towerPick, setTowerPick] = useState<string | null>(null);
   const [daily, setDaily] = useState<DailyView | null>(null);
   const [custom, setCustom] = useState<CustomRules>({
@@ -58,6 +62,8 @@ export function VaoTranPage() {
   const towerZone = towerPick ?? nextTowerZone(towerRows(player.zones));
   if (player.activeRun) return <Navigate to="/run" replace />;
 
+  const runMode = mode === "thuong" ? level : mode;
+
   const start = () => {
     setBusy(true);
     setError(null);
@@ -66,7 +72,7 @@ export function VaoTranPage() {
         ? { zoneId: daily.zoneId, characterId: daily.characterId, mode }
         : mode === "leo-thap"
           ? { zoneId: towerZone, characterId, mode }
-          : { zoneId, characterId, mode, ...(mode === "tu-tao" ? { custom } : {}) };
+          : { zoneId, characterId, mode: runMode, ...(mode === "tu-tao" ? { custom } : {}) };
     api<ActiveRun>("POST", "/runs", body)
       .then(async () => {
         await clearRunLog();
@@ -77,13 +83,13 @@ export function VaoTranPage() {
       .finally(() => setBusy(false));
   };
 
+  const pickZone = (id: string) => {
+    setZoneId(id);
+    setLevel(playableLevel(level, id, player.zones));
+  };
   const zone = zones.find((z) => z.id === zoneId);
   const lockOf = (z: (typeof zones)[number]): string | null =>
-    player.realmLevel < z.unlockRealm
-      ? `Mở ở ${REALMS[z.unlockRealm]?.name}`
-      : mode === "tam-ma" && !cleared(z.id)
-        ? "Cần phá đảo ở Lịch luyện trước"
-        : null;
+    player.realmLevel < z.unlockRealm ? `Mở ở ${REALMS[z.unlockRealm]?.name}` : null;
   const stages = zones.map((z) => ({
     zoneId: z.id,
     boss: z.boss.id,
@@ -99,7 +105,10 @@ export function VaoTranPage() {
       : mode === "leo-thap"
         ? characterId !== "" &&
           towerRows(player.zones).some((r) => r.zoneId === towerZone && r.open)
-        : characterId !== "" && zone !== undefined && lockOf(zone) === null;
+        : characterId !== "" &&
+          zone !== undefined &&
+          lockOf(zone) === null &&
+          difficultyUnlocked(runMode, zone.id, player.zones);
 
   return (
     <div className="flex min-h-full flex-col gap-3 p-3 pb-0">
@@ -130,13 +139,21 @@ export function VaoTranPage() {
       ) : mode === "leo-thap" ? (
         <ThapPanel zones={player.zones} value={towerZone} onChange={setTowerPick} />
       ) : (
-        <StagePicker label="Giới" stages={stages} value={zoneId} onChange={setZoneId}>
+        <StagePicker label="Giới" stages={stages} value={zoneId} onChange={pickZone}>
           {zone ? (
             <>
               <p className="m-0 text-muted">
                 Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
               </p>
               {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
+              {mode === "thuong" && lockOf(zone) === null ? (
+                <DoKhoPicker
+                  zones={player.zones}
+                  zoneId={zone.id}
+                  value={level}
+                  onChange={setLevel}
+                />
+              ) : null}
             </>
           ) : null}
         </StagePicker>

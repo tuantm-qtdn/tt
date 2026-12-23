@@ -23,6 +23,9 @@ import {
   NORMAL_RULES,
   dailyChallenge,
   modeRules,
+  DIFFICULTIES,
+  difficultyOf,
+  difficultyUnlocked,
   modeZone,
   vnDate,
   newDaoCompletions,
@@ -146,18 +149,20 @@ export async function startRun(
       seed = d.seed;
       rules = d.completed ? { ...d.rules, rewardMult: 1 } : d.rules;
     }
-    if (input.mode === "tam-ma") {
-      const [cleared] = await tx
-        .select({ c: zoneProgress.cleared })
+    const difficulty = difficultyOf(input.mode);
+    if (difficulty) {
+      const progress = await tx
+        .select()
         .from(zoneProgress)
-        .where(
-          and(
-            eq(zoneProgress.playerId, p.id),
-            eq(zoneProgress.zoneId, input.zoneId),
-            eq(zoneProgress.mode, "thuong"),
-          ),
+        .where(and(eq(zoneProgress.playerId, p.id), eq(zoneProgress.zoneId, input.zoneId)));
+      if (!difficultyUnlocked(input.mode, input.zoneId, progress)) {
+        const before = DIFFICULTIES[DIFFICULTIES.indexOf(difficulty) - 1]?.name ?? "Lịch luyện";
+        throw new AppError(
+          "MODE_LOCKED",
+          403,
+          `${difficulty.name} mở sau khi phá đảo ${before} ở giới này`,
         );
-      if (!cleared?.c) throw new AppError("MODE_LOCKED", 403, "Tâm ma mở sau khi phá đảo giới này");
+      }
     }
     const zone = GAME_DATA.zones.find((z) => z.id === req.zoneId);
     if (!zone) throw new AppError("BAD_REQUEST", 400, `Không có giới "${req.zoneId}"`);
@@ -329,7 +334,11 @@ export async function endRun(
             spiritRootElements: root.elements.length,
             // Tâm pháp chụp vào loadout lúc vào trận.
             cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
-            luck: loadout.success ? (loadout.data.stats.mods.luck ?? 0) : 0,
+            luck: (loadout.data?.stats.mods.luck ?? 0) + rules.lootLuck,
+            itemLevelBonus: rules.itemLevelBonus,
+            stonesPct: loadout.data?.stats.stonesPct ?? 0,
+            insightPct: loadout.data?.stats.insightPct ?? 0,
+            extraHerbs: loadout.data?.stats.extraHerbs ?? 0,
           })
         : ZERO;
     // Tâm ma gấp đôi, Thử thách ngày lần đầu gấp rưỡi; Tự tạo là luyện tập (rewardMult 0).
@@ -351,6 +360,17 @@ export async function endRun(
           eq(zoneProgress.mode, run.mode),
         ),
       );
+    // Phá đảo lần đầu một bậc độ khó: thưởng một lần cho mỗi giới, nhân cấp giới.
+    const bonus = result?.status === "victory" ? difficultyOf(run.mode)?.firstClear : undefined;
+    let firstClear: RunOutcome["firstClear"] = null;
+    if (bonus && !prev?.cleared) {
+      firstClear = {
+        insight: bonus.insight * zone.tier,
+        spiritStones: bonus.spiritStones * zone.tier,
+      };
+      rewards.insight += firstClear.insight;
+      rewards.spiritStones += firstClear.spiritStones;
+    }
     // Leo tháp: mỗi tầng vượt lần đầu được thưởng một lần, chết hay rút lui vẫn giữ.
     const floors = rules.tower && result ? (result.floorsCleared ?? 0) : null;
     let tower: RunOutcome["tower"] = null;
@@ -420,6 +440,7 @@ export async function endRun(
       wastedExp: gain.wasted,
       stacks: drops,
       items: await addItems(tx, p.id, rewards.items),
+      firstClear,
       daoTam: completed.map((c) => ({ id: c.id, name: c.name, insight: c.reward.insight })),
       tower,
     };

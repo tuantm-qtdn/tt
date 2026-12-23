@@ -54,6 +54,31 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
     expect(out.rewards.spiritStones).toBeGreaterThan(0);
   });
 
+  it("độ khó mở lần lượt, lần đầu phá đảo có thưởng riêng đúng một lần", async () => {
+    const at = (mode: string) => ({ zoneId: "thanh-van-son", characterId: "kiem-tu", mode });
+    expect(code(await call("POST", "/runs", at("tuyet-dia")))).toBe("MODE_LOCKED");
+    const zone = GAME_DATA.zones[0];
+    if (!zone) throw new Error("thiếu giới");
+    const won: RunResult = {
+      ...dead,
+      status: "victory",
+      survivedSec: zone.durationSec + 60,
+      kills: 1500,
+      elitesKilled: 3,
+      bossKilled: true,
+      chestsOpened: 2,
+      level: 25,
+    };
+    const first = await play(at("tam-ma"), won);
+    expect(first.out.firstClear).toEqual({ insight: 10, spiritStones: 500 });
+    const again = await play(at("tam-ma"), won);
+    expect(again.out.firstClear).toBeNull();
+    const next = await play(at("tuyet-dia"));
+    expect(next.run.rules).toMatchObject({ eliteExtra: 1, itemLevelBonus: 2 });
+    expect(next.out.firstClear).toBeNull();
+    expect(code(await call("POST", "/runs", at("thien-phat")))).toBe("MODE_LOCKED");
+  });
+
   it("Thử thách ngày: GET /daily ổn định, trận dùng đúng seed, lần đầu thưởng gấp rưỡi", async () => {
     const a = (await call("GET", "/daily")).json().data;
     expect((await call("GET", "/daily")).json().data).toEqual(a);

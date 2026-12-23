@@ -7,6 +7,7 @@ import {
   ENHANCE_FAIL_PER_LEVEL,
   ENHANCE_MAIN_PER_LEVEL,
   ENHANCE_SAFE_BELOW,
+  DIFFICULTIES,
   GAME_DATA,
   MAX_ENHANCE,
   QUALITIES,
@@ -286,7 +287,8 @@ function ManhLen() {
   return (
     <List>
       <li>
-        <B>Linh mạch:</B> mua bằng linh thạch, mọi tu sĩ cùng hưởng. Nên mua sớm.
+        <B>Linh mạch:</B> mua bằng linh thạch, mọi tu sĩ cùng hưởng. Nên mua sớm. Đổi ý thì bấm Tẩy
+        tủy để lấy lại toàn bộ linh thạch.
       </li>
       <li>
         <B>Kinh mạch:</B> của riêng từng tu sĩ, mở ở tab Tu sĩ. Chơi tu sĩ nào thì tu sĩ đó lên cấp
@@ -332,6 +334,14 @@ function CheDo() {
           <B>{m.name}:</B> {m.desc}
         </li>
       ))}
+      <li>
+        <B>Độ khó:</B> phá đảo một giới ở Lịch luyện thì mở {DIFFICULTIES[0]?.name} ở giới đó, rồi
+        lần lượt{" "}
+        {DIFFICULTIES.slice(1)
+          .map((d) => d.name)
+          .join(", ")}
+        . Bậc càng cao thưởng càng nhiều, đồ rơi càng tốt, và lần đầu phá đảo có thưởng riêng.
+      </li>
     </List>
   );
 }

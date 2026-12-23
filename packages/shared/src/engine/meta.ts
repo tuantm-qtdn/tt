@@ -1,5 +1,5 @@
 import type { GameData } from "../data/index.ts";
-import type { GearStat, MetaNode } from "../data/schema.ts";
+import type { ElementId, GearStat, MetaNode } from "../data/schema.ts";
 
 export interface OwnedMeta {
   readonly nodeId: string;
@@ -10,41 +10,113 @@ export interface OwnedMeta {
 export const metaCost = (node: MetaNode, level: number): number =>
   Math.round(node.cost.base * node.cost.growth ** level);
 
-/** Lý do không mua được (null là mua được). Chưa mở nút trước thì không mua. */
-export function metaBlocker(node: MetaNode, owned: readonly OwnedMeta[]): "MAX" | "LOCKED" | null {
-  const lv = owned.find((o) => o.nodeId === node.id)?.level ?? 0;
-  if (lv >= node.maxLevel) return "MAX";
-  for (const r of node.requires)
-    if ((owned.find((o) => o.nodeId === r)?.level ?? 0) < 1) return "LOCKED";
+export type MetaBlock = "MAX" | "LOCKED" | "EXCLUSIVE";
+
+/**
+ * Lý do không mua được (null là mua được). Chưa mở nút trước thì không mua; nút cùng nhóm
+ * `exclusive` đã mở thì phải Tẩy tủy mới đổi được.
+ */
+export function metaBlocker(
+  node: MetaNode,
+  owned: readonly OwnedMeta[],
+  data: Pick<GameData, "metaNodes">,
+): MetaBlock | null {
+  const level = (id: string) => owned.find((o) => o.nodeId === id)?.level ?? 0;
+  if (level(node.id) >= node.maxLevel) return "MAX";
+  for (const r of node.requires) if (level(r) < 1) return "LOCKED";
+  if (
+    node.exclusive &&
+    data.metaNodes.some(
+      (m) => m.id !== node.id && m.exclusive === node.exclusive && level(m.id) > 0,
+    )
+  )
+    return "EXCLUSIVE";
   return null;
+}
+
+/** Linh thạch đã tiêu cho cả cây: Tẩy tủy trả lại đúng số này. */
+export function metaSpent(owned: readonly OwnedMeta[], data: Pick<GameData, "metaNodes">): number {
+  let total = 0;
+  for (const o of owned) {
+    const node = data.metaNodes.find((m) => m.id === o.nodeId);
+    if (!node) continue;
+    for (let l = 0; l < Math.min(o.level, node.maxLevel); l++) total += metaCost(node, l);
+  }
+  return total;
 }
 
 export interface MetaEffects {
   readonly stats: Partial<Record<GearStat, number>>;
+  readonly elementDamage: Partial<Record<ElementId, number>>;
   readonly rerolls: number;
   readonly banishes: number;
   /** % máu khi hồi sinh; 0 là không có. */
   readonly revivePct: number;
+  readonly choices: number;
+  readonly startPicks: number;
+  readonly bossDamage: number;
+  readonly healPct: number;
+  /** Giây tụ lại cương khí; 0 là không có. */
+  readonly wardSec: number;
+  readonly expPct: number;
+  readonly stonesPct: number;
+  readonly insightPct: number;
+  readonly extraHerbs: number;
 }
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
 
 export function metaEffects(
   owned: readonly OwnedMeta[],
   data: Pick<GameData, "metaNodes">,
 ): MetaEffects {
   const stats: Partial<Record<GearStat, number>> = {};
-  let rerolls = 0;
-  let banishes = 0;
-  let revivePct = 0;
+  const elementDamage: Partial<Record<ElementId, number>> = {};
+  const out = {
+    rerolls: 0,
+    banishes: 0,
+    revivePct: 0,
+    choices: 0,
+    startPicks: 0,
+    bossDamage: 0,
+    healPct: 0,
+    wardSec: 0,
+    expPct: 0,
+    stonesPct: 0,
+    insightPct: 0,
+    extraHerbs: 0,
+  };
   for (const o of owned) {
     const node = data.metaNodes.find((x) => x.id === o.nodeId);
     if (!node || o.level <= 0) continue;
     const lv = Math.min(o.level, node.maxLevel);
     const e = node.effect;
-    if (e.kind === "stat")
-      stats[e.stat] = Math.round(((stats[e.stat] ?? 0) + e.perLevel * lv) * 100) / 100;
-    else if (e.kind === "rerolls") rerolls += e.perLevel * lv;
-    else if (e.kind === "banishes") banishes += e.perLevel * lv;
-    else revivePct = Math.min(100, revivePct + e.hpPctPerLevel * lv);
+    switch (e.kind) {
+      case "stat":
+        stats[e.stat] = r2((stats[e.stat] ?? 0) + e.perLevel * lv);
+        break;
+      case "stats":
+        for (const s of e.stats) stats[s.stat] = r2((stats[s.stat] ?? 0) + s.value);
+        break;
+      case "element":
+        elementDamage[e.element] = r2((elementDamage[e.element] ?? 0) + e.perLevel * lv);
+        break;
+      case "revive":
+        out.revivePct = Math.min(100, out.revivePct + e.hpPctPerLevel * lv);
+        break;
+      case "ward":
+        out.wardSec = wardSeconds(e, lv);
+        break;
+      case "herbs":
+        out.extraHerbs += e.perLevel * lv;
+        break;
+      default:
+        out[e.kind] = r2(out[e.kind] + e.perLevel * lv);
+    }
   }
-  return { stats, rerolls, banishes, revivePct };
+  return { stats, elementDamage, ...out };
 }
+
+/** Giây tụ lại cương khí ở cấp `level`. */
+export const wardSeconds = (e: { base: number; perLevel: number }, level: number): number =>
+  Math.max(5, e.base - e.perLevel * (level - 1));

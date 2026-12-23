@@ -57,7 +57,9 @@ export function levelUpCandidates(state: RunSkillState, cat: Catalog): LevelUpCh
 
 export function choiceCount(state: RunSkillState, cat: Catalog): number {
   const rules = cat.data.runRules;
-  return rules.levelUpChoices + (state.luck >= rules.extraChoiceLuck ? 1 : 0);
+  return (
+    rules.levelUpChoices + (state.luck >= rules.extraChoiceLuck ? 1 : 0) + (state.extraChoices ?? 0)
+  );
 }
 
 /** Rút các lựa chọn cho một lần lên cấp (mục 1.8). Không bao giờ trả mảng rỗng. */

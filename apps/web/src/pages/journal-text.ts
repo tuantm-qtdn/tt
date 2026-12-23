@@ -10,7 +10,7 @@ import {
 } from "@tt/shared";
 import { fmtDuration } from "./KyLucPage.tsx";
 import { rewardText } from "./achievement-text.ts";
-import { MODES } from "./mode-text.ts";
+import { modeName } from "./mode-text.ts";
 
 export type Tone = "gold" | "jade" | "red" | "text";
 
@@ -87,7 +87,7 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       };
     }
     case "record.new": {
-      const mode = MODES.find((m) => m.id === p.mode)?.name ?? str(p.mode);
+      const mode = modeName(str(p.mode));
       const where = `${zoneName(p.zoneId)} (${mode}) bằng ${charName(p.characterId)}`;
       // Leo tháp ghi khi lên tầng cao hơn; phá lại nhanh hơn thì dùng câu kỷ lục giờ ở dưới.
       if (p.mode === "leo-thap" && p.higher)
@@ -150,6 +150,8 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       const n = GAME_DATA.metaNodes.find((m) => m.id === p.nodeId);
       return { text: `Nâng Linh mạch: ${n?.name ?? ""} cấp ${num(p.to)}.`, tone: "text" };
     }
+    case "meta.reset":
+      return { text: `Tẩy tủy Linh mạch, hoàn ${vn(num(p.refunded))} linh thạch.`, tone: "text" };
     case "meridian.opened": {
       const tree = GAME_DATA.meridianTrees.find((t) => t.characterId === p.characterId);
       const n = tree?.nodes.find((x) => x.id === p.nodeId);

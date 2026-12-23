@@ -16,13 +16,13 @@ export const RUN_RULES: RunRules = {
   maxBonusChests: 10,
   xpCurve: { first: 5, step: 8 },
   eliteTraits: {
-    fastSpeed: 1.6,
+    fastSpeed: 1.2,
     shieldFraction: 0.4,
     splitCount: 3,
     splitHpFraction: 0.25,
     explodeRadius: 80,
     explodeDelay: 0.9,
-    explodeDamage: 25,
+    explodeDamage: 1.8,
   },
   drops: { heal: 0.004, magnet: 0.0015, bomb: 0.0015, healFraction: 0.3, bombRadius: 280 },
   shrines: {

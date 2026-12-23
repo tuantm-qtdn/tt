@@ -1,6 +1,6 @@
 import { GAME_DATA } from "@tt/shared";
 import { describe, expect, it } from "vitest";
-import { metaEffectText } from "./meta-text.ts";
+import { metaEffectText, metaGlyph, metaIcon } from "./meta-text.ts";
 import { masteryView } from "./TuSiPage.tsx";
 
 describe("chữ Linh mạch và thông thạo", () => {
@@ -11,6 +11,14 @@ describe("chữ Linh mạch và thông thạo", () => {
     );
     expect(metaEffectText({ kind: "stat", stat: "hp", perLevel: 10 }, 0)).toBe("");
     expect(metaEffectText({ kind: "stat", stat: "hp", perLevel: 10 }, 3)).toContain("+30");
+  });
+
+  it("nút nào cũng có chữ và hình", () => {
+    for (const n of GAME_DATA.metaNodes) {
+      expect(metaEffectText(n.effect, 1), n.id).not.toMatch(/^$|undefined|NaN|\+-/);
+      expect(metaIcon(n) || metaGlyph(n), n.id).not.toBe("");
+      expect(metaIcon(n), n.id).not.toContain("undefined");
+    }
   });
 
   it("thông thạo: cấp, tiến độ, điểm", () => {

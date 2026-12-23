@@ -13,7 +13,11 @@ const n = (
   growth = 1.6,
 ): MetaNode => ({ id, name, desc, x, y, requires, maxLevel, cost: { base, growth }, effect });
 
-/** 22 nút Linh mạch. Gốc ở giữa (x 0), ba nhánh: công (trái), thủ (giữa), cơ duyên (phải). */
+/**
+ * 42 nút Linh mạch. Gốc ở giữa (x 0), ba nhánh: công (trái), thủ (giữa), cơ duyên (phải).
+ * Hàng 0 đến 4 là tầng ngoài (chỉ số); hàng 5 trở xuống là tầng sâu: Ngũ hành, cương khí, thưởng
+ * sau trận, rồi ba Đạo quả ở đáy chỉ chọn được một.
+ */
 export const META_NODES: readonly MetaNode[] = [
   n("linh-mach-goc", "Linh Mạch Chi Nguyên", "Khai mở linh mạch: sinh lực +.", 0, 0, [], 5, 100, {
     kind: "stat",
@@ -163,4 +167,160 @@ export const META_NODES: readonly MetaNode[] = [
     { kind: "stat", stat: "luck", perLevel: 10 },
     2,
   ),
+  // Tầng sâu, nhánh công
+  n("tram-yeu", "Trảm Yêu", "Sát thương lên tinh anh và boss +%.", -1, 4, ["huyet-sat"], 10, 600, {
+    kind: "bossDamage",
+    perLevel: 4,
+  }),
+  ...(
+    [
+      ["kim-linh", "Kim Linh Mạch", "hệ Kim", -5, "truong-loi", "kim"],
+      ["moc-linh", "Mộc Linh Mạch", "hệ Mộc", -4, "truong-loi", "moc"],
+      ["thuy-linh", "Thủy Linh Mạch", "hệ Thủy", -3, "truong-loi", "thuy"],
+      ["hoa-linh", "Hỏa Linh Mạch", "hệ Hỏa", -2, "quang-vuc", "hoa"],
+      ["tho-linh", "Thổ Linh Mạch", "hệ Thổ", -1, "quang-vuc", "tho"],
+    ] as const
+  ).map(([id, name, he, x, from, element]) =>
+    n(id, name, `Sát thương thần thông ${he} +%.`, x, 5, [from], 10, 500, {
+      kind: "element",
+      element,
+      perLevel: 3,
+    }),
+  ),
+  n(
+    "ngu-hanh-quy-nhat",
+    "Ngũ Hành Quy Nhất",
+    "Khai đủ năm linh mạch thì ngũ hành hợp một: mọi sát thương +%.",
+    -3,
+    6,
+    ["kim-linh", "moc-linh", "thuy-linh", "hoa-linh", "tho-linh"],
+    5,
+    4000,
+    { kind: "stat", stat: "might", perLevel: 4 },
+    1.8,
+  ),
+  // Tầng sâu, nhánh thủ
+  n("kim-cang-than", "Kim Cang Thân", "Thủ +.", 0, 5, ["bat-diet"], 10, 1200, {
+    kind: "stat",
+    stat: "def",
+    perLevel: 2,
+  }),
+  n(
+    "cuong-khi",
+    "Hộ Thể Cương Khí",
+    "Cương khí đỡ trọn một đòn, cấp càng cao tụ lại càng nhanh.",
+    0,
+    6,
+    ["kim-cang-than"],
+    5,
+    4000,
+    { kind: "ward", base: 60, perLevel: 8 },
+    1.8,
+  ),
+  n("duoc-the", "Dược Thể", "Nhặt đan trong trận hồi thêm %.", 1, 5, ["anh-bo"], 5, 1000, {
+    kind: "healPct",
+    perLevel: 10,
+  }),
+  n("truong-sinh-the", "Trường Sinh Thể", "Sinh lực +%.", 1, 6, ["duoc-the"], 10, 1500, {
+    kind: "stat",
+    stat: "hpPct",
+    perLevel: 2,
+  }),
+  // Tầng sâu, nhánh cơ duyên
+  n("tu-bao", "Tụ Bảo", "Linh thạch sau trận +%.", 2, 5, ["thien-menh"], 10, 1000, {
+    kind: "stonesPct",
+    perLevel: 4,
+  }),
+  n("dao-co", "Đạo Cơ", "Tu vi sau trận +%.", 3, 5, ["cam-thuat"], 10, 1200, {
+    kind: "expPct",
+    perLevel: 3,
+  }),
+  n("ngo-dao-tam", "Ngộ Đạo Tâm", "Ngộ đạo sau trận +%.", 4, 5, ["cam-thuat"], 10, 1200, {
+    kind: "insightPct",
+    perLevel: 5,
+  }),
+  n(
+    "linh-dien",
+    "Linh Điền",
+    "Mỗi trận sống từ 3 phút hái thêm 1 thảo dược.",
+    2,
+    6,
+    ["tu-bao"],
+    3,
+    3000,
+    { kind: "herbs", perLevel: 1 },
+    2,
+  ),
+  n(
+    "tien-thien",
+    "Tiên Thiên Khí",
+    "Vào trận được chọn miễn phí một thần thông hoặc bị động.",
+    3,
+    6,
+    ["dao-co"],
+    3,
+    5000,
+    { kind: "startPicks", perLevel: 1 },
+    2.5,
+  ),
+  n(
+    "thien-nhan",
+    "Thiên Nhãn",
+    "Mỗi lần lên cấp thêm 1 lựa chọn.",
+    4,
+    6,
+    ["ngo-dao-tam"],
+    1,
+    20000,
+    {
+      kind: "choices",
+      perLevel: 1,
+    },
+  ),
+  // Đạo quả: ba nút chung nhóm, chỉ chọn một. Tẩy tủy để đổi.
+  ...(
+    [
+      [
+        "sat-dao",
+        "Đạo Quả: Sát",
+        "Lấy công làm thủ: sát thương +25%, sinh lực −15%.",
+        -3,
+        "ngu-hanh-quy-nhat",
+        [
+          { stat: "might", value: 25 },
+          { stat: "hpPct", value: -15 },
+        ],
+      ],
+      [
+        "ho-dao",
+        "Đạo Quả: Hộ",
+        "Vững như núi: sinh lực +30%, hồi 2 sinh lực mỗi giây, sát thương −10%.",
+        0,
+        "cuong-khi",
+        [
+          { stat: "hpPct", value: 30 },
+          { stat: "regen", value: 2 },
+          { stat: "might", value: -10 },
+        ],
+      ],
+      [
+        "duyen-dao",
+        "Đạo Quả: Duyên",
+        "Thuận theo thiên cơ: cơ duyên +25, linh khí +20%, sát thương −10%.",
+        3,
+        "tien-thien",
+        [
+          { stat: "luck", value: 25 },
+          { stat: "growth", value: 20 },
+          { stat: "might", value: -10 },
+        ],
+      ],
+    ] as const
+  ).map(([id, name, desc, x, from, stats]) => ({
+    ...n(id, name, desc, x, 7, [from], 1, 25000, {
+      kind: "stats" as const,
+      stats: stats.map((s) => ({ ...s })),
+    }),
+    exclusive: "dao-qua",
+  })),
 ];
