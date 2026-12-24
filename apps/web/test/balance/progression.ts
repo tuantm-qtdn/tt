@@ -32,7 +32,9 @@ import {
   type RunResult,
   salvageYield,
   spawnBudget,
+  gainTechniqueMastery,
   techniqueLayerCost,
+  techniqueMasteryGain,
 } from "@tt/shared";
 import { type BotRun, type BotSkill, playRun } from "./bot.ts";
 
@@ -48,7 +50,7 @@ export class Profile {
   playedSec = 0;
   runs = 0;
   readonly gear = new Map<GearSlot, Gear>();
-  techniques: EquippedTechnique[] = [];
+  techniques: (EquippedTechnique & { mastery: number })[] = [];
   meta: OwnedMeta[] = [];
   opened: string[] = [];
   heartDemon = false;
@@ -203,10 +205,16 @@ export class Profile {
       }
       if (junk) this.iron += salvageYield(junk.quality as never, junk.enhanceLevel);
     }
+    this.techniques = this.techniques.map((t) =>
+      gainTechniqueMastery(
+        t,
+        techniqueMasteryGain(result.survivedSec, result.status === "victory"),
+      ),
+    );
     for (const s of r.scrolls) {
       const kind = GAME_DATA.techniques.find((t) => t.id === s.techniqueId)?.kind;
       if (!kind || !canLearnTechnique(this.realm, s.quality)) continue;
-      const cand: EquippedTechnique = { techniqueId: s.techniqueId, quality: s.quality, layer: 1 };
+      const cand = { techniqueId: s.techniqueId, quality: s.quality, layer: 1, mastery: 0 };
       const kindOf = (t: EquippedTechnique) =>
         GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.kind;
       if (this.techniques.some((t) => t.techniqueId === s.techniqueId)) continue;
@@ -255,10 +263,12 @@ export class Profile {
     for (;;) {
       const t = [...this.techniques].sort((a, b) => a.layer - b.layer)[0];
       if (!t || t.layer >= TECHNIQUE_RULES.maxLayer) break;
-      const cost = techniqueLayerCost(t.layer, t.quality);
+      const cost = techniqueLayerCost(t.layer, t.quality, t.mastery);
       if (cost > this.insight) break;
       this.insight -= cost;
-      this.techniques = this.techniques.map((x) => (x === t ? { ...x, layer: x.layer + 1 } : x));
+      this.techniques = this.techniques.map((x) =>
+        x === t ? { ...x, layer: x.layer + 1, mastery: 0 } : x,
+      );
     }
     for (;;) {
       const pts = meridianPoints(

@@ -81,6 +81,8 @@ export const PlayerRunStatsSchema = z.object({
   talents: z.array(Id).default([]),
   expPct: z.number().min(0).default(0),
   elementDamage: z.partialRecord(ElementId, z.number()).default({}),
+  startSkills: z.array(z.object({ id: Id, level: z.number().int().min(1) })).default([]),
+  favoredElement: ElementId.nullable().default(null),
   poolSkills: z.array(Id).default([]),
   secrets: z
     .array(
@@ -185,6 +187,18 @@ export const RunOutcome = z.object({
   daoTam: z
     .array(z.object({ id: Id, name: z.string(), insight: z.number().int().min(0) }))
     .default([]),
+  /** Thành thục của các công pháp đã lắp trong trận. */
+  techniques: z
+    .array(
+      z.object({
+        techniqueId: Id,
+        layerBefore: z.number().int().min(1),
+        layerAfter: z.number().int().min(1),
+      }),
+    )
+    .default([]),
+  /** Điểm thành thục mỗi công pháp đang lắp nhận được. */
+  masteryGain: z.number().int().min(0).default(0),
   /** Leo tháp: tầng tính từ chân tháp và thưởng vượt tầng lần đầu (đã cộng trong rewards). */
   tower: z
     .object({

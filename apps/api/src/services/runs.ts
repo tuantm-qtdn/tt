@@ -36,6 +36,7 @@ import {
   towerFloorNo,
   towerStage,
   towerUnlocked,
+  techniqueMasteryGain,
 } from "@tt/shared";
 import { and, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -53,7 +54,7 @@ import {
 import { AppError } from "../errors.ts";
 import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { addItems, equippedGear } from "./inventory.ts";
-import { equippedTechniques } from "./techniques.ts";
+import { equippedTechniques, trainTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
 import { listPets } from "./pets.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
@@ -72,6 +73,8 @@ const Loadout = z.object({
   stats: PlayerRunStatsSchema,
   buffs: z.array(z.object({ code: z.string(), value: z.number() })),
   rules: ModeRules.default(NORMAL_RULES),
+  /** Công pháp đang lắp lúc vào trận, để cộng thành thục khi xong. */
+  techniques: z.array(z.string()).default([]),
 });
 
 /** Thử thách ngày của người chơi: bốc tu sĩ đã mở rồi bốc giới tu sĩ đó vào được. */
@@ -243,7 +246,7 @@ export async function startRun(
         mode: req.mode,
         characterId: req.characterId,
         seed,
-        loadout: { stats, buffs: used, rules },
+        loadout: { stats, buffs: used, rules, techniques: ch.techniques },
       })
       .returning();
     if (!run) throw new Error("không tạo được trận");
@@ -446,6 +449,10 @@ export async function endRun(
       ...mergeHerbs(rewards.herbs),
       ...mergeEggs(rewards.eggs),
     ];
+    const masteryGain =
+      result && run.mode !== "tu-tao"
+        ? techniqueMasteryGain(result.survivedSec, result.status === "victory")
+        : 0;
     const outcome: RunOutcome = {
       runId: run.id,
       status,
@@ -462,6 +469,8 @@ export async function endRun(
       wastedExp: gain.wasted,
       stacks: drops,
       items: await addItems(tx, p.id, rewards.items),
+      techniques: await trainTechniques(tx, p.id, loadout.data?.techniques ?? [], masteryGain),
+      masteryGain,
       firstClear,
       daoTam: completed.map((c) => ({ id: c.id, name: c.name, insight: c.reward.insight })),
       tower,

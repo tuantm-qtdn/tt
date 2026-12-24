@@ -25,6 +25,7 @@ import {
   reroll,
   Rng,
   rollLevelUpChoices,
+  startingSkills,
   type RunModifiers,
   type RunResult,
   runModifiers,
@@ -330,11 +331,10 @@ export class World {
     this.hazards = new Hazards(this, root.fork("hazard"));
     const rules = data.runRules;
     this.skills = {
-      // Thần thông khởi đầu của tu sĩ và của pháp bảo đang mặc.
-      actives: [...new Set([character.startSkill, ...this.baseStats.extraSkills])]
-        .filter((id) => this.cat.actives.has(id))
-        .slice(0, MAX_SLOTS)
-        .map((id) => ({ id, level: 1 })),
+      // Thần thông khởi đầu của tu sĩ, của công pháp chủ tu và của pháp bảo đang mặc.
+      actives: startingSkills(character.startSkill, this.baseStats)
+        .filter((s) => this.cat.actives.has(s.id))
+        .slice(0, MAX_SLOTS),
       // Bí thuật kiểu bị động: vào trận đã có, cấp theo tầng công pháp.
       passives: startPassives
         .filter((x) => this.cat.passives.has(x.id))
@@ -344,8 +344,9 @@ export class World {
       banishesLeft: rules.baseBanishes + this.baseStats.extraBanishes,
       luck: 0,
       extraChoices: this.baseStats.extraChoices,
-      // Thần thông riêng của công pháp công kích Thiên phẩm trở lên.
+      // Công pháp phụ tu và tâm pháp ảnh hưởng thứ gặp khi lên cấp.
       unlocked: this.baseStats.poolSkills,
+      favoredElement: this.baseStats.favoredElement,
     };
     this.mods = runModifiers(this.skills, this.cat, character);
     this.applySkills();

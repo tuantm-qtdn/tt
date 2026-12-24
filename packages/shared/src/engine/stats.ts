@@ -33,7 +33,11 @@ export interface PlayerRunStats {
   readonly expPct: number;
   /** Công kích: % sát thương thêm cho thần thông theo hệ. */
   readonly elementDamage: Partial<Record<ElementId, number>>;
-  /** Thần thông riêng của công pháp công kích Thiên phẩm trở lên, vào bảng lên cấp. */
+  /** Thần thông của công pháp chủ tu, có sẵn từ đầu trận với cấp theo mốc thành thục. */
+  readonly startSkills: readonly { readonly id: string; readonly level: number }[];
+  /** Hệ của tâm pháp: thần thông hệ này dễ gặp hơn khi lên cấp. */
+  readonly favoredElement: ElementId | null;
+  /** Thần thông của công pháp phụ tu, vào bảng lên cấp. */
   readonly poolSkills: readonly string[];
   /** Bí thuật đã lắp, có sẵn từ đầu trận. */
   readonly secrets: readonly ResolvedSecret[];
@@ -231,6 +235,8 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     talents,
     expPct: tech.expPct + meta.expPct,
     elementDamage: addElements(tech.elementDamage, meta.elementDamage),
+    startSkills: tech.startSkills,
+    favoredElement: tech.favoredElement,
     poolSkills: tech.poolSkills.filter((id) => !extraSkills.includes(id)),
     secrets:
       meta.revivePct > 0
@@ -258,5 +264,19 @@ function addElements(
   const out = { ...a };
   for (const [k, v] of Object.entries(b) as [ElementId, number][])
     out[k] = Math.round(((out[k] ?? 0) + v) * 100) / 100;
+  return out;
+}
+
+/** Thần thông có sẵn lúc vào trận; trùng nhau thì giữ cấp cao nhất. */
+export function startingSkills(
+  characterSkill: string,
+  stats: Pick<PlayerRunStats, "startSkills" | "extraSkills">,
+): { id: string; level: number }[] {
+  const out: { id: string; level: number }[] = [{ id: characterSkill, level: 1 }];
+  for (const s of [...stats.startSkills, ...stats.extraSkills.map((id) => ({ id, level: 1 }))]) {
+    const have = out.find((x) => x.id === s.id);
+    if (have) have.level = Math.max(have.level, s.level);
+    else out.push({ id: s.id, level: s.level });
+  }
   return out;
 }

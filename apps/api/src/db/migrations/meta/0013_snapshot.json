@@ -1,5 +1,5 @@
 {
-  "id": "11f70071-a35d-42ba-bafc-5d04169f39a0",
+  "id": "fac2b7b7-eb09-47e7-8d19-3f564e6651fc",
   "prevId": "d81edd82-07df-49b5-bac2-ab2fc36bac2e",
   "version": "7",
   "dialect": "postgresql",
@@ -915,95 +915,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.spirit_pets": {
-      "name": "spirit_pets",
-      "schema": "",
-      "columns": {
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pet_id": {
-          "name": "pet_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quality": {
-          "name": "quality",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "exp": {
-          "name": "exp",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "slot": {
-          "name": "slot",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "spirit_pets_slot_idx": {
-          "name": "spirit_pets_slot_idx",
-          "columns": [
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "slot",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"spirit_pets\".\"slot\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "spirit_pets_player_id_players_id_fk": {
-          "name": "spirit_pets_player_id_players_id_fk",
-          "tableFrom": "spirit_pets",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "spirit_pets_player_id_pet_id_pk": {
-          "name": "spirit_pets_player_id_pet_id_pk",
-          "columns": [
-            "player_id",
-            "pet_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.stacks": {
       "name": "stacks",
       "schema": "",
@@ -1093,6 +1004,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 1
+        },
+        "mastery": {
+          "name": "mastery",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "equipped": {
           "name": "equipped",
