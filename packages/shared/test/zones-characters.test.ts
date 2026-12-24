@@ -4,6 +4,7 @@ import {
   GAME_DATA,
   MAIN_ZONES,
   ZONES,
+  ZONE_LADDER,
   characterUnlock,
   computeStats,
   effectiveSkillStats,
@@ -38,18 +39,17 @@ describe("đủ 10 tu sĩ và các giới (T28)", () => {
     expect(MAIN_ZONES.at(-1)?.durationSec).toBe(1200);
   });
 
-  it("giới nhánh cùng cấp, cùng thời lượng với giới chính của đại cảnh giới đó", () => {
-    for (const z of ZONES.filter((x) => x.branch)) {
-      const main = MAIN_ZONES.find((m) => m.tier === z.tier);
-      expect(z.durationSec, z.id).toBe(main?.durationSec);
-      expect(z.unlockRealm, z.id).toBeGreaterThanOrEqual(main?.unlockRealm ?? Infinity);
-      expect(z.unlockRealm, z.id).toBeLessThan((main?.unlockRealm ?? 0) + 4);
+  it("15 giới là một thang: bậc 1 tới 15, giới sau mở muộn hơn, trâu hơn và đánh đau hơn", () => {
+    expect(ZONE_LADDER.map((z) => z.tier)).toEqual(ZONE_LADDER.map((_, i) => i + 1));
+    const boss = ZONE_LADDER.map((z) => GAME_DATA.monsters.find((x) => x.id === z.boss.id));
+    for (let i = 1; i < ZONE_LADDER.length; i++) {
+      const name = ZONE_LADDER[i]?.name;
+      expect(ZONE_LADDER[i]?.unlockRealm, name).toBeGreaterThan(
+        ZONE_LADDER[i - 1]?.unlockRealm ?? 0,
+      );
+      expect(boss[i]?.hp, name).toBeGreaterThan(boss[i - 1]?.hp ?? Infinity);
+      expect(boss[i]?.damage, name).toBeGreaterThan(boss[i - 1]?.damage ?? Infinity);
     }
-  });
-
-  it("giới sau khó hơn giới trước", () => {
-    const hp = MAIN_ZONES.map((z) => GAME_DATA.monsters.find((x) => x.id === z.boss.id)?.hp ?? 0);
-    for (let i = 1; i < hp.length; i++) expect(hp[i]).toBeGreaterThan(hp[i - 1] ?? 0);
   });
 
   it("điều kiện mở khóa", () => {

@@ -3,7 +3,7 @@ import {
   type EquippedGear,
   type EquippedTechnique,
   GAME_DATA,
-  MAIN_ZONES,
+  ZONE_LADDER,
   type GearSlot,
   type ModeRules,
   type OwnedMeta,
@@ -290,8 +290,8 @@ export class Profile {
 export function profileEntering(characterId: string, zoneId: string, seed: string): Profile {
   const p = new Profile(characterId, seed);
   const goal = GAME_DATA.zones.find((z) => z.id === zoneId)?.unlockRealm ?? 0;
-  MAIN_ZONES.forEach((here, i) => {
-    const until = Math.min(goal, MAIN_ZONES[i + 1]?.unlockRealm ?? Infinity);
+  ZONE_LADDER.forEach((here, i) => {
+    const until = Math.min(goal, ZONE_LADDER[i + 1]?.unlockRealm ?? Infinity);
     while (p.realm < until) p.grind(here.id);
   });
   return p;
