@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   CHESTS,
+  chestEntries,
   chestHerbs,
   chestOdds,
   chestPrice,
   chestZone,
   GAME_DATA,
+  hatchPet,
   openChests,
+  PET_EGG,
   Rng,
+  scrollTechnique,
   type Zone,
 } from "../src/index.ts";
 
@@ -35,14 +39,59 @@ describe("rương Bảo Các", () => {
     expect(chestZone([{ zoneId: top.id, mode: "thuong", cleared: true }], zones)).toBe(top);
   });
 
-  it("tỉ lệ hiện cho người chơi cộng đủ 100% và khớp kết quả mở thật", () => {
-    for (const z of zones) expect(chestOdds(z).reduce((s, o) => s + o.chance, 0)).toBeCloseTo(1);
+  it("bảng tỉ lệ của mọi rương ở mọi giới cộng đủ 100%", () => {
+    for (const z of zones)
+      for (const c of CHESTS) {
+        expect(chestOdds(c, z).reduce((s, o) => s + o.chance, 0)).toBeCloseTo(1);
+        expect(chestEntries(c, z).reduce((s, o) => s + o.chance, 0)).toBeCloseTo(1);
+      }
+  });
+
+  it("bảng tỉ lệ khớp kết quả mở thật ở mọi giới", () => {
+    const n = 1500;
+    for (const z of zones)
+      for (const c of CHESTS) {
+        const { items, stacks } = openChests(Rng.fromSeed(`${z.id}-${c.id}`), c, z, n);
+        const seen = new Map<string, number>();
+        const add = (key: string, qty: number) => seen.set(key, (seen.get(key) ?? 0) + qty);
+        for (const i of items) {
+          add(i.quality, 1);
+          add(i.templateId, 1);
+        }
+        for (const s of stacks) {
+          add(s.quality, s.qty);
+          add(scrollTechnique(s.code) ?? s.code, s.qty);
+        }
+        const rolls = n * c.rolls;
+        // Rương linh thú chỉ ra trứng; tỉ lệ nở là của hatchPet, thử riêng ở dưới.
+        const kinds = c.id === "linh-thu" ? [{ id: PET_EGG, chance: 1 }] : chestEntries(c, z);
+        const table = [
+          ...chestOdds(c, z).map((o) => ({ id: o.quality as string, chance: o.chance })),
+          ...kinds,
+        ];
+        const sum = [...seen.values()].reduce((s, x) => s + x, 0);
+        expect(sum).toBe(rolls * 2);
+        for (const t of table) {
+          const got = (seen.get(t.id) ?? 0) / rolls;
+          // 5 độ lệch chuẩn, cộng một lượt cho món rất hiếm.
+          const slack = 5 * Math.sqrt((t.chance * (1 - t.chance)) / rolls) + 1 / rolls;
+          expect(Math.abs(got - t.chance), `${z.id} ${c.id} ${t.id}`).toBeLessThanOrEqual(slack);
+          seen.delete(t.id);
+        }
+        expect([...seen.keys()], `${z.id} ${c.id}: ra thứ không có trong bảng`).toEqual([]);
+      }
+  });
+
+  it("tỉ lệ nở từng linh thú khớp lúc ấp trứng", () => {
     const n = 20000;
-    const { items } = openChests(Rng.fromSeed("ti-le"), chest("trang-bi"), first, n);
-    for (const o of chestOdds(first)) {
-      const got = items.filter((i) => i.quality === o.quality).length / n;
-      expect(Math.abs(got - o.chance)).toBeLessThan(0.015);
+    const rng = Rng.fromSeed("trung");
+    const seen = new Map<string, number>();
+    for (let i = 0; i < n; i++) {
+      const { id } = hatchPet(rng);
+      seen.set(id, (seen.get(id) ?? 0) + 1);
     }
+    for (const e of chestEntries(chest("linh-thu"), first))
+      expect(Math.abs((seen.get(e.id) ?? 0) / n - e.chance)).toBeLessThan(0.015);
   });
 
   it("mỗi rương ra đúng loại và đủ số", () => {
