@@ -31,6 +31,9 @@ export function LevelUpPanel({
       <h2 className="m-0 text-center text-3xl text-gold">
         {banishing ? "Chọn thứ muốn cấm" : "Lên cấp"}
       </h2>
+      <p className="m-0 text-center text-base text-muted">
+        Cấp trong trận, hết trận là về lại từ đầu
+      </p>
       {view.cards.map((c, i) => {
         const el = ELEMENTS.find((e) => e.id === c.element);
         return (

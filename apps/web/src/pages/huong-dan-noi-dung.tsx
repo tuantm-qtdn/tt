@@ -18,6 +18,7 @@ import {
   SPEED_PER_TIER,
   WAVE_CURVE,
   SPIRIT_ROOTS,
+  TECHNIQUE_GRADES,
   TECHNIQUE_KINDS,
   TECHNIQUE_RULES,
   TRIBULATION_PILLS,
@@ -285,9 +286,31 @@ function CongPhap() {
         <B>Chủ tu</B> là công pháp Công kích bạn đặt làm chính: vào trận có sẵn thần thông của nó.
       </P>
       <P>
-        <B>Thành thục:</B> lắp công pháp rồi đi trận thì tự tăng, đủ thì lên tầng, tối đa tầng{" "}
-        {t.maxLayer}. Muốn nhanh hơn thì dùng Ngộ đạo bù phần còn thiếu. Thần thông chủ tu mạnh lên
-        ở {t.stages.map((s) => `${s.name} (tầng ${s.fromLayer})`).join(", ")}.
+        <B>Bốn mức mạnh:</B>{" "}
+        {TECHNIQUE_GRADES.map((g, i) => (
+          <span key={g.id}>
+            {i > 0 ? ", " : ""}
+            <span style={{ color: g.color }}>{g.name}</span>
+          </span>
+        ))}
+        . Đây là sức vốn có của quyển, khác với phẩm của bí tịch. Quyển mạnh rơi hiếm hơn.
+      </P>
+      <P>
+        <B>Mở khóa theo giới:</B> tới giới nào thì bí tịch của giới đó mới bắt đầu rơi, không phụ
+        thuộc mức mạnh. Giới càng cao thì bí tịch càng có thể ra phẩm cao, học không đòi cảnh giới.
+        Xem quyển nào ở đâu trong thẻ Sổ của màn Công pháp.
+      </P>
+      <P>
+        <B>Cấp trong trận</B> của thần thông tăng ngay khi bạn chọn nó lúc lên cấp, hết trận là về
+        lại từ đầu. Đạt cấp tối đa thì nó không ra thẻ nữa; có bị động đi kèm thì dung hợp được. Khi
+        không còn gì để nâng, thẻ là hồi phục hoặc linh thạch.
+      </P>
+      <P>
+        <B>Thành thục</B> là độ thuần thục lâu dài, giữ mãi: lắp công pháp rồi đi trận thì tự tăng,
+        đủ thì lên tầng, tối đa tầng {t.maxLayer}. Muốn nhanh hơn thì dùng Ngộ đạo bù phần còn
+        thiếu. Thần thông chủ tu vào trận ở cấp 1 tới {t.stages.length} theo mốc{" "}
+        {t.stages.map((s) => `${s.name} (tầng ${s.fromLayer})`).join(", ")}. Đạt tầng cao nhất thì
+        thành thục dừng, vẫn nâng phẩm được bằng bí tịch phẩm cao hơn.
       </P>
       <P>
         Công pháp cùng hệ với linh căn mạnh thêm {pct(t.sameElementBonus)}, nên ưu tiên học trước.

@@ -5,7 +5,7 @@ import { SPIRIT_ROOTS } from "../../data/spirit-roots.ts";
 import { type GeneratedItem, generateItem, rollQuality } from "../itemgen.ts";
 import type { Rng } from "../rng.ts";
 import type { QualityId } from "../../data/qualities.ts";
-import { TECHNIQUES } from "../../data/techniques.ts";
+import { pickTechnique, scrollQuality } from "../technique-drops.ts";
 import { HERBS } from "../../data/alchemy.ts";
 
 export interface RewardContext {
@@ -94,7 +94,10 @@ export function computeRunRewards(
   const scrolls: { techniqueId: string; quality: QualityId }[] = [];
   for (let i = 0; i < scrollDrops; i++) {
     const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
-    scrolls.push({ techniqueId: rng.pick(TECHNIQUES).id, quality });
+    scrolls.push({
+      techniqueId: pickTechnique(rng, ctx.zone).id,
+      quality: scrollQuality(ctx.zone, quality),
+    });
   }
 
   // Thảo dược rút sau bí tịch.

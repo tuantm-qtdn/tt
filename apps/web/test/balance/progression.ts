@@ -13,7 +13,6 @@ import {
   TECHNIQUE_RULES,
   breakthrough,
   breakthroughTarget,
-  canLearnTechnique,
   computeRunRewards,
   computeStats,
   enhance,
@@ -213,7 +212,7 @@ export class Profile {
     );
     for (const s of r.scrolls) {
       const kind = GAME_DATA.techniques.find((t) => t.id === s.techniqueId)?.kind;
-      if (!kind || !canLearnTechnique(this.realm, s.quality)) continue;
+      if (!kind) continue;
       const cand = { techniqueId: s.techniqueId, quality: s.quality, layer: 1, mastery: 0 };
       const kindOf = (t: EquippedTechnique) =>
         GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.kind;

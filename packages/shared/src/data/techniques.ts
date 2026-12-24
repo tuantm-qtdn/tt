@@ -15,8 +15,6 @@ export const TECHNIQUE_RULES = {
     "ho-the": 1,
     "bi-thuat": 2,
   } satisfies Record<TechniqueKind, number>,
-  /** Cảnh giới tối thiểu để học, theo bậc phẩm 1..7 (Luyện Khí 1, tầng 5, Trúc Cơ, Kết Đan...). */
-  minRealmByTier: [0, 4, 9, 13, 17, 21, 25],
   /**
    * Bốn mốc thành thục. Công pháp chủ tu (công kích lắp đầu tiên) cho sẵn thần thông của nó ở cấp
    * bằng số thứ tự mốc.
@@ -61,21 +59,23 @@ export const TECHNIQUE_KINDS: readonly { id: TechniqueKind; name: string; desc: 
 ];
 
 /**
- * Bốn mức mạnh vốn có của công pháp. `weight` và `minZoneTier` quyết định bí tịch rơi dễ hay khó và
- * từ giới bậc nào.
+ * Bốn mức mạnh vốn có của công pháp, khác với bảy phẩm của bí tịch. `weight` quyết định bí tịch rơi
+ * dễ hay khó; mở khóa ở giới nào thì xem TECHNIQUES_BY_ZONE.
  */
 export const TECHNIQUE_GRADES: readonly {
   id: TechniqueGrade;
   name: string;
   color: string;
   weight: number;
-  minZoneTier: number;
 }[] = [
-  { id: "yeu", name: "Yếu", color: "#9CA3AF", weight: 38, minZoneTier: 1 },
-  { id: "thuong", name: "Bình thường", color: "#4ADE80", weight: 38, minZoneTier: 1 },
-  { id: "manh", name: "Mạnh", color: "#FB923C", weight: 18, minZoneTier: 3 },
-  { id: "cuc", name: "Rất mạnh", color: "#F87171", weight: 6, minZoneTier: 6 },
+  { id: "yeu", name: "Yếu", color: "#9CA3AF", weight: 10 },
+  { id: "thuong", name: "Bình thường", color: "#4ADE80", weight: 10 },
+  { id: "manh", name: "Mạnh", color: "#FB923C", weight: 5 },
+  { id: "cuc", name: "Rất mạnh", color: "#F87171", weight: 2 },
 ];
+
+/** Bí tịch mở ở chính giới đang đi dễ rơi gấp ngần này so với quyển của giới trước. */
+export const SCROLL_LOCAL_WEIGHT = 3;
 
 const tam = (
   id: string,

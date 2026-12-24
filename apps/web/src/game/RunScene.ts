@@ -1,4 +1,4 @@
-import { FX_MANIFEST, GAME_DATA, maxLevelOf, type ZoneMechanic } from "@tt/shared";
+import { FX_MANIFEST, GAME_DATA, type GameData, maxLevelOf, type ZoneMechanic } from "@tt/shared";
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
 import { Ambience } from "./ambience.ts";
@@ -94,6 +94,16 @@ const MECHANIC_FX: Readonly<Partial<Record<ZoneMechanic["kind"], string>>> = {
   rifts: RIFT_FX,
   reviveOnce: "hon-day",
   soulPillar: "hon-day",
+  lightning: "lightning-strike",
+  tribulation: "lightning-strike",
+};
+/** Hiệu ứng của đạo chủng (sim/dao-seeds.ts), chỉ nạp khi trận có đạo chủng đó. */
+const SEED_FX: Readonly<Partial<Record<GameData["daoSeeds"][number]["effect"]["kind"], string>>> = {
+  killNova: "kiem-tran",
+  trail: "dia-chan",
+  thunder: "lightning-strike",
+  retaliate: "huyen-loi",
+  rebirth: "chan-hoa",
 };
 /** Sương phủ yêu thú, đạn và hiệu ứng nhưng nằm dưới số sát thương. */
 const FOG_DEPTH = 28;
@@ -277,7 +287,13 @@ export class RunScene extends Phaser.Scene {
     this.recorder = prepared.recorder;
     const w = this.world;
     this.shownFloor = w.floorsCleared;
-    this.needFx(w.skills.actives.flatMap((s) => skillFx(s.id)));
+    this.needFx([
+      ...w.skills.actives.flatMap((s) => skillFx(s.id)),
+      ...w.baseStats.daoSeeds.flatMap((id) => {
+        const kind = w.data.daoSeeds.find((x) => x.id === id)?.effect.kind;
+        return (kind && SEED_FX[kind]) || [];
+      }),
+    ]);
 
     this.ground = this.add
       .tileSprite(0, 0, cam.width, cam.height, groundTexture(w.zone.id))

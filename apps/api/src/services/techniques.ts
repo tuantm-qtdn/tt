@@ -1,5 +1,4 @@
 import {
-  canLearnTechnique,
   checkTechniqueSlots,
   type EquippedTechnique,
   gainTechniqueMastery,
@@ -11,10 +10,8 @@ import {
   scrollCode,
   TECHNIQUE_RULES,
   techniqueLayerCost,
-  techniqueMinRealm,
   type TechniqueResult,
   type TechniqueView,
-  REALMS,
 } from "@tt/shared";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
@@ -76,10 +73,6 @@ export async function learnTechnique(db: Db, req: LearnTechniqueRequest): Promis
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
     const def = definition(req.techniqueId);
-    if (!canLearnTechnique(await highestRealmOf(tx, p.id), req.quality)) {
-      const need = REALMS[techniqueMinRealm(req.quality)]?.name ?? "";
-      throw new AppError("REALM_TOO_LOW", 403, `Cần đạt ${need} mới học được công pháp phẩm này`);
-    }
     const [existing] = await tx
       .select()
       .from(techniques)

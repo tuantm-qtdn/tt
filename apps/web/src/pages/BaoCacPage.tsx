@@ -10,6 +10,7 @@ import {
   type OpenChestResult,
   QUALITIES,
   type QualityId,
+  scrollQuality,
   scrollTechnique,
   stackName,
 } from "@tt/shared";
@@ -138,7 +139,9 @@ export function BaoCacPage() {
         </ul>
         <p className="m-0 text-muted">
           Tính riêng cho từng thứ trong rương, bằng tỉ lệ đồ rơi ở Lịch luyện {zone.name}. Cơ duyên
-          không ảnh hưởng. Cùng một rương thì món nào cũng dễ ra như nhau.
+          không ảnh hưởng. Bí tịch ở giới này cao nhất là{" "}
+          {quality(scrollQuality(zone, "than"))?.name}, phẩm cao hơn tính về phẩm này; quyển mạnh
+          khó ra hơn quyển yếu.
         </p>
       </Card>
 
