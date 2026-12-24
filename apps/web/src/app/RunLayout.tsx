@@ -1,9 +1,9 @@
 import { Outlet } from "react-router";
 
-/** Khung cho màn trận: cùng khung 430 px nhưng không có thanh tab, dùng trọn chiều cao. */
+/** Khung cho màn trận: không có thanh tab, phủ kín điện thoại; chỉ màn rộng mới có viền hai bên. */
 export function RunLayout() {
   return (
-    <div className="mx-auto h-dvh max-w-[430px] border-x-2 border-line bg-ink">
+    <div className="mx-auto h-dvh border-line min-[500px]:max-w-[430px] min-[500px]:border-x-2 bg-ink">
       <Outlet />
     </div>
   );
