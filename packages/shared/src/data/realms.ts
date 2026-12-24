@@ -22,6 +22,8 @@ const STAGES = ["Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn"] as 
  */
 const EXP_FIRST = 300;
 const EXP_GROWTH = 1.22;
+/** Bốn giai Đại Thừa cần thêm 10% tu vi, để chặng lên Độ Kiếp dài hơn một chút. */
+const EXP_EXTRA: Partial<Record<string, number>> = { "dai-thua": 1.1 };
 /** Chỉ số gốc tăng 8% mỗi bậc, nhân vào chỉ số gốc của trận (run-rules.player). */
 const STAT_GROWTH = 1.08;
 
@@ -38,7 +40,8 @@ function buildRealms(): Realm[] {
         majorName: major.name,
         stage,
         name: `${major.name} ${stageName}`,
-        expToNext: Math.round((EXP_FIRST * EXP_GROWTH ** level) / 10) * 10,
+        expToNext:
+          Math.round((EXP_FIRST * EXP_GROWTH ** level * (EXP_EXTRA[major.id] ?? 1)) / 10) * 10,
         statMultiplier: Math.round(STAT_GROWTH ** level * 1000) / 1000,
         // Bậc đầu của một đại cảnh giới chỉ tới được bằng đột phá.
         breakthrough:

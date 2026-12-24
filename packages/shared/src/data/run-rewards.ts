@@ -6,9 +6,9 @@ export const RUN_REWARDS = {
    * thua ở đó là mở được giới kế, không phải cày một giới cũ hàng chục trận.
    */
   cultivation: {
-    perMinute: 10,
+    perMinute: 20,
     perElite: 50,
-    perBoss: 300,
+    perBoss: 200,
     byTier: [1, 2, 4.2, 8.1, 14, 15, 20, 26, 36, 46, 47, 48, 52, 58, 65],
   },
   /** Linh thạch theo số yêu thú, dao động ±spread. */
