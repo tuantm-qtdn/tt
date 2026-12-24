@@ -58,10 +58,10 @@ export function journalLine(e: JournalEntry): JournalLine | null {
     case "player.spirit_root_rerolled":
       return { text: `Tẩy linh căn: ${elems(p.from)} thành ${elems(p.to)}.`, tone: "text" };
     case "cultivation.breakthrough":
-      return { text: `Đột phá thành công, lên ${realm(p.realmAfter)}!`, tone: "gold" };
+      return { text: `Độ kiếp thành công, lên ${realm(p.realmAfter)}!`, tone: "gold" };
     case "cultivation.breakthrough_failed":
       return {
-        text: `Đột phá thất bại, mất ${vn(num(p.lostExp))} tu vi, bị Tâm ma quấy nhiễu.`,
+        text: `Độ kiếp thất bại, mất ${vn(num(p.lostExp))} tu vi${p.heartDemon === false ? "" : ", bị Tâm ma quấy nhiễu"}.`,
         tone: "red",
       };
     case "cultivation.dao_seed": {

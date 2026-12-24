@@ -46,7 +46,7 @@ export const FURNACES: readonly {
 /** Mã lò đan trong kho chồng (phẩm của dòng là phẩm của lò). */
 export const FURNACE_CODE = "lo-dan";
 
-export const HERBS: readonly Herb[] = [
+const NORMAL_HERBS: readonly Omit<Herb, "source">[] = [
   {
     id: "linh-chi",
     name: "Linh Chi",
@@ -119,6 +119,18 @@ export const HERBS: readonly Herb[] = [
   },
 ];
 
+export const HERBS: readonly Herb[] = [
+  ...NORMAL_HERBS.map((h): Herb => ({ ...h, source: "any" })),
+  {
+    id: "loi-am-thao",
+    name: "Lôi Âm Thảo",
+    desc: "Cỏ hút sấm sét, yêu thú mạnh hay canh giữ. Nguyên liệu của đan hỗ trợ độ kiếp.",
+    element: "kim",
+    zoneTier: 1,
+    source: "boss",
+  },
+];
+
 const bt = (id: string, name: string, level: number, herbs: Recipe["herbs"]): Recipe => ({
   id,
   name,
@@ -129,7 +141,7 @@ const bt = (id: string, name: string, level: number, herbs: Recipe["herbs"]): Re
   effect: { kind: "breakthrough" },
 });
 
-/** 16 đan phương. Mã đan đột phá trùng mã trong BREAKTHROUGH_PILLS. */
+/** 19 đan phương. Mã đan đột phá trùng mã trong BREAKTHROUGH_PILLS. */
 export const RECIPES: readonly Recipe[] = [
   // Tu vi đan
   {
@@ -201,6 +213,43 @@ export const RECIPES: readonly Recipe[] = [
     { herb: "thien-tinh-thach", qty: 5 },
     { herb: "cuu-chuyen-tham", qty: 5 },
   ]),
+  // Đan hỗ trợ độ kiếp
+  {
+    id: "ngung-than-dan",
+    name: "Ngưng Thần Đan",
+    desc: "Định thần trước thiên kiếp, tăng tỉ lệ độ kiếp.",
+    level: 3,
+    baseChance: 0.8,
+    herbs: [
+      { herb: "loi-am-thao", qty: 1 },
+      { herb: "linh-chi", qty: 2 },
+    ],
+    effect: { kind: "tribulation", stat: "chance", value: 0.06, perTier: 0.01 },
+  },
+  {
+    id: "ho-mach-dan",
+    name: "Hộ Mạch Đan",
+    desc: "Giữ kinh mạch khi thiên lôi đánh xuống. Thất bại thì mất ít tu vi hơn, không bị Tâm ma.",
+    level: 5,
+    baseChance: 0.75,
+    herbs: [
+      { herb: "loi-am-thao", qty: 2 },
+      { herb: "huyet-sam", qty: 2 },
+    ],
+    effect: { kind: "tribulation", stat: "guard", value: 0.5, perTier: 0.1 },
+  },
+  {
+    id: "ti-loi-dan",
+    name: "Tị Lôi Đan",
+    desc: "Dẫn bớt thiên lôi đi nơi khác, tăng nhiều tỉ lệ độ kiếp.",
+    level: 9,
+    baseChance: 0.65,
+    herbs: [
+      { herb: "loi-am-thao", qty: 3 },
+      { herb: "tu-van-diep", qty: 2 },
+    ],
+    effect: { kind: "tribulation", stat: "chance", value: 0.1, perTier: 0.02 },
+  },
   // Buff đan
   {
     id: "cuong-luc-dan",

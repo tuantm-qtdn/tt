@@ -99,7 +99,7 @@ export function computeRunRewards(
 
   // Thảo dược rút sau bí tịch.
   const hr = rules.herbs;
-  const pool = HERBS.filter((h) => h.zoneTier <= ctx.zone.tier);
+  const pool = HERBS.filter((h) => h.source === "any" && h.zoneTier <= ctx.zone.tier);
   const herbCount =
     Math.floor(minutes / hr.minutesPer) +
     result.elitesKilled * hr.perElite +
@@ -109,6 +109,16 @@ export function computeRunRewards(
   for (let i = 0; i < herbCount && pool.length > 0; i++) {
     const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
     herbs.push({ herb: rng.pick(pool).id, quality });
+  }
+
+  // Nguyên liệu độ kiếp rút sau cùng, để không làm đổi các món trên của cùng seed.
+  const bh = rules.bossHerbs;
+  const rare = HERBS.filter((h) => h.source === "boss" && h.zoneTier <= ctx.zone.tier);
+  let rareCount = result.bossKilled ? bh.bossDrops : 0;
+  for (let i = 0; i < result.elitesKilled; i++) if (rng.chance(bh.eliteChance)) rareCount++;
+  for (let i = 0; i < rareCount && rare.length > 0; i++) {
+    const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
+    herbs.push({ herb: rng.pick(rare).id, quality });
   }
 
   return { cultivationExp, spiritStones, insight, items, scrolls, herbs };
