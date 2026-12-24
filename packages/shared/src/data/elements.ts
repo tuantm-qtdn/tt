@@ -27,5 +27,5 @@ export const ELEMENT_MULTIPLIER = { counters: 1.25, countered: 0.8 } as const;
 export const AFFINITY = {
   counters: { dealt: 1.35, taken: 0.7 },
   neutral: { dealt: 1, taken: 1 },
-  countered: { dealt: 0.85, taken: 1.15 },
+  countered: { dealt: 0.9, taken: 1.1 },
 } as const;
