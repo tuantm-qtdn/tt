@@ -28,6 +28,8 @@ export type CraftResult = z.infer<typeof CraftResult>;
 
 /** POST /pills/use: dùng đan trong kho (tu vi, buff, tẩy tủy). */
 export const UsePillRequest = z.object({
+  /** Tu sĩ nhận tu vi; buff đan và tẩy tủy thì dùng chung. */
+  characterId: Id,
   code: Id,
   quality: QualityIdSchema,
   qty: z.number().int().min(1).max(99).default(1),

@@ -108,6 +108,8 @@ export const BuffView = z.object({
   code: Id,
   value: z.number(),
   runsLeft: z.number().int().min(0),
+  /** Tâm ma chỉ ám tu sĩ đột phá hỏng; null là buff dùng chung. */
+  characterId: Id.nullable().default(null),
 });
 export type BuffView = z.infer<typeof BuffView>;
 
@@ -199,13 +201,14 @@ export type RunOutcome = z.infer<typeof RunOutcome>;
 export const rewardSeed = (runSeed: string): string => `${runSeed}:rewards`;
 
 export const BreakthroughRequest = z.object({
+  characterId: Id,
   /** Phẩm đan muốn dùng; bỏ trống thì dùng viên tốt nhất đang có. */
   pillQuality: QualityIdSchema.optional(),
 });
 export type BreakthroughRequest = z.infer<typeof BreakthroughRequest>;
 
 /** POST /cultivation/dao-seed: chọn một Đạo chủng còn nợ. */
-export const ChooseDaoSeedRequest = z.object({ seedId: Id });
+export const ChooseDaoSeedRequest = z.object({ characterId: Id, seedId: Id });
 export type ChooseDaoSeedRequest = z.infer<typeof ChooseDaoSeedRequest>;
 
 export const BreakthroughResult = z.object({

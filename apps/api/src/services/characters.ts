@@ -2,20 +2,20 @@ import {
   CHARACTERS,
   GAME_DATA,
   characterUnlock,
+  type GameState,
   type RecordsView,
   type UnlockContext,
 } from "@tt/shared";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, max, ne, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { characters, eventLog, players, runs, zoneProgress } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
+type GameRecords = NonNullable<GameState["player"]>["records"];
+
 /** Thành tích tích lũy dùng cho điều kiện mở khóa tu sĩ (mục 1.8b). */
-export async function playerRecords(
-  db: Db | Tx,
-  playerId: string,
-): Promise<{ elitesKilled: number; wins: number; crafts: number; clearedZones: string[] }> {
+export async function playerRecords(db: Db | Tx, playerId: string): Promise<GameRecords> {
   const [r] = await db
     .select({
       elites: sql<string>`coalesce(sum((${runs.result}->>'elitesKilled')::int), 0)`,
@@ -40,12 +40,49 @@ export async function playerRecords(
         ne(zoneProgress.mode, "leo-thap"),
       ),
     );
+  const [t] = await db
+    .select({ floor: sql<string>`coalesce(sum(${zoneProgress.bestFloor}), 0)` })
+    .from(zoneProgress)
+    .where(and(eq(zoneProgress.playerId, playerId), eq(zoneProgress.mode, "leo-thap")));
   return {
+    // Trọng trên chỉ mở khi đã phá trọng dưới, nên tổng số tầng chính là tầng cao nhất.
+    towerFloor: Number(t?.floor ?? 0),
     elitesKilled: Number(r?.elites ?? 0),
     wins: Number(r?.wins ?? 0),
     crafts: Number(c?.crafts ?? 0),
     clearedZones: zones.map((z) => z.zoneId),
   };
+}
+
+/** Dòng của một tu sĩ đã mở khóa. Gọi sau lockPlayer nên không cần khóa thêm. */
+export async function unlockedCharacter(tx: Tx, playerId: string, characterId: string) {
+  const [c] = await tx
+    .select()
+    .from(characters)
+    .where(and(eq(characters.playerId, playerId), eq(characters.characterId, characterId)));
+  if (!c?.unlocked) throw new AppError("CHARACTER_LOCKED", 403, "Tu sĩ này chưa mở khóa");
+  return c;
+}
+
+/** Cảnh giới cao nhất trong các tu sĩ đã mở, cho những thứ dùng chung. */
+export async function highestRealmOf(tx: Db | Tx, playerId: string): Promise<number> {
+  const [r] = await tx
+    .select({ level: max(characters.realmLevel) })
+    .from(characters)
+    .where(and(eq(characters.playerId, playerId), eq(characters.unlocked, true)));
+  return r?.level ?? 0;
+}
+
+export async function updateCharacter(
+  tx: Tx,
+  playerId: string,
+  characterId: string,
+  set: Partial<typeof characters.$inferInsert>,
+): Promise<void> {
+  await tx
+    .update(characters)
+    .set(set)
+    .where(and(eq(characters.playerId, playerId), eq(characters.characterId, characterId)));
 }
 
 /** POST /characters/:id/unlock: mở khóa tu sĩ khi đủ điều kiện (mục 1.8b). */
@@ -62,7 +99,10 @@ export async function unlockCharacter(
       .from(characters)
       .where(and(eq(characters.playerId, p.id), eq(characters.characterId, characterId)));
     if (row?.unlocked) throw new AppError("CHARACTER_UNLOCKED", 409, "Tu sĩ này đã mở khóa");
-    const ctx: UnlockContext = { realmLevel: p.realmLevel, ...(await playerRecords(tx, p.id)) };
+    const ctx: UnlockContext = {
+      realmLevel: await highestRealmOf(tx, p.id),
+      ...(await playerRecords(tx, p.id)),
+    };
     const u = characterUnlock(def, ctx);
     if (!u.met) throw new AppError("UNLOCK_NOT_MET", 409, `Chưa đủ điều kiện: ${u.text}`);
     await tx

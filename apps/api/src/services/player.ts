@@ -70,10 +70,7 @@ export async function loadState(db: Db): Promise<GameState> {
   return {
     player: {
       name: p.name,
-      realmLevel: p.realmLevel,
-      cultivationExp: Number(p.cultivationExp),
       spiritRoot: StoredSpiritRoot.parse(p.spiritRoot),
-      daoSeeds: p.daoSeeds,
       pillToxicity: p.pillToxicity,
       alchemyExp: p.alchemyExp,
       version: p.version,
@@ -84,6 +81,10 @@ export async function loadState(db: Db): Promise<GameState> {
         ...CHARACTERS.filter((d) => !chars.some((c) => c.characterId === d.id)).map((d) => ({
           characterId: d.id,
           unlocked: false,
+          realmLevel: 0,
+          cultivationExp: "0",
+          daoSeeds: [],
+          techniques: [],
           masteryExp: "0",
           meridians: [],
           daoHeart: {},
@@ -92,6 +93,10 @@ export async function loadState(db: Db): Promise<GameState> {
         .map((c) => ({
           id: c.characterId,
           unlocked: c.unlocked,
+          realmLevel: c.realmLevel,
+          cultivationExp: Number(c.cultivationExp),
+          daoSeeds: c.daoSeeds,
+          techniques: c.techniques,
           masteryExp: Number(c.masteryExp),
           meridians: openedMeridians(c.meridians),
           daoTam: doneDao(c.daoHeart),
@@ -106,7 +111,12 @@ export async function loadState(db: Db): Promise<GameState> {
         bestFloor: z.bestFloor,
       })),
       activeRun: active ? toActiveRun(active) : null,
-      buffs: buffRows.map((b) => ({ code: b.code, value: Number(b.value), runsLeft: b.runsLeft })),
+      buffs: buffRows.map((b) => ({
+        code: b.code,
+        value: Number(b.value),
+        runsLeft: b.runsLeft,
+        characterId: b.characterId,
+      })),
       techniques: await listTechniques(db, p.id),
       meta: await ownedMeta(db, p.id),
       records: await playerRecords(db, p.id),

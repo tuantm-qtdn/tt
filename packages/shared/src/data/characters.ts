@@ -1,10 +1,21 @@
-import type { Character } from "./schema.ts";
+import type { Character, CharacterTierId } from "./schema.ts";
+
+/** `power` là % cộng vào cả sinh lực lẫn công sau khi đã tính mọi nguồn khác. */
+export const CHARACTER_TIERS: Readonly<
+  Record<CharacterTierId, { readonly name: string; readonly power: number }>
+> = {
+  pham: { name: "Phàm", power: 0 },
+  linh: { name: "Linh", power: 10 },
+  dia: { name: "Địa", power: 25 },
+  thien: { name: "Thiên", power: 45 },
+};
 
 /** 10 tu sĩ (mục 1.8b). Bậc cảnh giới: Trúc Cơ 9, Kết Đan 13, Nguyên Anh 17, Hóa Thần 21. */
 export const CHARACTERS: readonly Character[] = [
   {
     id: "kiem-tu",
     name: "Kiếm tu",
+    tier: "pham",
     desc: "Lấy kiếm nhập đạo, phi kiếm tự tìm yêu thú gần nhất.",
     startSkill: "ngu-kiem",
     talent: { kind: "amountPerLevels", every: 10, amount: 1 },
@@ -14,6 +25,7 @@ export const CHARACTERS: readonly Character[] = [
   {
     id: "hoa-phap-tu",
     name: "Hỏa pháp tu",
+    tier: "pham",
     desc: "Luyện chân hỏa, cầu lửa nổ thành vùng giữa bầy yêu thú.",
     startSkill: "hoa-cau",
     talent: { kind: "stat", stat: "area", value: 20 },
@@ -23,6 +35,7 @@ export const CHARACTERS: readonly Character[] = [
   {
     id: "the-tu",
     name: "Thể tu",
+    tier: "linh",
     desc: "Rèn thân như thép, quyền phong quét sạch yêu thú quanh người.",
     startSkill: "ba-the-quyen",
     talent: { kind: "tank", hpPct: 30, damageTakenPct: 10 },
@@ -32,6 +45,7 @@ export const CHARACTERS: readonly Character[] = [
   {
     id: "loi-tu",
     name: "Lôi tu",
+    tier: "linh",
     desc: "Dẫn thiên lôi vào lòng bàn tay, sét giáng ngẫu nhiên giữa bầy thú.",
     startSkill: "chuong-tam-loi",
     talent: { kind: "stun", chance: 10, sec: 0.6 },
@@ -41,6 +55,7 @@ export const CHARACTERS: readonly Character[] = [
   {
     id: "phu-tu",
     name: "Phù tu",
+    tier: "linh",
     desc: "Vẽ phù trong chớp mắt, ném bạo phá phù nổ tung một vùng.",
     startSkill: "bao-pha-phu",
     talent: { kind: "stat", stat: "amount", value: 1 },
@@ -50,46 +65,51 @@ export const CHARACTERS: readonly Character[] = [
   {
     id: "tran-tu",
     name: "Trận tu",
+    tier: "dia",
     desc: "Bày trận dưới chân, yêu thú bước vào là bị vây giết.",
     startSkill: "khon-sat-tran",
     talent: { kind: "stat", stat: "duration", value: 30 },
     talentDesc: "Thời lượng +30%.",
-    unlock: { kind: "realm", level: 17 },
+    unlock: { kind: "realm", level: 21 },
   },
   {
     id: "dan-tu",
     name: "Đan tu",
+    tier: "dia",
     desc: "Thông dược lý, ném độc đan tạo vùng độc, nhặt đan hồi máu hiệu quả gấp đôi.",
     startSkill: "doc-dan",
     talent: { kind: "pickupHeal", mult: 2 },
     talentDesc: "Đan hồi máu trên đất hồi gấp đôi.",
-    unlock: { kind: "crafts", count: 100 },
+    unlock: { kind: "crafts", count: 200 },
   },
   {
     id: "ngu-thu-su",
     name: "Ngự thú sư",
+    tier: "thien",
     desc: "Kết khế ước với linh hồ, linh thú mạnh dần theo trận đánh.",
     startSkill: "trieu-linh-ho",
     talent: { kind: "summonPerLevel", pct: 2 },
     talentDesc: "Linh thú +2% sát thương mỗi cấp trong trận.",
-    unlock: { kind: "realm", level: 21 },
+    unlock: { kind: "tower", floor: 60 },
   },
   {
     id: "phat-tu",
     name: "Phật tu",
+    tier: "dia",
     desc: "Kim thân bất hoại, hào quang đẩy lùi yêu ma.",
     startSkill: "kim-cang-trao",
     talent: { kind: "regenPct", pct: 1 },
     talentDesc: "Hồi 1% sinh lực mỗi giây.",
-    unlock: { kind: "wins", count: 20 },
+    unlock: { kind: "wins", count: 60 },
   },
   {
     id: "ma-tu",
     name: "Ma tu",
+    tier: "thien",
     desc: "Tu huyết đạo, vuốt máu xé nát yêu thú tầm gần, lấy máu địch nuôi thân.",
     startSkill: "huyet-anh-trao",
     talent: { kind: "bloodPact", lifesteal: 8 },
     talentDesc: "Hút máu 8% nhưng không nhặt được đan hồi máu.",
-    unlock: { kind: "zoneCleared", zoneId: "huyet-hai" },
+    unlock: { kind: "zoneCleared", zoneId: "thien-kiep-dai" },
   },
 ];

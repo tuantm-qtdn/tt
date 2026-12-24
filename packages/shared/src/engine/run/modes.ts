@@ -137,13 +137,15 @@ export function vnDate(epochMs: number): string {
  */
 export function dailyChallenge(
   date: string,
-  zones: readonly string[],
   characters: readonly string[],
+  /** Các giới tu sĩ được bốc đã mở: mỗi tu sĩ một cảnh giới. */
+  zonesOf: (characterId: string) => readonly string[],
 ): { seed: string; zoneId: string; characterId: string; rules: ModeRules } {
   const seed = `daily-${date}`;
   const rng = Rng.fromSeed(seed).fork("rules");
-  const zoneId = zones[rng.int(0, Math.max(0, zones.length - 1))] ?? "thanh-van-son";
   const characterId = characters[rng.int(0, Math.max(0, characters.length - 1))] ?? "kiem-tu";
+  const zones = zonesOf(characterId);
+  const zoneId = zones[rng.int(0, Math.max(0, zones.length - 1))] ?? "thanh-van-son";
   const pick = <T>(xs: readonly T[]): T => xs[rng.int(0, xs.length - 1)] as T;
   return {
     seed,
