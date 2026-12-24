@@ -269,6 +269,7 @@ export class Profile {
   private advance(): void {
     const next = REALMS.find((x) => x.level > this.realm && x.breakthrough);
     const near = next && next.level - this.realm <= 2 ? (next.breakthrough?.pill ?? null) : null;
+    this.stash.fuseHerbs(next?.breakthrough?.pill);
     const toNext = REALMS[this.realm]?.expToNext ?? 0;
     if (toNext > 0 && !breakthroughTarget(this.realm, this.exp, REALMS)) {
       const g = gainCultivation(

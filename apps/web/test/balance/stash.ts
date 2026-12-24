@@ -11,6 +11,7 @@ import {
   DEFAULT_FURNACE,
   furnaceBonus,
   furnaceById,
+  fusedQuality,
   furnaceCost,
   GAME_DATA,
   PETS,
@@ -47,10 +48,16 @@ import {
 } from "@tt/shared";
 
 type Recipe = (typeof RECIPES)[number];
+interface Brewed {
+  readonly quality: QualityId;
+  readonly power: number;
+}
 const byQuality = [...QUALITIES].reverse().map((q) => q.id);
 
 /** Bot vẫn uống khi đan độc còn để lại ít nhất ngần này hiệu quả. */
 const MIN_EFFICIENCY = 0.5;
+/** Số cây mỗi phẩm bot để dành khi ghép thảo dược. */
+const FUSE_KEEP = 10;
 /** Đan uống trước trận ở giới chưa phá đảo. */
 const FIGHT_PILLS = ["cuong-luc-dan", "kim-cang-dan"];
 
@@ -98,8 +105,25 @@ export class Stash {
     this.herbs.set(key, (this.herbs.get(key) ?? 0) + qty);
   }
 
+  /**
+   * Ghép dần từ phẩm thấp lên, mỗi phẩm chừa lại FUSE_KEEP cây để còn luyện. Thảo dược của viên đan
+   * độ kiếp kế tiếp thì không ghép: độ kiếp hỏng vài lần là cần nhiều cây.
+   */
+  fuseHerbs(gatePill: string | undefined): void {
+    const kept = RECIPES.find((r) => r.id === gatePill)?.herbs.map((h) => h.herb) ?? [];
+    for (const { id } of GAME_DATA.herbs.filter((h) => !kept.includes(h.id)))
+      for (const { id: from } of QUALITIES) {
+        const to = fusedQuality(from);
+        const spare = (this.herbs.get(`${id}|${from}`) ?? 0) - FUSE_KEEP;
+        const times = Math.floor(spare / ALCHEMY_RULES.fuseCount);
+        if (!to || times < 1) continue;
+        this.addHerb(id, from, -times * ALCHEMY_RULES.fuseCount);
+        this.addHerb(id, to, times);
+      }
+  }
+
   /** Luyện một viên từ thảo dược phẩm cao nhất đủ số; null là thiếu thảo dược hoặc luyện hỏng. */
-  private brew(rng: Rng, recipe: Recipe): QualityId | null {
+  private brew(rng: Rng, recipe: Recipe): Brewed | null {
     if (!this.knows(recipe.id)) return null;
     const picked: Record<string, QualityId> = {};
     for (const h of recipe.herbs) {
@@ -117,7 +141,10 @@ export class Stash {
     });
     this.alchemyExp += out.expGained;
     this.count("crafts", 1);
-    return out.pills[0]?.quality ?? null;
+    const pill = out.pills[0];
+    return pill
+      ? { quality: pill.quality, power: pill.pattern ? ALCHEMY_RULES.pattern.power : 1 }
+      : null;
   }
 
   private knows(id: string): boolean {
@@ -142,9 +169,9 @@ export class Stash {
   fightPills(rng: Rng): { code: string; value: number }[] {
     return FIGHT_PILLS.flatMap((id) => {
       const recipe = RECIPES.find((r) => r.id === id);
-      const q = recipe && this.brew(rng, recipe);
-      return recipe?.effect.kind === "buff" && q
-        ? [{ code: id, value: pillBuffValue(recipe.effect.value, q) }]
+      const pill = recipe && this.brew(rng, recipe);
+      return recipe?.effect.kind === "buff" && pill
+        ? [{ code: id, value: pillBuffValue(recipe.effect.value, pill.quality, pill.power) }]
         : [];
     });
   }
@@ -153,8 +180,8 @@ export class Stash {
   breakthroughPill(rng: Rng, id: string): QualityId | null {
     const recipe = RECIPES.find((r) => r.id === id);
     while (recipe && this.canBrew(recipe)) {
-      const q = this.brew(rng, recipe);
-      if (q) return q;
+      const pill = this.brew(rng, recipe);
+      if (pill) return pill.quality;
     }
     return null;
   }
@@ -163,7 +190,7 @@ export class Stash {
   supportPills(rng: Rng): SupportPill[] {
     return TRIBULATION_PILLS.flatMap((p) => {
       const recipe = RECIPES.find((r) => r.id === p.id);
-      const quality = recipe && this.brew(rng, recipe);
+      const quality = recipe && this.brew(rng, recipe)?.quality;
       return quality ? [{ code: p.id, quality }] : [];
     });
   }
@@ -183,10 +210,11 @@ export class Stash {
           r.herbs.every((h) => !kept.has(h.herb) || this.total(h.herb) >= h.qty + 5),
       );
       if (recipe?.effect.kind !== "cultivation") break;
-      const q = this.brew(rng, recipe);
-      if (!q) continue;
-      gained += pillCultivation(recipe.effect.pct, q, expToNext, this.toxicity);
-      this.toxicity += pillToxicity(q);
+      const pill = this.brew(rng, recipe);
+      if (!pill) continue;
+      const { quality, power } = pill;
+      gained += pillCultivation(recipe.effect.pct, quality, expToNext, this.toxicity, power);
+      this.toxicity += pillToxicity(quality);
       this.pillsEaten++;
     }
     return gained;
