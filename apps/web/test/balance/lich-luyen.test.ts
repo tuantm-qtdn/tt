@@ -83,13 +83,21 @@ describe("không kẹt ở giới đầu tiên sau tân thủ", () => {
   }, 90_000);
 });
 
-describe("số trận cày", () => {
-  it("giữa hai giới liền nhau chỉ cần 3 tới 30 trận thắng, không phải cày hàng chục trận", () => {
-    const entering = ZONE_LADDER.map((z) => profileEntering("kiem-tu", z.id, "a").runs);
-    for (let i = 1; i < entering.length; i++) {
-      const wins = (entering[i] ?? 0) - (entering[i - 1] ?? 0);
+describe("độ dài hành trình", () => {
+  const profiles = ZONE_LADDER.map((z) => profileEntering("kiem-tu", z.id, "a"));
+
+  it("giữa hai giới liền nhau cần 3 tới 60 trận thắng", () => {
+    for (let i = 1; i < profiles.length; i++) {
+      const wins = (profiles[i]?.runs ?? 0) - (profiles[i - 1]?.runs ?? 0);
       expect(wins, ZONE_LADDER[i]?.name).toBeGreaterThanOrEqual(3);
-      expect(wins, ZONE_LADDER[i]?.name).toBeLessThanOrEqual(30);
+      expect(wins, ZONE_LADDER[i]?.name).toBeLessThanOrEqual(60);
     }
+  });
+
+  // Chưa tính các trận thua ở giới mới, nên thấp hơn mốc 120 tới 150 giờ của cả hành trình.
+  it("riêng thời gian lên cảnh giới để mở đủ 15 giới là 75 tới 150 giờ", () => {
+    const hours = (profiles.at(-1)?.playedSec ?? 0) / 3600;
+    expect(hours).toBeGreaterThanOrEqual(75);
+    expect(hours).toBeLessThanOrEqual(150);
   });
 });
