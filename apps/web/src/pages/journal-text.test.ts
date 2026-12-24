@@ -69,4 +69,21 @@ describe("Nhật ký", () => {
       "Kết thúc trận: tu vi +0, linh thạch +0.",
     );
   });
+
+  it("mở rương: tên rương, giá và đồ hiếm", () => {
+    const line = journalLine(
+      e("shop.opened", {
+        chestId: "duoc",
+        times: 10,
+        cost: 3000,
+        items: [],
+        stacks: [
+          { code: "linh-chi", quality: "pham", qty: 9 },
+          { code: "hoang-tinh", quality: "dia", qty: 1 },
+        ],
+      }),
+    );
+    expect(line?.text).toBe("Mở 10 rương dược, tốn 3.000 linh thạch.");
+    expect(line?.detail).toBe("Đồ hiếm: Hoàng Tinh (Địa phẩm)");
+  });
 });
