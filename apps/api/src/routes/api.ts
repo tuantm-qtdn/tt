@@ -197,8 +197,8 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
 
       api.post("/cultivation/breakthrough", async (req) => {
-        const { characterId, pillQuality } = parse(BreakthroughRequest, req.body);
-        const result = await doBreakthrough(deps.db, characterId, pillQuality, deps.seed());
+        const body = parse(BreakthroughRequest, req.body);
+        const result = await doBreakthrough(deps.db, body, deps.seed());
         return ok({ result, state: await loadState(deps.db) });
       });
 

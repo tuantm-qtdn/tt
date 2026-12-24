@@ -102,7 +102,7 @@ export function computeRunRewards(
 
   // Thảo dược rút sau bí tịch.
   const hr = rules.herbs;
-  const pool = HERBS.filter((h) => h.zoneTier <= ctx.zone.tier);
+  const pool = HERBS.filter((h) => h.source === "any" && h.zoneTier <= ctx.zone.tier);
   const herbCount =
     Math.floor(minutes / hr.minutesPer) +
     result.elitesKilled * hr.perElite +
@@ -122,6 +122,17 @@ export function computeRunRewards(
   };
   for (let i = 0; i < result.elitesKilled; i++) rollEgg(PET_RULES.eggs.eliteChance);
   if (result.bossKilled) rollEgg(PET_RULES.eggs.bossChance);
+
+  // Nguyên liệu độ kiếp rút ở nhánh riêng, để không làm đổi các món khác của cùng seed.
+  const bossRng = rng.fork("boss-herbs");
+  const bh = rules.bossHerbs;
+  const rare = HERBS.filter((h) => h.source === "boss" && h.zoneTier <= ctx.zone.tier);
+  let rareCount = result.bossKilled ? bh.bossDrops : 0;
+  for (let i = 0; i < result.elitesKilled; i++) if (bossRng.chance(bh.eliteChance)) rareCount++;
+  for (let i = 0; i < rareCount && rare.length > 0; i++) {
+    const quality = rollQuality(bossRng, ctx.luck ?? 0, ctx.zone.tier);
+    herbs.push({ herb: bossRng.pick(rare).id, quality });
+  }
 
   return { cultivationExp, spiritStones, insight, items, scrolls, herbs, eggs };
 }

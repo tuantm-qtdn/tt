@@ -25,4 +25,6 @@ export const RUN_REWARDS = {
   scrolls: { bossDrops: 1, eliteChance: 0.15 },
   /** Thảo dược (mục 1.7): một cây mỗi `minutesPer` phút sống, mỗi tinh anh một cây, thắng thêm. */
   herbs: { minutesPer: 3, perElite: 1, victoryBonus: 2 },
+  /** Thảo dược `source: "boss"` (nguyên liệu đan hỗ trợ độ kiếp): boss chắc rơi, tinh anh có cơ hội. */
+  bossHerbs: { bossDrops: 2, eliteChance: 0.15 },
 } as const;

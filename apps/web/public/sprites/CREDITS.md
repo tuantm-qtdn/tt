@@ -387,6 +387,7 @@ apps/web/art/tu-ve/
 - tu-ve/luyen-dan/cuu-chuyen-tham.png
 - tu-ve/luyen-dan/dai-thua-dan.png
 - tu-ve/luyen-dan/do-kiep-dan.png
+- tu-ve/luyen-dan/ho-mach-dan.png
 - tu-ve/luyen-dan/hoa-than-dan.png
 - tu-ve/luyen-dan/hoang-tinh.png
 - tu-ve/luyen-dan/hop-the-dan.png
@@ -396,18 +397,22 @@ apps/web/art/tu-ve/
 - tu-ve/luyen-dan/kim-tuyen-hoa.png
 - tu-ve/luyen-dan/linh-chi.png
 - tu-ve/luyen-dan/lo-dan.png
+- tu-ve/luyen-dan/loi-am-thao.png
 - tu-ve/luyen-dan/long-tu-thao.png
 - tu-ve/luyen-dan/luyen-hu-dan.png
 - tu-ve/luyen-dan/ngung-nguyen-dan.png
+- tu-ve/luyen-dan/ngung-than-dan.png
 - tu-ve/luyen-dan/nguyen-anh-dan.png
 - tu-ve/luyen-dan/phong-hanh-dan.png
 - tu-ve/luyen-dan/phuc-duyen-dan.png
 - tu-ve/luyen-dan/tay-tuy-dan.png
 - tu-ve/luyen-dan/thai-thanh-dan.png
 - tu-ve/luyen-dan/thien-tinh-thach.png
+- tu-ve/luyen-dan/ti-loi-dan.png
 - tu-ve/luyen-dan/truc-co-dan.png
 - tu-ve/luyen-dan/tu-khi-dan.png
 - tu-ve/luyen-dan/tu-van-diep.png
+- tu-ve/luyen-dan/tui-duoc.png
 - tu-ve/luyen-dan/xich-diem-qua.png
 - tu-ve/phi-kiem.png
 - tu-ve/ruong-boss.png
@@ -447,7 +452,6 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/tu-linh.png
 - tu-ve/than-thong/van-doc-vuc.png
 - tu-ve/than-thong/van-kiem-quy-tong.png
-- tu-ve/trung-linh-thu.png
 - tu-ve/tu-linh-chau.png
 - tu-ve/vat-pham/am-duong-boi.png
 - tu-ve/vat-pham/bach-bao.png
@@ -553,6 +557,7 @@ apps/web/art/tu-ve/
 - tu-ve/vat-pham/truc-co-dan.png
 - tu-ve/vat-pham/truc-lap.png
 - tu-ve/vat-pham/truc-mang-phien.png
+- tu-ve/vat-pham/trung-linh-thu.png
 - tu-ve/vat-pham/truy-phong-ngoa.png
 - tu-ve/vat-pham/truy-tinh-cung.png
 - tu-ve/vat-pham/tu-chi.png

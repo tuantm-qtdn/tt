@@ -202,10 +202,18 @@ export type RunOutcome = z.infer<typeof RunOutcome>;
 /** Seed phần thưởng suy ra từ seed trận; client dùng cùng hàm để tính thử ở màn tổng kết. */
 export const rewardSeed = (runSeed: string): string => `${runSeed}:rewards`;
 
+const SupportPillSchema = z.object({ code: Id, quality: QualityIdSchema });
+
 export const BreakthroughRequest = z.object({
   characterId: Id,
   /** Phẩm đan muốn dùng; bỏ trống thì dùng viên tốt nhất đang có. */
   pillQuality: QualityIdSchema.optional(),
+  /** Đan hỗ trợ uống kèm, mỗi loại tối đa một viên. */
+  supports: z
+    .array(SupportPillSchema)
+    .max(8)
+    .refine((l) => new Set(l.map((s) => s.code)).size === l.length, "mỗi loại đan chỉ một viên")
+    .default([]),
 });
 export type BreakthroughRequest = z.infer<typeof BreakthroughRequest>;
 
@@ -220,5 +228,8 @@ export const BreakthroughResult = z.object({
   realmAfter: z.number().int().min(0),
   lostExp: z.number().int().min(0),
   pill: z.object({ code: Id, quality: QualityIdSchema }),
+  supports: z.array(SupportPillSchema).default([]),
+  /** Thất bại và bị Tâm ma trong trận tới. */
+  heartDemon: z.boolean().default(false),
 });
 export type BreakthroughResult = z.infer<typeof BreakthroughResult>;

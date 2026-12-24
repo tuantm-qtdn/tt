@@ -230,7 +230,7 @@ export const SPRITES: readonly SpriteEntry[] = [
   {
     key: "trung-linh-thu",
     name: "Trứng linh thú",
-    layers: ["tu-ve/trung-linh-thu.png"],
+    layers: ["tu-ve/vat-pham/trung-linh-thu.png"],
     outline: "#4fd1a1",
   },
 

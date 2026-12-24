@@ -228,7 +228,7 @@ function ServerRewards({
       ) : null}
       {o.atBottleneck ? (
         <p className="m-0 text-lg text-muted">
-          Tu vi đã đầy, cần đột phá ở động phủ
+          Tu vi đã đầy, cần độ kiếp ở động phủ
           {o.wastedExp > 0 ? ` (tràn ${o.wastedExp} tu vi)` : ""}.
         </p>
       ) : null}

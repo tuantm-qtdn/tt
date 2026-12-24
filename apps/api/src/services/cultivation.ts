@@ -1,4 +1,5 @@
 import {
+  type BreakthroughRequest,
   type BreakthroughResult,
   GAME_DATA,
   QUALITIES,
@@ -8,19 +9,21 @@ import {
   breakthrough,
   breakthroughTarget,
   pendingDaoSeeds,
+  stackName,
+  supportValue,
 } from "@tt/shared";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { buffs, eventLog, players, stacks } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { takeStack } from "./alchemy.ts";
 import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { lockPlayer } from "./runs.ts";
 
-/** POST /cultivation/breakthrough (mục 1.3, luồng 2.3). Đan mất dù thành hay bại. */
+/** POST /cultivation/breakthrough (mục 1.3, luồng 2.3). Mọi đan đã uống mất dù thành hay bại. */
 export async function doBreakthrough(
   db: Db,
-  characterId: string,
-  pillQuality: QualityId | undefined,
+  { characterId, pillQuality, supports }: BreakthroughRequest,
   seed: string,
 ): Promise<BreakthroughResult> {
   return db.transaction(async (tx) => {
@@ -41,19 +44,22 @@ export async function doBreakthrough(
       ? owned.find((s) => s.quality === pillQuality)
       : owned.sort((a, b) => tier(b.quality) - tier(a.quality))[0];
     if (!chosen)
-      throw new AppError("NO_BREAKTHROUGH_PILL", 409, `Cần ${target.majorName} Đan để đột phá`);
+      throw new AppError("NO_BREAKTHROUGH_PILL", 409, `Cần ${target.majorName} Đan để độ kiếp`);
     const quality = chosen.quality as QualityId;
+
+    for (const s of supports)
+      if (!supportValue(s))
+        throw new AppError("BAD_REQUEST", 400, `${stackName(s.code)} không hỗ trợ độ kiếp`);
 
     const out = breakthrough(
       Rng.fromSeed(seed),
-      { realmLevel: c.realmLevel, cultivationExp: exp, pillQuality: quality },
+      { realmLevel: c.realmLevel, cultivationExp: exp, pillQuality: quality, supports },
       REALMS,
     );
 
-    await tx
-      .update(stacks)
-      .set({ qty: sql`${stacks.qty} - 1` })
-      .where(and(eq(stacks.playerId, p.id), eq(stacks.code, pill), eq(stacks.quality, quality)));
+    for (const s of [{ code: pill, quality }, ...supports])
+      if (!(await takeStack(tx, p.id, s.code, s.quality, 1)))
+        throw new AppError("NO_PILL", 409, `Không còn ${stackName(s.code)} phẩm này`);
     await updateCharacter(tx, p.id, characterId, {
       realmLevel: out.realmLevel,
       cultivationExp: String(out.cultivationExp),
@@ -79,6 +85,8 @@ export async function doBreakthrough(
       realmAfter: out.realmLevel,
       lostExp: out.lostExp,
       pill: { code: pill, quality },
+      supports,
+      heartDemon: out.buffs.length > 0,
     };
     await tx.insert(eventLog).values({
       playerId: p.id,

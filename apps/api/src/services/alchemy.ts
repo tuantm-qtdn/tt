@@ -28,7 +28,13 @@ import { lockPlayer, type Tx } from "./runs.ts";
 const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
 
 /** Trừ `qty` khỏi một dòng kho chồng; không đủ thì trả false và không trừ. */
-async function take(tx: Tx, playerId: string, code: string, quality: string, qty: number) {
+export async function takeStack(
+  tx: Tx,
+  playerId: string,
+  code: string,
+  quality: string,
+  qty: number,
+) {
   const [row] = await tx
     .update(stacks)
     .set({ qty: sql`${stacks.qty} - ${qty}` })
@@ -88,7 +94,7 @@ export async function craftPills(db: Db, req: CraftRequest, seed: string): Promi
 
     for (const h of recipe.herbs) {
       const quality = req.herbs[h.herb] ?? "pham";
-      if (!(await take(tx, p.id, h.herb, quality, h.qty * req.times))) {
+      if (!(await takeStack(tx, p.id, h.herb, quality, h.qty * req.times))) {
         const name = GAME_DATA.herbs.find((x) => x.id === h.herb)?.name ?? h.herb;
         throw new AppError("NOT_ENOUGH_HERBS", 409, `Không đủ ${name} cho ${req.times} mẻ`);
       }
@@ -131,7 +137,7 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
     const p = await lockPlayer(tx);
     const recipe = GAME_DATA.recipes.find((r) => r.id === req.code);
     const effect = recipe?.effect;
-    if (!recipe || !effect || effect.kind === "breakthrough")
+    if (!recipe || !effect || effect.kind === "breakthrough" || effect.kind === "tribulation")
       throw new AppError("PILL_NOT_USABLE", 400, "Đan này không dùng trực tiếp được");
     const qty = effect.kind === "cultivation" ? req.qty : 1;
     if (effect.kind === "reroot" && tier(req.quality) < effect.minTier)
@@ -140,7 +146,7 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
         400,
         `Cần ${QUALITIES[effect.minTier - 1]?.name ?? ""} trở lên`,
       );
-    if (!(await take(tx, p.id, req.code, req.quality, qty)))
+    if (!(await takeStack(tx, p.id, req.code, req.quality, qty)))
       throw new AppError("NO_PILL", 409, "Không đủ đan này");
 
     const c = await unlockedCharacter(tx, p.id, req.characterId);

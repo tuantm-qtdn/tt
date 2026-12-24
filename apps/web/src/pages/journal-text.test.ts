@@ -6,7 +6,7 @@ const e = (type: string, payload: unknown) => ({ id: 1, type, createdAt: "", pay
 describe("Nhật ký", () => {
   it("đột phá, kỷ lục, đồ hiếm", () => {
     expect(journalLine(e("cultivation.breakthrough", { realmAfter: 9 }))?.text).toBe(
-      "Đột phá thành công, lên Trúc Cơ Sơ kỳ!",
+      "Độ kiếp thành công, lên Trúc Cơ Sơ kỳ!",
     );
     expect(journalLine(e("cultivation.dao_seed", { seedId: "sat-dan" }))?.text).toBe(
       "Ngưng tụ Đạo chủng Sát Đan.",
