@@ -20,7 +20,11 @@ export function MobileLayout() {
   const { pathname } = useLocation();
   return (
     <div className="mx-auto flex h-dvh max-w-[430px] flex-col bg-ink">
-      {player && !pathname.startsWith("/dev/") ? <TopBar player={player} /> : null}
+      {player && !pathname.startsWith("/dev/") ? (
+        <TopBar player={player} />
+      ) : (
+        <div className="h-[var(--mep-tren)] shrink-0" />
+      )}
       <main className="flex-1 overflow-y-auto pb-6">
         <Gate />
       </main>

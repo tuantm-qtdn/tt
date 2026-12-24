@@ -11,6 +11,7 @@ describe("mô tả đan", () => {
   it("buff đan nhân theo phẩm", () => {
     expect(pillEffectText(r("phong-hanh-dan"), "pham")).toBe("2 trận kế tiếp: Tốc +8%");
     expect(pillEffectText(r("phong-hanh-dan"), "linh")).toBe("2 trận kế tiếp: Tốc +10,4%");
+    expect(pillEffectText(r("phong-hanh-dan"), "pham", 1.5)).toBe("2 trận kế tiếp: Tốc +12%");
     expect(pillEffectText(r("truc-co-dan"), "pham")).toMatch(/độ kiếp/);
     expect(pillEffectText(r("ti-loi-dan"), "linh")).toBe("Tỉ lệ độ kiếp +12%");
   });

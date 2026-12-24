@@ -90,7 +90,7 @@ export function RunSummary({
   const total = top.reduce((sum, [, v]) => sum + v, 0) || 1;
 
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-black/80 p-4">
+    <div className="absolute inset-0 overflow-y-auto bg-black/80 p-4 pt-[calc(1rem+var(--mep-tren))]">
       {result.status === "victory" ? (
         <span className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center">
           <Fx name="confetti" zoom={2} />

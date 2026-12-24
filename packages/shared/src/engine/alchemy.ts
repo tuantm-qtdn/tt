@@ -1,4 +1,4 @@
-import { ALCHEMY_RULES } from "../data/alchemy.ts";
+import { ALCHEMY_RULES, RECIPES } from "../data/alchemy.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import type { Recipe } from "../data/schema.ts";
 import type { FurnaceBonus } from "./furnaces.ts";
@@ -39,6 +39,28 @@ export function basePillQuality(herbQualities: readonly QualityId[]): QualityId 
 export const craftExp = (recipe: Recipe): number =>
   ALCHEMY_RULES.exp.base + ALCHEMY_RULES.exp.perRecipeLevel * recipe.level;
 
+/** Viên có đan văn nằm riêng một dòng trong kho: mã đan phương cộng đuôi này. */
+const PATTERN_SUFFIX = "-dan-van";
+
+export const canPattern = (recipe: Recipe): boolean =>
+  recipe.effect.kind === "cultivation" || recipe.effect.kind === "buff";
+
+export const pillCode = (recipeId: string, pattern: boolean): string =>
+  pattern ? recipeId + PATTERN_SUFFIX : recipeId;
+
+/** Đọc một mã trong kho chồng: đan của phương nào, có đan văn không; không phải đan thì null. */
+export function pillOf(code: string): { recipe: Recipe; pattern: boolean; power: number } | null {
+  const pattern = code.endsWith(PATTERN_SUFFIX);
+  const id = pattern ? code.slice(0, -PATTERN_SUFFIX.length) : code;
+  const recipe = RECIPES.find((r) => r.id === id);
+  if (!recipe || (pattern && !canPattern(recipe))) return null;
+  return { recipe, pattern, power: pattern ? ALCHEMY_RULES.pattern.power : 1 };
+}
+
+/** Phẩm nhận được khi ghép thảo dược; null là đã phẩm cao nhất. */
+export const fusedQuality = (quality: QualityId): QualityId | null =>
+  tierOf(quality) < QUALITIES.length ? qualityAt(tierOf(quality) + 1) : null;
+
 export interface CraftInput {
   readonly recipe: Recipe;
   /** Phẩm chọn cho từng thảo dược của đan phương. */
@@ -49,8 +71,8 @@ export interface CraftInput {
 }
 
 export interface CraftOutcome {
-  /** Đan luyện được, gộp theo phẩm. */
-  readonly pills: readonly { quality: QualityId; qty: number }[];
+  /** Đan luyện được, gộp theo phẩm và đan văn. */
+  readonly pills: readonly { quality: QualityId; qty: number; pattern: boolean }[];
   readonly succeeded: number;
   readonly failed: number;
   readonly expGained: number;
@@ -58,7 +80,7 @@ export interface CraftOutcome {
   readonly levelAfter: number;
 }
 
-/** Luyện `times` mẻ. Mỗi mẻ: roll thành công, rồi roll lên phẩm; thất bại vẫn có kinh nghiệm. */
+/** Luyện `times` mẻ. Mỗi mẻ: roll thành công, lên phẩm, đan văn; thất bại vẫn có kinh nghiệm. */
 export function craft(rng: Rng, input: CraftInput): CraftOutcome {
   const qs = input.recipe.herbs.map((h) => {
     const q = input.herbQualities[h.herb];
@@ -68,20 +90,24 @@ export function craft(rng: Rng, input: CraftInput): CraftOutcome {
   const base = basePillQuality(qs);
   const levelBefore = alchemyLevel(input.alchemyExp);
   let exp = input.alchemyExp;
-  const out = new Map<QualityId, number>();
+  const out = new Map<string, { quality: QualityId; qty: number; pattern: boolean }>();
   let succeeded = 0;
   for (let i = 0; i < input.times; i++) {
     const level = alchemyLevel(exp);
     if (rng.chance(craftChance(input.recipe, level, input.furnace))) {
       const up = rng.chance(qualityUpChance(input.furnace));
-      const q = up ? qualityAt(tierOf(base) + 1) : base;
-      out.set(q, (out.get(q) ?? 0) + 1);
+      const quality = up ? qualityAt(tierOf(base) + 1) : base;
+      const pattern = canPattern(input.recipe) && rng.chance(ALCHEMY_RULES.pattern.chance);
+      const key = `${quality}|${pattern}`;
+      const pile = out.get(key) ?? { quality, qty: 0, pattern };
+      pile.qty++;
+      out.set(key, pile);
       succeeded++;
     }
     exp += craftExp(input.recipe);
   }
   return {
-    pills: [...out].map(([quality, qty]) => ({ quality, qty })),
+    pills: [...out.values()],
     succeeded,
     failed: input.times - succeeded,
     expGained: exp - input.alchemyExp,
@@ -100,19 +126,20 @@ export function pillEfficiency(toxicity: number): number {
 export const pillToxicity = (quality: QualityId): number =>
   ALCHEMY_RULES.toxicity.perPill * tierOf(quality);
 
-/** Tu vi một viên tu vi đan cộng: % của tu vi cần ở bậc hiện tại × phẩm × hiệu quả đan độc. */
+/** Tu vi một viên tu vi đan cộng: % của tu vi cần ở bậc hiện tại × phẩm × đan văn × hiệu quả đan độc. */
 export function pillCultivation(
   pct: number,
   quality: QualityId,
   expToNext: number,
   toxicity: number,
+  power = 1,
 ): number {
   const mult = QUALITIES.find((q) => q.id === quality)?.statMultiplier ?? 1;
-  return Math.floor(((expToNext * pct) / 100) * mult * pillEfficiency(toxicity));
+  return Math.floor(((expToNext * pct) / 100) * mult * power * pillEfficiency(toxicity));
 }
 
-/** Giá trị buff của một viên buff đan theo phẩm. */
-export function pillBuffValue(value: number, quality: QualityId): number {
+/** Giá trị buff của một viên buff đan theo phẩm và đan văn. */
+export function pillBuffValue(value: number, quality: QualityId, power = 1): number {
   const mult = QUALITIES.find((q) => q.id === quality)?.statMultiplier ?? 1;
-  return Math.round(value * mult * 10) / 10;
+  return Math.round(value * mult * power * 10) / 10;
 }

@@ -23,7 +23,9 @@ export type CraftRequest = z.infer<typeof CraftRequest>;
 export const CraftResult = z.object({
   recipeId: Id,
   chance: z.number(),
-  pills: z.array(z.object({ quality: QualityIdSchema, qty: z.number().int().min(1) })),
+  pills: z.array(
+    z.object({ quality: QualityIdSchema, qty: z.number().int().min(1), pattern: z.boolean() }),
+  ),
   succeeded: z.number().int().min(0),
   failed: z.number().int().min(0),
   expGained: z.number().int().min(0),
@@ -31,6 +33,22 @@ export const CraftResult = z.object({
   levelAfter: z.number().int().min(1),
 });
 export type CraftResult = z.infer<typeof CraftResult>;
+
+/** POST /herbs/fuse: ghép `times` lần, mỗi lần ALCHEMY_RULES.fuseCount cây cùng phẩm. */
+export const FuseHerbRequest = z.object({
+  code: Id,
+  quality: QualityIdSchema,
+  times: z.number().int().min(1).max(999).default(1),
+});
+export type FuseHerbRequest = z.infer<typeof FuseHerbRequest>;
+
+export const FuseHerbResult = z.object({
+  code: Id,
+  used: z.number().int().min(1),
+  quality: QualityIdSchema,
+  qty: z.number().int().min(1),
+});
+export type FuseHerbResult = z.infer<typeof FuseHerbResult>;
 
 /** POST /pills/use: dùng đan trong kho (tu vi, buff, tẩy tủy, xóa Tâm ma). */
 export const UsePillRequest = z.object({
