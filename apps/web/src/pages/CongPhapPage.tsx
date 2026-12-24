@@ -36,6 +36,7 @@ import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { QualityBadge } from "../components/ui/QualityBadge.tsx";
+import { Select } from "../components/ui/Select.tsx";
 import { SkillIcon, SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
@@ -268,45 +269,37 @@ export function CongPhapPage() {
       {tab === "hoc" ? (
         <section aria-label="Đã học" className="flex flex-col gap-2">
           <div className="grid grid-cols-3 gap-1">
-            <select
-              aria-label="Lọc theo loại"
+            <Select<TechniqueKind | "">
+              label="Lọc theo loại"
               value={kind}
-              onChange={(e) => setKind(e.target.value as TechniqueKind | "")}
-              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
-            >
-              <option value="">Mọi loại</option>
-              {TECHNIQUE_KINDS.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Lọc theo hệ"
+              onChange={setKind}
+              options={[
+                { value: "", label: "Mọi loại" },
+                ...TECHNIQUE_KINDS.map((x) => ({ value: x.id, label: x.name })),
+              ]}
+            />
+            <Select<ElementId | "">
+              label="Lọc theo hệ"
               value={element}
-              onChange={(e) => setElement(e.target.value as ElementId | "")}
-              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
-            >
-              <option value="">Mọi hệ</option>
-              {ELEMENTS.map((x) => (
-                <option key={x.id} value={x.id}>
-                  Hệ {x.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Lọc theo mức mạnh"
+              onChange={setElement}
+              options={[
+                { value: "", label: "Mọi hệ" },
+                ...ELEMENTS.map((x) => ({
+                  value: x.id,
+                  label: `Hệ ${x.name}`,
+                  icon: <SmallIcon icon={`he-${x.id}`} />,
+                })),
+              ]}
+            />
+            <Select<TechniqueGrade | "">
+              label="Lọc theo mức mạnh"
               value={grade}
-              onChange={(e) => setGrade(e.target.value as TechniqueGrade | "")}
-              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
-            >
-              <option value="">Mọi mức</option>
-              {TECHNIQUE_GRADES.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+              onChange={setGrade}
+              options={[
+                { value: "", label: "Mọi mức" },
+                ...TECHNIQUE_GRADES.map((x) => ({ value: x.id, label: x.name })),
+              ]}
+            />
           </div>
           {shown.length === 0 ? (
             <p className="m-0 text-lg text-muted">
