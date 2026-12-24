@@ -6,13 +6,13 @@ export const knownRecipes = (found: readonly string[]): string[] =>
   RECIPES.filter((r) => RECIPE_FIND[r.id] === undefined || found.includes(r.id)).map((r) => r.id);
 
 /** Đan phương chưa biết mà giới cấp này có thể ra. */
-const unknownIn = (known: readonly string[], zoneTier: number): string[] =>
+export const unknownRecipes = (known: readonly string[], zoneTier: number): string[] =>
   Object.entries(RECIPE_FIND)
     .filter(([id, tier]) => tier <= zoneTier && !known.includes(id))
     .map(([id]) => id);
 
 const roll = (rng: Rng, known: readonly string[], zoneTier: number, chance: number) => {
-  const pool = unknownIn(known, zoneTier);
+  const pool = unknownRecipes(known, zoneTier);
   return pool.length > 0 && rng.chance(chance) ? rng.pick(pool) : null;
 };
 
