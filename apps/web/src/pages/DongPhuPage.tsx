@@ -91,7 +91,7 @@ function ShortcutGroup({
               key={s.to}
               to={s.to}
               aria-label={count > 0 ? `${s.name}, ${count} việc làm được` : s.name}
-              className="px-btn relative flex h-[82px] flex-col items-center justify-center gap-1 whitespace-nowrap bg-panel text-base leading-none text-text no-underline"
+              className="px-btn relative flex min-h-[82px] flex-col items-center justify-center gap-1 bg-panel px-0.5 py-1.5 text-center text-base leading-none text-text no-underline"
             >
               <ItemIcon item={s.icon} zoom={1.5} />
               {s.name}

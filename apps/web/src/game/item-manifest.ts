@@ -218,6 +218,8 @@ export const ITEM_GROUPS: readonly {
       { key: "ruong-duoc", name: "Rương dược" },
       { key: "ruong-bi-tich", name: "Rương bí tịch" },
       { key: "ruong-trang-bi", name: "Rương trang bị" },
+      { key: "ruong-linh-thu", name: "Rương linh thú" },
+      { key: "trung-linh-thu", name: "Trứng linh thú" },
     ],
   },
 ];

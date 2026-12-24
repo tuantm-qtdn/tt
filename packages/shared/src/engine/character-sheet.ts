@@ -1,6 +1,7 @@
 import type { GameState } from "../contracts/player.ts";
-import type { GameData } from "../data/index.ts";
+import { GAME_DATA, type GameData } from "../data/index.ts";
 import type { Character, GearSlot } from "../data/schema.ts";
+import { carriedPets } from "./pets.ts";
 import { characterRow } from "./characters.ts";
 import { wornTechniques } from "./techniques.ts";
 import { computeStats, type EquippedGear, type PlayerRunStats, type StatsInput } from "./stats.ts";
@@ -37,7 +38,16 @@ export type SheetStat = (typeof SHEET_STATS)[number];
 export type SheetValues = Readonly<Record<SheetStat, number>>;
 
 export type SheetSource =
-  "realm" | "gear" | "techniques" | "meridians" | "daoTam" | "meta" | "buffs" | "tier" | "talent";
+  | "realm"
+  | "gear"
+  | "techniques"
+  | "meridians"
+  | "daoTam"
+  | "meta"
+  | "buffs"
+  | "pets"
+  | "tier"
+  | "talent";
 
 export interface CharacterSheet {
   readonly values: SheetValues;
@@ -69,6 +79,7 @@ export function statsInputOf(
     techniques: wornTechniques(player.techniques, row.techniques),
     spiritRoot: player.spiritRoot.elements,
     meta: player.meta,
+    pets: carriedPets(player.pets, characterId, GAME_DATA),
     meridians: { characterId, opened: row.meridians },
     daoTam: { characterId, done: row.daoTam },
     daoSeeds: row.daoSeeds,
@@ -151,6 +162,7 @@ export function characterSheet(
     ["daoTam", { daoTam: full.daoTam }],
     ["meta", { meta: full.meta }],
     ["buffs", { buffs: full.buffs }],
+    ["pets", { pets: full.pets }],
     ["tier", { characterId }],
   ];
   const sources: { source: SheetSource; values: SheetValues; power: number }[] = [];

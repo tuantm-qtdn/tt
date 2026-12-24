@@ -1,4 +1,11 @@
-import { claimableTiers, daoSeedsToPick, GAME_DATA, gatePillsToCraft, metaToBuy } from "@tt/shared";
+import {
+  claimableTiers,
+  daoSeedsToPick,
+  GAME_DATA,
+  gatePillsToCraft,
+  metaToBuy,
+  petsWaiting,
+} from "@tt/shared";
 import type { Player } from "../api/game.tsx";
 
 export interface Shortcut {
@@ -25,6 +32,13 @@ export const SHORTCUTS: readonly Shortcut[] = [
     icon: "tu-kim-lo",
     group: "tu-luyen",
     badge: (p) => gatePillsToCraft(p, GAME_DATA),
+  },
+  {
+    to: "/them/linh-sung",
+    name: "Linh sủng",
+    icon: "trung-linh-thu",
+    group: "tu-luyen",
+    badge: (p) => petsWaiting(p),
   },
   {
     to: "/them/linh-mach",

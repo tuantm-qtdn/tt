@@ -8,6 +8,7 @@ import {
   type ItemView,
   meridianPoints,
   metaToBuy,
+  petsWaiting,
   type SheetSource,
   techniquesToDo,
 } from "@tt/shared";
@@ -51,6 +52,8 @@ export function upgradesFor(player: Player, id: string, items: readonly ItemView
     out.push({ source: "meridians", to: `/tu-si/${id}/kinh-mach`, text: `${points} điểm` });
   const meta = metaToBuy(player, GAME_DATA);
   if (meta > 0) out.push({ source: "meta", to: "/them/linh-mach", text: `${meta} nút` });
+  const pets = petsWaiting(player);
+  if (pets > 0) out.push({ source: "pets", to: "/them/linh-sung", text: `${pets} việc` });
   return out;
 }
 
@@ -61,6 +64,7 @@ const HOME: Partial<Record<SheetSource, (id: string) => string>> = {
   techniques: () => "/cong-phap",
   meridians: (id) => `/tu-si/${id}/kinh-mach`,
   meta: () => "/them/linh-mach",
+  pets: () => "/them/linh-sung",
 };
 
 /** Lực chiến đến từ đâu: mỗi nguồn một dòng, bấm để tới màn nâng nguồn đó. */

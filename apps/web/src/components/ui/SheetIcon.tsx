@@ -1,3 +1,4 @@
+import { PETS } from "@tt/shared";
 import {
   ALCHEMY_SHEET,
   BOSS_SHEET,
@@ -5,6 +6,7 @@ import {
   CHARACTER_SHEET,
   type IconSheet,
   ITEM_SHEET,
+  PET_SHEET,
   sheetRows,
   SKILL_SHEET,
   SMALL_SHEET,
@@ -70,6 +72,11 @@ export const CharacterIcon = ({ character, ...rest }: IconProps & { character: s
 /** Boss 34×34, theo mã yêu thú. */
 export const BossIcon = ({ boss, ...rest }: IconProps & { boss: string }) => (
   <SheetIcon sheet={BOSS_SHEET} id={boss} {...rest} />
+);
+
+/** Linh sủng theo mã, hoặc trứng (PET_EGG), 34×34. */
+export const PetIcon = ({ pet, ...rest }: IconProps & { pet: string }) => (
+  <SheetIcon sheet={PET_SHEET} id={PETS.find((p) => p.id === pet)?.sprite ?? pet} {...rest} />
 );
 
 /** Icon 16×16: tài nguyên, `he-<mã hệ>`, `stat-<mã chỉ số>`. */
