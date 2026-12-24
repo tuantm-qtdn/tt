@@ -13,7 +13,9 @@ import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { SHORTCUTS } from "../app/menu.ts";
+import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
@@ -106,23 +108,28 @@ function Cultivation({ player }: { player: Player }) {
   const { setState } = useGame();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const realm = REALMS[player.realmLevel];
+  const me = useSelectedRow(player);
+  const realm = REALMS[me.realmLevel];
   if (!realm) return null;
-  const target = breakthroughTarget(player.realmLevel, player.cultivationExp, REALMS);
-  const gate = target ?? nextGate(player.realmLevel, REALMS);
+  const target = breakthroughTarget(me.realmLevel, me.cultivationExp, REALMS);
+  const gate = target ?? nextGate(me.realmLevel, REALMS);
   const pillId = gate?.breakthrough?.pill;
   const pillName = BREAKTHROUGH_PILLS.find((p) => p.id === pillId)?.name ?? "";
   const pills = player.stacks.filter((s) => s.code === pillId && s.qty > 0);
   const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
   const best = [...pills].sort((a, b) => tier(b.quality) - tier(a.quality))[0];
   const chance = target && best ? breakthroughChance(target, best.quality) : null;
-  const heartDemon = player.buffs.find((b) => b.code === "tam-ma");
+  const heartDemon = player.buffs.find(
+    (b) => b.code === "tam-ma" && (b.characterId ?? me.id) === me.id,
+  );
   const last = realm.expToNext === 0;
 
   const doBreak = () => {
     setBusy(true);
     setMessage(null);
-    api<{ result: BreakthroughResult; state: GameState }>("POST", "/cultivation/breakthrough", {})
+    api<{ result: BreakthroughResult; state: GameState }>("POST", "/cultivation/breakthrough", {
+      characterId: me.id,
+    })
       .then(({ result, state }) => {
         setState(state);
         setMessage(
@@ -137,14 +144,14 @@ function Cultivation({ player }: { player: Player }) {
 
   return (
     <Card className="flex flex-col gap-2">
-      <p className="m-0 text-2xl text-gold">{realm.name}</p>
+      <CharacterPicker player={player} />
       <ProgressBar
-        value={last ? 1 : player.cultivationExp / realm.expToNext}
+        value={last ? 1 : me.cultivationExp / realm.expToNext}
         label="Tu vi"
         color="var(--color-qi)"
       />
       <p className="m-0 text-lg text-muted">
-        <SmallIcon icon="tu-vi" /> Tu vi {fmt(player.cultivationExp)}
+        <SmallIcon icon="tu-vi" /> Tu vi {fmt(me.cultivationExp)}
         {last ? "" : ` / ${fmt(realm.expToNext)}`}
         {target ? " · đã tới bình cảnh" : ""}
       </p>

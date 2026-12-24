@@ -95,14 +95,18 @@ describe.skipIf(!DATABASE_URL)("đăng nhập, hồ sơ, trạng thái", () => {
     const player = res.json().data.player;
     expect(player).toMatchObject({
       name: "Tuấn",
-      realmLevel: 0,
-      cultivationExp: 0,
       version: 0,
       currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
       spiritRoot: { rerollsLeft: 3 },
       zones: [],
     });
     expect(player.spiritRoot.elements.length).toBeGreaterThanOrEqual(1);
+    expect(player.characters[0]).toMatchObject({
+      realmLevel: 0,
+      cultivationExp: 0,
+      daoSeeds: [],
+      techniques: [],
+    });
     const unlocked = player.characters.filter((c: { unlocked: boolean }) => c.unlocked);
     expect(unlocked.map((c: { id: string }) => c.id)).toEqual(["kiem-tu", "hoa-phap-tu"]);
     expect((await call("GET", "/state")).json().data).toEqual(res.json().data);

@@ -7,7 +7,7 @@ import {
   scrollCode,
 } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { currencies, players } from "../src/db/schema.ts";
+import { characters, currencies } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -31,6 +31,7 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     call("POST", "/dev/grant", { stacks: [{ code: scrollCode(techniqueId), quality, qty }] });
   const learn = (techniqueId: string, quality: string) =>
     call("POST", "/techniques/learn", { techniqueId, quality });
+  const KIEM = { characterId: "kiem-tu" };
   const code = (res: { json: () => { error?: { code: string } } }) => res.json().error?.code;
 
   beforeAll(async () => {
@@ -50,7 +51,6 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       techniqueId: "hau-tho-quyet",
       quality: "pham",
       layer: 1,
-      equipped: false,
     });
     const s = await state();
     expect(s.techniques).toHaveLength(1);
@@ -72,7 +72,7 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     await scroll("hau-tho-quyet", "pham");
     expect(code(await learn("hau-tho-quyet", "pham"))).toBe("TECHNIQUE_KNOWN");
     await scroll("hau-tho-quyet", "linh");
-    await database.db.update(players).set({ realmLevel: 4 });
+    await database.db.update(characters).set({ realmLevel: 4 });
     const up = (await learn("hau-tho-quyet", "linh")).json().data;
     expect(up.technique).toMatchObject({ quality: "linh", layer: 1 });
   });
@@ -104,19 +104,31 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       await learn(id, "pham");
     }
     for (const id of ["kim-phong-kiem-quyet", "van-moc-sinh-sat", "huyen-thuy-chan-quyet"])
-      expect((await call("POST", `/techniques/${id}/equip`)).statusCode).toBe(200);
-    expect(code(await call("POST", "/techniques/phan-thien-hoa-dien/equip"))).toBe("SLOT_FULL");
-    await call("POST", "/techniques/van-moc-sinh-sat/unequip");
-    expect((await call("POST", "/techniques/phan-thien-hoa-dien/equip")).statusCode).toBe(200);
+      expect((await call("POST", `/techniques/${id}/equip`, KIEM)).statusCode).toBe(200);
+    expect(code(await call("POST", "/techniques/phan-thien-hoa-dien/equip", KIEM))).toBe(
+      "SLOT_FULL",
+    );
+    await call("POST", "/techniques/van-moc-sinh-sat/unequip", KIEM);
+    expect((await call("POST", "/techniques/phan-thien-hoa-dien/equip", KIEM)).statusCode).toBe(
+      200,
+    );
+    // Hỏa pháp tu lắp riêng, không đụng ô của Kiếm tu.
+    const hoa = { characterId: "hoa-phap-tu" };
+    expect((await call("POST", "/techniques/van-moc-sinh-sat/equip", hoa)).statusCode).toBe(200);
+    const list = (await state()).characters as { id: string; techniques: string[] }[];
+    expect(list.find((c) => c.id === "hoa-phap-tu")?.techniques).toEqual(["van-moc-sinh-sat"]);
+    expect(list.find((c) => c.id === "kiem-tu")?.techniques).toHaveLength(3);
     // Lắp lại món đã lắp không tính thêm ô.
-    expect((await call("POST", "/techniques/phan-thien-hoa-dien/equip")).statusCode).toBe(200);
+    expect((await call("POST", "/techniques/phan-thien-hoa-dien/equip", KIEM)).statusCode).toBe(
+      200,
+    );
   });
 
   it("vào trận: công pháp và bí thuật đã lắp nằm trong cấu hình; tâm pháp tăng tu vi sau trận", async () => {
     await scroll("ly-hoa-kiem-tam", "pham");
     await learn("ly-hoa-kiem-tam", "pham");
-    await call("POST", "/techniques/ly-hoa-kiem-tam/equip");
-    await call("POST", "/techniques/hau-tho-quyet/equip");
+    await call("POST", "/techniques/ly-hoa-kiem-tam/equip", KIEM);
+    await call("POST", "/techniques/hau-tho-quyet/equip", KIEM);
     const run = (
       await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" })
     ).json().data;

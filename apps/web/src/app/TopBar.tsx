@@ -2,7 +2,7 @@ import { GAME_DATA, meridianPoints, REALMS } from "@tt/shared";
 import { Link } from "react-router";
 import type { Player } from "../api/game.tsx";
 import { CharacterIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
-import { useSelectedCharacter } from "./selected-character.ts";
+import { useSelectedRow } from "./selected-character.ts";
 
 const CURRENCIES = [
   ["linh-thach", "Linh thạch"],
@@ -25,7 +25,7 @@ export const hasMeridianPoints = (player: Player): boolean =>
 
 /** Thanh trên mọi màn. Ngộ đạo chỉ tiêu ở Công pháp nên hiện ở đó, chừa chỗ cho tên cảnh giới. */
 export function TopBar({ player }: { player: Player }) {
-  const character = useSelectedCharacter(player);
+  const me = useSelectedRow(player);
   return (
     <header className="flex shrink-0 items-center gap-2 bg-bar px-3 pb-2 pt-[max(8px,env(safe-area-inset-top))] shadow-[inset_0_-2px_var(--color-line)]">
       <Link
@@ -33,12 +33,12 @@ export function TopBar({ player }: { player: Player }) {
         aria-label="Xem tu sĩ và chỉ số"
         className="px-frame grid size-10 shrink-0 place-items-center overflow-hidden bg-panel-2 [--px-c:var(--color-gold)]"
       >
-        <CharacterIcon character={character} />
+        <CharacterIcon character={me.id} />
       </Link>
       <div className="min-w-0 flex-1 leading-none">
         <div className="truncate text-xl leading-none text-gold">{player.name}</div>
         <div className="mt-0.5 truncate text-base leading-none text-muted">
-          {REALMS[player.realmLevel]?.name}
+          {GAME_DATA.characters.find((c) => c.id === me.id)?.name} · {REALMS[me.realmLevel]?.name}
         </div>
       </div>
       {CURRENCIES.map(([code, name]) => {

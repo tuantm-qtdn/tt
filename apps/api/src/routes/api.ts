@@ -2,6 +2,7 @@ import {
   AbandonRunRequest,
   ClaimAchievementsRequest,
   BreakthroughRequest,
+  EquipTechniqueRequest,
   ChooseDaoSeedRequest,
   CreatePlayerRequest,
   ResetRequest,
@@ -189,13 +190,14 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
 
       api.post("/cultivation/breakthrough", async (req) => {
-        const { pillQuality } = parse(BreakthroughRequest, req.body);
-        const result = await doBreakthrough(deps.db, pillQuality, deps.seed());
+        const { characterId, pillQuality } = parse(BreakthroughRequest, req.body);
+        const result = await doBreakthrough(deps.db, characterId, pillQuality, deps.seed());
         return ok({ result, state: await loadState(deps.db) });
       });
 
       api.post("/cultivation/dao-seed", async (req) => {
-        await chooseDaoSeed(deps.db, parse(ChooseDaoSeedRequest, req.body).seedId);
+        const { characterId, seedId } = parse(ChooseDaoSeedRequest, req.body);
+        await chooseDaoSeed(deps.db, characterId, seedId);
         return ok(await loadState(deps.db));
       });
 
@@ -230,10 +232,12 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         return ok(await learnTechnique(deps.db, parse(LearnTechniqueRequest, req.body)));
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/equip", async (req) => {
-        return ok(await equipTechnique(deps.db, techniqueParam(req.params.id)));
+        const { characterId } = parse(EquipTechniqueRequest, req.body);
+        return ok(await equipTechnique(deps.db, techniqueParam(req.params.id), characterId));
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/unequip", async (req) => {
-        return ok(await unequipTechnique(deps.db, techniqueParam(req.params.id)));
+        const { characterId } = parse(EquipTechniqueRequest, req.body);
+        return ok(await unequipTechnique(deps.db, techniqueParam(req.params.id), characterId));
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/upgrade", async (req) => {
         return ok(await upgradeTechnique(deps.db, techniqueParam(req.params.id)));
