@@ -15,6 +15,9 @@ export interface HudSnapshot {
   fps: number;
   dead: boolean;
   timeUp: boolean;
+  /** Bậc tốc độ đang chọn (chỉ số TEMPOS) và có đang hiệu lực không: tới boss thì về x1. */
+  tempo: number;
+  tempoHeld: boolean;
   paused: boolean;
   /** Máu boss 0..1, null khi chưa có boss. */
   boss: number | null;
@@ -40,6 +43,8 @@ export interface LevelUpCard {
   element: string | null;
   /** Vì sao gặp lựa chọn này: chiêu của tu sĩ, công pháp nào. */
   origin: string | null;
+  /** Mã thần thông hoặc bị động đang cầm mà lựa chọn này hợp kích được cùng. */
+  fusesWith: string | null;
 }
 
 export interface LevelUpView {
@@ -51,6 +56,7 @@ export interface LevelUpView {
 export interface RunCommands {
   pause(): void;
   resume(): void;
+  setTempo(index: number): void;
   choose(index: number): void;
   retreat(): void;
   /** Kết quả trận để hiện màn tổng kết (chưa lưu ở giai đoạn 1). */

@@ -1,4 +1,4 @@
-import { difficultyOf, type ModeRules, type RunMode } from "@tt/shared";
+import { difficultyOf, type ModeRules, type RunMode, type Tempo } from "@tt/shared";
 
 export const MODES: readonly {
   id: RunMode;
@@ -62,4 +62,12 @@ export function rulesText(r: ModeRules): string[] {
   if (r.lootLuck > 0) out.push(`Cơ duyên khi rơi đồ +${r.lootLuck}`);
   if (r.itemLevelBonus > 0) out.push(`Đồ rơi cao hơn ${r.itemLevelBonus} cấp`);
   return out;
+}
+
+const vi = (v: number) => v.toLocaleString("vi-VN");
+
+/** Một dòng nói rõ một bậc tốc độ làm gì. */
+export function tempoText(t: Tempo): string {
+  if (t.rate === 1) return "×1: tốc độ thường.";
+  return `×${vi(t.rate)}: yêu thú ra nhanh gấp ${vi(t.rate)}, đi nhanh thêm ${Math.round((t.monsterSpeed - 1) * 100)}%; bù cho bạn ${t.damagePct}% sát thương, ${t.moveSpeedPct}% tốc chạy.`;
 }

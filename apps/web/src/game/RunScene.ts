@@ -1,4 +1,11 @@
-import { FX_MANIFEST, GAME_DATA, type GameData, maxLevelOf, type ZoneMechanic } from "@tt/shared";
+import {
+  FX_MANIFEST,
+  fusionHint,
+  GAME_DATA,
+  type GameData,
+  maxLevelOf,
+  type ZoneMechanic,
+} from "@tt/shared";
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
 import { Ambience } from "./ambience.ts";
@@ -194,6 +201,8 @@ export class RunScene extends Phaser.Scene {
     actives: [],
     passives: [],
     timeUp: false,
+    tempo: 0,
+    tempoHeld: false,
     paused: false,
     boss: null,
     bossPhase: 0,
@@ -376,6 +385,13 @@ export class RunScene extends Phaser.Scene {
     this.bridge.commands = {
       pause: () => this.setPaused(true),
       resume: () => this.setPaused(false),
+      setTempo: (i) => {
+        const at = w.steps;
+        if (!w.setTempo(i)) return;
+        this.recorder?.cmd(at, Cmd.Tempo, i);
+        this.hud.tempo = w.tempo;
+        this.bridge.emitHud(this.hud);
+      },
       retreat: () => {
         this.recorder?.cmd(w.steps, Cmd.Retreat);
         w.retreat();
@@ -470,6 +486,7 @@ export class RunScene extends Phaser.Scene {
                 id: c.id,
                 name: "Hồi phục",
                 desc: "Hồi 30% sinh lực.",
+                fusesWith: null,
                 level: 0,
                 maxLevel: 0,
                 element: null,
@@ -480,12 +497,14 @@ export class RunScene extends Phaser.Scene {
                 id: c.id,
                 name: "Linh thạch",
                 desc: "Nhận 10 linh thạch.",
+                fusesWith: null,
                 level: 0,
                 maxLevel: 0,
                 element: null,
                 origin: null,
               };
         }
+        const fusion = fusionHint(w.skills, c, w.cat);
         const def = c.kind === "active" ? w.cat.actives.get(c.id) : w.cat.passives.get(c.id);
         return {
           kind: c.kind,
@@ -495,6 +514,7 @@ export class RunScene extends Phaser.Scene {
           level: c.level,
           maxLevel: def ? maxLevelOf(def) : 1,
           element: c.kind === "active" ? (w.cat.actives.get(c.id)?.element ?? null) : null,
+          fusesWith: fusion && (c.kind === "active" ? fusion.passive : fusion.skill),
           origin: skillOrigin(c.id, w.character.startSkill, w.baseStats),
         };
       }),
@@ -555,7 +575,7 @@ export class RunScene extends Phaser.Scene {
     if (time - this.hudAt >= HUD_EVERY_MS || w.ended) {
       this.hudAt = time;
       const h = this.hud;
-      h.t = w.t;
+      h.t = w.clock;
       h.duration = w.zone.durationSec;
       h.hp = w.hp;
       h.maxHp = w.maxHp;
@@ -568,6 +588,8 @@ export class RunScene extends Phaser.Scene {
       h.fps = this.game.loop.actualFps;
       h.dead = w.dead;
       h.timeUp = w.timeUp;
+      h.tempo = w.tempo;
+      h.tempoHeld = w.tempoHeld;
       h.actives = w.skills.actives;
       h.passives = w.skills.passives;
       h.status = w.status;

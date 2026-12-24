@@ -59,8 +59,8 @@ export const techniqueLayerCost = (layer: number, quality: QualityId, mastery = 
   );
 
 /** Điểm thành thục mỗi công pháp đang lắp nhận sau một trận. */
-export const techniqueMasteryGain = (survivedSec: number, victory: boolean): number =>
-  Math.floor((survivedSec / 60) * TECHNIQUE_RULES.mastery.perMinute) +
+export const techniqueMasteryGain = (playSec: number, victory: boolean): number =>
+  Math.floor((playSec / 60) * TECHNIQUE_RULES.mastery.perMinute) +
   (victory ? TECHNIQUE_RULES.mastery.victory : 0);
 
 /** Cộng điểm, đủ thì lên tầng (có thể nhiều tầng). Tầng cao nhất không giữ điểm thừa. */

@@ -26,6 +26,8 @@ import {
   Rng,
   rollLevelUpChoices,
   startingSkills,
+  type Tempo,
+  TEMPOS,
   type RunModifiers,
   type RunResult,
   runModifiers,
@@ -118,8 +120,17 @@ export class World {
     FX_MANIFEST.map((f, i) => [f.key, i]),
   );
 
+  /** Giây thật đã mô phỏng: hồi chiêu, bất tử, cơ chế giới tính theo số này. */
   t = 0;
   steps = 0;
+  /** Đồng hồ trận: đợt yêu thú, tinh anh, linh đàn, boss. Bằng `t` khi không tăng tốc. */
+  clock = 0;
+  /** Số bước đồng hồ trận chạy dư ra nhờ tăng tốc. */
+  private extraSteps = 0;
+  /** Bậc tốc độ người chơi chọn, chỉ số trong TEMPOS. */
+  tempo = 0;
+  /** Bậc đang có hiệu lực: tới boss thì luôn là x1. */
+  pace: Tempo = TEMPOS[0];
 
   // Người chơi
   px = 0;
@@ -385,7 +396,7 @@ export class World {
     const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
     this.maxHp = this.baseStats.maxHp * (1 + mods.maxHp / 100);
     this.hp = Math.min(this.maxHp, this.maxHp * ratio);
-    this.moveSpeed = p.moveSpeed * (1 + mods.moveSpeed / 100);
+    this.moveSpeed = p.moveSpeed * (1 + (mods.moveSpeed + this.pace.moveSpeedPct) / 100);
     this.magnet = p.magnet * (1 + mods.magnet / 100);
     this.skills = { ...this.skills, luck: mods.luck };
     const skills: (ActiveSkill | null)[] = [];
@@ -419,7 +430,7 @@ export class World {
   private hitExtra(element: ElementId): number {
     let pct = this.baseStats.elementDamage[element] ?? 0;
     for (const l of this.lowHpMight) if (this.hp < this.maxHp * l.below) pct += l.value;
-    return 1 + pct / 100;
+    return (1 + pct / 100) * (1 + this.pace.damagePct / 100);
   }
 
   /** Thần thông ở ô `slot` đánh trúng yêu thú i. */
@@ -535,7 +546,8 @@ export class World {
       critDmg: this.baseStats.critDmg,
       extra:
         (1 + (this.baseStats.elementDamage[element] ?? 0) / 100) *
-        (m.tier === "normal" ? 1 : 1 + this.baseStats.bossDamage / 100),
+        (m.tier === "normal" ? 1 : 1 + this.baseStats.bossDamage / 100) *
+        (1 + this.pace.damagePct / 100),
     });
     const damage = this.throughShield(i, raw);
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
@@ -613,7 +625,7 @@ export class World {
 
   private chestText(out: ChestOutcome): string {
     if (out.kind === "fused")
-      return `Dung hợp: ${this.cat.actives.get(out.fusion.result)?.name ?? out.fusion.result}`;
+      return `Hợp kích: ${this.cat.actives.get(out.fusion.result)?.name ?? out.fusion.result}`;
     if (out.kind !== "upgraded") return "Rương: đã đạt tối đa";
     const name =
       this.cat.actives.get(out.id)?.name ?? this.cat.passives.get(out.id)?.name ?? out.id;
@@ -622,6 +634,25 @@ export class World {
 
   get ended(): boolean {
     return this.status !== null;
+  }
+
+  /** Đổi tốc độ trận; có hiệu lực từ bước kế. */
+  setTempo(index: number): boolean {
+    if (this.status || !TEMPOS[index] || index === this.tempo) return false;
+    this.tempo = index;
+    return true;
+  }
+
+  /** Đang đánh boss: tốc độ về x1 dù người chơi chọn bậc nào. */
+  get tempoHeld(): boolean {
+    return this.timeUp || this.floor?.boss != null;
+  }
+
+  private updatePace(): void {
+    const next = this.tempoHeld ? TEMPOS[0] : (TEMPOS[this.tempo] ?? TEMPOS[0]);
+    if (next === this.pace) return;
+    this.pace = next;
+    this.applySkills();
   }
 
   /** Rút lui giữa trận: giữ những gì đã có, mất thưởng hoàn thành. */
@@ -633,7 +664,8 @@ export class World {
   toResult(): RunResult {
     return {
       status: this.status ?? "retreat",
-      survivedSec: this.t,
+      survivedSec: this.clock,
+      playSec: this.t,
       kills: this.kills,
       elitesKilled: this.elitesKilled,
       bossKilled: this.bossKilled,
@@ -656,10 +688,13 @@ export class World {
   /** Một bước mô phỏng. (ix, iy) là hướng di chuyển, độ dài tối đa 1. */
   step(dt: number, ix: number, iy: number): void {
     if (this.status) return;
+    this.updatePace();
     this.steps++;
+    this.extraSteps += this.pace.rate - 1;
     // Nhân thay vì cộng dồn để 54.000 bước không trôi số thực (900 thay vì 899,9999).
     this.t = Math.round(this.steps * dt * 1e6) / 1e6;
-    if (!this.timeUp && this.t >= this.zone.durationSec) this.timeUp = true;
+    this.clock = Math.round((this.steps + this.extraSteps) * dt * 1e6) / 1e6;
+    if (!this.timeUp && this.clock >= this.zone.durationSec) this.timeUp = true;
 
     const len = Math.hypot(ix, iy);
     if (len > 1) {
@@ -697,7 +732,7 @@ export class World {
     this.dao.update(dt, ix, iy);
     this.encounters.update(dt);
     this.hazards.update(dt);
-    if (!this.status && this.t > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
+    if (!this.status && this.clock > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
       this.status = "retreat";
     const before = this.level;
     this.updateGems(dt);
@@ -705,14 +740,14 @@ export class World {
   }
 
   private spawn(): void {
-    const budget = spawnBudget(this.zone, this.t);
+    const budget = spawnBudget(this.zone, this.clock);
     const max = this.data.runRules.maxAliveMonsters;
     while (this.spawned < budget) {
       this.spawned++;
       const { monster, hpScale, dmgScale } = pickSpawn(
         this.rngSpawn,
         this.zone,
-        this.t,
+        this.clock,
         this.monsterById,
       );
       if (this.aliveNormal >= max) {
@@ -749,7 +784,7 @@ export class World {
     const f = floors[this.floorsCleared];
     if (!f) return;
     if (this.floorBreak > 0) {
-      this.floorBreak -= dt;
+      this.floorBreak -= dt * this.pace.rate;
       return;
     }
     if (f.boss && !this.floorBossOut) {
@@ -761,7 +796,7 @@ export class World {
       if (this.alive > 0) this.killWithin(Infinity);
       return;
     }
-    this.floorSec += dt;
+    this.floorSec += dt * this.pace.rate;
     const due = Math.min(f.count, Math.floor(this.floorSec * f.perSec + 1e-9));
     while (this.floorSpawned < due) {
       this.floorSpawned++;
@@ -859,6 +894,7 @@ export class World {
           (slowed > 0 ? 1 - (this.mslow[i] ?? 0) : 1) *
           (this.mspeed[i] ?? 1) *
           this.rules.speedMult *
+          this.pace.monsterSpeed *
           this.hazards.monsterSpeed(x, y) *
           this.dao.monsterSpeed(d, m.tier === "boss") *
           this.pets.monsterSpeed(d, m.tier === "boss");
@@ -1122,7 +1158,7 @@ export class World {
   fillTo(target: number): void {
     const max = Math.min(target, this.data.runRules.maxAliveMonsters);
     while (this.aliveNormal < max) {
-      const { monster, hpScale } = pickSpawn(this.rngMisc, this.zone, this.t, this.monsterById);
+      const { monster, hpScale } = pickSpawn(this.rngMisc, this.zone, this.clock, this.monsterById);
       const a = this.rngMisc.float(0, TAU);
       const r = this.rngMisc.float(this.spawnRadius * 0.4, this.spawnRadius);
       if (
