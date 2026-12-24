@@ -19,6 +19,7 @@ import { AccountBanner } from "./TaiKhoan.tsx";
 import { HuongDanCard } from "./HuongDanPage.tsx";
 import { modeName } from "./mode-text.ts";
 import { RootView } from "./GateScreens.tsx";
+import { assetUrl } from "../asset.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmt = (n: number) => n.toLocaleString("vi-VN");
@@ -32,7 +33,7 @@ export function DongPhuPage() {
       <div
         className="relative h-[240px] shrink-0 bg-no-repeat"
         style={{
-          backgroundImage: "url(/sprites/scene-dong-phu.png)",
+          backgroundImage: `url(${assetUrl("sprites/scene-dong-phu.png")})`,
           backgroundSize: "1536px 384px",
           backgroundPosition: "center -72px",
           imageRendering: "pixelated",

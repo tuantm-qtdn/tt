@@ -1,6 +1,5 @@
 import { GAME_DATA, metaBlocker, metaCost, metaSpent, type MetaNode } from "@tt/shared";
 import { useState } from "react";
-import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
@@ -17,7 +16,7 @@ const vnd = (n: number) => n.toLocaleString("vi-VN");
 /** Màn Linh mạch (mục 1.8b, T27): cây dùng chung cho mọi tu sĩ, mua bằng linh thạch. */
 export function LinhMachPage() {
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [sel, setSel] = useState<string | null>(GAME_DATA.metaNodes[0]?.id ?? null);
   const [msg, setMsg] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -52,9 +51,8 @@ export function LinhMachPage() {
   const buy = (m: MetaNode) => {
     setBusy(true);
     setMsg(null);
-    api<{ level: number; cost: number }>("POST", "/meta/upgrade", { nodeId: m.id })
-      .then(async (r) => {
-        await refresh();
+    act<{ level: number; cost: number }>("/meta/upgrade", { nodeId: m.id })
+      .then((r) => {
         setMsg(`Đã lên cấp ${r.level}, trừ ${vnd(r.cost)} linh thạch.`);
       })
       .catch((e: unknown) => setMsg(errText(e)))
@@ -73,9 +71,8 @@ export function LinhMachPage() {
     setBusy(true);
     setAsking(false);
     setMsg(null);
-    api<{ refunded: number }>("POST", "/meta/reset")
-      .then(async (r) => {
-        await refresh();
+    act<{ refunded: number }>("/meta/reset")
+      .then((r) => {
         setMsg(`Đã tẩy tủy, hoàn ${vnd(r.refunded)} linh thạch.`);
       })
       .catch((e: unknown) => setMsg(errText(e)))

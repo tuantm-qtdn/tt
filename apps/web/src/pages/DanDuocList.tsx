@@ -1,6 +1,5 @@
 import { GAME_DATA, QUALITIES, type QualityId, type UsePillResult } from "@tt/shared";
 import { useState } from "react";
-import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
@@ -25,7 +24,7 @@ function resultText(r: UsePillResult): string {
 export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
   const player = usePlayer();
   const me = useSelectedRow(player);
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   if (!player) return null;
@@ -40,9 +39,8 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
   const use = (code: string, quality: QualityId) => {
     setBusy(true);
     setMsg(null);
-    api<UsePillResult>("POST", "/pills/use", { characterId: me.id, code, quality })
-      .then(async (r) => {
-        await refresh();
+    act<UsePillResult>("/pills/use", { characterId: me.id, code, quality })
+      .then((r) => {
         setMsg(resultText(r));
       })
       .catch((e: unknown) => setMsg(errText(e)))

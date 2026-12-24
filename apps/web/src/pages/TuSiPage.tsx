@@ -19,7 +19,6 @@ import {
 } from "@tt/shared";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
 import { useSheet } from "../api/sheet.ts";
@@ -34,6 +33,7 @@ import { Segmented } from "../components/ui/Segmented.tsx";
 import { CharacterIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { fmtPart, fmtSheet, SHEET_STAT_INFO, SOURCE_NAME } from "./sheet-text.ts";
+import { assetUrl } from "../asset.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -109,7 +109,7 @@ const Portrait = ({ c, dim = false }: { c: Character; dim?: boolean }) => (
   <div
     className="px-frame grid h-[136px] w-full place-items-center"
     style={{
-      backgroundImage: "linear-gradient(#0a0d1499, #0a0d1499), url(/sprites/scene-dong-phu.png)",
+      backgroundImage: `linear-gradient(#0a0d1499, #0a0d1499), url(${assetUrl("sprites/scene-dong-phu.png")})`,
       backgroundSize: "auto, 1024px 256px",
       backgroundPosition: "0 0, -600px -76px",
       imageRendering: "pixelated",
@@ -327,18 +327,15 @@ function Locked({
   player: Player;
   onUnlocked: () => void;
 }) {
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const cond = characterUnlock(c, { realmLevel: highestRealm(player), ...player.records });
   const unlock = () => {
     setBusy(true);
     setMsg(null);
-    api("POST", `/characters/${c.id}/unlock`)
-      .then(async () => {
-        await refresh();
-        onUnlocked();
-      })
+    act(`/characters/${c.id}/unlock`)
+      .then(onUnlocked)
       .catch((e: unknown) => {
         setMsg(errText(e));
         setBusy(false);

@@ -1,4 +1,5 @@
-import { join, sep } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import fastifyCookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
@@ -53,14 +54,31 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   return app;
 }
 
+/** Hash nội dung của hình và tiếng, do bản build của web ghi ra (apps/web/scripts/asset-versions.ts). */
+function readVersions(root: string): Record<string, string> {
+  try {
+    return JSON.parse(readFileSync(join(root, "asset-versions.json"), "utf8")) as Record<
+      string,
+      string
+    >;
+  } catch {
+    return {};
+  }
+}
+
 /** Phục vụ web cùng địa chỉ với API, nên không cần CORS. */
 function serveWeb(app: FastifyInstance, root: string): void {
+  const versions = readVersions(root);
   app.register(fastifyStatic, {
     root,
     cacheControl: false,
     setHeaders: (reply, path) => {
-      // Chỉ file trong assets/ có hash trong tên nên mới cache lâu được.
-      const hashed = path.startsWith(join(root, "assets") + sep);
+      // Cache lâu được khi địa chỉ đổi theo nội dung: file trong assets/ có hash trong tên, hình và
+      // tiếng có ?v=<hash>. Hash phải đúng với file đang có, để lúc deploy không cache nhầm bản cũ.
+      const v = (reply.request.query as { v?: unknown }).v;
+      const hashed =
+        path.startsWith(join(root, "assets") + sep) ||
+        (typeof v === "string" && versions[relative(root, path).split(sep).join("/")] === v);
       reply.header("cache-control", hashed ? "public, max-age=31536000, immutable" : "no-cache");
     },
   });

@@ -17,34 +17,36 @@ type GameRecords = NonNullable<GameState["player"]>["records"];
 
 /** Thành tích tích lũy dùng cho điều kiện mở khóa tu sĩ (mục 1.8b). */
 export async function playerRecords(db: Db | Tx, playerId: string): Promise<GameRecords> {
-  const [r] = await db
-    .select({
-      elites: sql<string>`coalesce(sum((${runs.result}->>'elitesKilled')::int), 0)`,
-      wins: sql<string>`count(*) filter (where ${runs.result}->>'status' = 'victory')`,
-    })
-    .from(runs)
-    .where(eq(runs.playerId, playerId));
-  const [c] = await db
-    .select({
-      crafts: sql<string>`coalesce(sum(coalesce((${eventLog.payload}->'req'->>'times')::int, 1)), 0)`,
-    })
-    .from(eventLog)
-    .where(and(eq(eventLog.playerId, playerId), eq(eventLog.type, "alchemy.crafted")));
-  const zones = await db
-    .selectDistinct({ zoneId: zoneProgress.zoneId })
-    .from(zoneProgress)
-    .where(
-      and(
-        eq(zoneProgress.playerId, playerId),
-        eq(zoneProgress.cleared, true),
-        // Phá một trọng tháp không phải phá đảo giới.
-        ne(zoneProgress.mode, "leo-thap"),
+  const [[r], [c], zones, [t]] = await Promise.all([
+    db
+      .select({
+        elites: sql<string>`coalesce(sum((${runs.result}->>'elitesKilled')::int), 0)`,
+        wins: sql<string>`count(*) filter (where ${runs.result}->>'status' = 'victory')`,
+      })
+      .from(runs)
+      .where(eq(runs.playerId, playerId)),
+    db
+      .select({
+        crafts: sql<string>`coalesce(sum(coalesce((${eventLog.payload}->'req'->>'times')::int, 1)), 0)`,
+      })
+      .from(eventLog)
+      .where(and(eq(eventLog.playerId, playerId), eq(eventLog.type, "alchemy.crafted"))),
+    db
+      .selectDistinct({ zoneId: zoneProgress.zoneId })
+      .from(zoneProgress)
+      .where(
+        and(
+          eq(zoneProgress.playerId, playerId),
+          eq(zoneProgress.cleared, true),
+          // Phá một trọng tháp không phải phá đảo giới.
+          ne(zoneProgress.mode, "leo-thap"),
+        ),
       ),
-    );
-  const [t] = await db
-    .select({ floor: sql<string>`coalesce(sum(${zoneProgress.bestFloor}), 0)` })
-    .from(zoneProgress)
-    .where(and(eq(zoneProgress.playerId, playerId), eq(zoneProgress.mode, "leo-thap")));
+    db
+      .select({ floor: sql<string>`coalesce(sum(${zoneProgress.bestFloor}), 0)` })
+      .from(zoneProgress)
+      .where(and(eq(zoneProgress.playerId, playerId), eq(zoneProgress.mode, "leo-thap"))),
+  ]);
   return {
     // Trọng trên chỉ mở khi đã phá trọng dưới, nên tổng số tầng chính là tầng cao nhất.
     towerFloor: Number(t?.floor ?? 0),

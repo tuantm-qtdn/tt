@@ -1,5 +1,6 @@
 import type { ElementId } from "@tt/shared";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { assetUrl } from "../../asset.ts";
 
 /** Phần của file /fx/<khóa>.json mà giao diện cần. */
 interface Sheet {
@@ -16,12 +17,14 @@ function loadSheet(name: string): Promise<Sheet> {
   let p = sheets.get(name);
   if (!p) {
     p = Promise.all([
-      fetch(`/fx/${name}.json`).then((r) => r.json() as Promise<{ meta: { pixelfx: Sheet } }>),
+      fetch(assetUrl(`fx/${name}.json`)).then(
+        (r) => r.json() as Promise<{ meta: { pixelfx: Sheet } }>,
+      ),
       new Promise<void>((ok, fail) => {
         const img = new Image();
         img.onload = () => ok();
         img.onerror = () => fail(new Error(name));
-        img.src = `/fx/${name}.png`;
+        img.src = assetUrl(`fx/${name}.png`);
       }),
     ]).then(([j]) => j.meta.pixelfx);
     p.catch(() => sheets.delete(name));
@@ -129,7 +132,7 @@ export function Fx({ name, zoom = 1, loop, onDone, className = "", style, cover 
       style={{
         width: w,
         height: h,
-        backgroundImage: `url(/fx/${name}.png)`,
+        backgroundImage: `url(${assetUrl(`fx/${name}.png`)})`,
         imageRendering: "pixelated",
         ...(cover ? {} : { zoom }),
         ...style,

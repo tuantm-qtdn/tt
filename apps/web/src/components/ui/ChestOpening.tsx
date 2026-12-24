@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { assetUrl } from "../../asset.ts";
 
 /** Lưới khung của /fx/chest-open.png (chest-open.json), 30 khung mỗi giây. */
 const FRAME = { w: 176, h: 112, columns: 10, rows: 14 };
@@ -10,7 +11,7 @@ const ZOOM = 2;
 /** Phần trống phía trên khung hình, pixel gốc; cắt bớt cho bảng gọn. */
 const CROP_TOP = 32;
 
-export const CHEST_FX = "/fx/chest-open.png";
+export const CHEST_FX = assetUrl("fx/chest-open.png");
 
 const position = (frame: number) =>
   `-${(frame % FRAME.columns) * FRAME.w * ZOOM}px -${(Math.floor(frame / FRAME.columns) * FRAME.h + CROP_TOP) * ZOOM}px`;

@@ -21,7 +21,7 @@ import {
   type SalvageResult,
   SHEET_STATS,
 } from "@tt/shared";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
@@ -50,12 +50,15 @@ export function fmtStat(stat: GearStat, value: number): string {
   return `${info.name} ${v < 0 ? "−" : "+"}${Math.abs(v).toLocaleString("vi-VN")}${info.pct ? "%" : ""}`;
 }
 
+/** Lệnh ở màn này đều làm đổi túi đồ. */
+const BAG = { items: true };
+
 type SortKey = "quality" | "power" | "level";
 
 /** Màn Hành trang (mục 2.7): túi đồ lọc theo nhóm và phẩm, xem trước chỉ số khi mặc. */
 export function HanhTrangPage() {
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { act, refresh } = useGame();
   const { items, error, load } = useInventory();
   const characterId = useSelectedCharacter(player);
   const [params, setParams] = useSearchParams();
@@ -68,11 +71,6 @@ export function HanhTrangPage() {
   const [view, setView] = useState<"gear" | "pills" | "herbs" | "furnaces">("gear");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-
-  /** Sau mỗi lệnh: tải lại túi đồ và tài nguyên. */
-  const after = useCallback(async () => {
-    await Promise.all([load(), refresh()]);
-  }, [load, refresh]);
 
   const worn = useMemo(
     () => (items ?? []).filter((i) => i.equippedBy === characterId),
@@ -119,14 +117,22 @@ export function HanhTrangPage() {
     setMsg(null);
     (async () => {
       try {
-        for (const i of picks)
-          await api("POST", `/characters/${characterId}/equip`, { itemId: i.id });
+        // Mỗi món một ô riêng nên gửi cùng lúc được; món cuối gửi sau để nhận về túi đã đủ thay đổi.
+        const wear = (i: ItemView) =>
+          [`/characters/${characterId}/equip`, { itemId: i.id }] as const;
+        const last = picks[picks.length - 1] as ItemView;
+        const sent = await Promise.allSettled(
+          picks.slice(0, -1).map((i) => api("POST", ...wear(i))),
+        );
+        await act(...wear(last), BAG);
+        const failed = sent.find((s) => s.status === "rejected");
+        if (failed) throw failed.reason;
         setMsg(`Đã mặc ${picks.length} món tốt hơn.`);
       } catch (e) {
         setMsg(errText(e));
+        // Lỗi giữa chừng thì vài món đã mặc: vẫn tải lại.
+        await Promise.all([load(), refresh()]);
       }
-      // Lỗi giữa chừng thì vài món đã mặc: vẫn tải lại.
-      await after();
     })().finally(() => setBusy(false));
   };
 
@@ -252,15 +258,9 @@ export function HanhTrangPage() {
           characterId={characterId}
           worn={worn}
           onClose={() => setOpenId(null)}
-          onChanged={after}
         />
       ) : null}
-      <BulkSalvage
-        open={bulkOpen}
-        items={items ?? []}
-        onClose={() => setBulkOpen(false)}
-        onDone={after}
-      />
+      <BulkSalvage open={bulkOpen} items={items ?? []} onClose={() => setBulkOpen(false)} />
     </div>
   );
 }
@@ -355,15 +355,14 @@ function ItemDetail({
   characterId,
   worn,
   onClose,
-  onChanged,
 }: {
   item: ItemView;
   player: Player;
   characterId: string;
   worn: readonly ItemView[];
   onClose: () => void;
-  onChanged: () => Promise<void>;
 }) {
+  const { act } = useGame();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmSalvage, setConfirmSalvage] = useState(false);
@@ -399,8 +398,7 @@ function ItemDetail({
     setMsg(null);
     setConfirmSalvage(false);
     fn()
-      .then(async (m) => {
-        await onChanged();
+      .then((m) => {
         setMsg(m);
       })
       .catch((e: unknown) => setMsg(errText(e)))
@@ -512,10 +510,10 @@ function ItemDetail({
           onClick={() =>
             run(async () => {
               if (mine) {
-                await api("POST", `/characters/${characterId}/unequip`, { slot: item.slot });
+                await act(`/characters/${characterId}/unequip`, { slot: item.slot }, BAG);
                 return "Đã tháo.";
               }
-              await api("POST", `/characters/${characterId}/equip`, { itemId: item.id });
+              await act(`/characters/${characterId}/equip`, { itemId: item.id }, BAG);
               return "Đã mặc.";
             })
           }
@@ -529,7 +527,7 @@ function ItemDetail({
             disabled={busy || item.locked || maxed || !canPay}
             onClick={() =>
               run(async () => {
-                const r = await api<EnhanceResult>("POST", `/items/${item.id}/enhance`);
+                const r = await act<EnhanceResult>(`/items/${item.id}/enhance`, undefined, BAG);
                 return r.success
                   ? `Cường hóa thành công: +${r.item.enhanceLevel}`
                   : "Cường hóa thất bại, mất nguyên liệu.";
@@ -543,7 +541,7 @@ function ItemDetail({
             disabled={busy}
             onClick={() =>
               run(async () => {
-                await api("POST", `/items/${item.id}/lock`, { locked: !item.locked });
+                await act(`/items/${item.id}/lock`, { locked: !item.locked }, BAG);
                 return item.locked ? "Đã mở khóa." : "Đã khóa.";
               })
             }
@@ -560,7 +558,7 @@ function ItemDetail({
                 return;
               }
               run(async () => {
-                await api<SalvageResult>("POST", "/items/salvage", { ids: [item.id] });
+                await act<SalvageResult>("/items/salvage", { ids: [item.id] }, BAG);
                 onClose();
                 return null;
               });
@@ -585,13 +583,12 @@ function BulkSalvage({
   open,
   items,
   onClose,
-  onDone,
 }: {
   open: boolean;
   items: ItemView[];
   onClose: () => void;
-  onDone: () => Promise<void>;
 }) {
+  const { act } = useGame();
   const [below, setBelow] = useState<QualityId>("linh");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -626,9 +623,8 @@ function BulkSalvage({
           disabled={busy || targets.length === 0}
           onClick={() => {
             setBusy(true);
-            api<SalvageResult>("POST", "/items/salvage", { belowQuality: below })
-              .then(async (r) => {
-                await onDone();
+            act<SalvageResult>("/items/salvage", { belowQuality: below }, BAG)
+              .then((r) => {
                 setMsg(`Đã phân giải ${r.salvaged} món, nhận ${r.tinhThiet} tinh thiết.`);
               })
               .catch((e: unknown) => setMsg(errText(e)))
