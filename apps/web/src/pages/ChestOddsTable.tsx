@@ -9,12 +9,14 @@ import {
   PETS,
   QUALITIES,
   RECIPE_DROP,
+  RUN_REWARDS,
   stackName,
   TECHNIQUE_KINDS,
   unknownRecipes,
   type Zone,
 } from "@tt/shared";
 import type { ReactNode } from "react";
+import { ElementTag } from "../components/ui/Affinity.tsx";
 import { AlchemyIcon, ItemIcon, PetIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 
 /** Hai số lẻ vì Thần phẩm và quyển mạnh chỉ quanh 0,1%. */
@@ -75,6 +77,10 @@ export function ChestOddsTable({
   ]
     .map((g) => ({ ...g, list: entries.filter((e) => e.group === g.id) }))
     .filter((g) => g.list.length > 0);
+  const withElement = chestOdds(chest, zone).reduce(
+    (sum, o) => sum + o.chance * RUN_REWARDS.gear.elementChance[o.quality],
+    0,
+  );
   const missing = unknownRecipes(knownRecipes(recipes), zone.tier);
 
   return (
@@ -122,6 +128,22 @@ export function ChestOddsTable({
           ))
         )}
       </section>
+
+      {chest.id === "trang-bi" ? (
+        <section>
+          <h3 className="m-0 text-xl font-normal text-gold">Đồ có hệ</h3>
+          <p className="m-0">
+            {oddsText(withElement)} ra món mang một hệ ngũ hành, phẩm càng cao càng dễ có.
+            {zone.element ? (
+              <>
+                {" "}
+                {oddsText(RUN_REWARDS.gear.zoneElementShare)} trong số đó là hệ{" "}
+                <ElementTag id={zone.element} />.
+              </>
+            ) : null}
+          </p>
+        </section>
+      ) : null}
 
       {chest.id === "duoc" ? (
         <section>
