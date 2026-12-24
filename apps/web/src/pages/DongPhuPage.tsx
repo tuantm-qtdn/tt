@@ -185,7 +185,6 @@ function Cultivation({ player }: { player: Player }) {
         characterId={me.id}
         realmLevel={me.realmLevel}
         cultivationExp={me.cultivationExp}
-        buffs={player.buffs.filter((b) => (b.characterId ?? me.id) === me.id)}
         stacks={player.stacks}
       />
     </Card>

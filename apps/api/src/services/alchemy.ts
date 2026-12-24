@@ -1,4 +1,5 @@
 import {
+  BREAKTHROUGH_RULES,
   type CraftRequest,
   type CraftResult,
   craft,
@@ -18,7 +19,7 @@ import {
   type UsePillRequest,
   type UsePillResult,
 } from "@tt/shared";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { buffs, eventLog, players, stacks } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
@@ -131,7 +132,7 @@ export async function craftPills(db: Db, req: CraftRequest, seed: string): Promi
   });
 }
 
-/** POST /pills/use: tu vi đan cộng tu vi (đan độc làm giảm), buff đan cho trận sau, tẩy tủy. */
+/** POST /pills/use: tu vi đan cộng tu vi (đan độc làm giảm), buff đan cho trận sau, tẩy tủy, xóa Tâm ma. */
 export async function usePill(db: Db, req: UsePillRequest, seed: string): Promise<UsePillResult> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
@@ -208,6 +209,26 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
         .set({ version: p.version + 1 })
         .where(eq(players.id, p.id));
       result = { ...base, kind: "buff", buff: { code: recipe.id, value, runsLeft: effect.runs } };
+    } else if (effect.kind === "cleanse") {
+      const gone = await tx
+        .delete(buffs)
+        .where(
+          and(
+            eq(buffs.playerId, p.id),
+            eq(buffs.characterId, req.characterId),
+            eq(buffs.code, BREAKTHROUGH_RULES.heartDemon.code),
+            or(isNull(buffs.expiresAt), gt(buffs.expiresAt, new Date())),
+          ),
+        )
+        .returning();
+      // Báo lỗi thì cả giao dịch hủy, đan không mất.
+      if (gone.length === 0)
+        throw new AppError("PILL_NOT_USABLE", 409, "Tu sĩ này không bị Tâm ma");
+      await tx
+        .update(players)
+        .set({ version: p.version + 1 })
+        .where(eq(players.id, p.id));
+      result = { ...base, kind: "cleanse" };
     } else {
       const root = StoredSpiritRoot.parse(p.spiritRoot);
       const rolled = rollSpiritRoot(Rng.fromSeed(seed));

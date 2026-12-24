@@ -69,12 +69,19 @@ export async function doBreakthrough(
       .set({ version: p.version + 1 })
       .where(eq(players.id, p.id));
     for (const b of out.buffs) {
+      // Đang bị mà lại thất bại thì tính lại từ đầu, không cộng dồn.
+      await tx
+        .delete(buffs)
+        .where(
+          and(eq(buffs.playerId, p.id), eq(buffs.characterId, characterId), eq(buffs.code, b.code)),
+        );
       await tx.insert(buffs).values({
         playerId: p.id,
         characterId,
         code: b.code,
         value: String(b.value),
-        runsLeft: b.runs,
+        runsLeft: 1,
+        expiresAt: new Date(Date.now() + b.minutes * 60_000),
       });
     }
 

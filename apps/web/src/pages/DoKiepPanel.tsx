@@ -20,6 +20,7 @@ import { type Player, useGame } from "../api/game.tsx";
 import { audio } from "../audio/audio.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { AlchemyIcon, CharacterIcon } from "../components/ui/SheetIcon.tsx";
+import { TamMa } from "./TamMa.tsx";
 import { supportText } from "./pill-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -42,13 +43,12 @@ const countOf = (stacks: Stacks, code: string | undefined) =>
 interface Props {
   realmLevel: number;
   cultivationExp: number;
-  buffs: Player["buffs"];
   stacks: Stacks;
   characterId: string;
 }
 
 /** Độ kiếp lên đại cảnh giới (mục 1.3): chọn đan hỗ trợ, xem tỉ lệ và mất mát, rồi chịu lôi. */
-export function DoKiepPanel({ realmLevel, cultivationExp, buffs, stacks, characterId }: Props) {
+export function DoKiepPanel({ realmLevel, cultivationExp, stacks, characterId }: Props) {
   const { setState } = useGame();
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -63,7 +63,6 @@ export function DoKiepPanel({ realmLevel, cultivationExp, buffs, stacks, charact
     const q = bestQuality(stacks, code);
     return q ? [{ code, quality: q }] : [];
   });
-  const heartDemon = buffs.find((b) => b.code === "tam-ma");
 
   const go = () => {
     if (!best) return;
@@ -84,7 +83,7 @@ export function DoKiepPanel({ realmLevel, cultivationExp, buffs, stacks, charact
           result.success
             ? { text: `Độ kiếp thành công: ${REALMS[result.realmAfter]?.name}!`, good: true }
             : {
-                text: `Độ kiếp thất bại, mất ${fmt(result.lostExp)} tu vi${result.heartDemon ? " và bị Tâm ma trong trận tới" : ", Hộ Mạch Đan đã chặn Tâm ma"}.`,
+                text: `Độ kiếp thất bại, mất ${fmt(result.lostExp)} tu vi${result.heartDemon ? ` và bị Tâm ma ${BREAKTHROUGH_RULES.heartDemon.minutes} phút` : ", Hộ Mạch Đan đã chặn Tâm ma"}.`,
                 good: false,
               },
         );
@@ -168,7 +167,7 @@ export function DoKiepPanel({ realmLevel, cultivationExp, buffs, stacks, charact
           <p className="m-0 text-base text-muted">
             Thất bại: mất {fmt(risk.lostExp)} tu vi
             {risk.heartDemon
-              ? `, Tâm ma ${BREAKTHROUGH_RULES.heartDemon.damagePct}% sát thương trong trận tới`
+              ? `, Tâm ma ${BREAKTHROUGH_RULES.heartDemon.damagePct}% sát thương trong ${BREAKTHROUGH_RULES.heartDemon.minutes} phút`
               : ", không bị Tâm ma"}
             . Đan đã uống đều mất. <Link to="/them/luyen-dan">Luyện thêm đan ›</Link>
           </p>
@@ -183,11 +182,7 @@ export function DoKiepPanel({ realmLevel, cultivationExp, buffs, stacks, charact
           {best ? `Có sẵn ${pillName} ×${countOf(stacks, pillId)}.` : `Cần ${pillName}.`}
         </p>
       ) : null}
-      {heartDemon ? (
-        <p className="m-0 text-lg text-[#f87171]">
-          Tâm ma: {heartDemon.value}% sát thương trong {heartDemon.runsLeft} trận tới
-        </p>
-      ) : null}
+      <TamMa characterId={characterId} />
       {message ? (
         <p role="status" className={`m-0 text-xl ${message.good ? "text-gold" : "text-[#f87171]"}`}>
           {message.text}

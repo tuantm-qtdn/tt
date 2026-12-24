@@ -1,4 +1,5 @@
 import {
+  BREAKTHROUGH_RULES,
   GAME_DATA,
   GEAR_STAT_INFO,
   type Recipe,
@@ -33,6 +34,8 @@ export function pillEffectText(recipe: Recipe, quality: QualityId): string {
       const info = GEAR_STAT_INFO[e.stat];
       return `${e.runs} trận kế tiếp: ${info.name} +${num(pillBuffValue(e.value, quality))}${info.pct ? "%" : ""}`;
     }
+    case "cleanse":
+      return `Xóa Tâm ma (${BREAKTHROUGH_RULES.heartDemon.damagePct}% sát thương) của một tu sĩ, phẩm nào cũng như nhau`;
     case "reroot":
       return "Roll lại linh căn";
   }

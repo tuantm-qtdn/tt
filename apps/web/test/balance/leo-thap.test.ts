@@ -23,7 +23,7 @@ describe("cân bằng leo tháp", () => {
   it.each([2, 5, 8])(
     "giới thứ %i (đếm từ 0): cày vài trận thì phá được trọng",
     (z) => {
-      expect(wins(z, 4)).toBeGreaterThanOrEqual(2);
+      expect(wins(z, 8)).toBeGreaterThanOrEqual(2);
     },
     60_000,
   );

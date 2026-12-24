@@ -9,7 +9,7 @@ import {
   StoredSpiritRoot,
   rollSpiritRoot,
 } from "@tt/shared";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import {
   buffs,
@@ -52,7 +52,13 @@ export async function loadState(db: Db): Promise<GameState> {
     db
       .select()
       .from(buffs)
-      .where(and(eq(buffs.playerId, p.id), gt(buffs.runsLeft, 0))),
+      .where(
+        and(
+          eq(buffs.playerId, p.id),
+          gt(buffs.runsLeft, 0),
+          or(isNull(buffs.expiresAt), gt(buffs.expiresAt, new Date())),
+        ),
+      ),
     db
       .select()
       .from(stacks)
@@ -118,6 +124,7 @@ export async function loadState(db: Db): Promise<GameState> {
         value: Number(b.value),
         runsLeft: b.runsLeft,
         characterId: b.characterId,
+        expiresAt: b.expiresAt?.toISOString() ?? null,
       })),
       techniques: await listTechniques(db, p.id),
       pets: await listPets(db, p.id),

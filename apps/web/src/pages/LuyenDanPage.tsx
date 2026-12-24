@@ -29,6 +29,7 @@ const GROUPS: readonly { kind: Recipe["effect"]["kind"]; name: string }[] = [
   { kind: "cultivation", name: "Tu vi đan" },
   { kind: "breakthrough", name: "Đan độ kiếp" },
   { kind: "tribulation", name: "Đan hỗ trợ độ kiếp" },
+  { kind: "cleanse", name: "Đan xóa Tâm ma" },
   { kind: "buff", name: "Buff đan" },
   { kind: "reroot", name: "Tẩy tủy đan" },
 ];
