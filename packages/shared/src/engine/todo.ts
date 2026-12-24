@@ -2,15 +2,10 @@ import type { GameState } from "../contracts/player.ts";
 import type { GameData } from "../data/index.ts";
 import { TECHNIQUE_RULES } from "../data/techniques.ts";
 import { breakthroughTarget, nextGate } from "./breakthrough.ts";
-import { type CharacterRow, highestRealm } from "./characters.ts";
+import type { CharacterRow } from "./characters.ts";
 import { pendingDaoSeeds } from "./dao-seeds.ts";
 import { metaBlocker, metaCost } from "./meta.ts";
-import {
-  canLearnTechnique,
-  scrollTechnique,
-  techniqueLayerCost,
-  wornTechniques,
-} from "./techniques.ts";
+import { scrollTechnique, techniqueLayerCost, wornTechniques } from "./techniques.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 
 /** Các việc người chơi làm được ngay, để giao diện báo mà không phải mở từng màn. */
@@ -83,11 +78,10 @@ export function techniquesToDo(player: Player, row: CharacterRow, data: GameData
     ).length;
     empty += Math.min(Math.max(0, slots - used), spare);
   }
-  const realm = highestRealm(player);
   const learn = new Set(
     player.stacks.flatMap((s) => {
       const id = scrollTechnique(s.code);
-      if (!id || s.qty <= 0 || !kindOf(id) || !canLearnTechnique(realm, s.quality)) return [];
+      if (!id || s.qty <= 0 || !kindOf(id)) return [];
       const known = player.techniques.find((t) => t.techniqueId === id);
       return known && tierOf(known.quality) >= tierOf(s.quality) ? [] : [id];
     }),

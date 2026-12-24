@@ -1,5 +1,6 @@
-import { ELEMENTS, GAME_DATA } from "@tt/shared";
+import { type ElementId, elementMatchup, ELEMENTS, GAME_DATA } from "@tt/shared";
 import { useState } from "react";
+import { MATCHUP_CLASS } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -19,11 +20,14 @@ const nameOf = (id: string) =>
 /** Bảng lên cấp: chọn 1 trong 3 (hoặc 4), làm mới, cấm (mục 1.8). Lựa chọn do hàm shared rút. */
 export function LevelUpPanel({
   view,
+  zoneElement,
   onChoose,
   onReroll,
   onBanish,
 }: {
   view: LevelUpView;
+  /** Hệ của giới đang đánh, để ghi thần thông nào khắc yêu thú ở đây. */
+  zoneElement: ElementId;
   onChoose: (i: number) => void;
   onReroll: () => void;
   onBanish: (i: number) => void;
@@ -39,6 +43,7 @@ export function LevelUpPanel({
       </p>
       {view.cards.map((c, i) => {
         const el = ELEMENTS.find((e) => e.id === c.element);
+        const m = el ? elementMatchup(el.id, zoneElement) : "neutral";
         return (
           <button
             key={`${c.kind}-${c.id}`}
@@ -70,10 +75,15 @@ export function LevelUpPanel({
                       : `Cấp ${c.level}/${c.maxLevel}`}
                 </span>
               </span>
-              <span className="flex items-center gap-1 text-base text-muted">
+              <span className="flex flex-wrap items-center gap-x-1 text-base text-muted">
                 {el ? <SmallIcon icon={`he-${el.id}`} /> : null}
                 {KIND_LABEL[c.kind]}
                 {el ? <span style={{ color: el.color }}>{el.name}</span> : null}
+                {m === "neutral" ? null : (
+                  <span className={MATCHUP_CLASS[m]}>
+                    {m === "counters" ? "▲ khắc giới này" : "▼ bị giới này khắc"}
+                  </span>
+                )}
                 {c.origin ? <span className="text-gold">◆ {c.origin}</span> : null}
               </span>
               <span className="text-lg leading-tight">{c.desc}</span>

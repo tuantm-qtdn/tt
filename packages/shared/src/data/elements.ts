@@ -17,4 +17,15 @@ export const ELEMENT_COUNTERS: Readonly<Record<ElementId, ElementId>> = {
   hoa: "kim",
 };
 
+/** Hệ của thần thông so với hệ của yêu thú trúng đòn. */
 export const ELEMENT_MULTIPLIER = { counters: 1.25, countered: 0.8 } as const;
+
+/**
+ * Hệ của tu sĩ so với hệ của yêu thú: `dealt` nhân mọi đòn đánh ra (cộng với hệ của thần thông),
+ * `taken` nhân đòn của yêu thú đó. Tu sĩ trái hệ vẫn qua được giới, chỉ khó hơn.
+ */
+export const AFFINITY = {
+  counters: { dealt: 1.35, taken: 0.7 },
+  neutral: { dealt: 1, taken: 1 },
+  countered: { dealt: 0.9, taken: 1.1 },
+} as const;

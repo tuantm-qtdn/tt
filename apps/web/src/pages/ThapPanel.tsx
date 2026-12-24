@@ -7,6 +7,7 @@ import {
   towerUnlocked,
 } from "@tt/shared";
 import type { Player } from "../api/game.tsx";
+import { ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
@@ -46,6 +47,7 @@ export const towerTop = (rows: readonly TowerRow[]): number =>
 /** Chọn trọng của Tháp Cửu Trọng ở màn Vào trận. */
 export function ThapPanel(props: {
   zones: Player["zones"];
+  characterId: string;
   value: string;
   onChange: (zoneId: string) => void;
 }) {
@@ -68,6 +70,7 @@ export function ThapPanel(props: {
         stages={rows.map((r) => ({
           zoneId: r.zoneId,
           boss: ZONES[r.stage]?.boss.id ?? "",
+          element: ZONES[r.stage]?.element ?? "kim",
           name: `Tầng ${towerFloorNo(r.stage, 1)}–${towerFloorNo(r.stage, TOWER.floors)}`,
           note: ZONES[r.stage]?.name ?? "",
           done: r.cleared,
@@ -85,6 +88,7 @@ export function ThapPanel(props: {
               </span>
             </p>
             <ProgressBar value={row.best / TOWER.floors} label={`Tiến độ trọng ${row.stage + 1}`} />
+            <ZoneAffinity element={zone.element} characterId={props.characterId} />
             {zone.mechanicDesc ? <p className="m-0 text-muted">{zone.mechanicDesc}</p> : null}
             {left && left.floors > 0 ? (
               <p className="m-0 flex flex-wrap items-center gap-x-2">

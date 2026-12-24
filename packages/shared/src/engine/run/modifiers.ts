@@ -71,10 +71,18 @@ export function effectiveSkillStats(
   };
 }
 
+/** `mine` khắc `theirs`, bị khắc, hay không liên quan. */
+export type Matchup = "counters" | "neutral" | "countered";
+
+export function elementMatchup(mine: ElementId, theirs: ElementId): Matchup {
+  if (ELEMENT_COUNTERS[mine] === theirs) return "counters";
+  if (ELEMENT_COUNTERS[theirs] === mine) return "countered";
+  return "neutral";
+}
+
 export function elementMultiplier(attacker: ElementId, defender: ElementId): number {
-  if (ELEMENT_COUNTERS[attacker] === defender) return ELEMENT_MULTIPLIER.counters;
-  if (ELEMENT_COUNTERS[defender] === attacker) return ELEMENT_MULTIPLIER.countered;
-  return 1;
+  const m = elementMatchup(attacker, defender);
+  return m === "neutral" ? 1 : ELEMENT_MULTIPLIER[m];
 }
 
 export interface HitInput {
