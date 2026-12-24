@@ -1,10 +1,29 @@
-import { QUALITIES } from "@tt/shared";
+import { GAME_DATA, type ItemView, QUALITIES } from "@tt/shared";
 import { useState } from "react";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { ItemCell } from "../components/ui/ItemCell.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { QualityBadge } from "../components/ui/QualityBadge.tsx";
+
+/** Túi đầy giả lập: hàng đầu mỗi phẩm một món, còn lại toàn đồ phẩm cao để thử độ mượt. */
+const SAMPLE_BAG = Array.from({ length: 60 }, (_, i) => {
+  const t = GAME_DATA.gearTemplates[(i * 5) % GAME_DATA.gearTemplates.length];
+  const q = QUALITIES[i < QUALITIES.length ? i : 3 + (i % 4)];
+  return {
+    id: `mau-${i}`,
+    templateId: t?.id,
+    slot: t?.slot,
+    quality: q?.id,
+    itemLevel: 1,
+    enhanceLevel: i % 6 === 5 ? 7 : 0,
+    locked: i % 9 === 4,
+    equippedBy: null,
+    main: [],
+    affixes: [],
+  } as unknown as ItemView;
+});
 
 /** Trang xem thử UI kit, chỉ để phát triển: /dev/ui */
 export function DevUiPage() {
@@ -17,6 +36,11 @@ export function DevUiPage() {
         <div className="flex flex-wrap gap-2">
           {QUALITIES.map((q) => (
             <QualityBadge key={q.id} quality={q.id} />
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-5 gap-2">
+          {SAMPLE_BAG.map((it) => (
+            <ItemCell key={it.id} item={it} large onClick={() => undefined} />
           ))}
         </div>
       </Card>
