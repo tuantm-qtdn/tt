@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { GAME_DATA, QUALITIES } from "@tt/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -25,6 +28,17 @@ describe("Shine", () => {
       QUALITIES.map((q) => (q.tier < 4 ? 0 : starCount(q.tier))),
     );
     expect([4, 5, 6, 7].map(starCount)).toEqual([0, 2, 3, 4]);
+  });
+});
+
+describe("ô chọn", () => {
+  it("không dùng <select> của máy vì bảng chọn của iOS, Android lạc với giao diện game", () => {
+    const src = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
+    const files = readdirSync(src, { recursive: true, encoding: "utf8" });
+    const native = files.filter(
+      (f) => f.endsWith(".tsx") && /<select[\s>]*\n/.test(readFileSync(join(src, f), "utf8")),
+    );
+    expect(native).toEqual([]);
   });
 });
 

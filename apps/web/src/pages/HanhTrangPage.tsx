@@ -23,7 +23,7 @@ import {
   SHEET_STATS,
   wornSets,
 } from "@tt/shared";
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { bestGear } from "../api/best-gear.ts";
 import { api } from "../api/client.ts";
@@ -44,6 +44,7 @@ import {
 import { ItemCell, ItemFace, WearerBadge } from "../components/ui/ItemCell.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
+import { Select } from "../components/ui/Select.tsx";
 import { CharacterIcon, ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
 import { DanDuocList } from "./DanDuocList.tsx";
@@ -244,19 +245,25 @@ export function HanhTrangPage() {
             />
           ) : null}
           <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-1.5">
-            <Select label="Lọc theo phẩm" value={q} onChange={(v) => setQ(v as QualityId | "")}>
-              <option value="">Mọi phẩm</option>
-              {QUALITIES.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                </option>
-              ))}
-            </Select>
-            <Select label="Xếp theo" value={sort} onChange={(v) => setSort(v as SortKey)}>
-              <option value="quality">Phẩm cao</option>
-              <option value="power">Lực chiến</option>
-              <option value="level">Cấp đồ</option>
-            </Select>
+            <Select<QualityId | "">
+              label="Lọc theo phẩm"
+              value={q}
+              onChange={setQ}
+              options={[
+                { value: "", label: "Mọi phẩm" },
+                ...QUALITIES.map((x) => ({ value: x.id, label: x.name, color: x.color })),
+              ]}
+            />
+            <Select<SortKey>
+              label="Xếp theo"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: "quality", label: "Phẩm cao" },
+                { value: "power", label: "Lực chiến" },
+                { value: "level", label: "Cấp đồ" },
+              ]}
+            />
             <Button className="whitespace-nowrap px-0! text-lg" onClick={() => setBulkOpen(true)}>
               Phân giải
             </Button>
@@ -378,24 +385,6 @@ function SlotBar({
         Tất cả
       </Button>
     </section>
-  );
-}
-
-function Select(props: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  children: ReactNode;
-}) {
-  return (
-    <select
-      aria-label={props.label}
-      value={props.value}
-      onChange={(e) => props.onChange(e.target.value)}
-      className="px-frame min-h-11 min-w-0 bg-panel px-1.5 text-lg text-text"
-    >
-      {props.children}
-    </select>
   );
 }
 
@@ -690,20 +679,19 @@ function BulkSalvage({
   return (
     <Modal open={open} title="Phân giải hàng loạt" onClose={onClose}>
       <div className="flex flex-col gap-2 text-lg">
-        <label className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
           Mọi món dưới phẩm
-          <select
+          <Select<QualityId>
+            label="Phân giải mọi món dưới phẩm"
             value={below}
-            onChange={(e) => setBelow(e.target.value as QualityId)}
-            className="px-frame min-h-11 bg-panel-2 px-2 text-text"
-          >
-            {QUALITIES.slice(1).map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={setBelow}
+            options={QUALITIES.slice(1).map((x) => ({
+              value: x.id,
+              label: x.name,
+              color: x.color,
+            }))}
+          />
+        </div>
         <p className="m-0 text-muted">
           {targets.length} món (bỏ qua đồ khóa và đồ đang mặc), nhận {gain} tinh thiết.
         </p>

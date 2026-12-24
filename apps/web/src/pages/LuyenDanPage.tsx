@@ -26,6 +26,7 @@ import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Fx, preloadFx } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
+import { Select } from "../components/ui/Select.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 import { DanLoList, FurnaceElement, furnaceColor, furnaceText, pctFine } from "./DanLoList.tsx";
 import { herbName, pillEffectText, recipeSource } from "./pill-text.ts";
@@ -204,31 +205,30 @@ export function LuyenDanPage() {
         <DanLoList recipe={recipe} />
       </Modal>
 
-      <label className="flex flex-col gap-1 text-lg">
+      <div className="flex flex-col gap-1 text-lg">
         Đan phương
-        <select
+        <Select
+          label="Đan phương"
           value={recipeId}
-          onChange={(e) => {
-            setRecipeId(e.target.value);
+          onChange={(id) => {
+            setRecipeId(id);
             setPicked({});
             setTimes(1);
             setResult(null);
           }}
-          className="px-frame min-h-11 bg-panel px-2 text-text"
-        >
-          {GROUPS.map((g) => (
-            <optgroup key={g.kind} label={g.name}>
-              {GAME_DATA.recipes
-                .filter((r) => r.effect.kind === g.kind)
-                .map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name} ({player.recipes.includes(r.id) ? `cấp ${r.level}` : "chưa có"})
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+          options={GROUPS.flatMap((g) =>
+            GAME_DATA.recipes
+              .filter((r) => r.effect.kind === g.kind)
+              .map((r) => ({
+                value: r.id,
+                label: r.name,
+                group: g.name,
+                icon: <AlchemyIcon code={r.id} />,
+                hint: player.recipes.includes(r.id) ? `cấp ${r.level}` : "chưa có",
+              })),
+          )}
+        />
+      </div>
 
       <p className="m-0 text-base text-muted">
         Đã biết {player.recipes.length}/{GAME_DATA.recipes.length} đan phương
@@ -274,25 +274,30 @@ export function LuyenDanPage() {
                     {h.quality ? `có ${h.owned}, cần ${h.qty}` : "chưa có cây nào"}
                   </span>
                 ) : pillQ && h.quality !== pillQ ? (
-                  <span className="block text-base text-muted">cao hơn phẩm đan ra</span>
+                  <span className="block text-base text-muted">cao hơn mức cần</span>
                 ) : (
                   <span className="block text-base text-muted">có {h.owned}</span>
                 )}
               </span>
-              <select
-                aria-label={`Phẩm ${herbName(h.herb)}`}
+              <Select<QualityId | "">
+                label={`Phẩm ${herbName(h.herb)}`}
                 value={h.quality ?? ""}
-                onChange={(e) => setPicked({ ...picked, [h.herb]: e.target.value as QualityId })}
-                className="px-frame min-h-11 bg-panel-2 px-2 text-text"
-                style={{ color: h.quality ? q(h.quality)?.color : undefined }}
-              >
-                {h.quality ? null : <option value="">Chưa có</option>}
-                {QUALITIES.filter((x) => count(h.herb, x.id) > 0).map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name} ({count(h.herb, x.id)})
-                  </option>
-                ))}
-              </select>
+                onChange={(id) => {
+                  if (id) setPicked({ ...picked, [h.herb]: id });
+                }}
+                className="w-36 shrink-0"
+                options={QUALITIES.filter((x) => count(h.herb, x.id) > 0).map((x) => {
+                  const owned = count(h.herb, x.id);
+                  return {
+                    value: x.id,
+                    label: x.name,
+                    color: x.color,
+                    icon: <AlchemyIcon code={h.herb} />,
+                    hint: owned < h.qty ? `có ${owned}, cần ${h.qty}` : `có ${owned}`,
+                    disabled: owned < h.qty,
+                  };
+                })}
+              />
             </div>
           ))}
 
