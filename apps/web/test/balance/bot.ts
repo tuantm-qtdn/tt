@@ -46,6 +46,7 @@ function choose(w: World, skill: BotSkill): [number, number] {
     want(enc.ix[k] ?? 0, enc.iy[k] ?? 0, t === Item.Heal ? 8 : 4);
   }
   if (enc.shrineState === "idle") want(enc.shrineX, enc.shrineY, 2.5);
+  if (w.fortunes.state === "idle") want(w.fortunes.x, w.fortunes.y, 3);
   const hz = w.hazards;
   const mech = hz.mech;
   if (mech?.kind === "soulPillar" && hz.spotLeft > 0) want(hz.spotX, hz.spotY, 5);
@@ -156,6 +157,17 @@ function levelUps(w: World): void {
   }
 }
 
+/** Chọn kỳ ngộ như người chơi cẩn thận: còn nhiều máu mới đem máu ra đổi, thách đấu thì luôn nhận. */
+function meet(w: World): void {
+  const f = w.fortunes;
+  if (f.state !== "open") return;
+  const healthy = w.hp > w.maxHp * 0.65;
+  if (f.kind === "merchant") {
+    if (healthy) f.choose(0);
+    else if (!f.choose(1)) f.choose(2);
+  } else f.choose(f.kind === "cave" && !healthy ? 1 : 0);
+}
+
 export interface BotRun {
   readonly result: RunResult;
   /** Phần máu mất cộng dồn mỗi 60 giây, tính theo máu tối đa. */
@@ -196,6 +208,7 @@ export function playRun(
     const before = w.hp / w.maxHp;
     w.step(DT, dir[0], dir[1]);
     levelUps(w);
+    meet(w);
     const m = Math.floor(w.t / 60);
     lost[m] = (lost[m] ?? 0) + Math.max(0, before - w.hp / w.maxHp);
   }
