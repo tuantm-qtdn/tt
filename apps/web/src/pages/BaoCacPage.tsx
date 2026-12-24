@@ -23,6 +23,7 @@ import { audio } from "../audio/audio.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CHEST_FX, ChestOpening } from "../components/ui/ChestOpening.tsx";
+import { Fx } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import {
   AlchemyIcon,
@@ -108,6 +109,7 @@ export function BaoCacPage() {
         </Link>
       </header>
       <p className="m-0 text-lg text-muted">
+        <Fx name="coin-spin" loop className="float-left mr-2" />
         Kho rương theo giới cao nhất đã phá đảo: <span className="text-text">{zone.name}</span>. Phá
         đảo giới cao hơn thì đồ tốt hơn, giá cũng tăng.
       </p>
@@ -215,6 +217,9 @@ function lootOf(r: OpenChestResult): Loot[] {
   ].sort((a, b) => tier(b.quality) - tier(a.quality));
 }
 
+/** Từ Địa phẩm trở lên thì có viên ngọc xoay mừng trên đồ. */
+const RARE_TIER = 4;
+
 /** Rương bật mở rồi đồ hiện ra; chạm vào rương để bỏ qua hiệu ứng. */
 function Reveal({ result }: { result: OpenChestResult }) {
   const [skip, setSkip] = useState(false);
@@ -237,6 +242,9 @@ function Reveal({ result }: { result: OpenChestResult }) {
           }}
         />
       </button>
+      {shown && (quality(loot[0]?.quality ?? "pham")?.tier ?? 0) >= RARE_TIER ? (
+        <Fx name="gem-spin" loop className="mx-auto -mt-8" />
+      ) : null}
       <ul
         role="status"
         aria-label="Đồ nhận được"

@@ -1,5 +1,7 @@
 import { PROC_ART_FX } from "./proc-arts-fx.ts";
 import { ATTACK_ART_FX } from "./attack-arts-fx.ts";
+import { UI_FX } from "./ui-fx.ts";
+import { WORLD_FX } from "./world-fx.ts";
 
 /**
  * Danh sách hiệu ứng pixelfx được xuất thành sprite sheet (tài liệu thiết kế, mục 5).
@@ -36,33 +38,9 @@ export interface FxEntry {
 }
 
 export const FX_MANIFEST: readonly FxEntry[] = [
-  { key: "xp-orb", id: "pickups/xp-orb", use: "Linh thạch rơi ra trong trận", seed: 1 },
   { key: "hit-spark", id: "impacts/hit-spark", use: "Đòn đánh trúng", seed: 1 },
   { key: "poof", id: "spawn/poof", use: "Yêu thú xuất hiện, biến mất", seed: 1 },
-  // Số bake sẵn chỉ để xem thử; trong trận số sát thương sẽ vẽ bằng chữ của Phaser.
-  { key: "damage-number", id: "ui/damage-number", use: "Số sát thương (mẫu)", seed: 1 },
-  { key: "crit-number", id: "ui/crit-number", use: "Bạo kích (mẫu)", seed: 1 },
   { key: "level-up", id: "ui/level-up", use: "Lên cấp trong trận", seed: 1 },
-  { key: "fireball", id: "fire/fireball", use: "Thần thông Hỏa cầu", seed: 1 },
-  {
-    key: "fireball-linh",
-    id: "fire/fireball",
-    use: "Linh hỏa: cùng hiệu ứng, đổi bảng màu",
-    seed: 1,
-    options: {
-      palette: [
-        "#0b1f17",
-        "#0f3b2c",
-        "#14604a",
-        "#1f8a68",
-        "#2fb489",
-        "#4fd1a1",
-        "#8fe8c6",
-        "#d2fbeb",
-        "#ffffff",
-      ],
-    },
-  },
   {
     key: "lightning-strike",
     id: "lightning/lightning-strike",
@@ -227,4 +205,6 @@ export const FX_MANIFEST: readonly FxEntry[] = [
   // Thần thông của công pháp Công kích.
   ...ATTACK_ART_FX,
   ...PROC_ART_FX,
+  ...WORLD_FX,
+  ...UI_FX,
 ];

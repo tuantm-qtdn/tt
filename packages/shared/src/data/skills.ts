@@ -32,6 +32,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "explosion",
     element: "hoa",
     fx: "fire-burst",
+    body: "fireball",
     base: { damage: 1.4, cooldown: 2.0, amount: 1, area: 48, speed: 320, duration: 0, pierce: 1 },
     upgrades: [
       { area: 8 },

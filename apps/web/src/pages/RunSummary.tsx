@@ -23,6 +23,7 @@ import { useStartRun } from "../api/start-run.ts";
 import { nextRun } from "../app/last-run.ts";
 import { selectCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { Fx } from "../components/ui/Fx.tsx";
 import { PetIcon, SkillIcon, SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 
 const TITLE = { victory: "Phá đảo", dead: "Tử trận", retreat: "Rút lui" } as const;
@@ -81,6 +82,11 @@ export function RunSummary({
 
   return (
     <div className="absolute inset-0 overflow-y-auto bg-black/80 p-4">
+      {result.status === "victory" ? (
+        <span className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center">
+          <Fx name="confetti" zoom={2} />
+        </span>
+      ) : null}
       <div className="px-frame flex flex-col gap-3 bg-panel p-4">
         <h2 className={`m-0 text-4xl ${result.status === "victory" ? "text-gold" : "text-text"}`}>
           {rules?.tower && result.status === "victory" ? "Phá trọng tháp" : TITLE[result.status]}
@@ -250,7 +256,9 @@ function ServerRewards({
   });
   return (
     <section className="flex flex-col gap-1">
-      <h3 className="m-0 text-xl text-muted">Phần thưởng đã lưu</h3>
+      <h3 className="m-0 flex items-center text-xl font-normal text-muted">
+        Phần thưởng đã lưu <Fx name="xp-orb" loop />
+      </h3>
       <p className="m-0 text-xl">
         <SmallIcon icon="tu-vi" /> Tu vi{" "}
         <span className="text-jade">+{o.rewards.cultivationExp}</span> ·{" "}

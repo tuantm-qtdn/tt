@@ -10,6 +10,7 @@ import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { skyAt, Weather } from "../components/ui/Fx.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
@@ -37,6 +38,7 @@ export function DongPhuPage() {
           imageRendering: "pixelated",
         }}
       >
+        <Weather name={skyAt(new Date().getHours())} />
         <nav aria-label="Hệ thống" className="absolute right-3 top-3 flex gap-2">
           {SHORTCUTS.filter((x) => x.group === "goc").map((x) => (
             <Link

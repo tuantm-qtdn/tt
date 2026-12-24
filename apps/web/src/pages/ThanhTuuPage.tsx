@@ -16,6 +16,7 @@ import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { Fx } from "../components/ui/Fx.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -24,11 +25,34 @@ import { REWARD_KINDS, rewardText } from "./achievement-text.ts";
 const vn = (n: number) => n.toLocaleString("vi-VN");
 const TOTAL_TIERS = ACHIEVEMENTS.reduce((s, a) => s + a.tiers.length, 0);
 
+/** Huy chương và linh thạch bay lên khi nhận thưởng. */
+function ClaimBurst() {
+  const [open, setOpen] = useState(true);
+  if (!open) return null;
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-x-0 top-1/3 z-30 flex flex-col items-center"
+    >
+      {/* Cắt bảng đếm có sẵn trong hiệu ứng: số ở đó không phải số thật. */}
+      <Fx name="coin-collect" zoom={2} style={{ clipPath: "inset(36px 0 0 0)" }} />
+      <span className="relative block">
+        <Fx name="achievement" zoom={2} onDone={() => setOpen(false)} />
+        <span className="absolute left-[78px] top-1/2 -translate-y-1/2 whitespace-nowrap text-xl leading-none text-gold">
+          Đã nhận thưởng
+        </span>
+      </span>
+    </div>
+  );
+}
+
 /** Màn Thành tựu: tiến độ lấy từ GET /state, nhận thưởng qua POST /achievements/claim. */
 export function ThanhTuuPage() {
   const player = usePlayer();
   const { refresh } = useGame();
   const [busy, setBusy] = useState(false);
+  /** Đếm số lần nhận để hiệu ứng chạy lại từ đầu. */
+  const [claims, setClaims] = useState(0);
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
   if (!player) return null;
 
@@ -44,6 +68,7 @@ export function ThanhTuuPage() {
     api<ClaimAchievementsResult>("POST", "/achievements/claim", id ? { id } : {})
       .then(async (r) => {
         await refresh();
+        setClaims((n) => n + 1);
         setMsg({ text: `Đã nhận ${rewardText(r.reward)}.`, error: false });
       })
       .catch((e: unknown) =>
@@ -54,6 +79,7 @@ export function ThanhTuuPage() {
 
   return (
     <div className="flex flex-col gap-3 p-4">
+      {claims > 0 ? <ClaimBurst key={claims} /> : null}
       <header className="flex items-baseline justify-between">
         <h1 className="m-0 text-3xl text-gold">
           <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">

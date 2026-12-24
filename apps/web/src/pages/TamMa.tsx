@@ -12,6 +12,7 @@ import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { Fx } from "../components/ui/Fx.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 
 /** Thời gian còn lại dạng phút:giây; buff tính theo trận thì là số trận. */
@@ -70,7 +71,7 @@ export function TamMa({ characterId }: { characterId: string }) {
 
   return (
     <div className="flex items-center gap-2 text-lg leading-tight">
-      <AlchemyIcon code={CLEANSE_PILL} />
+      <Fx name="glitch" loop />
       <span className="min-w-0 flex-1 text-[#f87171]">
         Tâm ma {demon.value}% sát thương, còn{" "}
         <span data-testid="tam-ma-con">{buffLeftText(demon, now)}</span>
@@ -83,7 +84,7 @@ export function TamMa({ characterId }: { characterId: string }) {
       </span>
       {pill ? (
         <Button disabled={busy} onClick={cleanse}>
-          Xóa ({count} đan)
+          <AlchemyIcon code={CLEANSE_PILL} /> Xóa ({count} đan)
         </Button>
       ) : null}
     </div>

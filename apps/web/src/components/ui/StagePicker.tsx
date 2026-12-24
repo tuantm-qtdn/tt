@@ -1,6 +1,7 @@
 import { type ElementId, ELEMENTS } from "@tt/shared";
 import type { ReactNode } from "react";
 import { groundTexture } from "../../game/sprite-manifest.ts";
+import { Weather, ZONE_WEATHER } from "./Fx.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
 import { BossIcon, SmallIcon } from "./SheetIcon.tsx";
 
@@ -36,17 +37,18 @@ export function StagePicker({ label, stages, value, onChange, children }: StageP
     <section aria-label={label} className="flex flex-col gap-2">
       <div className="px-frame bg-panel [--px-c:var(--color-gold)]">
         <div
-          className="flex h-[132px] items-end justify-between"
+          className="relative flex h-[132px] items-end justify-between"
           style={{
             backgroundImage: `linear-gradient(#0a0d1400 35%, #0a0d14d9), ${ground(cur.zoneId)}`,
             imageRendering: "pixelated",
           }}
         >
-          <div className="min-w-0 p-3 leading-none">
+          <Weather name={ZONE_WEATHER[cur.zoneId] ?? "clouds"} />
+          <div className="relative min-w-0 p-3 leading-none">
             <h2 className="m-0 text-3xl font-normal text-gold">{cur.name}</h2>
             <p className="m-0 mt-1.5 text-lg leading-none">{cur.note}</p>
           </div>
-          <span className={`m-3 mb-2 ${cur.locked ? "brightness-[.35] grayscale" : ""}`}>
+          <span className={`relative m-3 mb-2 ${cur.locked ? "brightness-[.35] grayscale" : ""}`}>
             <BossIcon boss={cur.boss} zoom={3} />
           </span>
         </div>
