@@ -28,7 +28,11 @@ export interface TechniqueEffects {
   readonly expPct: number;
   /** % sát thương cho thần thông theo hệ. */
   readonly elementDamage: Partial<Record<ElementId, number>>;
-  /** Thần thông riêng vào bảng lên cấp. */
+  /** Thần thông của công pháp chủ tu, có sẵn từ đầu trận. */
+  readonly startSkills: readonly { readonly id: string; readonly level: number }[];
+  /** Hệ của tâm pháp: thần thông hệ này dễ gặp hơn khi lên cấp. */
+  readonly favoredElement: ElementId | null;
+  /** Thần thông của công pháp phụ tu, vào bảng lên cấp. */
   readonly poolSkills: readonly string[];
   readonly secrets: readonly ResolvedSecret[];
 }
@@ -49,11 +53,52 @@ export function techniqueMinRealm(quality: QualityId): number {
 export const canLearnTechnique = (realmLevel: number, quality: QualityId): boolean =>
   realmLevel >= techniqueMinRealm(quality);
 
-/** Ngộ đạo điểm để lên từ `layer` lên `layer + 1`. */
-export function techniqueLayerCost(layer: number, quality: QualityId): number {
-  const { base, growth } = TECHNIQUE_RULES.layerCost;
-  return Math.round(base * growth ** (layer - 1) * tierOf(quality));
+/** Điểm thành thục để lên từ `layer` lên `layer + 1`. */
+export function techniqueMasteryFor(layer: number, quality: QualityId): number {
+  const { base, growth, perTier } = TECHNIQUE_RULES.mastery;
+  return Math.round(base * growth ** (layer - 1) * (1 + perTier * (tierOf(quality) - 1)));
 }
+
+/** Ngộ đạo để bù phần thành thục còn thiếu của tầng này. */
+export const techniqueLayerCost = (layer: number, quality: QualityId, mastery = 0): number =>
+  Math.max(
+    1,
+    Math.ceil((techniqueMasteryFor(layer, quality) - mastery) / TECHNIQUE_RULES.mastery.perInsight),
+  );
+
+/** Điểm thành thục mỗi công pháp đang lắp nhận sau một trận. */
+export const techniqueMasteryGain = (survivedSec: number, victory: boolean): number =>
+  Math.floor((survivedSec / 60) * TECHNIQUE_RULES.mastery.perMinute) +
+  (victory ? TECHNIQUE_RULES.mastery.victory : 0);
+
+/** Cộng điểm, đủ thì lên tầng (có thể nhiều tầng). Tầng cao nhất không giữ điểm thừa. */
+export function gainTechniqueMastery<
+  T extends { layer: number; mastery: number; quality: QualityId },
+>(t: T, gain: number): T {
+  let { layer } = t;
+  let mastery = t.mastery + gain;
+  while (layer < TECHNIQUE_RULES.maxLayer && mastery >= techniqueMasteryFor(layer, t.quality)) {
+    mastery -= techniqueMasteryFor(layer, t.quality);
+    layer++;
+  }
+  return { ...t, layer, mastery: layer >= TECHNIQUE_RULES.maxLayer ? 0 : mastery };
+}
+
+/** Mốc thành thục của tầng: số thứ tự 1..4 và tên. */
+export function techniqueStage(layer: number): { readonly rank: number; readonly name: string } {
+  const rank = TECHNIQUE_RULES.stages.filter((s) => layer >= s.fromLayer).length;
+  return { rank, name: TECHNIQUE_RULES.stages[rank - 1]?.name ?? "" };
+}
+
+/** Công pháp tu sĩ đang lắp, theo thứ tự lắp: công kích đứng đầu là chủ tu. */
+export const wornTechniques = <T extends { techniqueId: string }>(
+  learned: readonly T[],
+  ids: readonly string[],
+): T[] =>
+  ids.flatMap((id) => {
+    const t = learned.find((x) => x.techniqueId === id);
+    return t ? [t] : [];
+  });
 
 /** Hệ số hiệu quả: phẩm × (1 + 12% mỗi tầng trên 1) × (1.2 nếu cùng hệ linh căn). */
 export function techniqueMultiplier(
@@ -107,7 +152,7 @@ function resolveSecret(s: SecretEffect, mult: number, layer: number): ResolvedSe
   }
 }
 
-/** Tổng hiệu ứng các công pháp đang lắp (mục 1.6). */
+/** Tổng hiệu ứng các công pháp đang lắp (mục 1.6). Công kích đứng đầu danh sách là chủ tu. */
 export function techniqueEffects(
   equipped: readonly EquippedTechnique[],
   spiritRoot: readonly ElementId[],
@@ -115,6 +160,8 @@ export function techniqueEffects(
 ): TechniqueEffects {
   const stats: Partial<Record<GearStat, number>> = {};
   const elementDamage: Partial<Record<ElementId, number>> = {};
+  const startSkills: { id: string; level: number }[] = [];
+  let favoredElement: ElementId | null = null;
   const poolSkills: string[] = [];
   const secrets: ResolvedSecret[] = [];
   let expPct = 0;
@@ -127,13 +174,13 @@ export function techniqueEffects(
     if (t.expPct) expPct = r2(expPct + t.expPct * mult);
     if (t.elementDamage)
       elementDamage[t.element] = r2((elementDamage[t.element] ?? 0) + t.elementDamage * mult);
-    if (
-      t.skill &&
-      tierOf(e.quality) >= TECHNIQUE_RULES.skillFromTier &&
-      !poolSkills.includes(t.skill)
-    )
-      poolSkills.push(t.skill);
+    if (t.kind === "tam-phap") favoredElement = t.element;
+    if (t.skill) {
+      if (startSkills.length === 0)
+        startSkills.push({ id: t.skill, level: techniqueStage(e.layer).rank });
+      else poolSkills.push(t.skill);
+    }
     if (t.secret) secrets.push(resolveSecret(t.secret, mult, e.layer));
   }
-  return { stats, expPct, elementDamage, poolSkills, secrets };
+  return { stats, expPct, elementDamage, startSkills, favoredElement, poolSkills, secrets };
 }

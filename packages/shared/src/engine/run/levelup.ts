@@ -1,4 +1,5 @@
 import type { ErrorCode } from "../../contracts/errors.ts";
+import { TECHNIQUE_RULES } from "../../data/techniques.ts";
 import type { Rng } from "../rng.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
 import type { OwnedSkill, RunSkillState } from "./state.ts";
@@ -66,7 +67,24 @@ export function choiceCount(state: RunSkillState, cat: Catalog): number {
 export function rollLevelUpChoices(rng: Rng, state: RunSkillState, cat: Catalog): LevelUpChoice[] {
   const candidates = levelUpCandidates(state, cat);
   if (candidates.length === 0) return [...FALLBACKS];
-  return rng.shuffle(candidates).slice(0, choiceCount(state, cat));
+  const n = choiceCount(state, cat);
+  const weights = candidates.map((c) => offerWeight(state, c, cat));
+  if (weights.every((w) => w === 1)) return rng.shuffle(candidates).slice(0, n);
+  // Rút không trùng theo trọng số: khóa u^(1/w), lấy các khóa lớn nhất.
+  return candidates
+    .map((c, i) => ({ c, key: rng.next() ** (1 / (weights[i] ?? 1)) }))
+    .sort((a, b) => b.key - a.key)
+    .slice(0, n)
+    .map((x) => x.c);
+}
+
+/** Thần thông phụ tu và thần thông cùng hệ tâm pháp dễ gặp hơn; hai phần nhân với nhau. */
+function offerWeight(state: RunSkillState, c: LevelUpChoice, cat: Catalog): number {
+  if (c.kind !== "active") return 1;
+  const w = TECHNIQUE_RULES.offerWeight;
+  const favored =
+    state.favoredElement != null && cat.actives.get(c.id)?.element === state.favoredElement;
+  return (state.unlocked?.includes(c.id) ? w.support : 1) * (favored ? w.favored : 1);
 }
 
 function bump(list: readonly OwnedSkill[], id: string, level: number): OwnedSkill[] {

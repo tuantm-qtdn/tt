@@ -68,6 +68,20 @@ const LIFESTEAL_PER_SEC = 0.05;
 /** Trạng thái một viên linh khí. */
 const Gem = { Free: 0, Idle: 1, Flying: 2 } as const;
 
+/** Thần thông có sẵn lúc vào trận; trùng nhau thì giữ cấp cao nhất. */
+export function startActives(
+  characterSkill: string,
+  stats: Pick<PlayerRunStats, "startSkills" | "extraSkills">,
+): { id: string; level: number }[] {
+  const out: { id: string; level: number }[] = [{ id: characterSkill, level: 1 }];
+  for (const s of [...stats.startSkills, ...stats.extraSkills.map((id) => ({ id, level: 1 }))]) {
+    const have = out.find((x) => x.id === s.id);
+    if (have) have.level = Math.max(have.level, s.level);
+    else out.push({ id: s.id, level: s.level });
+  }
+  return out;
+}
+
 /**
  * Mô phỏng trận survivors, chạy theo bước cố định và không phụ thuộc Phaser (mục 2.8).
  * Mọi thực thể nằm trong mảng cấp phát sẵn (struct of arrays); một bước không tạo object mới.
@@ -324,11 +338,10 @@ export class World {
     this.hazards = new Hazards(this, root.fork("hazard"));
     const rules = data.runRules;
     this.skills = {
-      // Thần thông khởi đầu của tu sĩ và của pháp bảo đang mặc.
-      actives: [...new Set([character.startSkill, ...this.baseStats.extraSkills])]
-        .filter((id) => this.cat.actives.has(id))
-        .slice(0, MAX_SLOTS)
-        .map((id) => ({ id, level: 1 })),
+      // Thần thông khởi đầu của tu sĩ, của công pháp chủ tu và của pháp bảo đang mặc.
+      actives: startActives(character.startSkill, this.baseStats)
+        .filter((s) => this.cat.actives.has(s.id))
+        .slice(0, MAX_SLOTS),
       // Bí thuật kiểu bị động: vào trận đã có, cấp theo tầng công pháp.
       passives: startPassives
         .filter((x) => this.cat.passives.has(x.id))
@@ -338,8 +351,9 @@ export class World {
       banishesLeft: rules.baseBanishes + this.baseStats.extraBanishes,
       luck: 0,
       extraChoices: this.baseStats.extraChoices,
-      // Thần thông riêng của công pháp công kích Thiên phẩm trở lên.
+      // Công pháp phụ tu và tâm pháp ảnh hưởng thứ gặp khi lên cấp.
       unlocked: this.baseStats.poolSkills,
+      favoredElement: this.baseStats.favoredElement,
     };
     this.mods = runModifiers(this.skills, this.cat, character);
     this.applySkills();

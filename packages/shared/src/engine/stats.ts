@@ -30,7 +30,11 @@ export interface PlayerRunStats {
   readonly expPct: number;
   /** Công kích: % sát thương thêm cho thần thông theo hệ. */
   readonly elementDamage: Partial<Record<ElementId, number>>;
-  /** Thần thông riêng của công pháp công kích Thiên phẩm trở lên, vào bảng lên cấp. */
+  /** Thần thông của công pháp chủ tu, có sẵn từ đầu trận với cấp theo mốc thành thục. */
+  readonly startSkills: readonly { readonly id: string; readonly level: number }[];
+  /** Hệ của tâm pháp: thần thông hệ này dễ gặp hơn khi lên cấp. */
+  readonly favoredElement: ElementId | null;
+  /** Thần thông của công pháp phụ tu, vào bảng lên cấp. */
   readonly poolSkills: readonly string[];
   /** Bí thuật đã lắp, có sẵn từ đầu trận. */
   readonly secrets: readonly ResolvedSecret[];
@@ -215,6 +219,8 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     talents,
     expPct: tech.expPct + meta.expPct,
     elementDamage: addElements(tech.elementDamage, meta.elementDamage),
+    startSkills: tech.startSkills,
+    favoredElement: tech.favoredElement,
     poolSkills: tech.poolSkills.filter((id) => !extraSkills.includes(id)),
     secrets:
       meta.revivePct > 0
