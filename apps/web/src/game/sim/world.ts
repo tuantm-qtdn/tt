@@ -189,6 +189,12 @@ export class World {
   readonly mshield: Float32Array;
   /** Giây choáng còn lại (thiên phú Lôi tu). */
   readonly mstun: Float32Array;
+  // Chậm và cháy do thần thông (SkillRider).
+  private readonly mslow: Float32Array;
+  private readonly mslowSec: Float32Array;
+  private readonly mburn: Float32Array;
+  readonly mburnSec: Float32Array;
+  private readonly mburnBy: (string | null)[];
   /** 1 nếu là phân thân hoặc yêu thú boss gọi ra: không tính vào số diệt, không thả đồ. */
   readonly mminion: Uint8Array;
   private readonly freeMonsters: Int32Array;
@@ -318,6 +324,11 @@ export class World {
     this.mshield = new Float32Array(cap);
     this.mminion = new Uint8Array(cap);
     this.mstun = new Float32Array(cap);
+    this.mslow = new Float32Array(cap);
+    this.mslowSec = new Float32Array(cap);
+    this.mburn = new Float32Array(cap);
+    this.mburnSec = new Float32Array(cap);
+    this.mburnBy = new Array<string | null>(cap).fill(null);
     this.freeMonsters = new Int32Array(cap);
     for (let i = 0; i < cap; i++) this.freeMonsters[i] = cap - 1 - i;
     this.freeMonsterTop = cap;
@@ -456,7 +467,11 @@ export class World {
     const x = this.mx[i] ?? 0;
     const y = this.my[i] ?? 0;
     this.damageNumbers.push(x, y - m.radius, damage, crit);
-    if (skill.kind === "homing" && skill.fx) this.fx.push(this.fxIndex(skill.fx), x, y, st.area);
+    if (skill.rider) this.ride(i, skill, damage, m.tier === "boss");
+    if (skill.hit) {
+      if (this.arsenal.takeHitFx()) this.fx.push(this.fxIndex(skill.hit), x, y, 18);
+    } else if (skill.kind === "homing" && skill.fx)
+      this.fx.push(this.fxIndex(skill.fx), x, y, Math.max(st.area, skill.technique ? 16 : 0));
     if (knockback > 0) {
       const dx = x - this.px;
       const dy = y - this.py;
@@ -465,6 +480,47 @@ export class World {
       this.my[i] = y + (dy / d) * knockback;
     }
     if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
+  }
+
+  /** Hiệu ứng kèm của đòn: chậm, choáng, cháy. Đòn sau làm mới, không cộng dồn. */
+  private ride(i: number, skill: ActiveSkill, damage: number, boss: boolean): void {
+    const r = skill.rider;
+    if (!r) return;
+    switch (r.kind) {
+      case "slow": {
+        const pct = (boss ? r.pct / 2 : r.pct) / 100;
+        const now = (this.mslowSec[i] ?? 0) > 0 ? (this.mslow[i] ?? 0) : 0;
+        this.mslow[i] = Math.max(now, pct);
+        this.mslowSec[i] = Math.max(this.mslowSec[i] ?? 0, r.sec);
+        break;
+      }
+      case "stun":
+        if (!boss && this.rngCombat.chance(r.chance / 100))
+          this.mstun[i] = Math.max(this.mstun[i] ?? 0, r.sec);
+        break;
+      case "burn": {
+        const dps = (damage * r.pct) / 100 / r.sec;
+        const now = (this.mburnSec[i] ?? 0) > 0 ? (this.mburn[i] ?? 0) : 0;
+        if (dps < now) break;
+        this.mburn[i] = dps;
+        this.mburnSec[i] = r.sec;
+        this.mburnBy[i] = skill.id;
+        break;
+      }
+    }
+  }
+
+  private burnMonsters(dt: number): void {
+    for (let i = 0; i < this.capacity; i++) {
+      const left = this.mburnSec[i] ?? 0;
+      if (left <= 0 || !this.malive[i]) continue;
+      this.mburnSec[i] = left - dt;
+      const damage = (this.mburn[i] ?? 0) * Math.min(dt, left);
+      const by = this.mburnBy[i];
+      if (by) this.damageBySkill.set(by, (this.damageBySkill.get(by) ?? 0) + damage);
+      this.mhp[i] = (this.mhp[i] ?? 0) - damage;
+      if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
+    }
   }
 
   /** Khiên tinh anh hút một phần sát thương; trả phần còn lại. */
@@ -670,6 +726,7 @@ export class World {
     else this.spawn();
     this.rebuildHash();
     this.moveMonsters(dt);
+    this.burnMonsters(dt);
     this.arsenal.update(dt);
     this.pets.update(dt);
     this.dao.update(dt, ix, iy);
@@ -780,6 +837,8 @@ export class World {
     this.mshield[i] = 0;
     this.mminion[i] = 0;
     this.mstun[i] = 0;
+    this.mslowSec[i] = 0;
+    this.mburnSec[i] = 0;
     this.alive++;
     if (m.tier === "normal") this.aliveNormal++;
     return i;
@@ -828,8 +887,11 @@ export class World {
       const stunned = (this.mstun[i] ?? 0) > 0;
       if (stunned) this.mstun[i] = (this.mstun[i] ?? 0) - dt;
       if (d > 0.001 && !stunned) {
+        const slowed = this.mslowSec[i] ?? 0;
+        if (slowed > 0) this.mslowSec[i] = slowed - dt;
         const sp =
           m.speed *
+          (slowed > 0 ? 1 - (this.mslow[i] ?? 0) : 1) *
           (this.mspeed[i] ?? 1) *
           this.rules.speedMult *
           this.pace.monsterSpeed *
@@ -957,6 +1019,15 @@ export class World {
 
   isBoss(i: number): boolean {
     return this.monsterTypes[this.mtype[i] ?? 0]?.tier === "boss";
+  }
+
+  isElite(i: number): boolean {
+    return this.monsterTypes[this.mtype[i] ?? 0]?.tier === "elite";
+  }
+
+  /** Đang bị chậm, để vẽ. */
+  isSlowed(i: number): boolean {
+    return (this.mslowSec[i] ?? 0) > 0;
   }
 
   /** Cơ chế giới làm choáng yêu thú; boss không bị. */

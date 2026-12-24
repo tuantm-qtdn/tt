@@ -4,9 +4,9 @@ import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { RUN_REWARDS } from "../data/run-rewards.ts";
 import type { Zone } from "../data/schema.ts";
 import type { Chest } from "../data/shop.ts";
-import { TECHNIQUES } from "../data/techniques.ts";
 import { type GeneratedItem, generateItem, qualityWeights, rollQuality } from "./itemgen.ts";
 import type { Rng } from "./rng.ts";
+import { pickTechnique, scrollQuality } from "./technique-drops.ts";
 import { scrollCode } from "./techniques.ts";
 
 /** Giới quyết định giá và đồ trong rương: giới cấp cao nhất đã phá đảo ở Lịch luyện, chưa có thì giới đầu. */
@@ -50,7 +50,8 @@ export function openChests(rng: Rng, chest: Chest, zone: Zone, times: number): C
   const stacks = new Map<string, { code: string; quality: QualityId; qty: number }>();
   const herbs = chestHerbs(zone);
   for (let i = 0; i < chest.rolls * times; i++) {
-    const quality = rollQuality(rng, 0, zone.tier);
+    const rolled = rollQuality(rng, 0, zone.tier);
+    const quality = chest.id === "bi-tich" ? scrollQuality(zone, rolled) : rolled;
     if (chest.id === "trang-bi") {
       items.push(generateItem(rng, { quality, itemLevel: chestItemLevel(zone) }));
       continue;
@@ -60,7 +61,7 @@ export function openChests(rng: Rng, chest: Chest, zone: Zone, times: number): C
         ? rng.pick(herbs).id
         : chest.id === "linh-thu"
           ? PET_EGG
-          : scrollCode(rng.pick(TECHNIQUES).id);
+          : scrollCode(pickTechnique(rng, zone).id);
     const cur = stacks.get(`${code}|${quality}`);
     if (cur) cur.qty++;
     else stacks.set(`${code}|${quality}`, { code, quality, qty: 1 });

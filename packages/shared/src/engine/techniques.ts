@@ -45,14 +45,6 @@ export const scrollTechnique = (code: string): string | null =>
 
 const tierOf = (q: QualityId): number => QUALITIES.find((x) => x.id === q)?.tier ?? 1;
 
-/** Cảnh giới tối thiểu để học công pháp phẩm này. */
-export function techniqueMinRealm(quality: QualityId): number {
-  return TECHNIQUE_RULES.minRealmByTier[tierOf(quality) - 1] ?? 0;
-}
-
-export const canLearnTechnique = (realmLevel: number, quality: QualityId): boolean =>
-  realmLevel >= techniqueMinRealm(quality);
-
 /** Điểm thành thục để lên từ `layer` lên `layer + 1`. */
 export function techniqueMasteryFor(layer: number, quality: QualityId): number {
   const { base, growth, perTier } = TECHNIQUE_RULES.mastery;
