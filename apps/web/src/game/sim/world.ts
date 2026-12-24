@@ -206,6 +206,8 @@ export class World {
   private readonly mburn: Float32Array;
   readonly mburnSec: Float32Array;
   private readonly mburnBy: (string | null)[];
+  /** Chiêu vừa làm chậm hoặc choáng con này; chỉ để vẽ. */
+  private readonly mmark: (string | null)[];
   /** 1 nếu là phân thân hoặc yêu thú boss gọi ra: không tính vào số diệt, không thả đồ. */
   readonly mminion: Uint8Array;
   private readonly freeMonsters: Int32Array;
@@ -342,6 +344,7 @@ export class World {
     this.mburn = new Float32Array(cap);
     this.mburnSec = new Float32Array(cap);
     this.mburnBy = new Array<string | null>(cap).fill(null);
+    this.mmark = new Array<string | null>(cap).fill(null);
     this.freeMonsters = new Int32Array(cap);
     for (let i = 0; i < cap; i++) this.freeMonsters[i] = cap - 1 - i;
     this.freeMonsterTop = cap;
@@ -436,6 +439,14 @@ export class World {
     return this.hash.query(x, y, r, out);
   }
 
+  /** Chiêu gây chậm hoặc choáng, và chiêu gây cháy, đang có trên yêu thú i. */
+  markSkill(i: number): ActiveSkill | undefined {
+    return this.cat.actives.get(this.mmark[i] ?? "");
+  }
+  burnSkill(i: number): ActiveSkill | undefined {
+    return this.cat.actives.get(this.mburnBy[i] ?? "");
+  }
+
   monsterRadius(i: number): number {
     return this.monsterTypes[this.mtype[i] ?? 0]?.radius ?? 0;
   }
@@ -510,11 +521,14 @@ export class World {
     switch (r.kind) {
       case "slow": {
         this.slowMonster(i, boss ? r.pct / 2 : r.pct, r.sec);
+        this.mmark[i] = skill.id;
         break;
       }
       case "stun":
-        if (!boss && this.rngCombat.chance(r.chance / 100))
+        if (!boss && this.rngCombat.chance(r.chance / 100)) {
           this.mstun[i] = Math.max(this.mstun[i] ?? 0, r.sec);
+          this.mmark[i] = skill.id;
+        }
         break;
       case "burn": {
         const dps = (damage * r.pct) / 100 / r.sec;
@@ -876,6 +890,7 @@ export class World {
     this.mstun[i] = 0;
     this.mslowSec[i] = 0;
     this.mburnSec[i] = 0;
+    this.mmark[i] = null;
     this.alive++;
     if (m.tier === "normal") this.aliveNormal++;
     return i;

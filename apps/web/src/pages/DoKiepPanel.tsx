@@ -18,6 +18,7 @@ import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame } from "../api/game.tsx";
 import { audio } from "../audio/audio.ts";
+import { Fx } from "../components/ui/Fx.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { AlchemyIcon, CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { TamMa } from "./TamMa.tsx";
@@ -109,7 +110,9 @@ export function DoKiepPanel({ realmLevel, cultivationExp, stacks, characterId }:
 
   return (
     <>
-      {busy ? <LoiKiep characterId={characterId} over={message !== null} /> : null}
+      {busy ? (
+        <LoiKiep characterId={characterId} over={message !== null} good={message?.good === true} />
+      ) : null}
       {target && !busy ? (
         <section ref={scrollToMe} aria-label="Độ kiếp" className="flex flex-col gap-2">
           <p className="m-0 flex items-baseline justify-between gap-2 text-xl">
@@ -203,7 +206,8 @@ const STRIKES = 3;
 const STRIKE_MS = 700;
 const SUCCESS_MS = 1600;
 
-function LoiKiep({ characterId, over }: { characterId: string; over: boolean }) {
+function LoiKiep(props: { characterId: string; over: boolean; good: boolean }) {
+  const { characterId, over, good } = props;
   const bolt = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (over || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -236,6 +240,9 @@ function LoiKiep({ characterId, over }: { characterId: string; over: boolean }) 
       <span className="absolute bottom-[26px] left-1/2 -translate-x-1/2">
         <CharacterIcon character={characterId} zoom={2} />
       </span>
+      {good ? (
+        <Fx name="confetti" zoom={2} className="absolute bottom-0 left-1/2 -translate-x-1/2" />
+      ) : null}
       {over ? null : (
         <span
           ref={bolt}

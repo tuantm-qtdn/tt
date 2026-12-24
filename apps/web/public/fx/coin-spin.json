@@ -1,0 +1,458 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 26,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 52,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 78,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 104,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 130,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 36,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 26,
+    "y": 36,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 52,
+    "y": 36,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 78,
+    "y": 36,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 104,
+    "y": 36,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 130,
+    "y": 36,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "12",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "13",
+   "frame": {
+    "x": 26,
+    "y": 72,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "14",
+   "frame": {
+    "x": 52,
+    "y": 72,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "15",
+   "frame": {
+    "x": 78,
+    "y": 72,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "16",
+   "frame": {
+    "x": 104,
+    "y": 72,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "17",
+   "frame": {
+    "x": 130,
+    "y": 72,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  },
+  {
+   "filename": "18",
+   "frame": {
+    "x": 0,
+    "y": 108,
+    "w": 26,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 26,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 26,
+    "h": 36
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "coin-spin.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 156,
+   "h": 144
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "coin-spin",
+    "from": 0,
+    "to": 18,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "pickups/coin-spin",
+   "name": "Coin spin",
+   "fps": 12,
+   "loop": true,
+   "frames": 19,
+   "frameSize": [
+    26,
+    36
+   ],
+   "pivot": [
+    12,
+    34
+   ],
+   "columns": 6,
+   "reach": 18
+  }
+ }
+}

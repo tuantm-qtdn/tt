@@ -1,0 +1,224 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 51,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 51,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 51,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 51,
+    "y": 0,
+    "w": 51,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 51,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 51,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 50,
+    "w": 51,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 51,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 51,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 51,
+    "y": 50,
+    "w": 51,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 51,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 51,
+    "h": 50
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "hit-flash.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 102,
+   "h": 100
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "hit-flash",
+    "from": 0,
+    "to": 3,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "impacts/hit-flash",
+   "name": "Hit flash",
+   "fps": 12,
+   "loop": false,
+   "frames": 4,
+   "frameSize": [
+    51,
+    50
+   ],
+   "pivot": [
+    18,
+    49
+   ],
+   "columns": 2,
+   "act": {
+    "windup": 0.26,
+    "recovery": 0.36,
+    "onBody": true,
+    "targets": [],
+    "hits": [
+     {
+      "t": 0,
+      "freeze": 0.07,
+      "shake": 0.14,
+      "amp": 2,
+      "push": 1.2
+     }
+    ],
+    "poses": [
+     {
+      "t": -0.26,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 11,
+       "fy": -21,
+       "bx": 9,
+       "by": -21,
+       "ffx": 7,
+       "fbx": -7,
+       "x": 0
+      }
+     },
+     {
+      "t": 0,
+      "how": "snap",
+      "pose": {
+       "x": -5,
+       "crouch": 4,
+       "lean": -5,
+       "hx": -1,
+       "fx": 8,
+       "fy": -33,
+       "bx": -11,
+       "by": -27,
+       "ffx": 9,
+       "ffy": -7,
+       "fbx": -6
+      }
+     },
+     {
+      "t": 0.16,
+      "how": "smooth",
+      "pose": {
+       "x": -8,
+       "crouch": 5,
+       "lean": -5,
+       "hx": -1,
+       "fx": 8,
+       "fy": -33,
+       "bx": -11,
+       "by": -27,
+       "ffx": 9,
+       "ffy": -7,
+       "fbx": -6
+      }
+     },
+     {
+      "t": 0.42,
+      "how": "smooth",
+      "pose": {
+       "x": -8,
+       "crouch": 5,
+       "lean": -2,
+       "hx": -1,
+       "fx": 9,
+       "fy": -22,
+       "bx": 6,
+       "by": -20,
+       "ffx": 9,
+       "ffy": -4,
+       "fbx": -6
+      }
+     },
+     {
+      "t": 0.86,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 11,
+       "fy": -21,
+       "bx": 9,
+       "by": -21,
+       "ffx": 7,
+       "fbx": -7,
+       "x": 0
+      }
+     }
+    ]
+   },
+   "reach": 33
+  }
+ }
+}

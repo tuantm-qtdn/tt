@@ -1,0 +1,590 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 133,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 266,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 399,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 50,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 133,
+    "y": 50,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 266,
+    "y": 50,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 399,
+    "y": 50,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 100,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 133,
+    "y": 100,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 266,
+    "y": 100,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 399,
+    "y": 100,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "12",
+   "frame": {
+    "x": 0,
+    "y": 150,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "13",
+   "frame": {
+    "x": 133,
+    "y": 150,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "14",
+   "frame": {
+    "x": 266,
+    "y": 150,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "15",
+   "frame": {
+    "x": 399,
+    "y": 150,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "16",
+   "frame": {
+    "x": 0,
+    "y": 200,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "17",
+   "frame": {
+    "x": 133,
+    "y": 200,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "18",
+   "frame": {
+    "x": 266,
+    "y": 200,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "19",
+   "frame": {
+    "x": 399,
+    "y": 200,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "20",
+   "frame": {
+    "x": 0,
+    "y": 250,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "21",
+   "frame": {
+    "x": 133,
+    "y": 250,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "22",
+   "frame": {
+    "x": 266,
+    "y": 250,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "23",
+   "frame": {
+    "x": 399,
+    "y": 250,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  },
+  {
+   "filename": "24",
+   "frame": {
+    "x": 0,
+    "y": 300,
+    "w": 133,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 133,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 133,
+    "h": 50
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "health-bar-hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 532,
+   "h": 350
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "health-bar-hit",
+    "from": 0,
+    "to": 24,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "ui/health-bar-hit",
+   "name": "Health bar hit",
+   "fps": 12,
+   "loop": false,
+   "frames": 25,
+   "frameSize": [
+    133,
+    50
+   ],
+   "pivot": [
+    72,
+    24
+   ],
+   "columns": 4,
+   "reach": 72
+  }
+ }
+}
