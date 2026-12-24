@@ -60,6 +60,7 @@ describe("rương Bảo Các", () => {
     expect(herbs).toMatchObject({ items: 0, qty: 30 });
     const allowed = new Set(chestHerbs(first).map((h) => h.id));
     expect(herbs.stacks.every((s) => allowed.has(s.code))).toBe(true);
+    expect(count("linh-thu")).toMatchObject({ items: 0, qty: 10 });
     const scrolls = count("bi-tich");
     expect(scrolls).toMatchObject({ items: 0, qty: 10 });
     expect(scrolls.stacks.every((s) => s.code.startsWith("bi-tich-"))).toBe(true);
