@@ -398,6 +398,15 @@ function LuyenDan() {
         Phẩm của đan theo thảo dược kém nhất bỏ vào, nên đừng trộn cây tốt với cây thường.
       </P>
       <P>
+        <B>Ghép thảo dược:</B> trong Hành trang, mục Thảo dược, chạm một cây để ghép {a.fuseCount}{" "}
+        cây cùng loại cùng phẩm thành 1 cây phẩm trên. Không tốn linh thạch, không thất bại.
+      </P>
+      <P>
+        <B>Đan văn:</B> mỗi viên tu vi đan hoặc buff đan luyện thành có {pct(a.pattern.chance)} cơ
+        hội mang vân, tác dụng gấp {a.pattern.power.toLocaleString("vi-VN")} lần mà đan độc không
+        tăng thêm.
+      </P>
+      <P>
         <B>Đan lô:</B> tăng tỉ lệ thành công và cơ hội đan lên một bậc phẩm. Mỗi lần luyện dùng một
         lô, chọn ở màn Luyện đan. Phá đảo lần đầu các giới sau thì boss rơi lô mới:{" "}
         {FURNACES.filter((f) => f.zoneId !== null)

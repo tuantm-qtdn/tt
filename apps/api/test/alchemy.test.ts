@@ -93,6 +93,45 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
     expect((await state()).alchemyExp).toBe(5 * 15);
   });
 
+  it("ghép thảo dược: trừ 3 cây được 1 cây phẩm trên, thiếu hoặc kịch phẩm thì báo lỗi", async () => {
+    await grant([
+      { code: "linh-chi", quality: "dia", qty: 7 },
+      { code: "linh-chi", quality: "than", qty: 3 },
+    ]);
+    const fuse = (quality: string, times: number, code = "linh-chi") =>
+      call("POST", "/herbs/fuse", { code, quality, times });
+    const [dia, thien] = [await qty("linh-chi", "dia"), await qty("linh-chi", "thien")];
+    expect(errCode(await fuse("dia", 100))).toBe("NOT_ENOUGH_HERBS");
+    expect(errCode(await fuse("than", 1))).toBe("BAD_REQUEST");
+    expect(errCode(await fuse("dia", 1, "tu-khi-dan"))).toBe("BAD_REQUEST");
+    expect((await fuse("dia", 2)).json().data).toEqual({
+      code: "linh-chi",
+      used: 6,
+      quality: "thien",
+      qty: 2,
+    });
+    expect(await qty("linh-chi", "dia")).toBe(dia - 6);
+    expect(await qty("linh-chi", "thien")).toBe(thien + 2);
+  });
+
+  it("đan văn: nằm riêng trong kho, buff mạnh hơn và thay buff thường cùng loại", async () => {
+    await grant([
+      { code: "phong-hanh-dan", quality: "pham", qty: 1 },
+      { code: "phong-hanh-dan-dan-van", quality: "pham", qty: 1 },
+    ]);
+    const use = async (code: string) =>
+      (await call("POST", "/pills/use", { characterId: "kiem-tu", code, quality: "pham" })).json()
+        .data.buff;
+    const plain = await use("phong-hanh-dan");
+    const strong = await use("phong-hanh-dan-dan-van");
+    expect(strong.value).toBeCloseTo(plain.value * 1.5);
+    expect(strong.code).toBe("phong-hanh-dan");
+    const mine = (await state()).buffs.filter((b: { code: string }) => b.code === strong.code);
+    expect(mine).toHaveLength(1);
+    expect(mine[0].value).toBe(strong.value);
+    expect(await qty("phong-hanh-dan-dan-van")).toBe(0);
+  });
+
   it("đan lô: chưa phá đảo thì chưa có, phá đảo lần đầu thì boss rơi", async () => {
     const list = async () => (await state()).furnaces;
     expect(await list()).toEqual([{ id: "lo-dat-nung", level: 1, active: true }]);

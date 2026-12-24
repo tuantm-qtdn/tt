@@ -1,16 +1,22 @@
 import {
   activeFurnace,
+  ALCHEMY_RULES,
   BREAKTHROUGH_RULES,
   type CraftRequest,
   type CraftResult,
   craft,
   craftChance,
+  type FuseHerbRequest,
+  type FuseHerbResult,
   furnaceBonus,
+  fusedQuality,
   knownRecipes,
   gainCultivation,
   GAME_DATA,
   pillBuffValue,
+  pillCode,
   pillCultivation,
+  pillOf,
   pillToxicity,
   QUALITIES,
   type QualityId,
@@ -103,7 +109,11 @@ export async function craftPills(db: Db, req: CraftRequest, seed: string): Promi
     await addStacks(
       tx,
       p.id,
-      out.pills.map((x) => ({ code: recipe.id, quality: x.quality, qty: x.qty })),
+      out.pills.map((x) => ({
+        code: pillCode(recipe.id, x.pattern),
+        quality: x.quality,
+        qty: x.qty,
+      })),
     );
     await tx
       .update(players)
@@ -124,13 +134,37 @@ export async function craftPills(db: Db, req: CraftRequest, seed: string): Promi
   });
 }
 
+/** POST /herbs/fuse: thảo dược cùng loại cùng phẩm thành ít cây hơn ở phẩm kế tiếp, không thất bại. */
+export async function fuseHerbs(db: Db, req: FuseHerbRequest): Promise<FuseHerbResult> {
+  return db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const herb = GAME_DATA.herbs.find((h) => h.id === req.code);
+    if (!herb) throw new AppError("BAD_REQUEST", 400, `Không có thảo dược "${req.code}"`);
+    const quality = fusedQuality(req.quality);
+    if (!quality) throw new AppError("BAD_REQUEST", 400, `${herb.name} đã ở phẩm cao nhất`);
+    const used = ALCHEMY_RULES.fuseCount * req.times;
+    if (!(await takeStack(tx, p.id, herb.id, req.quality, used)))
+      throw new AppError("NOT_ENOUGH_HERBS", 409, `Cần ${used} ${herb.name} cùng phẩm để ghép`);
+    await addStacks(tx, p.id, [{ code: herb.id, quality, qty: req.times }]);
+    await tx
+      .update(players)
+      .set({ version: p.version + 1 })
+      .where(eq(players.id, p.id));
+    const result: FuseHerbResult = { code: herb.id, used, quality, qty: req.times };
+    await tx
+      .insert(eventLog)
+      .values({ playerId: p.id, type: "herb.fused", payload: { from: req.quality, ...result } });
+    return result;
+  });
+}
+
 /** POST /pills/use: tu vi đan cộng tu vi (đan độc làm giảm), buff đan cho trận sau, tẩy tủy, xóa Tâm ma. */
 export async function usePill(db: Db, req: UsePillRequest, seed: string): Promise<UsePillResult> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
-    const recipe = GAME_DATA.recipes.find((r) => r.id === req.code);
-    const effect = recipe?.effect;
-    if (!recipe || !effect || effect.kind === "breakthrough" || effect.kind === "tribulation")
+    const pill = pillOf(req.code);
+    const effect = pill?.recipe.effect;
+    if (!pill || !effect || effect.kind === "breakthrough" || effect.kind === "tribulation")
       throw new AppError("PILL_NOT_USABLE", 400, "Đan này không dùng trực tiếp được");
     const qty = effect.kind === "cultivation" ? req.qty : 1;
     if (effect.kind === "reroot" && tier(req.quality) < effect.minTier)
@@ -163,7 +197,13 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
       let wasted = 0;
       let atBottleneck = false;
       for (let i = 0; i < qty; i++) {
-        const gained = pillCultivation(effect.pct, req.quality, REALMS[realm]?.expToNext ?? 0, tox);
+        const gained = pillCultivation(
+          effect.pct,
+          req.quality,
+          REALMS[realm]?.expToNext ?? 0,
+          tox,
+          pill.power,
+        );
         const g = gainCultivation(realm, exp, gained, REALMS);
         realm = g.realmLevel;
         exp = g.cultivationExp;
@@ -190,17 +230,18 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
         toxicity: tox,
       };
     } else if (effect.kind === "buff") {
-      // Cùng loại buff thì thay bằng viên mới, không cộng dồn.
-      const value = pillBuffValue(effect.value, req.quality);
-      await tx.delete(buffs).where(and(eq(buffs.playerId, p.id), eq(buffs.code, recipe.id)));
+      // Cùng loại buff thì thay bằng viên mới, không cộng dồn. Viên đan văn cũng là loại đó.
+      const code = pill.recipe.id;
+      const value = pillBuffValue(effect.value, req.quality, pill.power);
+      await tx.delete(buffs).where(and(eq(buffs.playerId, p.id), eq(buffs.code, code)));
       await tx
         .insert(buffs)
-        .values({ playerId: p.id, code: recipe.id, value: String(value), runsLeft: effect.runs });
+        .values({ playerId: p.id, code, value: String(value), runsLeft: effect.runs });
       await tx
         .update(players)
         .set({ version: p.version + 1 })
         .where(eq(players.id, p.id));
-      result = { ...base, kind: "buff", buff: { code: recipe.id, value, runsLeft: effect.runs } };
+      result = { ...base, kind: "buff", buff: { code, value, runsLeft: effect.runs } };
     } else if (effect.kind === "cleanse") {
       const gone = await tx
         .delete(buffs)
