@@ -8,6 +8,7 @@ import {
   banish,
   computeRunRewards,
   fuse,
+  fusionHint,
   levelForXp,
   levelUpCandidates,
   makeCatalog,
@@ -282,5 +283,41 @@ describe("computeRunRewards", () => {
     expect(dead.cultivationExp).toBe(700 - 200);
     expect(win.spiritStones - dead.spiritStones).toBe(200);
     expect(win.insight - dead.insight).toBe(3);
+  });
+});
+
+describe("tăng tốc và gợi ý hợp kích", () => {
+  it("thưởng theo phút tính bằng phút thật, thưởng theo yêu thú giữ nguyên", () => {
+    const r: RunResult = {
+      status: "dead",
+      survivedSec: 600,
+      kills: 500,
+      elitesKilled: 0,
+      bossKilled: false,
+      chestsOpened: 0,
+      level: 10,
+      finalSkills: [],
+      damageBySkill: {},
+    };
+    const pay = (x: RunResult) =>
+      computeRunRewards(Rng.fromSeed("t"), x, { zone, spiritRootElements: 3, cultivationBonus: 0 });
+    const slow = pay(r);
+    const fast = pay({ ...r, playSec: 300 });
+    expect(fast.cultivationExp).toBe(Math.floor(slow.cultivationExp / 2));
+    expect(fast.spiritStones).toBe(slow.spiritStones);
+  });
+
+  it("báo hợp kích khi đang cầm nửa còn lại", () => {
+    const f = cat.data.fusions[0]!;
+    const own = start({ actives: [{ id: f.skill, level: 3 }] });
+    const passive = { kind: "passive", id: f.passive, level: 1 } as const;
+    expect(fusionHint(own, passive, cat)?.id).toBe(f.id);
+    expect(fusionHint(own, { ...passive, level: 2 }, cat)).toBeNull();
+    const active = { kind: "active", id: f.skill, level: 4 } as const;
+    expect(fusionHint(own, active, cat)).toBeNull();
+    const both = start({ actives: own.actives, passives: [{ id: f.passive, level: 1 }] });
+    expect(fusionHint(both, active, cat)?.id).toBe(f.id);
+    const done = start({ actives: [{ id: f.result, level: 1 }] });
+    expect(fusionHint(done, passive, cat)).toBeNull();
   });
 });

@@ -72,7 +72,10 @@ function choose(w: World, skill: BotSkill): [number, number] {
         const my = w.my[i] ?? 0;
         // Yêu thú cũng tiến lại gần trong lúc đó.
         const d0 = Math.hypot(w.px - mx, w.py - my) || 1;
-        const adv = Math.min(d0, m.speed * (w.mspeed[i] ?? 1) * w.rules.speedMult * s * 0.6);
+        const adv = Math.min(
+          d0,
+          m.speed * (w.mspeed[i] ?? 1) * w.rules.speedMult * w.pace.monsterSpeed * s * 0.6,
+        );
         const ex = mx + ((w.px - mx) / d0) * adv;
         const ey = my + ((w.py - my) / d0) * adv;
         const gap = Math.hypot(x - ex, y - ey) - m.radius - w.playerRadius;
@@ -153,8 +156,14 @@ export interface BotRun {
 }
 
 /** Chơi hết một trận không cần Phaser. `maxSec` để cắt trận vô tận. */
-export function playRun(start: RunStart, skill: BotSkill = "thuong", maxSec = 2400): BotRun {
+export function playRun(
+  start: RunStart,
+  skill: BotSkill = "thuong",
+  maxSec = 2400,
+  tempo = 0,
+): BotRun {
   const w = new World(start);
+  w.setTempo(tempo);
   const lost: number[] = [];
   let dir: [number, number] = [0, 0];
   let away: [number, number] = [0, 0];
@@ -185,6 +194,6 @@ export function playRun(start: RunStart, skill: BotSkill = "thuong", maxSec = 24
   return {
     result: w.toResult(),
     lostPerMin: Array.from(lost, (v) => v ?? 0),
-    bossSec: Math.max(0, w.t - w.zone.durationSec),
+    bossSec: Math.max(0, w.clock - w.zone.durationSec),
   };
 }

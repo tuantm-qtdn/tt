@@ -7,7 +7,10 @@ export type RunStatus = z.infer<typeof RunStatus>;
 /** Kết quả client gửi lên ở POST /runs/:id/finish (mục 2.8). */
 export const RunResult = z.object({
   status: RunStatus,
+  /** Đồng hồ trận: mốc đợt yêu thú đã sống tới. Bật tăng tốc thì chạy nhanh hơn giây thật. */
   survivedSec: z.number().min(0),
+  /** Giây thật đã chơi. Client cũ không gửi thì coi như bằng survivedSec. */
+  playSec: z.number().min(0).optional(),
   kills: z.number().int().min(0),
   elitesKilled: z.number().int().min(0),
   bossKilled: z.boolean(),
@@ -21,3 +24,7 @@ export const RunResult = z.object({
   floorsCleared: z.number().int().min(0).max(10).optional(),
 });
 export type RunResult = z.infer<typeof RunResult>;
+
+/** Giây thật đã chơi: thưởng theo phút và thành thục tính theo số này, nên tăng tốc không cày lợi hơn. */
+export const playSecOf = (r: Pick<RunResult, "survivedSec" | "playSec">): number =>
+  r.playSec ?? r.survivedSec;
