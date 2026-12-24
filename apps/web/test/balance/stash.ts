@@ -213,7 +213,7 @@ export class Stash {
       const pill = this.brew(rng, recipe);
       if (!pill) continue;
       const { quality, power } = pill;
-      gained += pillCultivation(recipe.effect.pct, quality, expToNext, this.toxicity, power);
+      gained += pillCultivation(recipe.effect, quality, expToNext, this.toxicity, power);
       this.toxicity += pillToxicity(quality);
       this.pillsEaten++;
     }

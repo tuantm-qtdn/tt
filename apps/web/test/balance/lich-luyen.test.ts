@@ -41,18 +41,18 @@ describe("không kẹt ở giới đầu tiên sau tân thủ", () => {
 describe("độ dài hành trình", () => {
   const profiles = ZONE_LADDER.map((z) => profileEntering("kiem-tu", z.id, "a"));
 
-  it("giữa hai giới liền nhau cần 3 tới 60 trận thắng", () => {
+  it("giữa hai giới liền nhau cần 3 tới 130 trận thắng", () => {
     for (let i = 1; i < profiles.length; i++) {
       const wins = (profiles[i]?.runs ?? 0) - (profiles[i - 1]?.runs ?? 0);
       expect(wins, ZONE_LADDER[i]?.name).toBeGreaterThanOrEqual(3);
-      expect(wins, ZONE_LADDER[i]?.name).toBeLessThanOrEqual(60);
+      expect(wins, ZONE_LADDER[i]?.name).toBeLessThanOrEqual(130);
     }
   });
 
-  // Chưa tính các trận thua ở giới mới, nên thấp hơn mốc 120 tới 150 giờ của cả hành trình.
-  it("riêng thời gian lên cảnh giới để mở đủ 15 giới là 75 tới 150 giờ", () => {
+  // Chưa tính các trận thua ở giới mới, nên thấp hơn cả hành trình (khoảng 280 giờ nếu chỉ chơi Lịch luyện).
+  it("riêng thời gian lên cảnh giới để mở đủ 15 giới là 200 tới 300 giờ", () => {
     const hours = (profiles.at(-1)?.playedSec ?? 0) / 3600;
-    expect(hours).toBeGreaterThanOrEqual(75);
-    expect(hours).toBeLessThanOrEqual(150);
+    expect(hours).toBeGreaterThanOrEqual(200);
+    expect(hours).toBeLessThanOrEqual(300);
   });
 });
