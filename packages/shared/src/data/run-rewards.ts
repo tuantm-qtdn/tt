@@ -20,7 +20,17 @@ export const RUN_REWARDS = {
   /**
    * Trang bị rơi từ tinh anh, boss, rương (mục 1.8); chết vẫn giữ. Cấp đồ = cấp giới × itemLevelPerTier.
    */
-  gear: { itemLevelPerTier: 5, eliteChance: 0.5, chestChance: 0.5, bossDrops: 2 },
+  gear: {
+    itemLevelPerTier: 5,
+    eliteChance: 0.5,
+    chestChance: 0.5,
+    bossDrops: 2,
+    /**
+     * Trận nào cũng được ít nhất một món cho mỗi ngần này giây đã sống. Người thua ở phút 5 thường
+     * chưa hạ được tinh anh nào, không có mức này thì đánh mãi vẫn tay trắng và kẹt lại.
+     */
+    pitySec: 150,
+  },
   /** Bí tịch công pháp (mục 1.6): boss chắc rơi, tinh anh có cơ hội. Phẩm rút như đồ. */
   scrolls: { bossDrops: 1, eliteChance: 0.15 },
   /** Thảo dược (mục 1.7): một cây mỗi `minutesPer` phút sống, mỗi tinh anh một cây, thắng thêm. */

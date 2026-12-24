@@ -66,6 +66,20 @@ describe("vừa đủ cảnh giới vào giới mới", () => {
   );
 });
 
+describe("không kẹt ở một giới", () => {
+  it.each(["van-doc-trach", "huyet-hai"])(
+    "%s: nhiều hồ sơ khác nhau, trung vị qua trong 6 trận",
+    (zoneId) => {
+      const runs = ["a", "b", "c", "d", "e"]
+        .map((seed) => runsToClear(profileEntering("hoa-phap-tu", zoneId, seed), zoneId, 25))
+        .sort((x, y) => x - y);
+      expect(runs[2]).toBeLessThanOrEqual(6);
+      expect(runs[4]).toBeLessThanOrEqual(25);
+    },
+    90_000,
+  );
+});
+
 describe("số trận cày", () => {
   it("cảnh giới sau luôn cày lâu hơn cảnh giới trước, Đại Thừa lên Độ Kiếp ít nhất 85 trận", () => {
     const entering = MAIN_ZONES.map((z) => profileEntering("kiem-tu", z.id, "a").runs);

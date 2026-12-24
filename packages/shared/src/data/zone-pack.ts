@@ -488,7 +488,7 @@ const SPECS: Spec[] = [
  * Đo bằng bot ở apps/web/test/balance.
  */
 const HP_BY_TIER = [1, 12.5, 40, 118, 380, 1750, 7500, 21500, 53000] as const;
-const DAMAGE_BY_TIER = [1, 9.5, 23, 52, 180, 410, 1120, 2700, 6100] as const;
+const DAMAGE_BY_TIER = [1, 8.2, 23, 52, 195, 365, 1100, 2450, 6500] as const;
 /** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 3% mỗi cấp giới. */
 export const SPEED_PER_TIER = 0.03;
 const hpScale = (s: Spec) => (HP_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
