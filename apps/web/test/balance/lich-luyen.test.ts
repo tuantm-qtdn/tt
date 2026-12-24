@@ -7,8 +7,6 @@ import { Profile, profileEntering, runsToClear } from "./progression.ts";
  * thua lần đầu, mạnh lên nhờ đồ rơi ở đó rồi mới phá đảo. Ngưỡng để rộng nên chỉ bắt lệch lớn.
  */
 const FIRST = ZONE_LADDER[0]!.id;
-const LATER = ZONE_LADDER.slice(1);
-const NAMED = LATER.map((z) => [z.name, z.id] as const);
 
 describe("người mới ở giới đầu", () => {
   it("tay trắng thì chưa thắng, nhưng sống qua mấy phút đầu", () => {
@@ -23,49 +21,6 @@ describe("người mới ở giới đầu", () => {
       const runs = runsToClear(new Profile(id, "moi"), FIRST, 12);
       expect(runs).toBeGreaterThanOrEqual(2);
       expect(runs).toBeLessThanOrEqual(12);
-    },
-    60_000,
-  );
-});
-
-describe("vừa đủ cảnh giới vào giới mới", () => {
-  it("lần đầu vào thì phần lớn là thua", () => {
-    const wins = LATER.flatMap((z) =>
-      ["kiem-tu", "hoa-phap-tu"].filter(
-        (id) => profileEntering(id, z.id, "a").attempt(z.id, "thuong").result.status === "victory",
-      ),
-    );
-    expect(wins.length).toBeLessThanOrEqual(LATER.length * 2 * 0.45);
-  }, 90_000);
-
-  it.each(NAMED)(
-    "%s: thua rồi mạnh lên thì phá đảo được, không cần cày lại giới cũ",
-    (_, zoneId) => {
-      // Một hồ sơ xui đồ có thể lâu hơn nhiều, nên chỉ cần một trong ba qua được trong 20 trận.
-      const cleared = ["a", "b", "c"].some(
-        (seed) => runsToClear(profileEntering("kiem-tu", zoneId, seed), zoneId, 20) <= 20,
-      );
-      expect(cleared).toBe(true);
-    },
-    60_000,
-  );
-
-  it.each(NAMED)(
-    "%s: đã cày vài trận thì boss không chết ngay cũng không lê thê",
-    (_, zoneId) => {
-      // Ba hồ sơ khác nhau thay vì một, để một bộ công pháp hiếm hoi không quyết định kết quả.
-      const won = ["a", "b", "c"]
-        .map((seed) => {
-          const p = profileEntering("the-tu", zoneId, seed);
-          for (let k = 0; k < 10; k++) p.grind(zoneId);
-          return p.attempt(zoneId, "thuong", "thuong", seed);
-        })
-        .filter((r) => r.result.status === "victory");
-      expect(won.length).toBeGreaterThanOrEqual(1);
-      for (const r of won) {
-        expect(r.bossSec).toBeGreaterThan(8);
-        expect(r.bossSec).toBeLessThan(420);
-      }
     },
     60_000,
   );

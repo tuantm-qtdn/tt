@@ -3,7 +3,7 @@
 // - Tệp có hash trong /assets/: lấy cache trước.
 // - Ảnh, âm thanh (/sprites, /audio, /fx) có ?v=<hash>: lấy cache trước, mỗi file chỉ giữ bản mới nhất.
 // - Ảnh, âm thanh không có ?v=: lấy mạng trước, mất mạng mới dùng cache.
-// - Trang HTML: lấy mạng trước, mất mạng thì dùng bản đã lưu để ít nhất mở được khung game.
+// - Trang HTML: lấy mạng trước; mất mạng hoặc máy chủ đang ngủ thì dùng bản đã lưu.
 // Đổi VERSION thì cache cũ bị xóa khi service worker mới kích hoạt.
 const VERSION = "tt-v3";
 const SHELL = ["/", "/manifest.webmanifest", "/sprites/icon-192.png"];
@@ -52,24 +52,36 @@ const saveVersion = (req, res) => {
   return res;
 };
 
+/** Máy chủ ngủ thì trang có khi hơn một phút mới về. Quá mức này thì mở bản đã lưu, có màn chờ riêng. */
+const PAGE_WAIT_MS = 2500;
+
+async function page(e) {
+  const net = fetch(e.request).then((res) => {
+    if (res.ok) {
+      const copy = res.clone();
+      e.waitUntil(caches.open(VERSION).then((c) => c.put("/", copy)));
+    }
+    return res;
+  });
+  // Bản mới về muộn vẫn được lưu cho lần mở sau.
+  e.waitUntil(net.catch(() => undefined));
+  const late = new Promise((r) => setTimeout(r, PAGE_WAIT_MS));
+  const quick = await Promise.race([net, late]).catch(() => undefined);
+  if (quick && quick.status < 500) return quick;
+  return (await caches.match("/")) ?? net;
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
+  // Trang tĩnh riêng (rieng-tu.html) để trình duyệt tự tải, kẻo bị lưu nhầm thành khung game.
+  if (req.mode === "navigate" && url.pathname.endsWith(".html")) return;
+
   if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            void caches.open(VERSION).then((c) => c.put("/", copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match("/").then((r) => r ?? Response.error())),
-    );
+    e.respondWith(page(e));
     return;
   }
 

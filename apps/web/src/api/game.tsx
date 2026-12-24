@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 import { flushSync } from "react-dom";
 import { api, ApiError, request } from "./client.ts";
 import { bagStillFits, setInventory } from "./inventory.ts";
+import { untilAwake } from "./wake.ts";
 
 export type Player = NonNullable<GameState["player"]>;
 
@@ -14,6 +15,8 @@ type Status =
 
 interface GameContextValue {
   status: Status;
+  /** Mở game từ đầu: hiện màn chờ và đợi máy chủ dậy. */
+  open: () => Promise<void>;
   /** Gọi lại GET /state (mục 2.3: sau mỗi lệnh). */
   refresh: () => Promise<void>;
   /** Thay trạng thái bằng bản server vừa trả, khỏi gọi lại. */
@@ -29,6 +32,8 @@ export interface ActOptions {
   after?: Promise<unknown>;
 }
 
+const getState = () => api<GameState>("GET", "/state");
+
 const GameContext = createContext<GameContextValue | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
@@ -39,14 +44,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const refresh = useCallback(async () => {
-    try {
-      setState(await api<GameState>("GET", "/state"));
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "UNAUTHORIZED") setStatus({ kind: "login" });
-      else setStatus({ kind: "offline", message: e instanceof Error ? e.message : String(e) });
-    }
-  }, [setState]);
+  const load = useCallback(
+    async (call: () => Promise<GameState>) => {
+      try {
+        setState(await call());
+      } catch (e) {
+        if (e instanceof ApiError && e.code === "UNAUTHORIZED") setStatus({ kind: "login" });
+        else setStatus({ kind: "offline", message: e instanceof Error ? e.message : String(e) });
+      }
+    },
+    [setState],
+  );
+  const refresh = useCallback(() => load(getState), [load]);
+  const open = useCallback(() => {
+    setStatus({ kind: "loading" });
+    return load(() => untilAwake(getState));
+  }, [load]);
 
   const act = useCallback(
     async <T,>(path: string, body?: unknown, opts: ActOptions = {}): Promise<T> => {
@@ -70,10 +83,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void open();
+  }, [open]);
 
-  return <GameContext value={{ status, refresh, setState, act }}>{children}</GameContext>;
+  return <GameContext value={{ status, open, refresh, setState, act }}>{children}</GameContext>;
 }
 
 export function useGame(): GameContextValue {

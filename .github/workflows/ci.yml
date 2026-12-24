@@ -15,7 +15,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17-alpine
@@ -42,11 +42,39 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
-      - name: Sprite sheet khớp với fx-manifest
-        run: pnpm bake:fx:check
+      # Test cân bằng chạy ở việc can-bang bên dưới.
+      - run: pnpm --filter "!@tt/web" -r run test
+      - run: pnpm --filter @tt/web exec vitest run --exclude "test/balance/**"
       - name: Atlas hình khớp với sprite-manifest
         run: pnpm bake:sprites:check
       - name: Migration chạy hai lần
         run: pnpm db:migrate && pnpm db:migrate
       - run: pnpm --filter @tt/web build
+
+  # Bot chơi trọn trận, lâu nhất trong các test nên chạy song song với phần còn lại.
+  can-bang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tt/web exec vitest run test/balance
+
+  hieu-ung:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Sprite sheet khớp với fx-manifest
+        run: pnpm bake:fx:check
