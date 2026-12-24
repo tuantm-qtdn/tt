@@ -23,6 +23,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     badge: (p) => claimableTiers(p.achievements),
   },
   { to: "/them/ky-luc", name: "Kỷ lục", icon: "ngu-hanh-ky" },
+  { to: "/them/xep-hang", name: "Xếp hạng", icon: "tu-kim-quan" },
   { to: "/them/nhat-ky", name: "Nhật ký", icon: "ngoc-gian" },
   { to: "/huong-dan", name: "Hướng dẫn", icon: "dan-phuong" },
   { to: "/them/cai-dat", name: "Cài đặt", icon: "ho-tam-kinh" },

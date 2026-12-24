@@ -12,6 +12,7 @@ import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
 import { DoKiepPanel } from "./DoKiepPanel.tsx";
+import { AccountBanner } from "./TaiKhoan.tsx";
 import { HuongDanCard } from "./HuongDanPage.tsx";
 import { RootView } from "./GateScreens.tsx";
 
@@ -38,6 +39,7 @@ export function DongPhuPage() {
         </p>
       </div>
       <div className="flex flex-col gap-3 p-3">
+        <AccountBanner />
         <RerollRoot player={player} />
         <HuongDanCard />
         <Cultivation player={player} />

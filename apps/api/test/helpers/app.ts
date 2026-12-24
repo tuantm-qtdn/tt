@@ -17,6 +17,7 @@ export async function loggedInClient(
       db,
       auth: new Auth(PASSWORD),
       secureCookie: false,
+      checkRunClock: false,
       now: opts.now ?? (() => Date.now()),
       seed: () => forced.shift() ?? `seed-${++seedNo}`,
       devRoutes: opts.devRoutes ?? false,
