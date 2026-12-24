@@ -67,5 +67,6 @@ describe("mở khóa công pháp theo giới", () => {
     expect(mean("cuc")).toBeLessThan(mean("manh"));
     expect(mean("manh")).toBeLessThan(mean("yeu"));
     expect(mean("cuc")).toBeGreaterThan(0);
-  });
+    // 20.000 lần bốc mất 1 tới 2 giây, máy bận thì quá hạn 5 giây mặc định.
+  }, 20_000);
 });
