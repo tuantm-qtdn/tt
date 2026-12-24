@@ -1,11 +1,20 @@
-import { ELEMENTS, type GameState, spiritRootInfo } from "@tt/shared";
-import { type FormEvent, useState } from "react";
+import {
+  type AccountView,
+  type AuthConfig,
+  ELEMENTS,
+  type GameState,
+  spiritRootInfo,
+} from "@tt/shared";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { GOOGLE_LOGIN, loginErrorText } from "../api/account.ts";
 import { api, ApiError } from "../api/client.ts";
 import { useGame } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { GoogleLink } from "../components/ui/GoogleLink.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { LogoutButton } from "./TaiKhoan.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -18,7 +27,57 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+/** Đăng ký và đăng nhập là một: lần đầu vào bằng Gmail thì server tạo tài khoản. */
 export function LoginScreen() {
+  const [config, setConfig] = useState<AuthConfig | null>(null);
+  const [error, setError] = useState<string | null>(() => loginErrorText(location.search));
+  const [askPassword, setAskPassword] = useState(false);
+  useEffect(() => {
+    api<AuthConfig>("GET", "/auth/config")
+      .then(setConfig)
+      .catch((e: unknown) => setError(errText(e)));
+  }, []);
+
+  const showPassword = config?.password && (askPassword || !config.google);
+  return (
+    <Shell title="Nhập động phủ">
+      {error ? (
+        <p role="alert" className="m-0 text-lg text-[#f87171]">
+          {error}
+        </p>
+      ) : null}
+      {config?.google ? (
+        <>
+          <p className="m-0 text-lg text-muted">
+            Đăng nhập bằng Gmail để lưu tiến trình và có tên trên bảng xếp hạng. Người chơi khác chỉ
+            thấy đạo hiệu, không thấy email.
+          </p>
+          <GoogleLink href={GOOGLE_LOGIN}>Đăng nhập bằng Google</GoogleLink>
+          <a href="/rieng-tu.html" className="text-lg text-muted">
+            Game lưu gì về bạn?
+          </a>
+        </>
+      ) : null}
+      {config && !config.google && !config.password ? (
+        <p className="m-0 text-lg text-muted">Máy chủ chưa bật cách đăng nhập nào.</p>
+      ) : null}
+      {showPassword ? (
+        <PasswordForm />
+      ) : config?.password ? (
+        <button
+          type="button"
+          onClick={() => setAskPassword(true)}
+          className="min-h-11 bg-transparent text-left text-lg text-muted underline"
+        >
+          Tôi có mật khẩu cũ
+        </button>
+      ) : null}
+      <PracticeLink />
+    </Shell>
+  );
+}
+
+function PasswordForm() {
   const { refresh } = useGame();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,25 +98,22 @@ export function LoginScreen() {
   };
 
   return (
-    <Shell title="Nhập động phủ">
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-xl">
-          Mật khẩu
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="px-frame min-h-11 bg-panel-2 px-3 text-xl text-text"
-          />
-        </label>
-        {error ? <p className="m-0 text-lg text-[#f87171]">{error}</p> : null}
-        <Button type="submit" variant="primary" disabled={busy || !password}>
-          Vào
-        </Button>
-      </form>
-      <PracticeLink />
-    </Shell>
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1 text-xl">
+        Mật khẩu
+        <input
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="px-frame min-h-11 bg-panel-2 px-3 text-xl text-text"
+        />
+      </label>
+      {error ? <p className="m-0 text-lg text-[#f87171]">{error}</p> : null}
+      <Button type="submit" variant="primary" disabled={busy || !password}>
+        Vào
+      </Button>
+    </form>
   );
 }
 
@@ -97,6 +153,27 @@ export function RootView({ elements }: { elements: readonly string[] }) {
       })}
       <span className="text-muted">· tu vi ×{info.cultivationMultiplier}</span>
     </span>
+  );
+}
+
+/** Chủ hồ sơ gốc lỡ vào bằng Gmail trước: nhắc quay lại, vì tạo hồ sơ mới rồi thì không nối được nữa. */
+function OldProfileHint() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    void Promise.all([api<AuthConfig>("GET", "/auth/config"), api<AccountView>("GET", "/account")])
+      .then(([c, a]) => setShow(c.password && a.kind === "google"))
+      .catch(() => undefined);
+  }, []);
+  return (
+    <>
+      {show ? (
+        <p className="m-0 text-lg text-muted">
+          Đã chơi từ trước bằng mật khẩu? Đừng tạo hồ sơ mới. Hãy đăng xuất, vào bằng mật khẩu cũ,
+          rồi nối Gmail trong Cài đặt.
+        </p>
+      ) : null}
+      <LogoutButton />
+    </>
   );
 }
 
@@ -143,6 +220,7 @@ export function CreatePlayerScreen() {
       <Card className="text-lg text-muted">
         Thiên linh căn (1 hệ) tu nhanh gấp đôi, Ngũ linh căn (5 hệ) chỉ ×0,6.
       </Card>
+      <OldProfileHint />
     </Shell>
   );
 }

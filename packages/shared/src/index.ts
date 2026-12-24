@@ -5,6 +5,7 @@ export * from "./engine/skill-stats.ts";
 export * from "./engine/spirit-root.ts";
 export * from "./engine/run/index.ts";
 export * from "./contracts/errors.ts";
+export * from "./contracts/accounts.ts";
 export * from "./contracts/run.ts";
 export * from "./contracts/player.ts";
 export * from "./contracts/common.ts";

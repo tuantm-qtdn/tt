@@ -1,6 +1,6 @@
 # Tu Tiên Survivors (tên tạm)
 
-Game tu tiên roguelite kiểu survivors, chạy trên web, giao diện dọc kiểu mobile, một người chơi.
+Game tu tiên roguelite kiểu survivors, chạy trên web, giao diện dọc kiểu mobile. Mỗi người chơi một tài khoản Google, có bảng xếp hạng.
 
 Tài liệu thiết kế và kiến trúc: xem project thread trên Claude (sẽ export vào `docs/`).
 
@@ -25,7 +25,9 @@ pnpm db:migrate   # chạy lại nhiều lần vẫn an toàn
 pnpm dev:api      # http://localhost:3000/health
 ```
 
-API nằm dưới `/api/v1`. Đăng nhập bằng `POST /api/v1/auth/login` với mật khẩu trong `APP_PASSWORD`, nhận cookie phiên 30 ngày. Test của API cần Postgres: có `DATABASE_URL` thì chạy, không có thì bỏ qua (CI luôn có).
+API nằm dưới `/api/v1`. Người chơi đăng nhập bằng Google (`GET /api/v1/auth/google`), nhận cookie phiên 30 ngày. Khi chưa có OAuth client thì vào bằng `POST /api/v1/auth/login` với mật khẩu trong `APP_PASSWORD`: mật khẩu này chỉ mở hồ sơ gốc (`players.account_id` rỗng) và hết tác dụng khi hồ sơ đó đã nối Gmail.
+
+Mỗi request chạy trong phiên của người gọi (`apps/api/src/session.ts`). Service lấy hồ sơ qua `lockPlayer(tx)` hoặc `.where(ownPlayer())`; đọc bảng `players` mà thiếu điều kiện này thì test báo đỏ. Test của API cần Postgres: có `DATABASE_URL` thì chạy, không có thì bỏ qua (CI luôn có).
 
 Giao diện:
 
@@ -65,7 +67,17 @@ Database dùng tài khoản riêng `tt_api`, cũng là chủ của mọi bảng.
 
 - Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @tt/web build`
 - Start: `pnpm db:migrate && pnpm --filter @tt/api start` (chạy migration rồi mới mở server)
-- Biến môi trường: `DATABASE_URL`, `APP_PASSWORD` (mật khẩu vào game, ít nhất 8 ký tự; rỗng hoặc ngắn hơn thì server vẫn chạy nhưng không đăng nhập được) và `NODE_ENV=production` (cookie chỉ gửi qua https), đặt trên Render, không commit. Dùng chuỗi Session pooler (cổng 5432) của Supabase, vì Render không nối được địa chỉ IPv6 của kết nối trực tiếp.
+- Biến môi trường: `DATABASE_URL`, `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` (xem dưới), `APP_PASSWORD` (mật khẩu mở hồ sơ gốc, ít nhất 8 ký tự; bỏ được sau khi hồ sơ đó đã nối Gmail) và `NODE_ENV=production` (cookie chỉ gửi qua https), đặt trên Render, không commit. Dùng chuỗi Session pooler (cổng 5432) của Supabase, vì Render không nối được địa chỉ IPv6 của kết nối trực tiếp.
+
+### Đăng nhập Google
+
+Tạo OAuth client loại Web application trong [Google Cloud](https://console.cloud.google.com/auth/clients), Authorized redirect URI là `<địa chỉ game>/api/v1/auth/google/callback`. Trên Render địa chỉ game lấy từ `RENDER_EXTERNAL_URL`; dùng tên miền riêng thì đặt thêm `PUBLIC_URL`. Khi chạy ở máy, địa chỉ là `http://localhost:5173`.
+
+Game chỉ xin quyền `openid email`. Trang quyền riêng tư để khai với Google là `/rieng-tu.html`.
+
+### Bảng xếp hạng
+
+Ba bảng: cảnh giới, tầng tháp, thời gian sống ở Vô tận. Trận chạy trên máy người chơi, server chỉ kiểm kết quả có hợp lý không (`validateRunResult`) và không dài hơn thời gian thật từ lúc vào trận. Cách này chặn số bịa rõ ràng, không chặn được người cố tình gian lận tinh vi. File save có chữ ký theo tài khoản nên không sửa tay để tăng hạng được.
 
 ## Cấu trúc
 
