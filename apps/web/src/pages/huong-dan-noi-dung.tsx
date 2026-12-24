@@ -76,7 +76,7 @@ function BatDau() {
       </li>
       <li>Sống hết giờ, hạ boss rồi nhặt rương boss để phá đảo. Chưa thắng vẫn có thưởng.</li>
       <li>
-        Mặc đồ vừa nhặt ở <B>Hành trang</B>, học bí tịch ở <B>Công pháp</B>.
+        Mặc đồ vừa nhặt ở <B>Hành trang</B> (nút Mặc nhanh), học bí tịch ở <B>Công pháp</B>.
       </li>
       <li>
         Tiêu linh thạch ở <B>Linh mạch</B>: mạnh lên vĩnh viễn, dùng chung cho mọi tu sĩ.
