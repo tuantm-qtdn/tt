@@ -1,5 +1,4 @@
 import {
-  type ActiveRun,
   type CustomRules,
   type DailyView,
   difficultyUnlocked,
@@ -10,9 +9,10 @@ import {
   ZONE_LADDER,
 } from "@tt/shared";
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
-import { useGame, usePlayer } from "../api/game.tsx";
+import { usePlayer } from "../api/game.tsx";
+import { useStartRun } from "../api/start-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
@@ -20,7 +20,6 @@ import { Card } from "../components/ui/Card.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
-import { clearRunLog } from "../game/run-store.ts";
 import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
 import { PetRow } from "./LinhSungPage.tsx";
 import { MODES, rulesText } from "./mode-text.ts";
@@ -30,15 +29,14 @@ import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
 export function VaoTranPage() {
   const player = usePlayer();
-  const { refresh } = useGame();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const zones = ZONE_LADDER;
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
   const me = useSelectedRow(player);
   const characterId = me.id;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { start: startRun, busy, error: startError } = useStartRun();
+  const [dailyError, setDailyError] = useState<string | null>(null);
+  const error = startError ?? dailyError;
   const [mode, setMode] = useState<RunMode>(
     // Leo xong một lượt thì quay lại đúng chế độ tháp.
     params.get("mode") === "leo-thap" ? "leo-thap" : "thuong",
@@ -58,7 +56,7 @@ export function VaoTranPage() {
     if (mode !== "ngay" || daily) return;
     api<DailyView>("GET", "/daily")
       .then(setDaily)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setDailyError(e instanceof Error ? e.message : String(e)));
   }, [mode, daily]);
 
   if (!player) return null;
@@ -70,22 +68,13 @@ export function VaoTranPage() {
   const runMode = mode === "thuong" ? level : mode;
 
   const start = () => {
-    setBusy(true);
-    setError(null);
     const body =
       mode === "ngay" && daily
         ? { zoneId: daily.zoneId, characterId: daily.characterId, mode }
         : mode === "leo-thap"
           ? { zoneId: towerZone, characterId, mode }
           : { zoneId, characterId, mode: runMode, ...(mode === "tu-tao" ? { custom } : {}) };
-    api<ActiveRun>("POST", "/runs", body)
-      .then(async () => {
-        await clearRunLog();
-        await refresh();
-        await navigate("/run");
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-      .finally(() => setBusy(false));
+    void startRun(body);
   };
 
   const pickZone = (id: string) => {

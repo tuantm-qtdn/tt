@@ -24,8 +24,10 @@ import {
   SPEED_PER_TIER,
   WAVE_CURVE,
   SPIRIT_ROOTS,
+  TECHNIQUE_GRADES,
   TECHNIQUE_KINDS,
   TECHNIQUE_RULES,
+  TEMPOS,
   ZONE_LADDER,
   TRIBULATION_PILLS,
 } from "@tt/shared";
@@ -35,6 +37,7 @@ import { SkillIcon } from "../components/ui/SheetIcon.tsx";
 import { petTalentText } from "./pet-text.ts";
 import { MODES } from "./mode-text.ts";
 import { supportText } from "./pill-text.ts";
+import { tempoText } from "./mode-text.ts";
 
 /**
  * Nội dung hướng dẫn chơi. Số liệu, tên giới, chế độ và công thức lấy thẳng từ dữ liệu game, nên
@@ -101,7 +104,8 @@ function TrongTran() {
       <P>
         <B>Lên cấp:</B> nhặt linh khí yêu thú rơi ra. Mỗi cấp chọn 1 trong {r.levelUpChoices}. Mang
         tối đa {r.maxActiveSkills} thần thông và {r.maxPassiveSkills} bị động. “Làm mới” đổi cả
-        bảng, “Cấm” loại hẳn một thứ khỏi trận này.
+        bảng, “Cấm” loại hẳn một thứ khỏi trận này. Lựa chọn nào hợp kích được với thứ đang cầm thì
+        có nhãn vàng.
       </P>
       <P>
         <B>Đồ trên đất:</B> đan hồi {pct(r.drops.healFraction)} sinh lực, nam châm hút hết linh khí,
@@ -127,6 +131,16 @@ function TrongTran() {
       <P>
         <B>Boss</B> ra khi hết giờ. Bạn có {r.bossFightMaxSec / 60} phút để hạ, quá giờ tính là rút
         lui. Hạ xong nhớ nhặt rương thì trận mới thắng.
+      </P>
+      <P>
+        <B>Tốc độ:</B> nút ở góc dưới bên phải đổi giữa{" "}
+        {TEMPOS.map((t) => `×${num(t.rate)}`).join(", ")}. Yêu thú ra dày hơn và đi nhanh hơn nên
+        trận ngắn lại, còn chỉ số của bạn giữ nguyên.{" "}
+        {TEMPOS.slice(1)
+          .map((t) => tempoText(t))
+          .join(" ")}{" "}
+        Phần bù chỉ gỡ lại một phần nên vẫn khó hơn. Tới boss thì tốc độ về ×1. Thưởng theo yêu thú,
+        tinh anh, boss giữ nguyên; thưởng theo phút tính bằng phút thật.
       </P>
       <P>
         <B>Chết hoặc rút lui</B> vẫn giữ tu vi, linh thạch và đồ đã kiếm, chỉ mất thưởng phá đảo (
@@ -307,9 +321,31 @@ function CongPhap() {
         <B>Chủ tu</B> là công pháp Công kích bạn đặt làm chính: vào trận có sẵn thần thông của nó.
       </P>
       <P>
-        <B>Thành thục:</B> lắp công pháp rồi đi trận thì tự tăng, đủ thì lên tầng, tối đa tầng{" "}
-        {t.maxLayer}. Muốn nhanh hơn thì dùng Ngộ đạo bù phần còn thiếu. Thần thông chủ tu mạnh lên
-        ở {t.stages.map((s) => `${s.name} (tầng ${s.fromLayer})`).join(", ")}.
+        <B>Bốn mức mạnh:</B>{" "}
+        {TECHNIQUE_GRADES.map((g, i) => (
+          <span key={g.id}>
+            {i > 0 ? ", " : ""}
+            <span style={{ color: g.color }}>{g.name}</span>
+          </span>
+        ))}
+        . Đây là sức vốn có của quyển, khác với phẩm của bí tịch. Quyển mạnh rơi hiếm hơn.
+      </P>
+      <P>
+        <B>Mở khóa theo giới:</B> tới giới nào thì bí tịch của giới đó mới bắt đầu rơi, không phụ
+        thuộc mức mạnh. Giới càng cao thì bí tịch càng có thể ra phẩm cao, học không đòi cảnh giới.
+        Xem quyển nào ở đâu trong thẻ Sổ của màn Công pháp.
+      </P>
+      <P>
+        <B>Cấp trong trận</B> của thần thông tăng ngay khi bạn chọn nó lúc lên cấp, hết trận là về
+        lại từ đầu. Đạt cấp tối đa thì nó không ra thẻ nữa; có bị động đi kèm thì dung hợp được. Khi
+        không còn gì để nâng, thẻ là hồi phục hoặc linh thạch.
+      </P>
+      <P>
+        <B>Thành thục</B> là độ thuần thục lâu dài, giữ mãi: lắp công pháp rồi đi trận thì tự tăng,
+        đủ thì lên tầng, tối đa tầng {t.maxLayer}. Muốn nhanh hơn thì dùng Ngộ đạo bù phần còn
+        thiếu. Thần thông chủ tu vào trận ở cấp 1 tới {t.stages.length} theo mốc{" "}
+        {t.stages.map((s) => `${s.name} (tầng ${s.fromLayer})`).join(", ")}. Đạt tầng cao nhất thì
+        thành thục dừng, vẫn nâng phẩm được bằng bí tịch phẩm cao hơn.
       </P>
       <P>
         Công pháp cùng hệ với linh căn mạnh thêm {pct(t.sameElementBonus)}, nên ưu tiên học trước.
@@ -435,7 +471,7 @@ function MacKet() {
         nút sinh lực ở Linh mạch.
       </li>
       <li>
-        <B>Đánh không đau:</B> dồn vài thần thông lên cấp tối đa để dung hợp, thay vì cái nào cũng
+        <B>Đánh không đau:</B> dồn vài thần thông lên cấp tối đa để hợp kích, thay vì cái nào cũng
         nâng một ít. Để ý hệ khắc.
       </li>
       <li>
@@ -493,7 +529,7 @@ function LinhSung() {
 export const GUIDE: readonly GuideSection[] = [
   { id: "bat-dau", title: "Bắt đầu từ đâu", inRun: false, body: BatDau },
   { id: "trong-tran", title: "Trong trận", inRun: true, body: TrongTran },
-  { id: "dung-hop", title: "Dung hợp thần thông", inRun: true, body: DungHop },
+  { id: "dung-hop", title: "Hợp kích thần thông", inRun: true, body: DungHop },
   { id: "ngu-hanh", title: "Ngũ hành tương khắc", inRun: true, body: NguHanh },
   { id: "canh-gioi", title: "Tu vi và độ kiếp", inRun: false, body: CanhGioi },
   { id: "trang-bi", title: "Trang bị", inRun: false, body: TrangBi },

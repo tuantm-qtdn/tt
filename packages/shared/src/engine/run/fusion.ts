@@ -1,6 +1,7 @@
 import type { Fusion } from "../../data/schema.ts";
 import type { Rng } from "../rng.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
+import type { LevelUpChoice } from "./levelup.ts";
 import type { RunSkillState } from "./state.ts";
 
 /** Công thức đang đủ điều kiện: thần thông gốc cấp tối đa và có bị động đi kèm. */
@@ -33,6 +34,29 @@ export function fuse(state: RunSkillState, fusion: Fusion, cat: Catalog): RunSki
       s.id === fusion.skill ? { id: fusion.result, level: 1 } : s,
     ),
   };
+}
+
+/**
+ * Lựa chọn lên cấp này có đang tiến tới một công thức với thứ đã cầm không. Bị động chỉ báo lúc nhận
+ * mới, vì công thức không cần nâng cấp nó.
+ */
+export function fusionHint(
+  state: RunSkillState,
+  choice: LevelUpChoice,
+  cat: Catalog,
+): Fusion | null {
+  const has = (list: RunSkillState["actives"], id: string) => list.some((s) => s.id === id);
+  return (
+    cat.data.fusions.find(
+      (f) =>
+        !has(state.actives, f.result) &&
+        ((choice.kind === "active" && choice.id === f.skill && has(state.passives, f.passive)) ||
+          (choice.kind === "passive" &&
+            choice.level === 1 &&
+            choice.id === f.passive &&
+            has(state.actives, f.skill))),
+    ) ?? null
+  );
 }
 
 export type ChestOutcome =

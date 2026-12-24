@@ -1,11 +1,11 @@
-import type { RunResult } from "../../contracts/run.ts";
+import { playSecOf, type RunResult } from "../../contracts/run.ts";
 import { RUN_REWARDS } from "../../data/run-rewards.ts";
 import type { Zone } from "../../data/schema.ts";
 import { SPIRIT_ROOTS } from "../../data/spirit-roots.ts";
 import { type GeneratedItem, generateItem, rollQuality } from "../itemgen.ts";
 import type { Rng } from "../rng.ts";
 import type { QualityId } from "../../data/qualities.ts";
-import { TECHNIQUES } from "../../data/techniques.ts";
+import { pickTechnique, scrollQuality } from "../technique-drops.ts";
 import { HERBS } from "../../data/alchemy.ts";
 import { PET_RULES } from "../../data/pets.ts";
 
@@ -51,7 +51,8 @@ export function computeRunRewards(
   const root = SPIRIT_ROOTS.find((r) => r.elements === ctx.spiritRootElements);
   if (!root) throw new RangeError(`linh căn ${ctx.spiritRootElements} hệ không có trong dữ liệu`);
 
-  const minutes = Math.min(result.survivedSec, ctx.zone.durationSec) / 60;
+  // Phút thật: tăng tốc thì phần thưởng theo thời gian giảm theo, phần theo yêu thú giữ nguyên.
+  const minutes = Math.min(playSecOf(result), ctx.zone.durationSec) / 60;
   const victory = result.status === "victory";
   const c = rules.cultivation;
   const cultivationBase =
@@ -98,7 +99,10 @@ export function computeRunRewards(
   const scrolls: { techniqueId: string; quality: QualityId }[] = [];
   for (let i = 0; i < scrollDrops; i++) {
     const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
-    scrolls.push({ techniqueId: rng.pick(TECHNIQUES).id, quality });
+    scrolls.push({
+      techniqueId: pickTechnique(rng, ctx.zone).id,
+      quality: scrollQuality(ctx.zone, quality),
+    });
   }
 
   // Thảo dược rút sau bí tịch.

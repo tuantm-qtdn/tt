@@ -1,4 +1,4 @@
-import { type ElementId, elementMatchup, ELEMENTS } from "@tt/shared";
+import { type ElementId, elementMatchup, ELEMENTS, GAME_DATA } from "@tt/shared";
 import { useState } from "react";
 import { MATCHUP_CLASS } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
@@ -13,6 +13,9 @@ const FALLBACK_ITEM: Readonly<Record<string, string>> = {
 };
 
 const KIND_LABEL = { active: "Thần thông", passive: "Bị động", fallback: "Dự phòng" } as const;
+
+const nameOf = (id: string) =>
+  [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
 
 /** Bảng lên cấp: chọn 1 trong 3 (hoặc 4), làm mới, cấm (mục 1.8). Lựa chọn do hàm shared rút. */
 export function LevelUpPanel({
@@ -35,6 +38,9 @@ export function LevelUpPanel({
       <h2 className="m-0 text-center text-3xl text-gold">
         {banishing ? "Chọn thứ muốn cấm" : "Lên cấp"}
       </h2>
+      <p className="m-0 text-center text-base text-muted">
+        Cấp trong trận, hết trận là về lại từ đầu
+      </p>
       {view.cards.map((c, i) => {
         const el = ELEMENTS.find((e) => e.id === c.element);
         const m = el ? elementMatchup(el.id, zoneElement) : "neutral";
@@ -81,6 +87,11 @@ export function LevelUpPanel({
                 {c.origin ? <span className="text-gold">◆ {c.origin}</span> : null}
               </span>
               <span className="text-lg leading-tight">{c.desc}</span>
+              {c.fusesWith ? (
+                <span className="flex items-center gap-1 text-lg leading-tight text-gold">
+                  <SkillIcon skill={c.fusesWith} /> Hợp kích với {nameOf(c.fusesWith)}
+                </span>
+              ) : null}
             </span>
           </button>
         );

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   ACTIVE_SKILLS,
-  canLearnTechnique,
   checkGameData,
   checkTechniqueSlots,
   computeStats,
@@ -56,14 +55,6 @@ describe("dữ liệu công pháp", () => {
 });
 
 describe("học và lên tầng", () => {
-  it("phẩm càng cao càng đòi cảnh giới cao", () => {
-    expect(canLearnTechnique(0, "pham")).toBe(true);
-    expect(canLearnTechnique(3, "linh")).toBe(false);
-    expect(canLearnTechnique(4, "linh")).toBe(true);
-    expect(canLearnTechnique(16, "thien")).toBe(false);
-    expect(canLearnTechnique(17, "thien")).toBe(true);
-  });
-
   it("thành thục đủ thì lên tầng, giữ điểm thừa, tầng 9 thì dừng", () => {
     const t = { layer: 1, mastery: 0, quality: "pham" as const };
     expect(techniqueMasteryGain(900, true)).toBe(200);

@@ -133,7 +133,7 @@ export async function getRecords(db: Db): Promise<RecordsView> {
       bestKills: sql<string>`coalesce(max((${runs.result}->>'kills')::int), 0)`,
       bestLevel: sql<string>`coalesce(max((${runs.result}->>'level')::int), 0)`,
       longestSec: sql<string>`coalesce(max((${runs.result}->>'survivedSec')::float), 0)`,
-      playSec: sql<string>`coalesce(sum((${runs.result}->>'survivedSec')::float), 0)`,
+      playSec: sql<string>`coalesce(sum(coalesce(${runs.result}->>'playSec', ${runs.result}->>'survivedSec')::float), 0)`,
     })
     .from(runs)
     .where(
