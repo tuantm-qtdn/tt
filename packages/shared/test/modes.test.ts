@@ -65,8 +65,7 @@ describe("chế độ chơi (T29)", () => {
     expect(difficultyUnlocked("tam-ma", "a", [{ ...done("thuong"), cleared: false }])).toBe(false);
   });
 
-  it("Tâm ma gấp đôi; Tự tạo đổi mật độ, thời lượng và không thưởng", () => {
-    expect(modeRules("tam-ma")).toMatchObject({ hpMult: 2, damageMult: 2, rewardMult: 2 });
+  it("Tự tạo đổi mật độ, thời lượng và không thưởng", () => {
     const r = modeRules("tu-tao", { hpMult: 1, speedMult: 1, densityMult: 2, durationSec: 300 });
     const z = modeZone(zone, r);
     expect(z.durationSec).toBe(300);

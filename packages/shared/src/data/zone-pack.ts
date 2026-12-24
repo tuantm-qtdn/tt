@@ -372,7 +372,7 @@ const SPECS: Spec[] = [
     element: "hoa",
     tier: 8,
     unlockRealm: 35,
-    power: 1.4,
+    power: 1.25,
     durationSec: 900,
     branch: true,
     mechanicDesc: "Đại trận thiêu trời theo chu kỳ. Chạy vào trận nhãn trước khi lửa giáng.",
@@ -483,14 +483,14 @@ const SPECS: Spec[] = [
 ];
 
 /**
- * Máu và sát thương theo cấp giới, khớp với sức một tu sĩ vừa mở giới (cảnh giới, đồ giới trước, Linh
- * mạch): đồ mỗi giới mạnh hơn 1.12^5 lần nên yêu thú phải tăng theo cấp số nhân, không theo cảnh giới.
+ * Máu và sát thương theo cấp giới. Tu sĩ vừa mở giới (cảnh giới, đồ giới trước, Linh mạch, Đạo chủng)
+ * thường thua lần đầu, gom vài món đồ giới mới rồi mới phá đảo: đồ mỗi giới mạnh hơn 1.12^5 lần nên yêu thú phải tăng theo cấp số nhân, không theo cảnh giới.
  * Đo bằng bot ở apps/web/test/balance.
  */
-const HP_BY_TIER = [1, 13, 42, 115, 300, 1250, 5200, 15500, 42000] as const;
-const DAMAGE_BY_TIER = [1, 8, 18.5, 41, 112, 235, 655, 1660, 4200] as const;
+const HP_BY_TIER = [1, 13, 40, 115, 350, 1450, 6000, 18000, 44000] as const;
+const DAMAGE_BY_TIER = [1, 9, 22, 48, 148, 275, 800, 2050, 4600] as const;
 /** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 3% mỗi cấp giới. */
-const SPEED_PER_TIER = 0.03;
+export const SPEED_PER_TIER = 0.03;
 const hpScale = (s: Spec) => (HP_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
 const dmgScale = (s: Spec) => (DAMAGE_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
 const r1 = (v: number) => Math.round(v);

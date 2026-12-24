@@ -1,11 +1,16 @@
 /** Đổi kết quả trận thành phần thưởng lâu dài (mục 1.3, 1.7, 1.8). */
 export const RUN_REWARDS = {
   /**
-   * TuVi = (perMinute·phút sống + perElite·tinh anh + perBoss·boss) · cấp giới^tierExponent · linh
-   * căn · (1 + bonus). Tu vi mỗi bậc tăng theo cấp số nhân nên thưởng giới cao phải tăng nhanh hơn
-   * cấp giới, nếu không hai giới cuối cần hàng trăm trận mới qua.
+   * TuVi = (perMinute·phút sống + perElite·tinh anh + perBoss·boss) · byTier[cấp giới − 1] ·
+   * linh căn · (1 + bonus). Chọn để số trận mỗi đại cảnh giới tăng đều, từ khoảng 13 trận ở Luyện Khí
+   * tới gần 60 trận ở Đại Thừa (chỉ tính Lịch luyện; độ khó cao thưởng nhiều hơn nên nhanh hơn).
    */
-  cultivation: { perMinute: 10, perElite: 50, perBoss: 300, byTier: [1, 1.3, 1.9, 3.2, 5.3, 8.8, 14.4, 24, 27] },
+  cultivation: {
+    perMinute: 10,
+    perElite: 50,
+    perBoss: 300,
+    byTier: [1, 1.3, 1.9, 3.2, 5.3, 8.8, 14.4, 24, 27],
+  },
   /** Linh thạch theo số yêu thú, dao động ±spread. */
   spiritStones: { perKill: 0.2, spread: 0.1 },
   /** Chỉ nhận khi thắng (chết hoặc rút lui mất thưởng hoàn thành). */

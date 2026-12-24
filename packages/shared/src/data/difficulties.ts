@@ -18,8 +18,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
   {
     mode: "tam-ma",
     name: "Tâm ma",
-    desc: "Yêu thú mạnh gấp đôi, thưởng gấp đôi.",
-    rules: { hpMult: 1.5, damageMult: 1.35, rewardMult: 1.5, lootLuck: 5, itemLevelBonus: 1 },
+    desc: "Yêu thú trâu và đau hơn hẳn, thưởng gấp rưỡi.",
+    rules: { hpMult: 1.4, damageMult: 1.25, rewardMult: 1.5, lootLuck: 5, itemLevelBonus: 1 },
     firstClear: { insight: 10, spiritStones: 500 },
   },
   {
@@ -27,8 +27,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Tuyệt địa",
     desc: "Bầy đông hơn, mỗi đợt tinh anh thêm một con.",
     rules: {
-      hpMult: 2.2,
-      damageMult: 1.7,
+      hpMult: 1.9,
+      damageMult: 1.5,
       densityMult: 1.15,
       eliteExtra: 1,
       rewardMult: 1.9,
@@ -42,8 +42,8 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Thiên phạt",
     desc: "Yêu thú nhanh hơn, boss ra đòn dồn dập.",
     rules: {
-      hpMult: 3.2,
-      damageMult: 2.1,
+      hpMult: 2.4,
+      damageMult: 1.7,
       speedMult: 1.08,
       densityMult: 1.25,
       eliteExtra: 1,
@@ -59,12 +59,12 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Hỗn Độn",
     desc: "Bậc cao nhất: mọi thứ cùng khó, đồ rơi gần bằng giới kế tiếp.",
     rules: {
-      hpMult: 4.5,
-      damageMult: 2.6,
+      hpMult: 3,
+      damageMult: 1.95,
       speedMult: 1.12,
       densityMult: 1.35,
       eliteExtra: 2,
-      bossCooldownMult: 0.65,
+      bossCooldownMult: 0.7,
       rewardMult: 3,
       lootLuck: 20,
       itemLevelBonus: 4,
