@@ -26,6 +26,7 @@ import { selectCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
 import {
+  ItemIcon,
   AlchemyIcon,
   PetIcon,
   SkillIcon,
@@ -278,6 +279,12 @@ function ServerRewards({
         <p className="m-0 flex items-center gap-2 text-xl text-gold">
           <AlchemyIcon code={o.furnace} />
           Boss rơi đan lô mới: {furnaceById(o.furnace)?.name}. Chọn dùng ở Luyện đan.
+        </p>
+      ) : null}
+      {o.recipe ? (
+        <p className="m-0 flex items-center gap-2 text-xl text-gold">
+          <ItemIcon item="dan-phuong" />
+          Học được đan phương {stackName(o.recipe)}!
         </p>
       ) : null}
       {o.firstClear ? (

@@ -6,6 +6,7 @@ import {
   craft,
   craftChance,
   furnaceBonus,
+  knownRecipes,
   gainCultivation,
   GAME_DATA,
   pillBuffValue,
@@ -76,12 +77,14 @@ export async function craftPills(db: Db, req: CraftRequest, seed: string): Promi
     const p = await lockPlayer(tx);
     const recipe = GAME_DATA.recipes.find((r) => r.id === req.recipeId);
     if (!recipe) throw new AppError("BAD_REQUEST", 400, `Không có đan phương "${req.recipeId}"`);
+    if (!knownRecipes(p.recipes).includes(recipe.id))
+      throw new AppError("RECIPE_UNKNOWN", 409, `Chưa có đan phương ${recipe.name}`);
     for (const h of recipe.herbs)
       if (!req.herbs[h.herb])
         throw new AppError("BAD_REQUEST", 400, `Chưa chọn phẩm cho thảo dược "${h.herb}"`);
 
     const used = activeFurnace(await listFurnaces(tx, p));
-    const furnace = furnaceBonus(used.id, used.level);
+    const furnace = furnaceBonus(used.id, used.level, recipe);
 
     for (const h of recipe.herbs) {
       const quality = req.herbs[h.herb] ?? "pham";

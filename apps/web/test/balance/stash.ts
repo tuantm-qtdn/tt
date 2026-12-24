@@ -1,6 +1,9 @@
 import {
   ACHIEVEMENTS,
   ALCHEMY_RULES,
+  bossRecipe,
+  chestRecipes,
+  knownRecipes,
   type AchievementMetric,
   type AchievementReward,
   CHESTS,
@@ -62,6 +65,8 @@ export class Stash {
   pets: PetView[] = [];
   private claimed: Record<string, number> = {};
   readonly counts: Partial<Record<AchievementMetric, number>> = {};
+  /** Đan phương đã tìm được. */
+  found: string[] = [];
   /** Đan lô đang dùng: bot luôn dùng lô mới nhất và chỉ nâng lô đó. */
   furnace: { id: string; level: number } = { id: DEFAULT_FURNACE, level: 1 };
   /** Đếm để báo cáo. */
@@ -95,6 +100,7 @@ export class Stash {
 
   /** Luyện một viên từ thảo dược phẩm cao nhất đủ số; null là thiếu thảo dược hoặc luyện hỏng. */
   private brew(rng: Rng, recipe: Recipe): QualityId | null {
+    if (!this.knows(recipe.id)) return null;
     const picked: Record<string, QualityId> = {};
     for (const h of recipe.herbs) {
       const q = byQuality.find((x) => (this.herbs.get(`${h.herb}|${x}`) ?? 0) >= h.qty);
@@ -105,7 +111,7 @@ export class Stash {
     const out = craft(rng, {
       recipe,
       herbQualities: picked,
-      furnace: furnaceBonus(this.furnace.id, this.furnace.level),
+      furnace: furnaceBonus(this.furnace.id, this.furnace.level, recipe),
       alchemyExp: this.alchemyExp,
       times: 1,
     });
@@ -114,9 +120,21 @@ export class Stash {
     return out.pills[0]?.quality ?? null;
   }
 
+  private knows(id: string): boolean {
+    return knownRecipes(this.found).includes(id);
+  }
+
+  bossDrop(rng: Rng, zoneTier: number, firstClear: boolean): void {
+    const id = bossRecipe(rng, knownRecipes(this.found), zoneTier, firstClear);
+    if (id) this.found.push(id);
+  }
+
   private canBrew(recipe: Recipe): boolean {
-    return recipe.herbs.every((h) =>
-      byQuality.some((q) => (this.herbs.get(`${h.herb}|${q}`) ?? 0) >= h.qty),
+    return (
+      this.knows(recipe.id) &&
+      recipe.herbs.every((h) =>
+        byQuality.some((q) => (this.herbs.get(`${h.herb}|${q}`) ?? 0) >= h.qty),
+      )
     );
   }
 
@@ -192,6 +210,8 @@ export class Stash {
       spent += chestPrice(chest, zone);
       this.chestsOpened++;
       const got = openChests(rng, chest, zone, 1);
+      if (chest.id === "duoc")
+        this.found.push(...chestRecipes(rng, knownRecipes(this.found), zone.tier, 1));
       loot.push(got);
       for (const s of got.stacks)
         if (s.code === PET_EGG) this.hatch(rng, s.quality);

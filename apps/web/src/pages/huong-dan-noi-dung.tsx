@@ -6,6 +6,8 @@ import {
   ALCHEMY_RULES,
   FURNACE_RULES,
   FURNACES,
+  RECIPE_DROP,
+  RECIPE_FIND,
   BREAKTHROUGH_RULES,
   ELEMENT_COUNTERS,
   ELEMENT_MULTIPLIER,
@@ -393,7 +395,14 @@ function LuyenDan() {
           .map((f) => `${f.name} (${GAME_DATA.zones.find((z) => z.id === f.zoneId)?.name})`)
           .join(", ")}
         . Mỗi lô nâng được tới cấp {FURNACE_RULES.maxLevel} bằng linh thạch và tinh thiết, không
-        thất bại.
+        thất bại. Lô cùng hệ với một thảo dược của đan phương thì thêm{" "}
+        {pct(FURNACE_RULES.match.chance)} thành công, nên giữ lô cũ để đổi qua lại.
+      </P>
+      <P>
+        <B>Đan phương:</B> đan độ kiếp, Tụ Khí Đan và Thanh Tâm Đan ai cũng biết sẵn.{" "}
+        {Object.keys(RECIPE_FIND).length} đan phương còn lại phải tìm: phá đảo giới lần đầu chắc
+        chắn có một cái, sau đó mỗi lần hạ boss có {pct(RECIPE_DROP.boss)}, mỗi rương dược có{" "}
+        {pct(RECIPE_DROP.chest)}. Không bao giờ ra trùng.
       </P>
     </>
   );
