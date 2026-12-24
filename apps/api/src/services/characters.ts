@@ -10,6 +10,7 @@ import { and, eq, max, ne, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { characters, eventLog, players, runs, zoneProgress } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { ownPlayer } from "../session.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 type GameRecords = NonNullable<GameState["player"]>["records"];
@@ -121,7 +122,7 @@ export async function unlockCharacter(
 
 /** GET /records: tổng hợp từ runs (trừ Tự tạo) và zone_progress. */
 export async function getRecords(db: Db): Promise<RecordsView> {
-  const [p] = await db.select({ id: players.id }).from(players).limit(1);
+  const [p] = await db.select({ id: players.id }).from(players).where(ownPlayer());
   if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
   const rows = await db
     .select({

@@ -8,6 +8,7 @@ import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
+import { AccountSection } from "./TaiKhoan.tsx";
 import { clearRunLog } from "../game/run-store.ts";
 import { isIos, isStandalone, pwa } from "../pwa.ts";
 
@@ -115,6 +116,8 @@ export function CaiDatPage() {
         Hướng dẫn chơi
       </Link>
       {msg ? <Card className="text-lg text-gold">{msg}</Card> : null}
+
+      <AccountSection />
 
       <section aria-label="Sao lưu" className="flex flex-col gap-2">
         <h2 className="m-0 text-2xl">Sao lưu</h2>
