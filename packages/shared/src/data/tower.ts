@@ -30,7 +30,7 @@ export const TOWER = {
    * Từ trọng 2 người chơi đã có đồ, công pháp, Linh mạch nên yêu thú tháp mạnh hơn ở giới cùng cấp.
    * Trọng 1 dành cho người mới nên giữ nguyên sức của giới.
    */
-  upperStages: { hpMult: 2, damageMult: 1.5 },
+  upperStages: { hpMult: 1, damageMult: 0.8 },
   /** Loại yêu thú mỗi tầng, theo thứ tự yếu tới mạnh của giới (0..4). */
   mixes: [
     [0, 1],

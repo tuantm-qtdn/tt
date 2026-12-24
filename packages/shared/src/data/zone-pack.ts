@@ -487,8 +487,10 @@ const SPECS: Spec[] = [
  * mạch): đồ mỗi giới mạnh hơn 1.12^5 lần nên yêu thú phải tăng theo cấp số nhân, không theo cảnh giới.
  * Đo bằng bot ở apps/web/test/balance.
  */
-const HP_BY_TIER = [1, 7, 13, 34, 85, 320, 1500, 4000, 13000] as const;
-const DAMAGE_BY_TIER = [1, 3.2, 6.4, 14, 38, 75, 210, 520, 1500] as const;
+const HP_BY_TIER = [1, 13, 42, 115, 300, 1250, 5200, 15500, 42000] as const;
+const DAMAGE_BY_TIER = [1, 8, 18.5, 41, 112, 235, 655, 1660, 4200] as const;
+/** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 3% mỗi cấp giới. */
+const SPEED_PER_TIER = 0.03;
 const hpScale = (s: Spec) => (HP_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
 const dmgScale = (s: Spec) => (DAMAGE_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
 const r1 = (v: number) => Math.round(v);
@@ -502,7 +504,7 @@ function scaled(
     hp: r1(base.hp * hpScale(s)),
     damage: r1(base.damage * dmgScale(s)),
     def: r1(base.def * 1.08 ** s.unlockRealm),
-    speed: base.speed,
+    speed: r1(base.speed * (1 + SPEED_PER_TIER * (s.tier - 1))),
   };
 }
 

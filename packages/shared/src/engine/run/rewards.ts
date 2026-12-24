@@ -57,7 +57,7 @@ export function computeRunRewards(
     c.perBoss * (result.bossKilled ? 1 : 0);
   const cultivationExp = Math.floor(
     cultivationBase *
-      ctx.zone.tier ** c.tierExponent *
+      (c.byTier[ctx.zone.tier - 1] ?? 1) *
       root.cultivationMultiplier *
       (1 + ctx.cultivationBonus),
   );

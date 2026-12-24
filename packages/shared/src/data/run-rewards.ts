@@ -5,7 +5,7 @@ export const RUN_REWARDS = {
    * căn · (1 + bonus). Tu vi mỗi bậc tăng theo cấp số nhân nên thưởng giới cao phải tăng nhanh hơn
    * cấp giới, nếu không hai giới cuối cần hàng trăm trận mới qua.
    */
-  cultivation: { perMinute: 10, perElite: 50, perBoss: 300, tierExponent: 1.4 },
+  cultivation: { perMinute: 10, perElite: 50, perBoss: 300, byTier: [1, 1.3, 1.9, 3.2, 5.3, 8.8, 14.4, 24, 27] },
   /** Linh thạch theo số yêu thú, dao động ±spread. */
   spiritStones: { perKill: 0.2, spread: 0.1 },
   /** Chỉ nhận khi thắng (chết hoặc rút lui mất thưởng hoàn thành). */
