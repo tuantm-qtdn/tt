@@ -11,9 +11,25 @@ import {
 } from "../src/index.ts";
 
 describe("Kinh mạch đồ", () => {
-  it("mỗi tu sĩ có ít nhất 25 huyệt", () => {
-    for (const c of CHARACTERS)
-      expect(meridianTree(c.id, GAME_DATA).length).toBeGreaterThanOrEqual(25);
+  it("mỗi tu sĩ có đủ 36 huyệt khác nhau, mở hết vừa trong số điểm tối đa", () => {
+    for (const c of CHARACTERS) {
+      const tree = meridianTree(c.id, GAME_DATA);
+      expect(new Set(tree.map((n) => n.id)).size).toBe(36);
+      expect(tree.reduce((s, n) => s + n.cost, 0)).toBeLessThanOrEqual(
+        GAME_DATA.masteryRules.maxLevel,
+      );
+    }
+  });
+
+  it("mở lần lượt được hết mọi huyệt; Nê Hoàn Cung cần cả hai kỳ kinh", () => {
+    for (const c of CHARACTERS) {
+      const tree = meridianTree(c.id, GAME_DATA);
+      const opened: string[] = [];
+      const next = () => tree.find((n) => meridianBlocker(n, opened, 99) === null);
+      for (let n = next(); n; n = next()) opened.push(n.id);
+      expect(opened).toHaveLength(tree.length);
+      expect(tree.find((n) => n.id === "ne-hoan-cung")?.requires).toHaveLength(2);
+    }
   });
 
   it("cấp thông thạo theo giây chơi", () => {

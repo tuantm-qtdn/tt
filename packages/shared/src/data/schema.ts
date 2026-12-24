@@ -914,15 +914,14 @@ export const MetaNode = z.object({
   desc: z.string().min(1),
   /** Phải có ít nhất cấp 1 ở mọi nút này mới mua được. */
   requires: z.array(Id),
+  /** Đường tắt: có ít nhất cấp 1 ở một nút này thì khỏi cần `requires`. */
+  anyOf: z.array(Id).optional(),
   maxLevel: z.number().int().min(1).max(20),
   /** Giá cấp L+1 = round(base × growth^L) linh thạch. */
   cost: z.object({ base: z.number().int().positive(), growth: z.number().min(1) }),
   effect: MetaEffect,
   /** Các nút cùng nhóm chỉ mở được một (Đạo quả). */
   exclusive: Id.optional(),
-  /** Vị trí trên cây (ô lưới), cho màn Linh mạch. */
-  x: z.number().int(),
-  y: z.number().int(),
 });
 export type MetaNode = z.infer<typeof MetaNode>;
 
@@ -964,8 +963,6 @@ export const MeridianNode = z.object({
   /** Số điểm thông thạo để mở. */
   cost: z.number().int().min(1),
   stats: z.array(z.object({ stat: GearStat, value: z.number().positive() })).min(1),
-  x: z.number().int(),
-  y: z.number().int(),
 });
 export type MeridianNode = z.infer<typeof MeridianNode>;
 

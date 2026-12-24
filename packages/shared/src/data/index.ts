@@ -184,22 +184,17 @@ export function checkGameData(data: GameData): string[] {
     data.metaNodes.map((m) => m.id),
   );
   for (const m of data.metaNodes)
-    for (const r of m.requires)
+    for (const r of [...m.requires, ...(m.anyOf ?? [])])
       if (!metaIds.has(r)) errors.push(`${m.id}: không có nút trước "${r}"`);
   if (data.metaNodes.filter((m) => m.requires.length === 0).length !== 1)
     errors.push("Linh mạch phải có đúng một nút gốc");
-  const pos = new Set<string>();
-  for (const m of data.metaNodes) {
-    if (pos.has(`${m.x},${m.y}`)) errors.push(`${m.id}: trùng vị trí trên cây`);
-    pos.add(`${m.x},${m.y}`);
-  }
   for (const c of data.characters) {
     const t = data.meridianTrees.find((m) => m.characterId === c.id);
     if (!t) {
       errors.push(`${c.id}: thiếu Kinh mạch đồ`);
       continue;
     }
-    if (t.nodes.length < 25) errors.push(`${c.id}: Kinh mạch đồ cần ít nhất 25 huyệt`);
+    if (t.nodes.length < 36) errors.push(`${c.id}: Kinh mạch đồ cần ít nhất 36 huyệt`);
     const ids = unique(
       `meridians ${c.id}`,
       t.nodes.map((n) => n.id),

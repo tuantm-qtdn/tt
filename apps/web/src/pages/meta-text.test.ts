@@ -27,6 +27,6 @@ describe("chữ Linh mạch và thông thạo", () => {
     expect(v.level).toBe(1);
     expect(v.points).toBe(0);
     expect(masteryView("kiem-tu", 1e12, []).nextSec).toBeNull();
-    expect(GAME_DATA.masteryRules.maxLevel).toBe(70);
+    expect(GAME_DATA.masteryRules.maxLevel).toBe(100);
   });
 });

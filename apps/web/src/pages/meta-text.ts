@@ -58,7 +58,7 @@ export function metaIcon({ effect: e }: MetaNode): string {
     case "healPct":
       return "stat-hp";
     case "ward":
-      return "stat-armor";
+      return "stat-def";
     case "expPct":
       return "tu-vi";
     case "stonesPct":

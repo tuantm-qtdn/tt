@@ -467,8 +467,9 @@ function ManhLen() {
   return (
     <List>
       <li>
-        <B>Linh mạch:</B> mua bằng linh thạch, mọi tu sĩ cùng hưởng. Nên mua sớm. Đổi ý thì bấm Tẩy
-        tủy để lấy lại toàn bộ linh thạch.
+        <B>Linh mạch:</B> mua bằng linh thạch, mọi tu sĩ cùng hưởng. Nên mua sớm. Đi hết một hình
+        mới tới Đạo Quả, và chỉ chọn được một Đạo Quả. Đường chấm vàng là đường tắt. Đổi ý thì bấm
+        Tẩy tủy để lấy lại toàn bộ linh thạch.
       </li>
       <li>
         <B>Bảo Các:</B> mua rương bằng linh thạch để lấy thảo dược, bí tịch, trang bị hoặc trứng
