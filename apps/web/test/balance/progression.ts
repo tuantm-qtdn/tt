@@ -358,6 +358,9 @@ export class Profile {
         }
       }
     }
+    const lo = this.stash.tendFurnace(this.cleared, this.stones, this.iron);
+    this.stones -= lo.stones;
+    this.iron -= lo.iron;
     // Phần còn lại chia đôi: cường hóa, và Linh mạch (mua nút rẻ nhất trước).
     let forge = this.stones / 2;
     this.stones -= forge;

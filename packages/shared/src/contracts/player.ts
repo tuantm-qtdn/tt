@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ElementId, Id } from "../data/schema.ts";
 import { AchievementView } from "./achievements.ts";
+import { FurnaceView } from "./alchemy.ts";
 import { CurrencyCode } from "./common.ts";
 import { ActiveRun, BuffView, StackView } from "./runs.ts";
 import { PetView } from "./pets.ts";
@@ -35,6 +36,8 @@ export const GameState = z.object({
       pillToxicity: z.number().int().min(0),
       /** Kinh nghiệm Đan thuật (mục 1.7). */
       alchemyExp: z.number().int().min(0).default(0),
+      /** Đan lô đang có, theo thứ tự FURNACES. */
+      furnaces: z.array(FurnaceView).default([]),
       version: z.number().int().min(0),
       currencies: z.record(CurrencyCode, z.number().min(0)),
       characters: z.array(
