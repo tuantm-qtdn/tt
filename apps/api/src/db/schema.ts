@@ -236,7 +236,7 @@ export const snapshots = pgTable(
     playerId: uuid("player_id")
       .notNull()
       .references(() => players.id, { onDelete: "cascade" }),
-    /** auto, manual, before-restore, before-import. */
+    /** auto, manual, before-restore, before-import, before-reset. */
     reason: text("reason").notNull(),
     data: jsonb("data").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

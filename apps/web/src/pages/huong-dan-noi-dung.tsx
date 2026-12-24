@@ -366,6 +366,10 @@ function MacKet() {
       <li>
         <B>Sợ mất save:</B> game tự sao lưu mỗi ngày; vào Cài đặt để tải file save về máy.
       </li>
+      <li>
+        <B>Muốn chơi lại từ đầu:</B> bấm “Chơi lại từ đầu” ở cuối màn Cài đặt; đổi ý thì khôi phục
+        bản sao lưu ở cùng màn.
+      </li>
     </List>
   );
 }

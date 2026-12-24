@@ -1,12 +1,14 @@
-import type { SnapshotView } from "@tt/shared";
+import type { GameState, SnapshotView } from "@tt/shared";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { api } from "../api/client.ts";
-import { useGame } from "../api/game.tsx";
+import { useGame, usePlayer } from "../api/game.tsx";
+import { forgetCharacter } from "../app/selected-character.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
+import { clearRunLog } from "../game/run-store.ts";
 import { isIos, isStandalone, pwa } from "../pwa.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -16,6 +18,7 @@ export const REASON: Record<SnapshotView["reason"], string> = {
   manual: "Tự tay",
   "before-restore": "Trước khi khôi phục",
   "before-import": "Trước khi nhập file",
+  "before-reset": "Trước khi chơi lại",
 };
 
 export const fmtBytes = (n: number) =>
@@ -181,6 +184,8 @@ export function CaiDatPage() {
       <h2 className="m-0 text-2xl">Âm thanh</h2>
       <AudioToggles />
 
+      <ResetSection />
+
       <Modal
         open={pending !== null}
         title={pending?.kind === "import" ? "Nhập file save?" : "Khôi phục bản này?"}
@@ -192,14 +197,98 @@ export function CaiDatPage() {
             : pending?.kind === "restore"
               ? `Dữ liệu hiện tại sẽ quay về lúc ${when(pending.snap.createdAt)}.`
               : ""}{" "}
-          Bản hiện tại được tự sao lưu trước, nên vẫn quay lại được. Lịch sử trận và nhật ký giữ
-          nguyên.
+          Bản hiện tại được tự sao lưu trước, nên vẫn quay lại được. Lịch sử trận và nhật ký không
+          bị xóa.
         </p>
         <Button variant="primary" className="w-full" onClick={confirm}>
           Đồng ý
         </Button>
       </Modal>
     </div>
+  );
+}
+
+/** Chơi lại từ đầu: xóa tiến trình, nhập đạo lại. Server tự sao lưu trước. */
+function ResetSection() {
+  const { setState } = useGame();
+  const player = usePlayer();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const reset = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const state = await api<GameState>("POST", "/reset", { name: name.trim() });
+      await clearRunLog();
+      forgetCharacter();
+      setState(state);
+      void navigate("/");
+    } catch (e) {
+      setError(errText(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-label="Chơi lại từ đầu" className="flex flex-col gap-2">
+      <h2 className="m-0 text-2xl">Chơi lại từ đầu</h2>
+      <p className="m-0 text-lg text-muted">
+        Xóa hết tiến trình và nhập đạo lại như người mới. Game tự sao lưu trước khi xóa.
+      </p>
+      <Button
+        variant="danger"
+        onClick={() => {
+          setName(player?.name ?? "");
+          setError(null);
+          setOpen(true);
+        }}
+      >
+        Chơi lại từ đầu…
+      </Button>
+      <Modal open={open} title="Chơi lại từ đầu?" onClose={() => setOpen(false)}>
+        <form
+          className="flex flex-col gap-3 text-lg"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void reset();
+          }}
+        >
+          <p className="m-0">
+            Cảnh giới, linh thạch, trang bị, công pháp, tu sĩ, Linh mạch, thành tựu, kỷ lục và nhật
+            ký đều về số không.
+            {player?.activeRun ? " Trận đang chơi dở cũng bị bỏ." : ""}
+          </p>
+          <p className="m-0 text-muted">
+            Đổi ý thì vào Cài đặt, khôi phục bản “{REASON["before-reset"]}”.
+          </p>
+          <label className="flex flex-col gap-1">
+            Đạo hiệu mới
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={24}
+              required
+              className="px-frame min-h-11 bg-panel-2 px-3 text-xl text-text"
+            />
+          </label>
+          {error ? (
+            <p role="alert" className="m-0 text-[#f87171]">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" variant="danger" disabled={busy || !name.trim()}>
+            {busy ? "Đang xóa…" : "Xóa hết và chơi lại"}
+          </Button>
+          <Button disabled={busy} onClick={() => setOpen(false)}>
+            Thôi, chơi tiếp
+          </Button>
+        </form>
+      </Modal>
+    </section>
   );
 }
 

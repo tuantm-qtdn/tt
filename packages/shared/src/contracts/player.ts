@@ -11,6 +11,10 @@ export type LoginRequest = z.infer<typeof LoginRequest>;
 export const CreatePlayerRequest = z.object({ name: z.string().trim().min(1).max(24) });
 export type CreatePlayerRequest = z.infer<typeof CreatePlayerRequest>;
 
+/** POST /reset: xóa tiến trình và nhập đạo lại với đạo hiệu này. */
+export const ResetRequest = CreatePlayerRequest;
+export type ResetRequest = z.infer<typeof ResetRequest>;
+
 /** Linh căn lưu trong players.spirit_root. */
 export const StoredSpiritRoot = z.object({
   elements: z.array(ElementId).min(1).max(5),

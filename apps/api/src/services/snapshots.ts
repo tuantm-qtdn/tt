@@ -1,4 +1,5 @@
 import {
+  RESET_SNAPSHOT_KEEP,
   SAVE_TABLES,
   SAVE_VERSION,
   SNAPSHOT_EVERY_MS,
@@ -11,6 +12,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { eventLog, players, runs, snapshots } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { insertStarterRows, newSpiritRoot } from "./player.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 type Reason = SnapshotView["reason"];
@@ -63,16 +65,72 @@ async function dump(tx: Tx, playerId: string, now: number): Promise<SaveData> {
   });
 }
 
+/** Lịch sử trận đã xong và nhật ký. Trận đang chơi bỏ qua: không khôi phục giữa trận được. */
+async function dumpHistory(tx: Tx, playerId: string): Promise<NonNullable<SaveData["history"]>> {
+  const [r] = await tx.execute<NonNullable<SaveData["history"]>>(sql`
+    select
+      (select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) from runs r
+        where r.player_id = ${playerId} and r.status <> 'active') as runs,
+      (select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb) from event_log e
+        where e.player_id = ${playerId}) as event_log`);
+  return { runs: r?.runs ?? [], event_log: r?.event_log ?? [] };
+}
+
+/** Thêm lại lịch sử đã lưu; dòng còn trong database thì bỏ qua, nên khôi phục hai lần không nhân đôi. */
+async function mergeHistory(
+  tx: Tx,
+  playerId: string,
+  history: NonNullable<SaveData["history"]>,
+): Promise<void> {
+  await insertRows(tx, "runs", playerId, history.runs);
+  await insertRows(tx, "event_log", playerId, history.event_log);
+}
+
+const columnsOf = async (tx: Tx, table: string): Promise<string[]> =>
+  (
+    await tx.execute<{ c: string }>(
+      sql`select column_name as c from information_schema.columns where table_schema = 'public' and table_name = ${table}`,
+    )
+  ).map((r) => r.c);
+
+/** Chèn các dòng của bản save. Bản cũ thiếu cột mới thì cột đó nhận giá trị mặc định. */
+async function insertRows(
+  tx: Tx,
+  table: SaveTable | "runs" | "event_log",
+  playerId: string,
+  saved: Record<string, unknown>[],
+): Promise<void> {
+  if (saved.length === 0) return;
+  const rows = saved.map((r) => ({ ...r, player_id: playerId }));
+  const present = new Set(rows.flatMap((r) => Object.keys(r)));
+  const list = sql.join(
+    (await columnsOf(tx, table)).filter((c) => present.has(c)).map((c) => sql.identifier(c)),
+    sql`, `,
+  );
+  // Lịch sử giữ nguyên id cũ (event_log tự sinh id) và bỏ qua dòng còn sẵn; bảng khác vừa bị xóa trống.
+  const history = table === "runs" || table === "event_log";
+  await tx.execute(sql`
+    insert into ${sql.identifier(table)} (${list}) ${history ? sql`overriding system value` : sql``}
+    select ${list} from jsonb_populate_recordset(null::${sql.identifier(table)}, ${JSON.stringify(rows)}::jsonb)
+    ${history ? sql`on conflict do nothing` : sql``}`);
+}
+
 async function insertSnapshot(tx: Tx, playerId: string, reason: Reason, now: number) {
   const data = await dump(tx, playerId, now);
+  if (reason === "before-reset") data.history = await dumpHistory(tx, playerId);
   const [row] = await tx
     .insert(snapshots)
     .values({ playerId, reason, data, createdAt: new Date(now) })
     .returning();
-  // Giữ 14 bản mới nhất.
+  // Giữ 14 bản mới nhất; bản trước khi chơi lại đếm riêng.
   await tx.execute(sql`
-    delete from snapshots where player_id = ${playerId} and id not in (
-      select id from snapshots where player_id = ${playerId} order by created_at desc limit ${SNAPSHOT_KEEP}
+    delete from snapshots where id in (
+      select id from (
+        select id, reason, row_number() over (
+          partition by reason = 'before-reset' order by created_at desc
+        ) as n from snapshots where player_id = ${playerId}
+      ) s where n > case when reason = 'before-reset'
+        then ${RESET_SNAPSHOT_KEEP}::int else ${SNAPSHOT_KEEP}::int end
     )`);
   return row;
 }
@@ -148,16 +206,9 @@ async function overwrite(tx: Tx, playerId: string, save: SaveData): Promise<void
       409,
       "Đang có trận chưa kết thúc, xong trận rồi khôi phục",
     );
-  const cols = async (t: SaveTable) =>
-    (
-      await tx.execute<{ c: string }>(
-        sql`select column_name as c from information_schema.columns where table_schema = 'public' and table_name = ${t}`,
-      )
-    ).map((r) => r.c);
-
   // Dòng players: cập nhật các cột có trong bản save (bản cũ thiếu cột mới thì giữ nguyên).
   const pRow = save.tables.players[0] ?? {};
-  const pCols = (await cols("players")).filter((c) => c !== "id" && c in pRow);
+  const pCols = (await columnsOf(tx, "players")).filter((c) => c !== "id" && c in pRow);
   if (pCols.length > 0) {
     const json = JSON.stringify({ ...pRow, id: playerId });
     await tx.execute(sql`
@@ -170,18 +221,9 @@ async function overwrite(tx: Tx, playerId: string, save: SaveData): Promise<void
   for (const t of SAVE_TABLES) {
     if (t === "players") continue;
     await tx.execute(sql`delete from ${sql.identifier(t)} where player_id = ${playerId}`);
-    const rows = save.tables[t].map((r) => ({ ...r, player_id: playerId }));
-    if (rows.length === 0) continue;
-    const present = new Set(rows.flatMap((r) => Object.keys(r)));
-    const use = (await cols(t)).filter((c) => present.has(c));
-    const list = sql.join(
-      use.map((c) => sql.identifier(c)),
-      sql`, `,
-    );
-    await tx.execute(sql`
-      insert into ${sql.identifier(t)} (${list})
-      select ${list} from jsonb_populate_recordset(null::${sql.identifier(t)}, ${JSON.stringify(rows)}::jsonb)`);
+    await insertRows(tx, t, playerId, save.tables[t]);
   }
+  if (save.history) await mergeHistory(tx, playerId, save.history);
   // Phiên bản tăng để client biết trạng thái đã đổi.
   await tx
     .update(players)
@@ -208,6 +250,33 @@ export async function restoreSnapshot(db: Db, id: string, now: number): Promise<
       payload: { snapshotId: id, from: snap.createdAt.toISOString(), backup: before?.id ?? null },
     });
     return view({ ...snap, bytes: JSON.stringify(snap.data).length });
+  });
+}
+
+/**
+ * POST /reset: chơi lại từ đầu như hồ sơ mới, sau khi tự sao lưu. Giữ dòng players vì xóa nó
+ * thì cascade xóa luôn các bản sao lưu. Trận đang chơi (nếu có) bị bỏ.
+ */
+export async function resetGame(db: Db, name: string, seed: string, now: number): Promise<void> {
+  await db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    await insertSnapshot(tx, p.id, "before-reset", now);
+    for (const t of [...SAVE_TABLES, "runs", "event_log"] as const) {
+      if (t === "players") continue;
+      await tx.execute(sql`delete from ${sql.identifier(t)} where player_id = ${p.id}`);
+    }
+    // Mọi cột khác của players về mặc định, kể cả cột thêm sau này.
+    const spiritRoot = newSpiritRoot(seed);
+    const keep = new Set(["id", "name", "spirit_root", "version"]);
+    const defaults = (await columnsOf(tx, "players"))
+      .filter((c) => !keep.has(c))
+      .map((c) => sql`${sql.identifier(c)} = default`);
+    await tx.execute(sql`update players set ${sql.join(defaults, sql`, `)} where id = ${p.id}`);
+    await tx
+      .update(players)
+      .set({ name, spiritRoot, version: p.version + 1 })
+      .where(eq(players.id, p.id));
+    await insertStarterRows(tx, p.id, { name, seed, spiritRoot });
   });
 }
 

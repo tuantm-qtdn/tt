@@ -3,6 +3,8 @@ import { z } from "zod";
 /** Phiên bản định dạng save. Tăng khi đổi cách đóng gói; cột mới thêm sau vẫn khôi phục được. */
 export const SAVE_VERSION = 1;
 export const SNAPSHOT_KEEP = 14;
+/** Bản sao lưu trước khi chơi lại giữ riêng, không bị bản tự động hằng ngày đẩy đi. */
+export const RESET_SNAPSHOT_KEEP = 3;
 /** Tự sao lưu khi bản gần nhất cũ hơn ngần này. */
 export const SNAPSHOT_EVERY_MS = 24 * 3600_000;
 
@@ -43,12 +45,14 @@ export const SaveData = z.object({
     /** Bản save trước khi có thành tựu không có bảng này: coi như chưa nhận gì. */
     achievement_claims: z.array(Row).default([]),
   }),
+  /** Chỉ có ở bản "before-reset", vì chơi lại xóa cả lịch sử trận và nhật ký. */
+  history: z.object({ runs: z.array(Row), event_log: z.array(Row) }).optional(),
 });
 export type SaveData = z.infer<typeof SaveData>;
 
 export const SnapshotView = z.object({
   id: z.uuid(),
-  reason: z.enum(["auto", "manual", "before-restore", "before-import"]),
+  reason: z.enum(["auto", "manual", "before-restore", "before-import", "before-reset"]),
   createdAt: z.string(),
   bytes: z.number().int().min(0),
 });
