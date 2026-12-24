@@ -22,8 +22,8 @@ const STAGES = ["Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn"] as 
  */
 const EXP_FIRST = 300;
 const EXP_GROWTH = 1.22;
-/** Bốn giai Đại Thừa cần thêm 10% tu vi, để chặng lên Độ Kiếp dài hơn một chút. */
-const EXP_EXTRA: Partial<Record<string, number>> = { "dai-thua": 1.1 };
+/** Đại Thừa cần thêm 10% tu vi và Độ Kiếp thêm 25%, để hai chặng cuối dài hơn hẳn. */
+const EXP_EXTRA: Partial<Record<string, number>> = { "dai-thua": 1.1, "do-kiep": 1.25 };
 /** Chỉ số gốc tăng 8% mỗi bậc, nhân vào chỉ số gốc của trận (run-rules.player). */
 const STAT_GROWTH = 1.08;
 
