@@ -11,6 +11,7 @@ import {
   EquipPetRequest,
   EquipRequest,
   FeedPetRequest,
+  FuseHerbRequest,
   FusePetRequest,
   HatchRequest,
   InventoryQuery,
@@ -56,7 +57,7 @@ import {
   unequip,
 } from "../services/inventory.ts";
 import { devGrant } from "../services/dev.ts";
-import { craftPills, usePill } from "../services/alchemy.ts";
+import { craftPills, fuseHerbs, usePill } from "../services/alchemy.ts";
 import { upgradeFurnace, selectFurnace } from "../services/furnaces.ts";
 import { resetMeta, upgradeMeta } from "../services/meta.ts";
 import { claimPet, equipPet, feed, fusePet, hatchEggs } from "../services/pets.ts";
@@ -426,6 +427,9 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
 
       api.post("/alchemy/craft", async (req) => {
         return ok(await craftPills(deps.db, parse(CraftRequest, req.body), deps.seed()));
+      });
+      api.post("/herbs/fuse", async (req) => {
+        return ok(await fuseHerbs(deps.db, parse(FuseHerbRequest, req.body)));
       });
       const furnaceId = (params: unknown) => parse(z.object({ id: Id }), params).id;
       api.post("/furnaces/:id/use", async (req) =>

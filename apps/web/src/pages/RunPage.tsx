@@ -298,7 +298,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       <div ref={host} className="absolute inset-0" />
 
       {hud ? (
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-1 p-2">
+        <div className="pointer-events-none absolute inset-x-0 top-[var(--mep-tren)] flex flex-col gap-1 p-2">
           <ProgressBar value={hud.xp / hud.xpNext} label="Linh khí" color="var(--color-qi)" />
           <div className="flex items-center justify-between text-lg leading-none">
             <span className="text-gold">Cấp {hud.level}</span>
@@ -365,7 +365,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       {killMark > 0 && !hud?.status ? (
         <span
           key={killMark}
-          className="pointer-events-none absolute right-2 top-28 flex justify-end opacity-90"
+          className="pointer-events-none absolute right-2 top-[calc(7rem+var(--mep-tren))] flex justify-end opacity-90"
         >
           <Fx name="combo-counter" />
         </span>
@@ -388,7 +388,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : null}
 
       {notice ? (
-        <p className="px-frame pointer-events-none absolute inset-x-6 top-24 m-0 bg-panel/90 p-2 text-center text-xl text-gold">
+        <p className="px-frame pointer-events-none absolute inset-x-6 top-[calc(6rem+var(--mep-tren))] m-0 bg-panel/90 p-2 text-center text-xl text-gold">
           {notice}
         </p>
       ) : null}
@@ -472,7 +472,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
             // Chạm sang ô khác thì đổi thông tin, chỗ còn lại thì đánh tiếp.
             if (!overSkill(e)) closeInspect();
           }}
-          className="absolute inset-0 flex justify-center border-0 bg-black/50 pt-40 text-xl text-text"
+          className="absolute inset-0 flex justify-center border-0 bg-black/50 pt-[calc(10rem+var(--mep-tren))] text-xl text-text"
         >
           Chạm để đánh tiếp
         </button>
@@ -555,7 +555,7 @@ function RetreatButton({ onRetreat, saved }: { onRetreat: () => void; saved: boo
 
 function Overlay({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="absolute inset-0 grid place-items-center-safe overflow-y-auto bg-black/60 p-4">
+    <div className="absolute inset-0 grid place-items-center-safe overflow-y-auto bg-black/60 p-4 pt-[calc(1rem+var(--mep-tren))]">
       <div className="px-frame flex w-full max-w-xs flex-col gap-3 bg-panel p-4">
         <h2 className="m-0 text-3xl text-gold">{title}</h2>
         {children}

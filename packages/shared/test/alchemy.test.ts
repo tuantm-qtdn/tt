@@ -21,8 +21,15 @@ import {
   furnaceCost,
   ownedFurnaces,
   qualityUpChance,
+  canPattern,
+  fusedQuality,
+  pillBuffValue,
+  pillCode,
   pillCultivation,
   pillEfficiency,
+  pillOf,
+  QUALITIES,
+  stackName,
 } from "../src/index.ts";
 
 const NONE = { chance: 0, qualityUp: 0 };
@@ -101,6 +108,61 @@ describe("đan lô", () => {
   });
 });
 
+describe("đan văn", () => {
+  const brew = (id: string, times: number) =>
+    craft(Rng.fromSeed("van"), {
+      recipe: recipe(id),
+      herbQualities: Object.fromEntries(recipe(id).herbs.map((h) => [h.herb, "pham" as const])),
+      furnace: NONE,
+      alchemyExp: 1e9,
+      times,
+    });
+  const count = (id: string, times: number) =>
+    brew(id, times).pills.reduce((n, p) => n + (p.pattern ? p.qty : 0), 0);
+
+  it("ra gần đúng tỉ lệ, chỉ ở tu vi đan và buff đan", () => {
+    const out = brew("tu-khi-dan", 5000);
+    expect(count("tu-khi-dan", 5000) / out.succeeded).toBeCloseTo(ALCHEMY_RULES.pattern.chance, 1);
+    expect(count("tu-khi-dan", 5000)).toBeGreaterThan(0);
+    expect(count("cuong-luc-dan", 5000)).toBeGreaterThan(0);
+    expect(count("truc-co-dan", 5000)).toBe(0);
+    expect(out.pills.reduce((n, p) => n + p.qty, 0)).toBe(out.succeeded);
+  });
+
+  it("mã kho đọc ngược lại được, đan không có vân thì không nhận mã đan văn", () => {
+    for (const r of RECIPES) {
+      expect(pillOf(r.id)).toMatchObject({ recipe: { id: r.id }, pattern: false, power: 1 });
+      const p = pillOf(pillCode(r.id, true));
+      if (canPattern(r)) expect(p).toMatchObject({ recipe: { id: r.id }, pattern: true });
+      else expect(p).toBeNull();
+    }
+    expect(pillOf("linh-chi")).toBeNull();
+    expect(stackName(pillCode("tu-khi-dan", true))).toBe("Tụ Khí Đan (đan văn)");
+  });
+
+  it("nhân tác dụng của tu vi đan và buff đan", () => {
+    const { power } = ALCHEMY_RULES.pattern;
+    expect(pillCultivation(10, "pham", 1000, 0, power)).toBe(150);
+    expect(pillBuffValue(8, "pham", power)).toBe(12);
+  });
+});
+
+describe("ghép thảo dược", () => {
+  it("lên đúng một phẩm, Thần phẩm thì hết", () => {
+    expect(fusedQuality("pham")).toBe("linh");
+    expect(fusedQuality("tien")).toBe("than");
+    expect(fusedQuality("than")).toBeNull();
+  });
+
+  it("ghép luôn lỗ tổng tác dụng, nên không phải cách tăng tu vi nhanh", () => {
+    for (const [i, x] of QUALITIES.entries()) {
+      const next = QUALITIES[i + 1];
+      if (next)
+        expect(next.statMultiplier).toBeLessThan(x.statMultiplier * ALCHEMY_RULES.fuseCount);
+    }
+  });
+});
+
 describe("đan lô có hệ", () => {
   it("cùng hệ với một thảo dược thì được cộng, khác hệ thì không", () => {
     // Tụ Khí Đan: Linh Chi hệ mộc, Hoàng Tinh hệ thổ.
@@ -165,7 +227,9 @@ describe("luyện", () => {
     });
     expect(out.succeeded + out.failed).toBe(2000);
     expect(out.succeeded / 2000).toBeCloseTo(0.95, 1);
-    const qs = Object.fromEntries(out.pills.map((p) => [p.quality, p.qty]));
+    // Viên đan văn nằm riêng một dòng, nên cộng lại theo phẩm.
+    const qs: Record<string, number> = {};
+    for (const p of out.pills) qs[p.quality] = (qs[p.quality] ?? 0) + p.qty;
     expect(Object.keys(qs).sort()).toEqual(["huyen", "linh"]);
     expect(qs.huyen! / out.succeeded).toBeCloseTo(0.1, 1);
   });

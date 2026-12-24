@@ -152,11 +152,19 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       const recipe = GAME_DATA.recipes.find((r) => r.id === req.recipeId);
       const ok = num(res.succeeded);
       const total = ok + num(res.failed);
+      const patterned = arr(res.pills)
+        .map(obj)
+        .reduce((sum, x) => sum + (x.pattern ? num(x.qty) : 0), 0);
       return {
-        text: `Luyện ${total} lò ${recipe?.name ?? str(req.recipeId)}: thành ${ok}.`,
-        tone: ok > 0 ? "jade" : "red",
+        text: `Luyện ${total} lò ${recipe?.name ?? str(req.recipeId)}: thành ${ok}${patterned > 0 ? `, có ${patterned} viên đan văn` : ""}.`,
+        tone: patterned > 0 ? "gold" : ok > 0 ? "jade" : "red",
       };
     }
+    case "herb.fused":
+      return {
+        text: `Ghép ${num(p.used)} ${stackName(str(p.code))} thành ${num(p.qty)} cây ${quality(p.quality)?.name ?? ""}.`,
+        tone: "text",
+      };
     case "furnace.upgraded":
       return {
         text: `Nâng ${furnaceById(str(p.id))?.name ?? ""} lên cấp ${num(p.to)}.`,
