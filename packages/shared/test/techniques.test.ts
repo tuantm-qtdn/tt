@@ -5,6 +5,12 @@ import {
   checkGameData,
   checkTechniqueSlots,
   computeStats,
+  gainTechniqueMastery,
+  Rng,
+  rollLevelUpChoices,
+  techniqueMasteryFor,
+  techniqueMasteryGain,
+  techniqueStage,
   GAME_DATA,
   levelUpCandidates,
   makeCatalog,
@@ -58,11 +64,24 @@ describe("học và lên tầng", () => {
     expect(canLearnTechnique(17, "thien")).toBe(true);
   });
 
-  it("giá lên tầng tăng theo tầng và phẩm", () => {
+  it("thành thục đủ thì lên tầng, giữ điểm thừa, tầng 9 thì dừng", () => {
+    const t = { layer: 1, mastery: 0, quality: "pham" as const };
+    expect(techniqueMasteryGain(900, true)).toBe(200);
+    expect(gainTechniqueMastery(t, 199)).toMatchObject({ layer: 1, mastery: 199 });
+    expect(gainTechniqueMastery(t, 510)).toMatchObject({ layer: 3, mastery: 10 });
+    expect(gainTechniqueMastery(t, 1e9)).toMatchObject({ layer: 9, mastery: 0 });
+    expect(techniqueMasteryFor(1, "huyen")).toBe(300);
+  });
+
+  it("Ngộ đạo chỉ bù phần thành thục còn thiếu", () => {
     expect(techniqueLayerCost(1, "pham")).toBe(20);
-    expect(techniqueLayerCost(2, "pham")).toBe(32);
-    expect(techniqueLayerCost(1, "huyen")).toBe(60);
+    expect(techniqueLayerCost(1, "pham", 145)).toBe(6);
     expect(techniqueLayerCost(8, "pham")).toBeGreaterThan(techniqueLayerCost(7, "pham"));
+  });
+
+  it("bốn mốc thành thục ở tầng 1, 4, 7, 9", () => {
+    expect([1, 3, 4, 6, 7, 8, 9].map((l) => techniqueStage(l).rank)).toEqual([1, 1, 2, 2, 3, 3, 4]);
+    expect(techniqueStage(9).name).toBe("Viên mãn");
   });
 
   it("mỗi tầng +12%, cùng hệ linh căn +20%", () => {
@@ -120,25 +139,57 @@ describe("hiệu ứng công pháp", () => {
     expect(s.maxHp).toBe(plain.maxHp + 20);
     expect(s.elementDamage.hoa).toBeCloseTo(9.6);
     expect(s.poolSkills).toEqual([]);
+    expect(s.startSkills).toEqual([{ id: "liet-diem-phan-thien", level: 1 }]);
     expect(plain).toMatchObject({ expPct: 0, elementDamage: {}, poolSkills: [], secrets: [] });
   });
 
-  it("công kích từ Thiên phẩm mở thần thông riêng; bí thuật thành bị động có sẵn", () => {
+  it("công kích đứng đầu là chủ tu, còn lại là phụ tu; bí thuật thành bị động có sẵn", () => {
     const s = computeStats(
       {
         realmLevel: 20,
         buffs: [],
         spiritRoot: ["kim"],
         techniques: [
-          { techniqueId: "kim-phong-kiem-quyet", quality: "thien", layer: 1 },
+          { techniqueId: "canh-kim-quyet", quality: "pham", layer: 1 },
+          { techniqueId: "kim-phong-kiem-quyet", quality: "pham", layer: 7 },
+          { techniqueId: "phan-thien-hoa-dien", quality: "thien", layer: 9 },
           { techniqueId: "ly-hoa-kiem-tam", quality: "pham", layer: 5 },
           { techniqueId: "khoi-moc-hoi-xuan", quality: "than", layer: 9 },
         ],
       },
       GAME_DATA,
     );
-    expect(s.poolSkills).toEqual(["canh-kim-kiem-khi"]);
+    expect(s.startSkills).toEqual([{ id: "canh-kim-kiem-khi", level: 3 }]);
+    expect(s.poolSkills).toEqual(["liet-diem-phan-thien"]);
+    expect(s.favoredElement).toBe("kim");
     expect(s.secrets).toContainEqual({ kind: "passive", passive: "kiem-tam", level: 3 });
     expect(s.secrets).toContainEqual({ kind: "revive", hpPct: 100 });
+  });
+
+  it("bỏ qua mã công pháp không còn trong dữ liệu", () => {
+    const eq = [{ techniqueId: "da-bo", quality: "pham" as const, layer: 1 }];
+    expect(techniqueEffects(eq, ["kim"], GAME_DATA)).toEqual(techniqueEffects([], [], GAME_DATA));
+  });
+
+  it("lên cấp gặp thần thông phụ tu và cùng hệ tâm pháp nhiều hơn", () => {
+    const cat = makeCatalog(GAME_DATA);
+    const base = {
+      actives: [{ id: "ngu-kiem", level: 1 }],
+      passives: [],
+      banished: [],
+      rerollsLeft: 0,
+      banishesLeft: 0,
+      luck: 0,
+      unlocked: ["liet-diem-phan-thien"],
+    };
+    const count = (favoredElement: "thuy" | null, id: string) => {
+      const rng = Rng.fromSeed("trong-so");
+      let n = 0;
+      for (let i = 0; i < 2000; i++)
+        if (rollLevelUpChoices(rng, { ...base, favoredElement }, cat).some((c) => c.id === id)) n++;
+      return n;
+    };
+    expect(count("thuy", "thuy-tien")).toBeGreaterThan(count(null, "thuy-tien") * 1.5);
+    expect(count(null, "liet-diem-phan-thien")).toBeGreaterThan(count(null, "thuy-tien") * 1.5);
   });
 });

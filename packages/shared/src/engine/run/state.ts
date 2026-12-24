@@ -1,3 +1,5 @@
+import type { ElementId } from "../../data/schema.ts";
+
 /** Trạng thái thần thông trong một trận. Engine không sửa tại chỗ, mọi hàm trả bản mới. */
 export interface OwnedSkill {
   readonly id: string;
@@ -15,6 +17,8 @@ export interface RunSkillState {
   readonly luck: number;
   /** Thêm lựa chọn mỗi lần lên cấp (Linh mạch). */
   readonly extraChoices?: number;
-  /** Thần thông riêng của công pháp (`technique`) được phép vào bảng lên cấp trận này. */
+  /** Thần thông của công pháp phụ tu: được vào bảng lên cấp trận này và dễ gặp hơn. */
   readonly unlocked?: readonly string[];
+  /** Hệ của tâm pháp: thần thông hệ này dễ gặp hơn. */
+  readonly favoredElement?: ElementId | null;
 }

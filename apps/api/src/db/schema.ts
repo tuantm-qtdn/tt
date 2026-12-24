@@ -114,7 +114,7 @@ export const characters = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
-    /** Mã công pháp đang lắp. */
+    /** Mã công pháp đang lắp, theo thứ tự lắp; công kích đứng đầu là chủ tu. */
     techniques: jsonb("techniques")
       .$type<string[]>()
       .notNull()
@@ -250,6 +250,8 @@ export const techniques = pgTable(
     techniqueId: text("technique_id").notNull(),
     quality: text("quality").notNull(),
     layer: integer("layer").notNull().default(1),
+    /** Điểm thành thục đã tích trong tầng này. */
+    mastery: integer("mastery").notNull().default(0),
     equipped: boolean("equipped").notNull().default(false),
     learnedAt: timestamp("learned_at", { withTimezone: true }).notNull().defaultNow(),
   },

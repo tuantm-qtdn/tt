@@ -70,6 +70,7 @@ import { endRun, getDaily, startRun } from "../services/runs.ts";
 import {
   equipTechnique,
   learnTechnique,
+  setMainTechnique,
   unequipTechnique,
   upgradeTechnique,
 } from "../services/techniques.ts";
@@ -353,6 +354,10 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post<{ Params: { id: string } }>("/techniques/:id/unequip", async (req) => {
         const { characterId } = parse(EquipTechniqueRequest, req.body);
         return ok(await unequipTechnique(deps.db, techniqueParam(req.params.id), characterId));
+      });
+      api.post<{ Params: { id: string } }>("/techniques/:id/main", async (req) => {
+        const { characterId } = parse(EquipTechniqueRequest, req.body);
+        return ok(await setMainTechnique(deps.db, techniqueParam(req.params.id), characterId));
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/upgrade", async (req) => {
         return ok(await upgradeTechnique(deps.db, techniqueParam(req.params.id)));

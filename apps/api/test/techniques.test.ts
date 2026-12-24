@@ -51,6 +51,7 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       techniqueId: "hau-tho-quyet",
       quality: "pham",
       layer: 1,
+      mastery: 0,
     });
     const s = await state();
     expect(s.techniques).toHaveLength(1);
@@ -84,8 +85,8 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     );
     await call("POST", "/dev/grant", { currencies: { "ngo-dao": 100000 } });
     const r = (await call("POST", "/techniques/hau-tho-quyet/upgrade")).json().data;
-    expect(r).toMatchObject({ technique: { layer: 2 }, cost: 40 });
-    expect((await state()).currencies["ngo-dao"]).toBe(100000 - 40);
+    expect(r).toMatchObject({ technique: { layer: 2 }, cost: 25 });
+    expect((await state()).currencies["ngo-dao"]).toBe(100000 - 25);
     for (let i = 0; i < 7; i++) await call("POST", "/techniques/hau-tho-quyet/upgrade");
     expect(code(await call("POST", "/techniques/hau-tho-quyet/upgrade"))).toBe("MAX_LAYER");
     expect(code(await call("POST", "/techniques/canh-kim-quyet/upgrade"))).toBe(
@@ -124,6 +125,22 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     );
   });
 
+  it("đặt chủ tu; cuốn cùng loại một ô thì thay luôn", async () => {
+    const worn = async () =>
+      ((await state()).characters as { id: string; techniques: string[] }[]).find(
+        (c) => c.id === "kiem-tu",
+      )?.techniques;
+    expect((await call("POST", "/techniques/phan-thien-hoa-dien/main", KIEM)).statusCode).toBe(200);
+    expect((await worn())?.[0]).toBe("phan-thien-hoa-dien");
+    expect((await call("POST", "/techniques/van-moc-sinh-sat/main", KIEM)).statusCode).toBe(400);
+    await scroll("canh-kim-quyet", "pham");
+    await learn("canh-kim-quyet", "pham");
+    await call("POST", "/techniques/canh-kim-quyet/equip", KIEM);
+    await call("POST", "/techniques/hau-tho-quyet/equip", KIEM);
+    expect(await worn()).toContain("hau-tho-quyet");
+    expect(await worn()).not.toContain("canh-kim-quyet");
+  });
+
   it("vào trận: công pháp và bí thuật đã lắp nằm trong cấu hình; tâm pháp tăng tu vi sau trận", async () => {
     await scroll("ly-hoa-kiem-tam", "pham");
     await learn("ly-hoa-kiem-tam", "pham");
@@ -133,6 +150,8 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" })
     ).json().data;
     expect(run.stats.secrets).toContainEqual({ kind: "passive", passive: "kiem-tam", level: 1 });
+    expect(run.stats.startSkills).toEqual([{ id: "liet-diem-phan-thien", level: 1 }]);
+    expect(run.stats.poolSkills).toHaveLength(2);
     expect(run.stats.expPct).toBeGreaterThan(0);
     expect(run.stats.elementDamage.hoa).toBeGreaterThan(0);
 
@@ -146,6 +165,22 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     });
     const out = (await call("POST", `/runs/${run.id}/finish`, { result: victory })).json().data;
     expect(out.rewards.cultivationExp).toBeGreaterThan(plain.cultivationExp);
+    // 16 phút và thắng: 210 điểm, đủ lên tầng 2 của Phàm phẩm.
+    expect(out.masteryGain).toBe(210);
+    expect(out.techniques).toContainEqual({
+      techniqueId: "phan-thien-hoa-dien",
+      layerBefore: 1,
+      layerAfter: 2,
+    });
+    const known = (await state()).techniques as { techniqueId: string }[];
+    expect(known.find((t) => t.techniqueId === "phan-thien-hoa-dien")).toMatchObject({
+      layer: 2,
+      mastery: 10,
+    });
+    expect(known.find((t) => t.techniqueId === "van-moc-sinh-sat")).toMatchObject({
+      layer: 1,
+      mastery: 0,
+    });
     // Boss chắc rơi một bí tịch.
     expect(out.stacks.some((s: { code: string }) => s.code.startsWith("bi-tich-"))).toBe(true);
   });
