@@ -1,0 +1,1 @@
+ALTER TABLE "meta_upgrades" ADD COLUMN "spent" integer;

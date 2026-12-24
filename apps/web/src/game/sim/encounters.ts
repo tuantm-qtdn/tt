@@ -422,7 +422,7 @@ export class Encounters {
       w.healsPicked++;
       w.fx.push(w.fxIndex("potion"), w.px, w.py, 20);
     } else if (type === Item.Magnet) {
-      w.magnetizeAll();
+      w.magnetizeNear();
     } else if (type === Item.Bomb) {
       w.fx.push(w.fxIndex("fire-burst"), w.px, w.py, d.bombRadius / 2);
       w.killWithin(d.bombRadius, true);

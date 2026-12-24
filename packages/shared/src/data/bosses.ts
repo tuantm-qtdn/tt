@@ -1,8 +1,8 @@
-import type { Boss } from "./schema.ts";
+import { bossScale } from "./boss-traits.ts";
+import type { Boss, BossAttack } from "./schema.ts";
 import { BOSS_PACK } from "./zone-pack.ts";
 
-/** Boss 3 pha (mục 1.9). Pha đổi theo máu còn lại; đòn lớn có vùng báo trước. */
-export const BOSSES: readonly Boss[] = [
+const BASE: readonly Boss[] = [
   {
     id: "thanh-van-lao-thu",
     special: { move: "re-dam", ultimate: "mam-cay", damage: 28 },
@@ -40,3 +40,26 @@ export const BOSSES: readonly Boss[] = [
   },
   ...BOSS_PACK,
 ];
+
+function boostedAttack(a: BossAttack, k: ReturnType<typeof bossScale>): BossAttack {
+  if (a.kind === "summon") return { ...a, count: Math.round(a.count * k.summon) };
+  return {
+    ...a,
+    radius: Math.round(a.radius * k.radius),
+    damage: Math.round(a.damage * k.damage),
+  };
+}
+
+/** Boss 3 pha (mục 1.9), đã nhân đặc tính riêng. Pha đổi theo máu còn lại; đòn lớn có vùng báo trước. */
+export const BOSSES: readonly Boss[] = BASE.map((b) => {
+  const k = bossScale(b.id);
+  return {
+    ...b,
+    special: { ...b.special, damage: Math.round(b.special.damage * k.damage * k.special) },
+    phases: b.phases.map((p) => ({
+      ...p,
+      cooldown: Math.round(p.cooldown * k.cooldown * 100) / 100,
+      attacks: p.attacks.map((a) => boostedAttack(a, k)),
+    })),
+  };
+});

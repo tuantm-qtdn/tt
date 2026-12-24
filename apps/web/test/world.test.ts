@@ -154,7 +154,7 @@ describe("World", () => {
     const w = new World(START);
     w.fillTo(30);
     w.killWithin(10_000);
-    w.magnetizeAll();
+    w.magnetize(Infinity);
     const dropped = w.gems;
     for (let s = 0; s < 600; s++) w.step(DT, 0, 0);
     expect(dropped).toBeGreaterThan(0);

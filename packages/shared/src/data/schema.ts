@@ -527,6 +527,8 @@ export const RunRules = z.object({
     bomb: z.number().min(0).max(1),
     healFraction: z.number().gt(0).max(1),
     bombRadius: z.number().positive(),
+    /** Nam châm, linh sủng, bí thuật và Đạo chủng chỉ hút linh khí trong bán kính này. */
+    magnetRadius: z.number().positive(),
   }),
   /** Linh đàn thử thách (mục 1.8). */
   shrines: z.object({

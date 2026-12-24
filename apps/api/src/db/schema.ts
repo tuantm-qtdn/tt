@@ -283,6 +283,8 @@ export const metaUpgrades = pgTable(
       .references(() => players.id, { onDelete: "cascade" }),
     nodeId: text("node_id").notNull(),
     level: integer("level").notNull(),
+    /** Linh thạch đã trả; null là mua hết theo giá cũ, trước khi tăng giá. */
+    spent: integer("spent"),
   },
   (t) => [primaryKey({ columns: [t.playerId, t.nodeId] })],
 );

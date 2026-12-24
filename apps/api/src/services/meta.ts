@@ -1,4 +1,11 @@
-import { GAME_DATA, metaBlocker, metaCost, metaSpent, type OwnedMeta } from "@tt/shared";
+import {
+  GAME_DATA,
+  metaBlocker,
+  metaCost,
+  metaNodeSpent,
+  metaSpent,
+  type OwnedMeta,
+} from "@tt/shared";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { currencies, eventLog, metaUpgrades } from "../db/schema.ts";
@@ -10,7 +17,7 @@ export async function ownedMeta(db: Db | Tx, playerId: string): Promise<OwnedMet
   const order = new Map(GAME_DATA.metaNodes.map((m, i) => [m.id, i]));
   return rows
     .filter((r) => r.level > 0)
-    .map((r) => ({ nodeId: r.nodeId, level: r.level }))
+    .map((r) => ({ nodeId: r.nodeId, level: r.level, spent: r.spent }))
     .sort((a, b) => (order.get(a.nodeId) ?? 0) - (order.get(b.nodeId) ?? 0));
 }
 
@@ -30,8 +37,10 @@ export async function upgradeMeta(
       throw new AppError("META_LOCKED", 409, "Chưa mở nút trước của nhánh này");
     if (block === "EXCLUSIVE")
       throw new AppError("META_EXCLUSIVE", 409, "Chỉ chọn được một Đạo quả, Tẩy tủy để đổi");
-    const level = owned.find((o) => o.nodeId === nodeId)?.level ?? 0;
+    const had = owned.find((o) => o.nodeId === nodeId);
+    const level = had?.level ?? 0;
     const cost = metaCost(node, level);
+    const spent = (had ? metaNodeSpent(had) : 0) + cost;
     const [paid] = await tx
       .update(currencies)
       .set({ amount: sql`${currencies.amount} - ${cost}` })
@@ -46,10 +55,10 @@ export async function upgradeMeta(
     if (!paid) throw new AppError("NOT_ENOUGH_CURRENCY", 409, `Cần ${cost} linh thạch`);
     await tx
       .insert(metaUpgrades)
-      .values({ playerId: p.id, nodeId, level: level + 1 })
+      .values({ playerId: p.id, nodeId, level: level + 1, spent })
       .onConflictDoUpdate({
         target: [metaUpgrades.playerId, metaUpgrades.nodeId],
-        set: { level: level + 1 },
+        set: { level: level + 1, spent },
       });
     await tx.insert(eventLog).values({
       playerId: p.id,
@@ -65,7 +74,7 @@ export async function resetMeta(db: Db): Promise<{ refunded: number }> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
     const owned = await ownedMeta(tx, p.id);
-    const refunded = metaSpent(owned, GAME_DATA);
+    const refunded = metaSpent(owned);
     if (refunded === 0) return { refunded };
     await tx.delete(metaUpgrades).where(eq(metaUpgrades.playerId, p.id));
     await tx

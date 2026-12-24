@@ -35,7 +35,7 @@ export const TECHNIQUE_RULES = {
     perMinute: 10,
     victory: 50,
     /** Một Ngộ đạo bù được ngần này điểm. */
-    perInsight: 10,
+    perInsight: 20,
   },
   /** Trọng số khi rút lựa chọn lên cấp: thần thông phụ tu, thần thông cùng hệ tâm pháp. */
   offerWeight: { support: 2, favored: 2 },

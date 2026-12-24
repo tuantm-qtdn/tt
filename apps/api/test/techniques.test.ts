@@ -76,8 +76,8 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     );
     await call("POST", "/dev/grant", { currencies: { "ngo-dao": 100000 } });
     const r = (await call("POST", "/techniques/hau-tho-quyet/upgrade")).json().data;
-    expect(r).toMatchObject({ technique: { layer: 2 }, cost: 25 });
-    expect((await state()).currencies["ngo-dao"]).toBe(100000 - 25);
+    expect(r).toMatchObject({ technique: { layer: 2 }, cost: 13 });
+    expect((await state()).currencies["ngo-dao"]).toBe(100000 - 13);
     for (let i = 0; i < 7; i++) await call("POST", "/techniques/hau-tho-quyet/upgrade");
     expect(code(await call("POST", "/techniques/hau-tho-quyet/upgrade"))).toBe("MAX_LAYER");
     expect(code(await call("POST", "/techniques/canh-kim-quyet/upgrade"))).toBe(

@@ -41,13 +41,15 @@ describe("Linh mạch", () => {
     const roots = [...a.requires, ...b.requires].map((nodeId) => ({ nodeId, level: 1 }));
     expect(metaBlocker(b, roots, GAME_DATA)).toBeNull();
     expect(metaBlocker(b, [...roots, { nodeId: a.id, level: 1 }], GAME_DATA)).toBe("EXCLUSIVE");
-    expect(metaSpent([{ nodeId: "linh-mach-goc", level: 2 }], GAME_DATA)).toBe(100 + 160);
-    expect(metaSpent([], GAME_DATA)).toBe(0);
+    expect(metaSpent([{ nodeId: "linh-mach-goc", level: 2, spent: 490 }])).toBe(490);
+    // Mua từ trước khi tăng giá thì hoàn theo giá cũ, không lời.
+    expect(metaSpent([{ nodeId: "linh-mach-goc", level: 2, spent: null }])).toBe(100 + 160);
+    expect(metaSpent([])).toBe(0);
   });
 
   it("giá tăng theo cấp", () => {
-    expect(metaCost(node("linh-mach-goc"), 0)).toBe(100);
-    expect(metaCost(node("linh-mach-goc"), 1)).toBe(160);
+    expect(metaCost(node("linh-mach-goc"), 0)).toBe(200);
+    expect(metaCost(node("linh-mach-goc"), 1)).toBe(290);
   });
 
   it("hiệu ứng vào computeStats: chỉ số, làm mới, cấm, hồi sinh", () => {

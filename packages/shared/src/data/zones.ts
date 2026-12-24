@@ -57,8 +57,10 @@ export const ZONES: readonly Zone[] = [
     })),
     elites: [
       { atSec: 300, id: "lang-vuong", count: 1, traits: ["fast"] },
+      { atSec: 450, id: "lang-vuong", count: 1, traits: ["split"] },
       { atSec: 600, id: "thu-linh", count: 1, traits: ["shield", "explode"] },
       { atSec: 600, id: "lang-vuong", count: 2, traits: ["split"] },
+      { atSec: 750, id: "thu-linh", count: 1, traits: ["explode"] },
     ],
     boss: { atSec: 900, id: "thanh-van-lao-thu" },
   },

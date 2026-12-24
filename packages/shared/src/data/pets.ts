@@ -6,7 +6,7 @@ export type ByQuality = readonly [number, number, number, number, number, number
 
 /** Tài riêng của linh sủng, chạy suốt trận. Chỉ số trong ngoặc tăng theo phẩm chất. */
 export type PetTalent =
-  /** Cứ [everySec] giây hút hết linh khí trên đất. */
+  /** Cứ [everySec] giây hút linh khí quanh người (bán kính runRules.drops.magnetRadius). */
   | { readonly kind: "magnet"; readonly everySec: ByQuality }
   /** Cứ `everySec` giây hồi [pct]% sinh lực tối đa cho tu sĩ. */
   | { readonly kind: "heal"; readonly everySec: number; readonly pct: ByQuality }

@@ -24,7 +24,15 @@ export const RUN_RULES: RunRules = {
     explodeDelay: 0.9,
     explodeDamage: 1.8,
   },
-  drops: { heal: 0.004, magnet: 0.0015, bomb: 0.0015, healFraction: 0.3, bombRadius: 280 },
+  drops: {
+    heal: 0.004,
+    magnet: 0.0007,
+    bomb: 0.0015,
+    healFraction: 0.3,
+    bombRadius: 280,
+    // Khoảng nửa màn hình: linh khí rơi xa hơn vẫn phải tự chạy tới nhặt.
+    magnetRadius: 240,
+  },
   shrines: {
     firstAtSec: 60,
     everySec: 120,
