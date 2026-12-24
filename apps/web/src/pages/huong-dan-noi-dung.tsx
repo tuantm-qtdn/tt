@@ -2,6 +2,7 @@ import {
   CLEANSE_PILL,
   stackName,
   CHARACTER_TIERS,
+  characterElement,
   ALCHEMY_RULES,
   BREAKTHROUGH_RULES,
   ELEMENT_COUNTERS,
@@ -31,7 +32,8 @@ import {
   TRIBULATION_PILLS,
 } from "@tt/shared";
 import type { ReactNode } from "react";
-import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { affinityText, ElementTag } from "../components/ui/Affinity.tsx";
+import { SkillIcon } from "../components/ui/SheetIcon.tsx";
 import { petTalentText } from "./pet-text.ts";
 import { MODES } from "./mode-text.ts";
 import { supportText } from "./pill-text.ts";
@@ -61,15 +63,6 @@ const List = ({ children, ordered }: { children: ReactNode; ordered?: boolean })
   const Tag = ordered ? "ol" : "ul";
   return <Tag className="m-0 flex flex-col gap-2 pl-6">{children}</Tag>;
 };
-
-function Element({ id }: { id: string }) {
-  const el = ELEMENTS.find((e) => e.id === id);
-  return (
-    <span className="whitespace-nowrap" style={{ color: el?.color }}>
-      <SmallIcon icon={`he-${id}`} /> {el?.name}
-    </span>
-  );
-}
 
 function BatDau() {
   return (
@@ -188,17 +181,37 @@ function NguHanh() {
   return (
     <>
       <P>
-        Đánh yêu thú bằng hệ khắc nó thì sát thương ×{num(ELEMENT_MULTIPLIER.counters)}. Dùng hệ bị
-        nó khắc thì chỉ còn ×{num(ELEMENT_MULTIPLIER.countered)}.
+        <B>Thần thông:</B> đánh yêu thú bằng hệ khắc nó thì sát thương ×
+        {num(ELEMENT_MULTIPLIER.counters)} (số màu cam). Dùng hệ bị nó khắc thì chỉ còn ×
+        {num(ELEMENT_MULTIPLIER.countered)} (số màu xám).
+      </P>
+      <P>
+        <B>Tu sĩ:</B> hệ của tu sĩ là hệ của thần thông khởi đầu. Khắc yêu thú thì{" "}
+        {affinityText("counters")}; bị khắc thì {affinityText("countered")}. Hai phần này nhân với
+        nhau.
       </P>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {ELEMENTS.map((e) => (
           <li key={e.id}>
-            <Element id={e.id} /> khắc <Element id={ELEMENT_COUNTERS[e.id]} />
+            <ElementTag id={e.id} /> khắc <ElementTag id={ELEMENT_COUNTERS[e.id]} />
           </li>
         ))}
       </ul>
-      <P>Hệ chính của từng giới ghi ở mục “Các giới” bên dưới.</P>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {ELEMENTS.map((e) => (
+          <li key={e.id}>
+            <ElementTag id={e.id} />:{" "}
+            {GAME_DATA.characters
+              .filter((c) => characterElement(c) === e.id)
+              .map((c) => c.name)
+              .join(", ")}
+          </li>
+        ))}
+      </ul>
+      <P>
+        Màn Vào trận ghi hệ của từng giới và đánh dấu ▲ tu sĩ hợp, ▼ tu sĩ bị khắc. Bị khắc vẫn qua
+        được: lấy thần thông, công pháp và linh sủng hệ khắc giới đó để bù.
+      </P>
     </>
   );
 }
@@ -419,7 +432,7 @@ function CacGioi() {
             <B>
               {z.tier}. {z.name}
             </B>
-            <Element id={z.element} />
+            <ElementTag id={z.element} />
           </span>
           <span className="text-muted">
             {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
@@ -492,7 +505,7 @@ function LinhSung() {
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {PETS.map((p) => (
           <li key={p.id}>
-            <B>{p.name}</B> <Element id={p.element} />: {petTalentText(p, "pham")}{" "}
+            <B>{p.name}</B> <ElementTag id={p.element} />: {petTalentText(p, "pham")}{" "}
             <span className="text-muted">({petUnlock(p, {}).text})</span>
           </li>
         ))}

@@ -1,5 +1,8 @@
 import {
+  AFFINITY,
+  characterElement,
   damageAfterArmor,
+  elementMatchup,
   type ElementId,
   type ActiveSkill,
   applyChoice,
@@ -86,6 +89,8 @@ export class World {
   private readonly typeIndex: ReadonlyMap<string, number>;
   readonly cat: Catalog;
   readonly character: Character;
+  /** Hệ của tu sĩ: khắc hay bị khắc với từng yêu thú. */
+  readonly element: ElementId;
   private readonly rngSpawn: Rng;
   readonly rngMisc: Rng;
   readonly rngCombat: Rng;
@@ -256,6 +261,7 @@ export class World {
     const character = data.characters.find((c) => c.id === start.characterId);
     if (!character) throw new RangeError(`không có tu sĩ "${start.characterId}"`);
     this.character = character;
+    this.element = characterElement(character, data.activeSkills);
     this.cat = makeCatalog(data);
     const root = Rng.fromSeed(start.seed);
     this.rngSpawn = root.fork("spawn");
@@ -450,6 +456,7 @@ export class World {
       critDmg: this.baseStats.critDmg,
       extra:
         this.hitExtra(skill.element) *
+        AFFINITY[elementMatchup(this.element, m.element)].dealt *
         (m.tier === "normal" ? 1 : 1 + this.baseStats.bossDamage / 100),
     });
     this.firstHitDone = true;
@@ -466,7 +473,13 @@ export class World {
     this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
     const x = this.mx[i] ?? 0;
     const y = this.my[i] ?? 0;
-    this.damageNumbers.push(x, y - m.radius, damage, crit);
+    this.damageNumbers.push(
+      x,
+      y - m.radius,
+      damage,
+      crit,
+      elementMatchup(skill.element, m.element),
+    );
     if (skill.rider) this.ride(i, skill, damage, m.tier === "boss");
     if (skill.hit) {
       if (this.arsenal.takeHitFx()) this.fx.push(this.fxIndex(skill.hit), x, y, 18);
@@ -552,7 +565,13 @@ export class World {
     const damage = this.throughShield(i, raw);
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
     this.damageBySkill.set(petId, (this.damageBySkill.get(petId) ?? 0) + damage);
-    this.damageNumbers.push(this.mx[i] ?? 0, (this.my[i] ?? 0) - m.radius, damage, crit);
+    this.damageNumbers.push(
+      this.mx[i] ?? 0,
+      (this.my[i] ?? 0) - m.radius,
+      damage,
+      crit,
+      elementMatchup(element, m.element),
+    );
     if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
   }
 
@@ -935,13 +954,17 @@ export class World {
         const cx = this.px - x;
         const cy = this.py - y;
         const r = pr + m.radius;
-        if (cx * cx + cy * cy < r * r) this.hurtPlayer(m.damage * (this.mdmg[i] ?? 1));
+        if (cx * cx + cy * cy < r * r)
+          this.hurtPlayer(m.damage * (this.mdmg[i] ?? 1), false, m.element);
       }
     }
   }
 
-  /** Người chơi trúng đòn. Đòn có vùng báo trước trúng cả khi đang bất tử ngắn. */
-  hurtPlayer(dmg: number, telegraphed = false): void {
+  /**
+   * Người chơi trúng đòn. Đòn có vùng báo trước trúng cả khi đang bất tử ngắn.
+   * `element` là hệ của yêu thú ra đòn; null với cơ chế giới, không tính khắc chế.
+   */
+  hurtPlayer(dmg: number, telegraphed = false, element: ElementId | null = null): void {
     if (this.status) return;
     if (!telegraphed && this.invuln > 0) return;
     this.invuln = this.data.runRules.player.invulnSec;
@@ -954,7 +977,8 @@ export class World {
       return;
     }
     if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
-    const taken = damageAfterArmor(dmg * this.rules.damageMult, this.mods.armor);
+    const affinity = element ? AFFINITY[elementMatchup(this.element, element)].taken : 1;
+    const taken = damageAfterArmor(dmg * this.rules.damageMult * affinity, this.mods.armor);
     this.hp -= Math.max(1, this.dao.soften(taken * this.damageTakenMult, telegraphed));
     this.hitsTaken++;
     this.dao.onHurt();

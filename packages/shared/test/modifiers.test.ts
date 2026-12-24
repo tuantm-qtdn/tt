@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { GAME_DATA } from "../src/data/index.ts";
+import { characterElement } from "../src/engine/characters.ts";
 import { Rng } from "../src/engine/rng.ts";
 import {
   effectiveSkillStats,
+  elementMatchup,
   elementMultiplier,
   hitDamage,
   makeCatalog,
@@ -61,6 +63,22 @@ describe("hitDamage", () => {
     expect(elementMultiplier("kim", "moc")).toBe(1.25);
     expect(elementMultiplier("moc", "kim")).toBe(0.8);
     expect(elementMultiplier("kim", "thuy")).toBe(1);
+  });
+
+  it("hệ tu sĩ theo thần thông khởi đầu, đủ cả năm hệ", () => {
+    expect(characterElement(kiemTu)).toBe("kim");
+    expect(elementMatchup("kim", "moc")).toBe("counters");
+    expect(elementMatchup("kim", "hoa")).toBe("countered");
+    expect(new Set(GAME_DATA.characters.map((c) => characterElement(c))).size).toBe(5);
+  });
+
+  it("người mới (Kiếm tu, Hỏa pháp tu) luôn có một người không bị giới khắc", () => {
+    const start = GAME_DATA.characters.filter((c) => c.unlock.kind === "default");
+    for (const z of GAME_DATA.zones)
+      expect(
+        start.some((c) => elementMatchup(characterElement(c), z.element) !== "countered"),
+        z.name,
+      ).toBe(true);
   });
 
   it("đúng công thức mục 1.9, bạo kích nhân bạo thương", () => {

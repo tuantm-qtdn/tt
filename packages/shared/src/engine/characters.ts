@@ -1,7 +1,8 @@
 import { REALMS } from "../data/realms.ts";
 import { ZONES } from "../data/zones.ts";
 import type { GameState } from "../contracts/player.ts";
-import type { Character } from "../data/schema.ts";
+import { ACTIVE_SKILLS } from "../data/skills.ts";
+import type { ActiveSkill, Character, ElementId } from "../data/schema.ts";
 
 type Player = NonNullable<GameState["player"]>;
 export type CharacterRow = Player["characters"][number];
@@ -23,6 +24,16 @@ export const characterRow = (player: Pick<Player, "characters">, id: string): Ch
 /** Cảnh giới cao nhất trong các tu sĩ đã mở, dùng cho thứ chung như học công pháp, mở tu sĩ mới. */
 export const highestRealm = (player: Pick<Player, "characters">): number =>
   Math.max(0, ...player.characters.filter((c) => c.unlocked).map((c) => c.realmLevel));
+
+/** Hệ của tu sĩ là hệ của thần thông khởi đầu. */
+export function characterElement(
+  c: Pick<Character, "id" | "startSkill">,
+  skills: readonly ActiveSkill[] = ACTIVE_SKILLS,
+): ElementId {
+  const skill = skills.find((s) => s.id === c.startSkill);
+  if (!skill) throw new RangeError(`tu sĩ "${c.id}" không có thần thông khởi đầu`);
+  return skill.element;
+}
 
 /** Những gì cần để xét điều kiện mở khóa tu sĩ. */
 export interface UnlockContext {

@@ -1,12 +1,14 @@
+import { type ElementId, ELEMENTS } from "@tt/shared";
 import type { ReactNode } from "react";
 import { groundTexture } from "../../game/sprite-manifest.ts";
 import { PixelIcon } from "./PixelIcon.tsx";
-import { BossIcon } from "./SheetIcon.tsx";
+import { BossIcon, SmallIcon } from "./SheetIcon.tsx";
 
 export interface Stage {
   /** Mã giới, cũng là khóa ảnh nền. */
   readonly zoneId: string;
   readonly boss: string;
+  readonly element: ElementId;
   readonly name: string;
   /** Dòng ngắn dưới tên. */
   readonly note: string;
@@ -64,7 +66,7 @@ export function StagePicker({ label, stages, value, onChange, children }: StageP
           <button
             key={s.zoneId}
             type="button"
-            aria-label={`${s.name}${s.locked ? `, ${s.locked}` : s.done ? ", đã phá đảo" : ""}`}
+            aria-label={`${s.name}, hệ ${ELEMENTS.find((e) => e.id === s.element)?.name}${s.locked ? `, ${s.locked}` : s.done ? ", đã phá đảo" : ""}`}
             aria-pressed={s.zoneId === cur.zoneId}
             onClick={() => onChange(s.zoneId)}
             className={`px-frame relative grid h-12 min-w-0 place-items-center overflow-hidden ${
@@ -74,6 +76,9 @@ export function StagePicker({ label, stages, value, onChange, children }: StageP
           >
             <span className={s.locked ? "brightness-[.3] grayscale" : ""}>
               <BossIcon boss={s.boss} />
+            </span>
+            <span className="absolute left-0 top-0 grid bg-ink/70">
+              <SmallIcon icon={`he-${s.element}`} />
             </span>
             {s.locked ? (
               <span className="absolute bottom-0.5 right-0.5 text-muted">

@@ -1,4 +1,4 @@
-import type { Boss, BossAttack, EliteTrait, TowerFloor } from "@tt/shared";
+import type { Boss, BossAttack, EliteTrait, ElementId, TowerFloor } from "@tt/shared";
 import type { World } from "./world.ts";
 
 export const ITEM_CAPACITY = 32;
@@ -58,6 +58,10 @@ export class Encounters {
   bossSpawned = false;
   bossMaxHp = 1;
   bossPhase = 0;
+  private readonly telement: (ElementId | null)[] = Array.from(
+    { length: TELEGRAPH_CAPACITY },
+    () => null,
+  );
   private bossCd = 2;
   /** Boss tinh anh của tháp: đòn mạnh hơn, dồn hơn. */
   bossElite = false;
@@ -217,10 +221,11 @@ export class Encounters {
           a.delay,
           a.damage * this.bossDamage,
           false,
+          w.zone.element,
         );
       }
     } else if (a.kind === "nova") {
-      this.telegraph(bx, by, a.radius, a.delay, a.damage * this.bossDamage, true);
+      this.telegraph(bx, by, a.radius, a.delay, a.damage * this.bossDamage, true, w.zone.element);
     } else {
       const m = w.monsterTypes.find((x) => x.id === a.monster);
       if (!m) return;
@@ -239,6 +244,8 @@ export class Encounters {
     delay: number,
     dmg: number,
     follow: boolean,
+    /** Hệ của yêu thú ra đòn; null là cơ chế giới, không tính khắc chế. */
+    element: ElementId | null,
     monsterFraction = 0,
     fx = -1,
   ): void {
@@ -251,6 +258,7 @@ export class Encounters {
       this.tmax[k] = delay;
       this.tdmg[k] = dmg;
       this.tfollow[k] = follow ? 1 : 0;
+      this.telement[k] = element;
       this.tmfrac[k] = monsterFraction;
       this.tfx[k] = fx;
       return;
@@ -276,7 +284,7 @@ export class Encounters {
       w.fx.push(fx >= 0 ? fx : w.fxIndex("fire-burst"), x, y, r);
       const dx = w.px - x;
       const dy = w.py - y;
-      if (dx * dx + dy * dy <= r * r) w.hurtPlayer(this.tdmg[k] ?? 0, true);
+      if (dx * dx + dy * dy <= r * r) w.hurtPlayer(this.tdmg[k] ?? 0, true, this.telement[k]);
       const frac = this.tmfrac[k] ?? 0;
       if (frac > 0) w.blastMonsters(x, y, r, frac);
     }
@@ -308,7 +316,15 @@ export class Encounters {
       const bits = w.mtraits[i] ?? 0;
       const t = w.data.runRules.eliteTraits;
       if (bits & TRAIT_BIT.explode)
-        this.telegraph(x, y, t.explodeRadius, t.explodeDelay, m.damage * t.explodeDamage, false);
+        this.telegraph(
+          x,
+          y,
+          t.explodeRadius,
+          t.explodeDelay,
+          m.damage * t.explodeDamage,
+          false,
+          m.element,
+        );
       if (bits & TRAIT_BIT.split) {
         for (let k = 0; k < t.splitCount; k++) {
           const a = (k / t.splitCount) * TAU;
