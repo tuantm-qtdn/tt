@@ -148,16 +148,18 @@ export function pillEfficiency(toxicity: number): number {
 export const pillToxicity = (quality: QualityId): number =>
   ALCHEMY_RULES.toxicity.perPill * tierOf(quality);
 
-/** Tu vi một viên tu vi đan cộng: % của tu vi cần ở bậc hiện tại × phẩm × đan văn × hiệu quả đan độc. */
+/** Tu vi một viên tu vi đan cộng: % của tu vi cần ở bậc hiện tại (không quá mức tối đa của loại đan) × phẩm × đan văn × hiệu quả đan độc. */
 export function pillCultivation(
-  pct: number,
+  effect: { readonly pct: number; readonly max: number },
   quality: QualityId,
   expToNext: number,
   toxicity: number,
   power = 1,
 ): number {
   const mult = QUALITIES.find((q) => q.id === quality)?.statMultiplier ?? 1;
-  return Math.floor(((expToNext * pct) / 100) * mult * power * pillEfficiency(toxicity));
+  return Math.floor(
+    Math.min((expToNext * effect.pct) / 100, effect.max) * mult * power * pillEfficiency(toxicity),
+  );
 }
 
 /** Giá trị buff của một viên buff đan theo phẩm và đan văn. */

@@ -198,7 +198,7 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
       let atBottleneck = false;
       for (let i = 0; i < qty; i++) {
         const gained = pillCultivation(
-          effect.pct,
+          effect,
           req.quality,
           REALMS[realm]?.expToNext ?? 0,
           tox,

@@ -28,7 +28,7 @@ export function pillEffectText(recipe: Recipe, quality: QualityId, power = 1): s
   const tier = QUALITIES.find((x) => x.id === quality);
   switch (e.kind) {
     case "cultivation":
-      return `Cộng tu vi bằng ${num(e.pct * power * (tier?.statMultiplier ?? 1))}% tu vi cần ở bậc hiện tại (giảm khi đan độc cao)`;
+      return `Cộng tu vi bằng ${num(e.pct * power * (tier?.statMultiplier ?? 1))}% tu vi cần ở bậc hiện tại, tối đa ${num(Math.floor(e.max * power * (tier?.statMultiplier ?? 1)))} tu vi (giảm khi đan độc cao)`;
     case "breakthrough":
       return `Bắt buộc có khi độ kiếp, phẩm này cho tỉ lệ độ kiếp +${num(BREAKTHROUGH_RULES.pillQualityBonus * 100 * ((tier?.tier ?? 1) - 1))}%`;
     case "tribulation":

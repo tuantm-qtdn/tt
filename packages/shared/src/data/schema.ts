@@ -833,7 +833,12 @@ export type Herb = z.infer<typeof Herb>;
 /** Hiệu dụng của đan khi dùng. Giá trị là mức Phàm phẩm, nhân hệ số phẩm của viên đan. */
 export const PillEffect = z.discriminatedUnion("kind", [
   /** Tu vi đan: cộng % tu vi cần để lên bậc hiện tại. */
-  z.object({ kind: z.literal("cultivation"), pct: z.number().positive() }),
+  /** Cộng pct% tu vi cần ở bậc hiện tại, nhưng một viên Phàm phẩm không quá `max` tu vi. */
+  z.object({
+    kind: z.literal("cultivation"),
+    pct: z.number().positive(),
+    max: z.number().int().positive(),
+  }),
   /** Đột phá đan: dùng khi đột phá, không dùng trực tiếp. */
   z.object({ kind: z.literal("breakthrough") }),
   /**

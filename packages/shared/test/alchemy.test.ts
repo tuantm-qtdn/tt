@@ -143,7 +143,7 @@ describe("đan văn", () => {
 
   it("nhân tác dụng của tu vi đan và buff đan", () => {
     const { power } = ALCHEMY_RULES.pattern;
-    expect(pillCultivation(10, "pham", 1000, 0, power)).toBe(150);
+    expect(pillCultivation({ pct: 10, max: 1000 }, "pham", 1000, 0, power)).toBe(150);
     expect(pillBuffValue(8, "pham", power)).toBe(12);
   });
 });
@@ -279,9 +279,12 @@ describe("dùng đan", () => {
     expect(pillEfficiency(10)).toBe(1);
     expect(pillEfficiency(14)).toBeCloseTo(0.8);
     expect(pillEfficiency(1000)).toBe(0.2);
-    expect(pillCultivation(10, "pham", 1000, 0)).toBe(100);
-    expect(pillCultivation(10, "linh", 1000, 0)).toBe(130);
-    expect(pillCultivation(10, "pham", 1000, 14)).toBe(80);
+    expect(pillCultivation({ pct: 10, max: 1000 }, "pham", 1000, 0)).toBe(100);
+    expect(pillCultivation({ pct: 10, max: 1000 }, "linh", 1000, 0)).toBe(130);
+    expect(pillCultivation({ pct: 10, max: 1000 }, "pham", 1000, 14)).toBe(80);
+    // Cảnh giới cao: chạm mức tối đa, phẩm vẫn nhân tiếp.
+    expect(pillCultivation({ pct: 10, max: 1000 }, "pham", 500_000, 0)).toBe(1000);
+    expect(pillCultivation({ pct: 10, max: 1000 }, "than", 500_000, 0)).toBe(5000);
   });
 
   it("buff đan vào computeStats", () => {

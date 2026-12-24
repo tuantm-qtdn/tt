@@ -4,8 +4,8 @@ import type { QualityId } from "./qualities.ts";
 export const RUN_REWARDS = {
   /**
    * TuVi = (perMinute·phút sống + perElite·tinh anh + perBoss·boss) · byTier[cấp giới − 1] ·
-   * linh căn · (1 + bonus). Chọn để người vừa leo độ khó vừa đi tiếp mất khoảng 90 tới 125 giờ, người
-   * chỉ chơi Lịch luyện khoảng 150 tới 160 giờ, đo bằng bot ở tốc độ ×1.
+   * linh căn · (1 + bonus). Tu vi đan chỉ góp vài %
+   * tới chừng 17%, nên chỉ chơi Lịch luyện thì lên hết cảnh giới mất khoảng 280 giờ (bot, tốc độ ×1).
    */
   cultivation: {
     perMinute: 20,
