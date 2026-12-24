@@ -20,7 +20,8 @@ describe("bậc độ khó", () => {
     "%s: leo hết bốn bậc được bằng đồ cày ở chính giới đó",
     (_, zoneId) => {
       // Một hồ sơ xui đồ có thể kẹt lâu, nên chỉ cần một trong ba leo hết bốn bậc.
-      const climbed = ["a", "b", "c"].some((seed) => {
+      // Thứ tự không đổi kết quả; "c" leo nhanh nhất ở Thiên Kiếp Đài nên thử trước cho kịp giờ.
+      const climbed = ["c", "b", "a"].some((seed) => {
         const tries = climb(profileEntering("kiem-tu", zoneId, seed), zoneId, 15);
         return tries.length === 4 && Math.max(...tries) <= 15;
       });

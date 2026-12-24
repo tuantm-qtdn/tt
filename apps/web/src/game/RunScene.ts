@@ -33,11 +33,19 @@ import {
   Shape,
   SUMMON_CAPACITY,
 } from "./sim/arsenal.ts";
+import { Shape as MoveShape } from "./sim/boss-moves.ts";
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
+import { FORTUNE_TEXT, type FortuneKind } from "./sim/fortunes.ts";
 import { LANE_FLY_SEC } from "./sim/hazards.ts";
 import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
 import { GEM_CAPACITY, type World } from "./sim/world.ts";
-import { GROUNDS, groundTexture, spriteFacing, spriteScale } from "./sprite-manifest.ts";
+import {
+  characterSprite,
+  GROUNDS,
+  groundTexture,
+  spriteFacing,
+  spriteScale,
+} from "./sprite-manifest.ts";
 import { PET_CAPACITY } from "./sim/pets.ts";
 import { decorFx, EVENT_FX, markOf, WorldFx } from "./world-fx.ts";
 import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
@@ -126,6 +134,13 @@ const FX = new Map(FX_MANIFEST.map((f) => [f.key, f]));
 const BODY_SCALE = 0.7;
 const SLOW_TINT = 0x9fd8ff;
 const BURN_TINT = 0xffb27a;
+const FORTUNE_TINT: Readonly<Record<FortuneKind, number>> = {
+  merchant: 0xfacc15,
+  cave: 0x4fd1c5,
+  duel: 0xf87171,
+};
+/** Đối thủ so tài mượn ô yêu thú nhưng vẽ bằng hình tu sĩ; số này không trùng loại yêu thú nào. */
+const RIVAL_TEX = 1000;
 
 /** Vẽ World bằng Phaser. Mọi sprite tạo sẵn một lần; mỗi frame chỉ đổi vị trí và ẩn hiện. */
 export class RunScene extends Phaser.Scene {
@@ -158,6 +173,8 @@ export class RunScene extends Phaser.Scene {
   private itemSprites: Phaser.GameObjects.Image[] = [];
   private itemTex = new Uint8Array(ITEM_CAPACITY);
   private shrine!: Phaser.GameObjects.Image;
+  private fortune!: Phaser.GameObjects.Image;
+  private shownFortune = false;
   private areaSprites: Phaser.GameObjects.Sprite[] = [];
   private areaSerial = new Uint32Array(AREA_CAPACITY);
   private summonSprites: Phaser.GameObjects.Image[] = [];
@@ -214,6 +231,7 @@ export class RunScene extends Phaser.Scene {
     bossPhase: 0,
     tower: null,
     shrine: null,
+    duel: null,
     status: null,
   };
 
@@ -403,6 +421,7 @@ export class RunScene extends Phaser.Scene {
         this.add.image(0, 0, ATLAS, "item-chest").setVisible(false).setDepth(6),
       );
     this.shrine = this.add.image(0, 0, ATLAS, "shrine").setVisible(false).setDepth(6);
+    this.fortune = this.add.image(0, 0, ATLAS, "fortune-cave").setVisible(false).setDepth(6);
     this.playerShadow = this.add.ellipse(0, 0, 24, 9, 0x000000, 0.45).setDepth(8);
     this.createDoll(this.opts.characterId);
     this.playerFeel.hp = w.hp;
@@ -434,6 +453,13 @@ export class RunScene extends Phaser.Scene {
           this.publishLevelUp();
         }
       },
+      chooseFortune: (i) => {
+        const at = w.steps;
+        if (w.fortunes.choose(i)) {
+          this.recorder?.cmd(at, Cmd.Fortune, i);
+          this.publishFortune();
+        }
+      },
       reroll: () => {
         const at = w.steps;
         if (w.rerollLevelUp()) {
@@ -462,6 +488,7 @@ export class RunScene extends Phaser.Scene {
           w.level += n;
         },
         chest: () => w.collectChest(false),
+        fortune: () => w.fortunes.summon(),
       },
     };
 
@@ -495,6 +522,27 @@ export class RunScene extends Phaser.Scene {
     if (on) this.scene.pause();
     else this.scene.resume();
     this.bridge.emitHud(this.hud);
+  }
+
+  private publishFortune(): void {
+    const f = this.world.fortunes;
+    const open = f.state === "open";
+    if (open && !this.shownFortune) audio.play("len-cap");
+    this.shownFortune = open;
+    if (open) this.input2.release();
+    this.bridge.emitFortune(
+      open
+        ? {
+            ...FORTUNE_TEXT[f.kind],
+            options: f.options.map(({ name, gain, cost, blocked }) => ({
+              name,
+              gain,
+              cost,
+              blocked,
+            })),
+          }
+        : null,
+    );
   }
 
   private publishLevelUp(): void {
@@ -568,7 +616,11 @@ export class RunScene extends Phaser.Scene {
     } else if (!w.levelUp && w.openLevelUp()) this.publishLevelUp();
     else if (w.levelUp && !this.shownLevelUp) this.publishLevelUp();
 
-    if (!w.levelUp && !w.ended && !this.pauseAfterFirstFrame) {
+    // Kỳ ngộ hiện sau bảng lên cấp, để nhật ký dựng lại đúng thứ tự.
+    const meeting = w.fortunes.state === "open" && !w.levelUp && !w.ended;
+    if (meeting !== this.shownFortune) this.publishFortune();
+
+    if (!w.levelUp && !meeting && !w.ended && !this.pauseAfterFirstFrame) {
       this.acc += Math.min(delta, 250) / 1000;
       let steps = 0;
       const max = MAX_STEPS_PER_FRAME * this.speed;
@@ -582,7 +634,7 @@ export class RunScene extends Phaser.Scene {
         }
         this.acc -= STEP;
         steps += this.speed;
-        if (w.pendingLevelUps > 0) break;
+        if (w.pendingLevelUps > 0 || w.fortunes.state === "open") break;
       }
       if (steps >= max) this.acc = 0;
     } else {
@@ -654,6 +706,11 @@ export class RunScene extends Phaser.Scene {
                   ? Math.max(0, w.data.runRules.shrines.killWithinSec - enc.shrineTimer)
                   : null,
             }
+          : null;
+      const f = w.fortunes;
+      h.duel =
+        f.state === "duel"
+          ? { hp: (w.mhp[f.duelist] ?? 0) / f.duelMaxHp, timeLeft: Math.max(0, f.left) }
           : null;
       this.bridge.emitHud(h);
       // Chơi tiếp sau khi mở lại app: dừng sau frame đầu để HUD đã đúng phút.
@@ -877,6 +934,77 @@ export class RunScene extends Phaser.Scene {
       for (let k = 0; k < mech.lanes * LANE_SWORDS; k++) add("proj-sword", 24);
   }
 
+  /** Đòn riêng của boss: vùng báo trước màu đỏ, lúc còn tác dụng mang màu của đòn. */
+  private drawBossMoves(g: Phaser.GameObjects.Graphics): void {
+    const w = this.world;
+    const enc = w.encounters;
+    const moves = enc.moves;
+    for (const s of moves.shapes) {
+      if (!s.on || s.wait > 0) continue;
+      const p = s.fired ? 1 : 1 - s.warn / Math.max(0.001, s.warnMax);
+      const color = s.fired ? s.color : 0xf87171;
+      const alpha = s.fired ? 0.4 * Math.min(1, s.live * 3) : 0.1 + 0.22 * p;
+      const line = s.fired ? 0.9 * Math.min(1, s.live * 3) : 0.85;
+      g.fillStyle(color, alpha);
+      if (s.kind === MoveShape.Circle) {
+        const flying = s.vx !== 0 || s.vy !== 0;
+        if (flying && !s.fired) {
+          // Vật sắp bay: vạch chỉ hướng.
+          const v = Math.hypot(s.vx, s.vy) || 1;
+          const len = 40 + 90 * p;
+          g.lineStyle(2, color, 0.7).lineBetween(
+            s.x,
+            s.y,
+            s.x + (s.vx / v) * len,
+            s.y + (s.vy / v) * len,
+          );
+        }
+        g.fillCircle(s.x, s.y, s.fired ? s.r : s.r * p);
+        g.lineStyle(flying ? 2 : 1, color, line).strokeCircle(s.x, s.y, s.r);
+        if (s.fired && (flying || s.orbit > 0))
+          g.fillStyle(0xffffff, 0.75).fillCircle(s.x, s.y, s.r * 0.45);
+      } else if (s.kind === MoveShape.Ring) {
+        const from = s.angle + s.gap;
+        g.lineStyle(s.half * 2, color, s.fired ? 0.7 : alpha + 0.1);
+        g.beginPath();
+        g.arc(s.x, s.y, Math.max(1, s.r), from, s.angle - s.gap + Math.PI * 2);
+        g.strokePath();
+      } else if (s.kind === MoveShape.Cone) {
+        g.slice(s.x, s.y, s.r, s.angle - s.half, s.angle + s.half).fillPath();
+        g.lineStyle(1, color, line);
+        g.slice(s.x, s.y, s.r, s.angle - s.half, s.angle + s.half).strokePath();
+      } else {
+        const cos = Math.cos(s.angle);
+        const sin = Math.sin(s.angle);
+        const at = (along: number, across: number) =>
+          new Phaser.Math.Vector2(
+            s.x + cos * along - sin * across,
+            s.y + sin * along + cos * across,
+          );
+        const corners = [at(0, -s.half), at(s.r, -s.half), at(s.r, s.half), at(0, s.half)];
+        g.fillPoints(corners, true);
+        g.lineStyle(1, color, line).strokePoints(corners, true);
+      }
+    }
+    const b = enc.bossIndex;
+    if (b < 0) return;
+    const x = w.mx[b] ?? 0;
+    const y = w.my[b] ?? 0;
+    for (const i of moves.sprouts) {
+      const sx = w.mx[i] ?? 0;
+      const sy = w.my[i] ?? 0;
+      g.lineStyle(2, 0x4ade80, 0.35 + 0.25 * Math.sin(w.t * 8)).lineBetween(sx, sy, x, y);
+      g.lineStyle(2, 0x4ade80, 0.9).strokeCircle(sx, sy, 16);
+    }
+    if (moves.eggLeft > 0) {
+      const r = w.monsterRadius(b) + 26;
+      g.fillStyle(0xfb923c, 0.35).fillEllipse(x, y, r * 1.8, r * 2.3);
+      g.lineStyle(3, 0xfde047, 0.9).strokeEllipse(x, y, r * 1.8, r * 2.3);
+      g.fillStyle(0x0e1014, 0.8).fillRect(x - 30, y - r * 1.15 - 14, 60, 6);
+      g.fillStyle(0xfde047, 1).fillRect(x - 29, y - r * 1.15 - 13, 58 * moves.eggBroken, 4);
+    }
+  }
+
   private syncMechanic(g: Phaser.GameObjects.Graphics): void {
     const w = this.world;
     const hz = w.hazards;
@@ -1015,6 +1143,26 @@ export class RunScene extends Phaser.Scene {
     );
   }
 
+  private syncFortune(g: Phaser.GameObjects.Graphics): void {
+    const w = this.world;
+    const f = w.fortunes;
+    const here = f.state === "idle" || f.state === "open";
+    this.fortune.setVisible(here);
+    if (here) {
+      const key = f.kind === "duel" ? characterSprite(f.rival) : `fortune-${f.kind}`;
+      this.fortune.setFrame(key).setScale(spriteScale(key)).setPosition(f.x, f.y);
+      const tint = FORTUNE_TINT[f.kind];
+      g.lineStyle(2, tint, 0.6 + 0.3 * Math.sin(w.t * 4)).strokeCircle(f.x, f.y, 26);
+      this.pointTo(g, f.x, f.y, tint);
+    }
+    if (f.duelist >= 0) {
+      const x = w.mx[f.duelist] ?? 0;
+      const y = w.my[f.duelist] ?? 0;
+      g.lineStyle(2, FORTUNE_TINT.duel, 0.9).strokeCircle(x, y, 22 + 2 * Math.sin(w.t * 5));
+      this.pointTo(g, x, y, FORTUNE_TINT.duel);
+    }
+  }
+
   private sync(dt: number): void {
     const w = this.world;
     const ars = w.arsenal;
@@ -1031,12 +1179,14 @@ export class RunScene extends Phaser.Scene {
       if (!s) continue;
       if (w.malive[i]) {
         const type = w.mtype[i] ?? 0;
-        if (this.monsterTex[i] !== type) {
-          const id = types[type]?.id ?? "gem";
+        const rival = i === w.fortunes.duelist;
+        const tex = rival ? RIVAL_TEX : type;
+        if (this.monsterTex[i] !== tex) {
+          const id = rival ? characterSprite(w.fortunes.rival) : (types[type]?.id ?? "gem");
           s.setFrame(id);
           this.monsterScale[i] = spriteScale(id);
           this.monsterGait[i] = gaitOf(id);
-          this.monsterTex[i] = type;
+          this.monsterTex[i] = tex;
         }
         const hp = w.mhp[i] ?? 0;
         if (s.visible && hp < (this.monsterHp[i] ?? 0)) {
@@ -1082,6 +1232,9 @@ export class RunScene extends Phaser.Scene {
         // Yêu thú trong bộ hình đều quay mặt sang trái.
         s.setFlipX(w.mflip[i] !== 1);
         if (!s.visible) s.setVisible(true);
+        // Boss lặn vào sương thì chỉ còn bóng mờ.
+        const veiled = w.encounters.moves.hidden && i === w.encounters.bossIndex;
+        s.setAlpha(veiled ? 0 : 1);
       } else if (s.visible) {
         this.dropCorpse(s, this.monsterScale[i] ?? 1);
         this.dropHerb(s.x, s.y);
@@ -1258,6 +1411,7 @@ export class RunScene extends Phaser.Scene {
     } else if (this.shrine.visible) {
       this.shrine.setVisible(false);
     }
+    this.syncFortune(warn);
     if (enc.bossElite && enc.bossIndex >= 0) {
       // Hào quang boss tinh anh: vòng ngoài sáng khi còn khiên.
       const b = enc.bossIndex;
@@ -1274,6 +1428,8 @@ export class RunScene extends Phaser.Scene {
       warn.fillStyle(0xf87171, 0.12 + 0.2 * p).fillCircle(enc.tx[k] ?? 0, enc.ty[k] ?? 0, r * p);
       warn.lineStyle(1, 0xf87171, 0.9).strokeCircle(enc.tx[k] ?? 0, enc.ty[k] ?? 0, r);
     }
+
+    this.drawBossMoves(warn);
 
     // Cơ chế riêng của giới (T28)
     const hz = w.hazards;

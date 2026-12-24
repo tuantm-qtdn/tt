@@ -1,4 +1,5 @@
-import type { Boss, BossAttack, EliteTrait, ElementId, TowerFloor } from "@tt/shared";
+import type { Boss, BossAttack, EliteTrait, ElementId, Monster, Rng, TowerFloor } from "@tt/shared";
+import { BossMoves, type BossSpecial } from "./boss-moves.ts";
 import type { World } from "./world.ts";
 
 export const ITEM_CAPACITY = 32;
@@ -68,6 +69,9 @@ export class Encounters {
   private bossDamage = 1;
   private bossCooldown = 1;
   private readonly boss: Boss | undefined;
+  /** Đòn riêng của boss, xen kẽ với đòn chung từ pha 2. */
+  readonly moves: BossMoves;
+  private specialNext = true;
 
   // Linh đàn
   shrineState: "none" | "idle" | "active" = "none";
@@ -87,9 +91,28 @@ export class Encounters {
   buffMight = 0;
   buffLeft = 0;
 
-  constructor(private readonly w: World) {
+  constructor(
+    private readonly w: World,
+    bossRng: Rng,
+  ) {
+    this.moves = new BossMoves(w, bossRng);
     this.boss = w.data.bosses.find((b) => b.id === w.zone.boss.id);
     this.nextShrineAt = w.data.runRules.shrines.firstAtSec;
+  }
+
+  get special(): BossSpecial | undefined {
+    return this.boss?.special;
+  }
+
+  /** Sát thương chuẩn của đòn riêng, đã nhân sức boss tháp. */
+  get specialDamage(): number {
+    return (this.boss?.special.damage ?? 0) * this.bossDamage;
+  }
+
+  /** Yêu thú thường boss hay gọi, dùng làm mầm cây. */
+  get minion(): Monster | undefined {
+    const a = this.boss?.phases[0]?.attacks.find((x) => x.kind === "summon");
+    return this.w.monsterTypes.find((m) => a?.kind === "summon" && m.id === a.monster);
   }
 
   update(dt: number): void {
@@ -97,6 +120,7 @@ export class Encounters {
     this.spawnElites();
     if (w.timeUp && !this.bossSpawned && !w.floors) this.spawnBoss();
     this.updateBoss(dt);
+    this.moves.update(dt);
     this.updateTelegraphs(dt);
     this.updateItems();
     this.updateShrine(dt);
@@ -175,6 +199,9 @@ export class Encounters {
     this.bossIndex = w.addMonster(m, w.px + Math.cos(a) * 180, w.py + Math.sin(a) * 180, hpScale);
     this.bossMaxHp = m.hp * hpScale * w.rules.hpMult;
     this.bossCd = 2;
+    this.bossPhase = 0;
+    this.specialNext = true;
+    this.moves.reset();
     w.fx.push(
       w.fxIndex("poof"),
       w.mx[this.bossIndex] ?? 0,
@@ -197,11 +224,18 @@ export class Encounters {
     if (phase !== this.bossPhase) {
       this.bossPhase = phase;
       w.notice = `Boss sang pha ${phase + 1}`;
+      this.specialNext = true;
     }
-    w.mspeed[b] = ph.speedScale;
+    w.mspeed[b] = this.moves.bossFree ? ph.speedScale : 0;
     this.bossCd -= dt;
     if (this.bossCd > 0) return;
     this.bossCd = ph.cooldown * this.bossCooldown * w.rules.bossCooldownMult;
+    const busy = this.specialNext ? this.moves.use(phase) : 0;
+    this.specialNext = !this.specialNext;
+    if (busy > 0) {
+      this.bossCd = Math.max(this.bossCd, busy);
+      return;
+    }
     this.bossAttack(w.rngMisc.pick(ph.attacks));
   }
 
@@ -297,9 +331,11 @@ export class Encounters {
     if (!m) return;
     const x = w.mx[i] ?? 0;
     const y = w.my[i] ?? 0;
+    if (this.moves.onKill(i) || this.moves.isFake(i)) return;
     if (m.tier === "boss") {
       // Ô của boss sẽ được dùng lại cho yêu thú khác, nên không giữ chỉ số nữa.
       this.bossIndex = -1;
+      this.moves.clear();
       if (w.floor?.boss && !w.floor.boss.elite) {
         w.elitesKilled++;
         this.dropItem(Item.Chest, x, y);

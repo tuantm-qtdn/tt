@@ -816,3 +816,4 @@ apps/web/art/tu-ve/
 - proj-pill
 - proj-leaf
 - gem
+- fortune-cave

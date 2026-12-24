@@ -47,6 +47,7 @@ import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
 import { Procs } from "./procs.ts";
 import { DaoSeeds } from "./dao-seeds.ts";
 import { Encounters } from "./encounters.ts";
+import { Fortunes } from "./fortunes.ts";
 import { Pets } from "./pets.ts";
 import { Hazards } from "./hazards.ts";
 import { DamageQueue, FxQueue } from "./events.ts";
@@ -114,6 +115,7 @@ export class World {
   mods: RunModifiers;
   readonly arsenal: Arsenal;
   readonly encounters: Encounters;
+  readonly fortunes: Fortunes;
   readonly dao: DaoSeeds;
   readonly procs: Procs;
   readonly pets: Pets;
@@ -362,7 +364,8 @@ export class World {
     this.hash = new SpatialHash(cap, Math.max(32, this.maxMonsterRadius * 2));
 
     this.arsenal = new Arsenal(this);
-    this.encounters = new Encounters(this);
+    this.encounters = new Encounters(this, root.fork("boss"));
+    this.fortunes = new Fortunes(this, root.fork("fortune"));
     this.dao = new DaoSeeds(this, this.baseStats.daoSeeds);
     this.procs = new Procs(this, this.baseStats.procs ?? []);
     this.pets = new Pets(this, this.baseStats.pets);
@@ -405,6 +408,7 @@ export class World {
     mods.armor *= body;
     mods.regen *= body;
     if (this.encounters) mods.might += this.encounters.buffMight;
+    mods.might += this.fortunes?.might ?? 0;
     mods.might += this.baseStats.damagePct + this.dao.might + (this.procs?.might ?? 0);
     for (const [k, v] of Object.entries(this.baseStats.mods) as [keyof RunModifiers, number][])
       mods[k] += v;
@@ -564,6 +568,7 @@ export class World {
 
   /** Khiên tinh anh hút một phần sát thương; trả phần còn lại. */
   private throughShield(i: number, damage: number): number {
+    if (this.encounters.moves.hidden && i === this.encounters.bossIndex) return 0;
     const shield = this.mshield[i] ?? 0;
     if (shield <= 0) return damage;
     const absorbed = Math.min(shield, damage * 0.7);
@@ -754,7 +759,8 @@ export class World {
     // Kẹt giữa hai vật cản thì đứng yên tại chỗ cũ. Mặt băng (Hàn Băng Cốc) có quán tính.
     const obs = this.obstacles;
     const hz = this.hazards;
-    const speed = this.moveSpeed * hz.playerSpeed() * this.procs.speed;
+    const speed =
+      this.moveSpeed * hz.playerSpeed() * this.procs.speed * this.encounters.moves.playerSpeed();
     hz.velocity(ix * speed, iy * speed, dt);
     if (obs.resolve(this.px + hz.vx * dt, this.py + hz.vy * dt, this.playerRadius)) {
       this.px = obs.x;
@@ -782,6 +788,7 @@ export class World {
     this.dao.update(dt, ix, iy);
     this.procs.update(dt, ix, iy);
     this.encounters.update(dt);
+    this.fortunes.update(dt);
     this.hazards.update(dt);
     if (!this.status && this.clock > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
       this.status = "retreat";
@@ -983,7 +990,8 @@ export class World {
       this.my[i] = y;
 
       // Chạm người chơi.
-      if (this.invuln <= 0) {
+      const enc = this.encounters;
+      if (this.invuln <= 0 && !(enc.moves.hidden && i === enc.bossIndex)) {
         const cx = this.px - x;
         const cy = this.py - y;
         const r = pr + m.radius;
@@ -1128,6 +1136,7 @@ export class World {
   /** Diệt yêu thú ở ô i: rơi linh khí, giải phóng ô. */
   killMonster(i: number): void {
     if (!this.malive[i]) return;
+    if (this.encounters.moves.rises(i)) return;
     const m = this.monsterTypes[this.mtype[i] ?? 0];
     if (m) this.encounters.onKill(i);
     this.malive[i] = 0;
@@ -1135,6 +1144,7 @@ export class World {
     this.freeMonsters[this.freeMonsterTop++] = i;
     if (!m) return;
     const minion = this.mminion[i] === 1;
+    this.fortunes.onKill(i);
     this.dao.onKill(m, this.mx[i] ?? 0, this.my[i] ?? 0, minion);
     if (m.tier === "normal") {
       this.aliveNormal--;
@@ -1150,6 +1160,16 @@ export class World {
     if (m.xp > 0 && !minion) this.dropGem(this.mx[i] ?? 0, this.my[i] ?? 0, m.xp);
     if (m.tier === "normal" && !minion)
       this.hazards.maybeRevive(this.mtype[i] ?? 0, this.mx[i] ?? 0, this.my[i] ?? 0);
+  }
+
+  /** Yêu thú rời trận mà không tính là bị hạ: không rơi gì, không kích thiên phú. */
+  dismissMonster(i: number): void {
+    if (!this.malive[i]) return;
+    this.malive[i] = 0;
+    this.alive--;
+    this.freeMonsters[this.freeMonsterTop++] = i;
+    if (this.monsterTypes[this.mtype[i] ?? 0]?.tier === "normal") this.aliveNormal--;
+    this.fx.push(this.fxIndex("poof"), this.mx[i] ?? 0, this.my[i] ?? 0, 24);
   }
 
   private dropGem(x: number, y: number, value: number): void {
