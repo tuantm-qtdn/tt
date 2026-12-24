@@ -530,6 +530,9 @@ apps/web/art/tu-ve/
 - tu-ve/vat-pham/phi-kiem-hap.png
 - tu-ve/vat-pham/phien-thien-an.png
 - tu-ve/vat-pham/phuc-loc-boi.png
+- tu-ve/vat-pham/ruong-bi-tich.png
+- tu-ve/vat-pham/ruong-duoc.png
+- tu-ve/vat-pham/ruong-trang-bi.png
 - tu-ve/vat-pham/tay-tuy-dan.png
 - tu-ve/vat-pham/thanh-bao.png
 - tu-ve/vat-pham/thanh-bi-ho-lo.png
