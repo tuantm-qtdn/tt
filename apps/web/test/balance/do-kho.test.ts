@@ -15,7 +15,7 @@ describe("bậc độ khó", () => {
     expect(wins.length).toBeLessThanOrEqual(2);
   }, 60_000);
 
-  // Vài giới trải từ đầu tới cuối game. Mỗi lần thua cày thêm hai trận.
+  // Vài giới trải từ đầu tới cuối game. Mỗi lần thua cày thêm ba trận.
   it.each(named(["van-doc-trach", "co-chien-truong", "loi-vuc", "thien-kiep-dai"]))(
     "%s: leo hết bốn bậc được bằng đồ cày ở chính giới đó",
     (_, zoneId) => {

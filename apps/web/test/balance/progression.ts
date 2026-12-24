@@ -293,7 +293,7 @@ export function runsToClear(p: Profile, zoneId: string, max: number): number {
 }
 
 /**
- * Leo bốn bậc độ khó của một giới như người chơi thật: thắng thì lên bậc kế, thua thì cày thêm hai
+ * Leo bốn bậc độ khó của một giới như người chơi thật: thắng thì lên bậc kế, thua thì cày thêm ba
  * trận ở bậc cao nhất đã qua rồi thử lại. Trả số lần thử của từng bậc; hết lượt thì là Infinity.
  */
 export function climb(p: Profile, zoneId: string, maxTries: number): number[] {
@@ -302,10 +302,9 @@ export function climb(p: Profile, zoneId: string, maxTries: number): number[] {
   p.grind(zoneId);
   for (const d of DIFFICULTIES) {
     let tries = 1;
-    while (p.attempt(zoneId, d.mode).result.status !== "victory") {
+    while (p.attempt(zoneId, d.mode, "thuong", `leo-${tries}`).result.status !== "victory") {
       if (++tries > maxTries) return [...out, Infinity];
-      p.grind(zoneId, modeRules(best));
-      p.grind(zoneId, modeRules(best));
+      for (let k = 0; k < 3; k++) p.grind(zoneId, modeRules(best));
     }
     out.push(tries);
     best = d.mode;

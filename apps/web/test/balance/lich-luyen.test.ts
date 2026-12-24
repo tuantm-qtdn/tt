@@ -67,12 +67,12 @@ describe("vừa đủ cảnh giới vào giới mới", () => {
 });
 
 describe("số trận cày", () => {
-  it("cảnh giới sau luôn cày lâu hơn cảnh giới trước, Đại Thừa lên Độ Kiếp ít nhất 45 trận", () => {
+  it("cảnh giới sau luôn cày lâu hơn cảnh giới trước, Đại Thừa lên Độ Kiếp ít nhất 85 trận", () => {
     const entering = MAIN_ZONES.map((z) => profileEntering("kiem-tu", z.id, "a").runs);
     const spent = entering.slice(1).map((runs, i) => runs - (entering[i] ?? 0));
     // Luyện Khí có 9 tầng nên không so với Trúc Cơ.
     for (let i = 2; i < spent.length; i++)
       expect(spent[i], MAIN_ZONES[i]?.name).toBeGreaterThan(spent[i - 1] ?? 0);
-    expect(spent.at(-1)).toBeGreaterThanOrEqual(45);
+    expect(spent.at(-1)).toBeGreaterThanOrEqual(85);
   });
 });
