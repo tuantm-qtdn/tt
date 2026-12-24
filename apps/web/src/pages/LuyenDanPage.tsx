@@ -19,7 +19,7 @@ import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { ItemIcon } from "../components/ui/SheetIcon.tsx";
+import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 import { herbName, pillEffectText } from "./pill-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -27,7 +27,8 @@ const q = (id: string) => QUALITIES.find((x) => x.id === id);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const GROUPS: readonly { kind: Recipe["effect"]["kind"]; name: string }[] = [
   { kind: "cultivation", name: "Tu vi đan" },
-  { kind: "breakthrough", name: "Đột phá đan" },
+  { kind: "breakthrough", name: "Đan độ kiếp" },
+  { kind: "tribulation", name: "Đan hỗ trợ độ kiếp" },
   { kind: "buff", name: "Buff đan" },
   { kind: "reroot", name: "Tẩy tủy đan" },
 ];
@@ -155,12 +156,15 @@ export function LuyenDanPage() {
 
       {recipe ? (
         <Card className="flex flex-col gap-2 text-lg">
-          <p className="m-0 text-muted">{recipe.desc}</p>
+          <div className="flex items-center gap-3">
+            <AlchemyIcon code={recipe.id} zoom={2} />
+            <p className="m-0 text-muted">{recipe.desc}</p>
+          </div>
           <p className="m-0">{pillEffectText(recipe, pillQ ?? "pham")}</p>
           <h2 className="m-0 text-xl text-muted">Thảo dược mỗi mẻ</h2>
           {herbs?.map((h) => (
             <div key={h.herb} className="flex items-center gap-2">
-              <ItemIcon item={h.herb} />
+              <AlchemyIcon code={h.herb} />
               <span className="min-w-0 flex-1">
                 {herbName(h.herb)} ×{h.qty}
                 <span className="block text-base text-muted">có {h.owned}</span>

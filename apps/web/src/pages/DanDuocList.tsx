@@ -5,7 +5,7 @@ import { useGame, usePlayer } from "../api/game.tsx";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { AlchemyIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
+import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
 import { herbName, pillEffectText, recipeOf } from "./pill-text.ts";
 
@@ -89,14 +89,14 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
         pills.map((s) => {
           const r = recipeOf(s.code);
           if (!r) return null;
-          const usable = r.effect.kind !== "breakthrough";
+          const usable = r.effect.kind !== "breakthrough" && r.effect.kind !== "tribulation";
           return (
             <Card key={`${s.code}-${s.quality}`} className="flex items-center gap-3">
               <span
                 className="px-frame relative p-0.5"
                 style={{ ["--px-c" as string]: q(s.quality)?.color }}
               >
-                <ItemIcon item={s.code} />
+                <AlchemyIcon code={s.code} />
                 <Shine quality={s.quality} seed={s.code} />
               </span>
               <div className="min-w-0 flex-1 text-lg">

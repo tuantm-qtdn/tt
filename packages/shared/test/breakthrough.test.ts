@@ -8,6 +8,7 @@ import {
   breakthroughTarget,
   computeStats,
   nextGate,
+  supportValue,
 } from "../src/index.ts";
 
 const full = REALMS[8]!.expToNext;
@@ -58,6 +59,35 @@ describe("đột phá", () => {
     expect(out.lostExp).toBe(Math.floor(full * 0.2));
     expect(out.cultivationExp).toBe(full - Math.floor(full * 0.2));
     expect(out.buffs).toEqual([{ code: "tam-ma", value: -20, runs: 1 }]);
+  });
+
+  it("đan hỗ trợ cộng tỉ lệ theo phẩm, vẫn tối đa 95%", () => {
+    const doKiep = REALMS[37]!;
+    const supports = [
+      { code: "ngung-than-dan", quality: "pham" },
+      { code: "ti-loi-dan", quality: "linh" },
+      { code: "ho-mach-dan", quality: "than" },
+    ] as const;
+    expect(breakthroughChance(doKiep, "pham", supports)).toBe(0.58);
+    expect(breakthroughChance(REALMS[9]!, "pham", supports)).toBe(0.95);
+    expect(supportValue({ code: "tu-khi-dan", quality: "pham" })).toBeNull();
+  });
+
+  it("Hộ Mạch Đan: thất bại mất ít tu vi hơn, không bị Tâm ma", () => {
+    const run = (quality: "pham" | "than") =>
+      breakthrough(
+        Rng.fromSeed(seedFor(false, 0.9)),
+        {
+          realmLevel: 8,
+          cultivationExp: full,
+          pillQuality: "pham",
+          supports: [{ code: "ho-mach-dan", quality }],
+        },
+        REALMS,
+      );
+    expect(run("pham")).toMatchObject({ success: false, lostExp: Math.floor(full * 0.1) });
+    expect(run("pham").buffs).toEqual([]);
+    expect(run("than").lostExp).toBe(0);
   });
 
   it("chưa tới bình cảnh thì báo lỗi", () => {

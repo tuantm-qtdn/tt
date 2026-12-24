@@ -1,7 +1,7 @@
 import { HERBS } from "../data/alchemy.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { RUN_REWARDS } from "../data/run-rewards.ts";
-import type { Herb, Zone } from "../data/schema.ts";
+import type { Zone } from "../data/schema.ts";
 import type { Chest } from "../data/shop.ts";
 import { TECHNIQUES } from "../data/techniques.ts";
 import { type GeneratedItem, generateItem, qualityWeights, rollQuality } from "./itemgen.ts";
@@ -35,7 +35,7 @@ export const chestItemLevel = (zone: Zone): number => zone.tier * RUN_REWARDS.ge
 
 /** Thảo dược có trong rương. Loại chỉ boss và tinh anh rơi (`source`) thì phải đi map mới có. */
 export const chestHerbs = (zone: Zone) =>
-  HERBS.filter((h: Herb & { source?: string }) => h.zoneTier <= zone.tier && h.source !== "boss");
+  HERBS.filter((h) => h.zoneTier <= zone.tier && h.source !== "boss");
 
 export interface ChestLoot {
   readonly items: readonly GeneratedItem[];

@@ -107,6 +107,37 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     expect(second.run.stats.damagePct).toBe(0);
   });
 
+  it("đan hỗ trợ: tăng tỉ lệ, giữ tu vi khi thất bại, uống là mất; thiếu thì không mất gì", async () => {
+    await toBottleneck();
+    const [p] = await database.db.select().from(players);
+    await database.db.insert(stacks).values([
+      { playerId: p!.id, code: "truc-co-dan", quality: "linh", qty: 1 },
+      { playerId: p!.id, code: "ho-mach-dan", quality: "pham", qty: 1 },
+    ]);
+    const qty = async (code: string, quality: string) =>
+      (await state()).stacks.find(
+        (s: { code: string; quality: string }) => s.code === code && s.quality === quality,
+      )?.qty ?? 0;
+    const go = (supports: object[]) =>
+      call("POST", "/cultivation/breakthrough", { ...KIEM, pillQuality: "linh", supports });
+    const guard = { code: "ho-mach-dan", quality: "pham" };
+
+    const missing = await go([guard, { code: "ti-loi-dan", quality: "pham" }]);
+    expect(missing.json()).toMatchObject({ error: { code: "NO_PILL" } });
+    expect((await go([{ code: "tu-khi-dan", quality: "pham" }])).statusCode).toBe(400);
+    expect((await go([guard, guard])).statusCode).toBe(400);
+    expect(await qty("truc-co-dan", "linh")).toBe(1);
+    expect(await qty("ho-mach-dan", "pham")).toBe(1);
+
+    call.nextSeed(seedFor(false, 0.95));
+    const { result, state: s } = (await go([guard])).json().data;
+    expect(result).toMatchObject({ success: false, heartDemon: false, supports: [guard] });
+    expect(result.lostExp).toBe(Math.floor(full * 0.1));
+    expect(s.player.buffs).toEqual([]);
+    expect(await qty("truc-co-dan", "linh")).toBe(0);
+    expect(await qty("ho-mach-dan", "pham")).toBe(0);
+  });
+
   it("thành công: lên Trúc Cơ Sơ kỳ, tu vi về 0, chỉ số tăng", async () => {
     await toBottleneck();
     const before = pills((await state()).stacks)[0]!.qty;

@@ -62,14 +62,14 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       return { text: `Tẩy linh căn: ${elems(p.from)} thành ${elems(p.to)}.`, tone: "text" };
     case "cultivation.breakthrough":
       return {
-        text: withName(p.characterId, `Đột phá thành công, lên ${realm(p.realmAfter)}!`),
+        text: withName(p.characterId, `Độ kiếp thành công, lên ${realm(p.realmAfter)}!`),
         tone: "gold",
       };
     case "cultivation.breakthrough_failed":
       return {
         text: withName(
           p.characterId,
-          `Đột phá thất bại, mất ${vn(num(p.lostExp))} tu vi, bị Tâm ma quấy nhiễu.`,
+          `Độ kiếp thất bại, mất ${vn(num(p.lostExp))} tu vi${p.heartDemon === false ? "" : ", bị Tâm ma quấy nhiễu"}.`,
         ),
         tone: "red",
       };
