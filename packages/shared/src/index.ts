@@ -38,3 +38,6 @@ export * from "./engine/character-sheet.ts";
 export * from "./data/achievements.ts";
 export * from "./engine/achievements.ts";
 export * from "./contracts/achievements.ts";
+export * from "./data/shop.ts";
+export * from "./engine/shop.ts";
+export * from "./contracts/shop.ts";

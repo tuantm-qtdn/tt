@@ -10,6 +10,7 @@ import {
 } from "@tt/shared";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
+import { splitCultivation } from "../db/split-cultivation.ts";
 import { eventLog, players, runs, snapshots } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { insertStarterRows, newSpiritRoot } from "./player.ts";
@@ -224,6 +225,9 @@ async function overwrite(tx: Tx, playerId: string, save: SaveData): Promise<void
     await tx.execute(sql`delete from ${sql.identifier(t)} where player_id = ${playerId}`);
     await insertRows(tx, t, playerId, save.tables[t]);
   }
+  // Bản save từ trước khi mỗi tu sĩ tu luyện riêng.
+  if (!save.tables.characters.some((c) => "realm_level" in c))
+    await tx.execute(splitCultivation(playerId));
   if (save.history) await mergeHistory(tx, playerId, save.history);
   // Phiên bản tăng để client biết trạng thái đã đổi.
   await tx

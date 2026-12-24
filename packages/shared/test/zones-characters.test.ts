@@ -6,6 +6,7 @@ import {
   ZONES,
   ZONE_LADDER,
   characterUnlock,
+  computeStats,
   effectiveSkillStats,
   makeCatalog,
   meridianTree,
@@ -63,11 +64,21 @@ describe("đủ 10 tu sĩ và các giới (T28)", () => {
       met: false,
       text: "Diệt 50 tinh anh (49/50)",
     });
-    expect(characterUnlock(c("dan-tu"), { realmLevel: 0, crafts: 100 }).met).toBe(true);
-    expect(characterUnlock(c("phat-tu"), { realmLevel: 0, wins: 19 }).met).toBe(false);
-    expect(characterUnlock(c("ma-tu"), { realmLevel: 0, clearedZones: ["huyet-hai"] }).met).toBe(
-      true,
-    );
+    expect(characterUnlock(c("dan-tu"), { realmLevel: 0, crafts: 200 }).met).toBe(true);
+    expect(characterUnlock(c("phat-tu"), { realmLevel: 0, wins: 59 }).met).toBe(false);
+    expect(
+      characterUnlock(c("ma-tu"), { realmLevel: 0, clearedZones: ["thien-kiep-dai"] }).met,
+    ).toBe(true);
+  });
+
+  it("tháp mở Ngự thú sư; bậc cao cộng cả sinh lực lẫn công", () => {
+    const su = CHARACTERS.find((c) => c.id === "ngu-thu-su")!;
+    expect(characterUnlock(su, { realmLevel: 40, towerFloor: 59 }).met).toBe(false);
+    expect(characterUnlock(su, { realmLevel: 0, towerFloor: 60 }).met).toBe(true);
+    const at = (characterId: string) =>
+      computeStats({ characterId, realmLevel: 9, buffs: [] }, GAME_DATA);
+    expect(at("ma-tu").atk / at("kiem-tu").atk).toBeCloseTo(1.45, 1);
+    expect(at("ma-tu").maxHp / at("kiem-tu").maxHp).toBeCloseTo(1.45, 1);
   });
 
   it("thiên phú: Thể tu thêm sinh lực, Ngự thú sư linh thú mạnh theo cấp", () => {

@@ -5,7 +5,7 @@ import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { ChonDaoChung, nextDaoChoice } from "../pages/DaoChungPage.tsx";
 import { CreatePlayerScreen, LoginScreen, OfflineScreen } from "../pages/GateScreens.tsx";
-import { useSelectedCharacter } from "./selected-character.ts";
+import { useSelectedCharacter, useSelectedRow } from "./selected-character.ts";
 import { TABS } from "./tabs.ts";
 import { hasMeridianPoints, TopBar } from "./TopBar.tsx";
 
@@ -75,6 +75,7 @@ function BottomNav({ player }: { player: Player | null }) {
 /** Chưa đăng nhập hoặc chưa có hồ sơ thì hiện màn tương ứng thay cho trang; /dev/* luôn mở. */
 function Gate() {
   const { status } = useGame();
+  const me = useSelectedRow(status.kind === "ready" ? status.player : null);
   const { pathname } = useLocation();
   if (pathname.startsWith("/dev/")) return <Outlet />;
   if (status.kind === "loading") return <p className="p-5 text-muted">Đang mở động phủ…</p>;
@@ -82,8 +83,7 @@ function Gate() {
   if (status.kind === "offline") return <OfflineScreen message={status.message} />;
   if (!status.player) return <CreatePlayerScreen />;
   // Lên đại cảnh giới thì phải chọn Đạo chủng trước; Cài đặt vẫn mở để sao lưu, khôi phục.
-  const gate = nextDaoChoice(status.player);
-  if (gate && pathname !== "/them/cai-dat")
-    return <ChonDaoChung player={status.player} gate={gate} />;
+  const gate = nextDaoChoice(me);
+  if (gate && pathname !== "/them/cai-dat") return <ChonDaoChung me={me} gate={gate} />;
   return <Outlet />;
 }

@@ -1,0 +1,243 @@
+import {
+  type Chest,
+  CHEST_TIMES,
+  chestItemLevel,
+  chestOdds,
+  chestPrice,
+  CHESTS,
+  chestZone,
+  GAME_DATA,
+  type OpenChestResult,
+  QUALITIES,
+  type QualityId,
+  scrollTechnique,
+  stackName,
+} from "@tt/shared";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { api } from "../api/client.ts";
+import { useGame, usePlayer } from "../api/game.tsx";
+import { audio } from "../audio/audio.ts";
+import { Button } from "../components/ui/Button.tsx";
+import { Card } from "../components/ui/Card.tsx";
+import { CHEST_FX, ChestOpening } from "../components/ui/ChestOpening.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
+import { AlchemyIcon, ItemIcon, SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
+import { Shine } from "../components/ui/Shine.tsx";
+
+const vn = (n: number) => n.toLocaleString("vi-VN");
+const quality = (id: QualityId) => QUALITIES.find((q) => q.id === id);
+/** Phẩm cao nhất chỉ 0,1% nên cần hai số lẻ. */
+export const oddsText = (chance: number): string =>
+  `${(chance * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;
+
+const WHERE: Record<Chest["id"], { to: string; text: string }> = {
+  duoc: { to: "/them/luyen-dan", text: "Đi luyện đan" },
+  "bi-tich": { to: "/cong-phap", text: "Tới Công pháp" },
+  "trang-bi": { to: "/hanh-trang", text: "Tới Hành trang" },
+};
+
+/** Bảo Các: mua rương bằng linh thạch. Server rút đồ (POST /shop/open), màn này chỉ hiện kết quả. */
+export function BaoCacPage() {
+  const player = usePlayer();
+  const { refresh } = useGame();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** `no` đổi mỗi lần mở để hiệu ứng chạy lại từ đầu. */
+  const [opened, setOpened] = useState<{ no: number; result: OpenChestResult } | null>(null);
+
+  // Tải sẵn hiệu ứng để bấm mở là chạy ngay.
+  useEffect(() => {
+    new Image().src = CHEST_FX;
+  }, []);
+
+  if (!player) return null;
+  const zone = chestZone(player.zones, GAME_DATA.zones);
+  const stones = player.currencies["linh-thach"] ?? 0;
+
+  const buy = (chest: Chest, times: number) => {
+    setBusy(true);
+    setError(null);
+    api<OpenChestResult>("POST", "/shop/open", { chestId: chest.id, times })
+      .then(async (result) => {
+        setOpened((o) => ({ no: (o?.no ?? 0) + 1, result }));
+        await refresh();
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  const buttons = (chest: Chest) => (
+    <div className="grid grid-cols-2 gap-2">
+      {CHEST_TIMES.map((times) => {
+        const price = chestPrice(chest, zone, times);
+        return (
+          <Button
+            key={times}
+            variant={times === 1 ? "secondary" : "gold"}
+            disabled={busy || stones < price}
+            aria-label={`Mở ${times} ${chest.name}, giá ${vn(price)} linh thạch`}
+            onClick={() => buy(chest, times)}
+            className="flex items-center justify-center gap-1.5 whitespace-nowrap !px-1"
+          >
+            Mở {times}
+            <SmallIcon icon="linh-thach" />
+            {vn(price)}
+          </Button>
+        );
+      })}
+    </div>
+  );
+
+  const openedChest = CHESTS.find((c) => c.id === opened?.result.chestId);
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <header className="flex items-baseline justify-between gap-2">
+        <h1 className="m-0 text-3xl text-gold">Bảo Các</h1>
+        <Link to="/" className="text-lg text-muted">
+          ← Động phủ
+        </Link>
+      </header>
+      <p className="m-0 text-lg text-muted">
+        Kho rương theo giới cao nhất đã phá đảo: <span className="text-text">{zone.name}</span>. Phá
+        đảo giới cao hơn thì đồ tốt hơn, giá cũng tăng.
+      </p>
+      {error ? (
+        <Card className="text-lg text-[#f87171]">
+          <span role="alert">{error}</span>
+        </Card>
+      ) : null}
+
+      {CHESTS.map((c) => (
+        <Card key={c.id} className="flex flex-col gap-2">
+          <div className="flex items-center gap-3">
+            <ItemIcon item={`ruong-${c.id}`} zoom={2} />
+            <div className="min-w-0 flex-1 text-lg">
+              <h2 className="m-0 text-2xl font-normal text-gold">{c.name}</h2>
+              <p className="m-0">{c.desc}</p>
+              <p className="m-0 text-muted">
+                Mỗi rương ra {c.rolls}{" "}
+                {c.id === "duoc" ? "cây" : c.id === "bi-tich" ? "cuốn" : "món"}
+                {c.id === "trang-bi" ? `, cấp đồ ${chestItemLevel(zone)}` : ""}
+              </p>
+            </div>
+          </div>
+          {buttons(c)}
+        </Card>
+      ))}
+
+      <Card className="flex flex-col gap-1 text-lg">
+        <h2 className="m-0 text-2xl font-normal text-gold">Tỉ lệ ra phẩm</h2>
+        <ul className="m-0 flex list-none flex-col p-0">
+          {chestOdds(zone).map((o) => (
+            <li key={o.quality} className="flex justify-between">
+              <span style={{ color: quality(o.quality)?.color }}>{quality(o.quality)?.name}</span>
+              <span>{oddsText(o.chance)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 text-muted">
+          Tính riêng cho từng thứ trong rương, bằng tỉ lệ đồ rơi ở Lịch luyện {zone.name}. Cơ duyên
+          không ảnh hưởng. Cùng một rương thì món nào cũng dễ ra như nhau.
+        </p>
+      </Card>
+
+      {opened && openedChest ? (
+        <Modal open title={openedChest.name} onClose={() => setOpened(null)}>
+          <Reveal key={opened.no} result={opened.result} />
+          <div className="mt-3 flex flex-col gap-2">
+            {error ? <p className="m-0 text-lg text-[#f87171]">{error}</p> : null}
+            {buttons(openedChest)}
+            <Link to={WHERE[openedChest.id].to} className="text-center text-lg text-muted">
+              {WHERE[openedChest.id].text}
+            </Link>
+          </div>
+        </Modal>
+      ) : null}
+    </div>
+  );
+}
+
+interface Loot {
+  key: string;
+  name: string;
+  quality: QualityId;
+  qty: number;
+  icon: React.ReactNode;
+}
+
+/** Đồ mở được, phẩm cao xếp trước. */
+function lootOf(r: OpenChestResult): Loot[] {
+  const tier = (q: QualityId) => quality(q)?.tier ?? 0;
+  return [
+    ...r.items.map((i) => ({
+      key: i.id,
+      name: GAME_DATA.gearTemplates.find((t) => t.id === i.templateId)?.name ?? i.templateId,
+      quality: i.quality,
+      qty: 1,
+      icon: <ItemIcon item={i.templateId} />,
+    })),
+    ...r.stacks.map((s) => {
+      const technique = scrollTechnique(s.code);
+      return {
+        key: `${s.code}-${s.quality}`,
+        name: technique
+          ? (GAME_DATA.techniques.find((t) => t.id === technique)?.name ?? s.code)
+          : stackName(s.code),
+        quality: s.quality,
+        qty: s.qty,
+        icon: technique ? <TechniqueIcon technique={technique} /> : <AlchemyIcon code={s.code} />,
+      };
+    }),
+  ].sort((a, b) => tier(b.quality) - tier(a.quality));
+}
+
+/** Rương bật mở rồi đồ hiện ra; chạm vào rương để bỏ qua hiệu ứng. */
+function Reveal({ result }: { result: OpenChestResult }) {
+  const [skip, setSkip] = useState(false);
+  const [shown, setShown] = useState(false);
+  const loot = lootOf(result);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Bỏ qua hiệu ứng"
+        disabled={shown}
+        onClick={() => setSkip(true)}
+        className="block w-full overflow-hidden border-0 bg-transparent p-0"
+      >
+        <ChestOpening
+          skip={skip}
+          onDone={() => {
+            setShown(true);
+            audio.play("nhat-do");
+          }}
+        />
+      </button>
+      <ul
+        role="status"
+        aria-label="Đồ nhận được"
+        className={`m-0 mt-2 flex list-none flex-wrap justify-center gap-2 p-0 ${shown ? "" : "invisible"}`}
+      >
+        {loot.map((l) => (
+          <li
+            key={l.key}
+            className="px-frame relative !m-0 flex w-[82px] flex-col items-center gap-1 p-1.5 text-center text-base leading-none"
+            style={{
+              ["--px-c" as string]: quality(l.quality)?.color,
+              backgroundColor: `color-mix(in srgb, ${quality(l.quality)?.color} 16%, var(--color-panel-2))`,
+            }}
+          >
+            {l.icon}
+            <Shine quality={l.quality} seed={l.key} />
+            {l.name}
+            {l.qty > 1 ? <span className="text-lg leading-none text-gold">×{l.qty}</span> : null}
+            <span className="mt-auto" style={{ color: quality(l.quality)?.color }}>
+              {quality(l.quality)?.name}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

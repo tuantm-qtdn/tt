@@ -17,11 +17,14 @@ import {
   techniqueEffects,
   techniqueLayerCost,
   techniqueMinRealm,
+  highestRealm,
 } from "@tt/shared";
 import { useState } from "react";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
+import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { QualityBadge } from "../components/ui/QualityBadge.tsx";
@@ -73,6 +76,7 @@ export function effectLines(
 /** Màn Công pháp (mục 1.6, 2.7): ô theo loại, bí tịch chờ học, công pháp đã học. */
 export function CongPhapPage() {
   const player = usePlayer();
+  const me = useSelectedRow(player);
   const { refresh } = useGame();
   const [openId, setOpenId] = useState<string | null>(null);
   const [kind, setKind] = useState<TechniqueKind | "">("");
@@ -81,6 +85,7 @@ export function CongPhapPage() {
   if (!player) return null;
 
   const learned = player.techniques;
+  const realm = highestRealm(player);
   const root = player.spiritRoot.elements;
   const scrolls = player.stacks.flatMap((s) => {
     const id = scrollTechnique(s.code);
@@ -90,8 +95,7 @@ export function CongPhapPage() {
   // Học được thì lên trước.
   scrolls.sort(
     (a, b) =>
-      Number(canLearnTechnique(player.realmLevel, b.quality)) -
-      Number(canLearnTechnique(player.realmLevel, a.quality)),
+      Number(canLearnTechnique(realm, b.quality)) - Number(canLearnTechnique(realm, a.quality)),
   );
   const open = learned.find((x) => x.techniqueId === openId) ?? null;
 
@@ -117,9 +121,12 @@ export function CongPhapPage() {
         </span>
       </header>
 
+      <CharacterPicker player={player} />
       <section aria-label="Đang lắp" className="flex flex-col gap-2">
         {TECHNIQUE_KINDS.map((k) => {
-          const worn = learned.filter((x) => x.equipped && def(x.techniqueId)?.kind === k.id);
+          const worn = learned.filter(
+            (x) => me.techniques.includes(x.techniqueId) && def(x.techniqueId)?.kind === k.id,
+          );
           const empty = TECHNIQUE_RULES.slots[k.id] - worn.length;
           return (
             <div key={k.id} className="flex items-center gap-2">
@@ -149,7 +156,7 @@ export function CongPhapPage() {
         <section aria-label="Bí tịch" className="flex flex-col gap-2">
           <h2 className="m-0 text-xl text-muted">Bí tịch chưa học</h2>
           {scrolls.map(({ t, quality, qty }) => {
-            const ok = canLearnTechnique(player.realmLevel, quality);
+            const ok = canLearnTechnique(realm, quality);
             const known = learned.find((x) => x.techniqueId === t.id);
             const worse =
               known &&
@@ -239,7 +246,9 @@ export function CongPhapPage() {
                       {t && root.includes(t.element) ? " · cùng hệ linh căn" : ""}
                     </span>
                   </span>
-                  {x.equipped ? <span className="text-base text-jade">đang lắp</span> : null}
+                  {me.techniques.includes(x.techniqueId) ? (
+                    <span className="text-base text-jade">đang lắp</span>
+                  ) : null}
                 </button>
               );
             })
@@ -249,6 +258,8 @@ export function CongPhapPage() {
       {open ? (
         <TechniqueDetail
           t={open}
+          characterId={me.id}
+          worn={me.techniques.includes(open.techniqueId)}
           spiritRoot={root}
           insight={player.currencies["ngo-dao"] ?? 0}
           onClose={() => setOpenId(null)}
@@ -278,12 +289,16 @@ function TechniqueCell({ t, onClick }: { t: TechniqueView; onClick: () => void }
 
 function TechniqueDetail({
   t,
+  characterId,
+  worn,
   spiritRoot,
   insight,
   onClose,
   onChanged,
 }: {
   t: TechniqueView;
+  characterId: string;
+  worn: boolean;
   spiritRoot: readonly ElementId[];
   insight: number;
   onClose: () => void;
@@ -302,7 +317,7 @@ function TechniqueDetail({
   const run = (path: string, done: (r: TechniqueResult) => string) => {
     setBusy(true);
     setMsg(null);
-    api<TechniqueResult>("POST", path)
+    api<TechniqueResult>("POST", path, { characterId })
       .then(async (r) => {
         await onChanged();
         setMsg(done(r));
@@ -357,7 +372,7 @@ function TechniqueDetail({
         ) : null}
         {msg ? <p className="m-0 text-gold">{msg}</p> : null}
         <div className="grid grid-cols-2 gap-2">
-          {t.equipped ? (
+          {worn ? (
             <Button
               disabled={busy}
               onClick={() => run(`/techniques/${d.id}/unequip`, () => "Đã tháo.")}

@@ -489,7 +489,7 @@ const HP_BY_TIER = [
 const DAMAGE_BY_TIER = [
   1, 12, 28, 60, 160, 240, 500, 1220, 1900, 5300, 9400, 11600, 34000, 66000, 142000,
 ] as const;
-/** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 3% mỗi cấp giới. */
+/** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 2% mỗi cấp giới. */
 export const SPEED_PER_TIER = 0.02;
 const hpScale = (s: Spec) => HP_BY_TIER[s.tier - 1] ?? 1;
 const dmgScale = (s: Spec) => DAMAGE_BY_TIER[s.tier - 1] ?? 1;

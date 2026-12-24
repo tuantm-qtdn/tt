@@ -1,6 +1,7 @@
 import { BREAKTHROUGH_PILLS, REALMS, Rng, type RunResult } from "@tt/shared";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { players, stacks } from "../src/db/schema.ts";
+import { characters, players, stacks } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -27,19 +28,23 @@ const pills = (list: { code: string; quality: string; qty: number }[]) =>
 describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
   let database: Awaited<ReturnType<typeof freshDatabase>>;
   let call: Awaited<ReturnType<typeof loggedInClient>>;
+  const KIEM = { characterId: "kiem-tu" };
+  type Row = { id: string; realmLevel: number; cultivationExp: number; daoSeeds: string[] };
+  const kiem = (p: { characters: Row[] }) => p.characters.find((c) => c.id === "kiem-tu")!;
   const full = REALMS[8]!.expToNext;
   const state = async () => (await call("GET", "/state")).json().data.player;
-  const win = async () => {
-    const run = (
-      await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" })
-    ).json().data;
+  const win = async (characterId = "kiem-tu") => {
+    const run = (await call("POST", "/runs", { zoneId: "thanh-van-son", characterId })).json().data;
     return {
       run,
       out: (await call("POST", `/runs/${run.id}/finish`, { result: victory })).json().data,
     };
   };
   const toBottleneck = () =>
-    database.db.update(players).set({ realmLevel: 8, cultivationExp: String(full) });
+    database.db
+      .update(characters)
+      .set({ realmLevel: 8, cultivationExp: String(full) })
+      .where(eq(characters.characterId, "kiem-tu"));
 
   beforeAll(async () => {
     database = await freshDatabase();
@@ -51,14 +56,14 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
   });
 
   it("chưa đủ tu vi thì NOT_ENOUGH_EXP", async () => {
-    const res = await call("POST", "/cultivation/breakthrough", {});
+    const res = await call("POST", "/cultivation/breakthrough", KIEM);
     expect(res.statusCode).toBe(409);
     expect(res.json()).toMatchObject({ error: { code: "NOT_ENOUGH_EXP" } });
   });
 
   it("đủ tu vi nhưng thiếu đan thì NO_BREAKTHROUGH_PILL", async () => {
     await toBottleneck();
-    const res = await call("POST", "/cultivation/breakthrough", {});
+    const res = await call("POST", "/cultivation/breakthrough", KIEM);
     expect(res.json()).toMatchObject({ error: { code: "NO_BREAKTHROUGH_PILL" } });
   });
 
@@ -79,14 +84,20 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
   it("thất bại: mất đúng 20% tu vi, mất đan, trận kế tiếp −20% sát thương rồi hết", async () => {
     await toBottleneck();
     call.nextSeed(seedFor(false, 0.9));
-    const res = await call("POST", "/cultivation/breakthrough", {});
+    const res = await call("POST", "/cultivation/breakthrough", KIEM);
     expect(res.statusCode).toBe(200);
     const { result, state: s } = res.json().data;
     expect(result).toMatchObject({ success: false, chance: 0.9, realmAfter: 8 });
     expect(result.lostExp).toBe(Math.floor(full * 0.2));
-    expect(s.player.cultivationExp).toBe(full - Math.floor(full * 0.2));
+    expect(kiem(s.player).cultivationExp).toBe(full - Math.floor(full * 0.2));
     expect(pills(s.player.stacks)).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
-    expect(s.player.buffs).toEqual([{ code: "tam-ma", value: -20, runsLeft: 1 }]);
+    expect(s.player.buffs).toEqual([
+      { code: "tam-ma", value: -20, runsLeft: 1, characterId: "kiem-tu" },
+    ]);
+
+    // Tâm ma chỉ ám Kiếm tu: Hỏa pháp tu vào trận không dính và không tiêu mất.
+    const other = await win("hoa-phap-tu");
+    expect(other.run.buffs).toEqual([]);
 
     const first = await win();
     expect(first.run.stats.damagePct).toBe(-20);
@@ -96,26 +107,64 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     expect(second.run.stats.damagePct).toBe(0);
   });
 
+  it("đan hỗ trợ: tăng tỉ lệ, giữ tu vi khi thất bại, uống là mất; thiếu thì không mất gì", async () => {
+    await toBottleneck();
+    const [p] = await database.db.select().from(players);
+    await database.db.insert(stacks).values([
+      { playerId: p!.id, code: "truc-co-dan", quality: "linh", qty: 1 },
+      { playerId: p!.id, code: "ho-mach-dan", quality: "pham", qty: 1 },
+    ]);
+    const qty = async (code: string, quality: string) =>
+      (await state()).stacks.find(
+        (s: { code: string; quality: string }) => s.code === code && s.quality === quality,
+      )?.qty ?? 0;
+    const go = (supports: object[]) =>
+      call("POST", "/cultivation/breakthrough", { ...KIEM, pillQuality: "linh", supports });
+    const guard = { code: "ho-mach-dan", quality: "pham" };
+
+    const missing = await go([guard, { code: "ti-loi-dan", quality: "pham" }]);
+    expect(missing.json()).toMatchObject({ error: { code: "NO_PILL" } });
+    expect((await go([{ code: "tu-khi-dan", quality: "pham" }])).statusCode).toBe(400);
+    expect((await go([guard, guard])).statusCode).toBe(400);
+    expect(await qty("truc-co-dan", "linh")).toBe(1);
+    expect(await qty("ho-mach-dan", "pham")).toBe(1);
+
+    call.nextSeed(seedFor(false, 0.95));
+    const { result, state: s } = (await go([guard])).json().data;
+    expect(result).toMatchObject({ success: false, heartDemon: false, supports: [guard] });
+    expect(result.lostExp).toBe(Math.floor(full * 0.1));
+    expect(s.player.buffs).toEqual([]);
+    expect(await qty("truc-co-dan", "linh")).toBe(0);
+    expect(await qty("ho-mach-dan", "pham")).toBe(0);
+  });
+
   it("thành công: lên Trúc Cơ Sơ kỳ, tu vi về 0, chỉ số tăng", async () => {
     await toBottleneck();
     const before = pills((await state()).stacks)[0]!.qty;
     call.nextSeed(seedFor(true, 0.9));
-    const { result, state: s } = (await call("POST", "/cultivation/breakthrough", {})).json().data;
+    const { result, state: s } = (await call("POST", "/cultivation/breakthrough", KIEM)).json()
+      .data;
     expect(result).toMatchObject({ success: true, realmBefore: 8, realmAfter: 9 });
-    expect(s.player).toMatchObject({ realmLevel: 9, cultivationExp: 0 });
+    expect(kiem(s.player)).toMatchObject({ realmLevel: 9, cultivationExp: 0 });
     expect(pills(s.player.stacks)[0]?.qty ?? 0).toBe(before - 1);
-    expect(s.player.daoSeeds).toEqual([]);
+    expect(kiem(s.player).daoSeeds).toEqual([]);
     const blocked = await call("POST", "/runs", {
       zoneId: "thanh-van-son",
       characterId: "kiem-tu",
     });
     expect(blocked.json()).toMatchObject({ error: { code: "DAO_SEED_PENDING" } });
-    const early = await call("POST", "/cultivation/dao-seed", { seedId: "sat-dan" });
+    const early = await call("POST", "/cultivation/dao-seed", { ...KIEM, seedId: "sat-dan" });
     expect(early.json()).toMatchObject({ error: { code: "DAO_SEED_NOT_OFFERED" } });
-    const chosen = await call("POST", "/cultivation/dao-seed", { seedId: "kiem-y-dao-co" });
-    expect(chosen.json().data.player.daoSeeds).toEqual(["kiem-y-dao-co"]);
+    const chosen = await call("POST", "/cultivation/dao-seed", {
+      ...KIEM,
+      seedId: "kiem-y-dao-co",
+    });
+    expect(kiem(chosen.json().data.player).daoSeeds).toEqual(["kiem-y-dao-co"]);
     // Mỗi cảnh giới chỉ chọn một lần, không đổi được.
-    const again = await call("POST", "/cultivation/dao-seed", { seedId: "dan-khi-dao-co" });
+    const again = await call("POST", "/cultivation/dao-seed", {
+      ...KIEM,
+      seedId: "dan-khi-dao-co",
+    });
     expect(again.json()).toMatchObject({ error: { code: "DAO_SEED_NOT_OFFERED" } });
     const next = (await win()).run;
     expect(next.stats.daoSeeds).toEqual(["kiem-y-dao-co"]);
@@ -124,11 +173,13 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
   });
 
   it("hồ sơ lên cao từ trước khi có Đạo chủng: chọn bù từng cảnh giới rồi mới vào trận được", async () => {
-    await database.db.update(players).set({ realmLevel: 17, daoSeeds: [] });
+    await database.db.update(characters).set({ realmLevel: 17, daoSeeds: [] });
     const enter = () => call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" });
     for (const seedId of ["ban-thach-dao-co", "bao-dan", "than-thuc"]) {
       expect((await enter()).json()).toMatchObject({ error: { code: "DAO_SEED_PENDING" } });
-      expect((await call("POST", "/cultivation/dao-seed", { seedId })).statusCode).toBe(200);
+      expect((await call("POST", "/cultivation/dao-seed", { ...KIEM, seedId })).statusCode).toBe(
+        200,
+      );
     }
     const run = (await enter()).json().data;
     expect(run.stats.daoSeeds).toEqual(["ban-thach-dao-co", "bao-dan", "than-thuc"]);

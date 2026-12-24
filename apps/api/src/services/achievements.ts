@@ -65,7 +65,8 @@ async function achievementStats(db: Db | Tx, playerId: string): Promise<Achievem
       from techniques where player_id = ${playerId}
     )
     select fights.*, log.*, zones.*, chars.*, tech.*,
-      (select realm_level from players where id = ${playerId}) as "realm",
+      (select coalesce(max(realm_level), 0) from characters
+        where player_id = ${playerId} and unlocked) as "realm",
       (select coalesce(sum(level), 0) from meta_upgrades where player_id = ${playerId})
         as "metaLevels",
       (select coalesce(max(case it->>'quality' ${tiers} else 0 end), 0)

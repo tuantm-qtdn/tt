@@ -1,15 +1,39 @@
 import { REALMS } from "../data/realms.ts";
 import { ZONES } from "../data/zones.ts";
+import type { GameState } from "../contracts/player.ts";
 import type { Character } from "../data/schema.ts";
+
+type Player = NonNullable<GameState["player"]>;
+export type CharacterRow = Player["characters"][number];
+
+/** Tiến trình riêng của một tu sĩ; chưa có dòng thì coi như mới nhập đạo. */
+export const characterRow = (player: Pick<Player, "characters">, id: string): CharacterRow =>
+  player.characters.find((c) => c.id === id) ?? {
+    id,
+    unlocked: false,
+    realmLevel: 0,
+    cultivationExp: 0,
+    daoSeeds: [],
+    techniques: [],
+    masteryExp: 0,
+    meridians: [],
+    daoTam: [],
+  };
+
+/** Cảnh giới cao nhất trong các tu sĩ đã mở, dùng cho thứ chung như học công pháp, mở tu sĩ mới. */
+export const highestRealm = (player: Pick<Player, "characters">): number =>
+  Math.max(0, ...player.characters.filter((c) => c.unlocked).map((c) => c.realmLevel));
 
 /** Những gì cần để xét điều kiện mở khóa tu sĩ. */
 export interface UnlockContext {
+  /** Cảnh giới cao nhất trong các tu sĩ đã mở. */
   readonly realmLevel: number;
   /** Tổng tinh anh đã diệt, lò đan đã luyện, trận thắng (mục 1.8b). */
   readonly elitesKilled?: number;
   readonly crafts?: number;
   readonly wins?: number;
   readonly clearedZones?: readonly string[];
+  readonly towerFloor?: number;
 }
 
 /** Đủ điều kiện mở khóa chưa, và dòng mô tả điều kiện cho giao diện. */
@@ -42,6 +66,13 @@ export function characterUnlock(c: Character, ctx: UnlockContext): { met: boolea
       return {
         met: n >= u.count,
         text: `Thắng ${u.count} trận (${Math.min(n, u.count)}/${u.count})`,
+      };
+    }
+    case "tower": {
+      const n = ctx.towerFloor ?? 0;
+      return {
+        met: n >= u.floor,
+        text: `Vượt tầng ${u.floor} Tháp Cửu Trọng (${Math.min(n, u.floor)}/${u.floor})`,
       };
     }
     case "zoneCleared":

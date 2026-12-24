@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENTS,
   achievementTitle,
+  CHESTS,
   ELEMENTS,
   GAME_DATA,
   type JournalEntry,
@@ -35,6 +36,8 @@ const elems = (v: unknown) =>
     .join(", ");
 const zoneName = (id: unknown) => GAME_DATA.zones.find((z) => z.id === id)?.name ?? str(id);
 const charName = (id: unknown) => GAME_DATA.characters.find((c) => c.id === id)?.name ?? str(id);
+/** Nhật ký từ trước khi mỗi tu sĩ tu luyện riêng không ghi tên tu sĩ. */
+const withName = (id: unknown, text: string) => (id ? `${charName(id)}: ${text}` : text);
 const quality = (id: unknown) => QUALITIES.find((q) => q.id === id);
 /** Từ Địa phẩm trở lên tính là đồ hiếm. */
 const RARE_TIER = 4;
@@ -58,15 +61,24 @@ export function journalLine(e: JournalEntry): JournalLine | null {
     case "player.spirit_root_rerolled":
       return { text: `Tẩy linh căn: ${elems(p.from)} thành ${elems(p.to)}.`, tone: "text" };
     case "cultivation.breakthrough":
-      return { text: `Đột phá thành công, lên ${realm(p.realmAfter)}!`, tone: "gold" };
+      return {
+        text: withName(p.characterId, `Độ kiếp thành công, lên ${realm(p.realmAfter)}!`),
+        tone: "gold",
+      };
     case "cultivation.breakthrough_failed":
       return {
-        text: `Đột phá thất bại, mất ${vn(num(p.lostExp))} tu vi, bị Tâm ma quấy nhiễu.`,
+        text: withName(
+          p.characterId,
+          `Độ kiếp thất bại, mất ${vn(num(p.lostExp))} tu vi${p.heartDemon === false ? "" : ", bị Tâm ma quấy nhiễu"}.`,
+        ),
         tone: "red",
       };
     case "cultivation.dao_seed": {
       const s = GAME_DATA.daoSeeds.find((x) => x.id === p.seedId);
-      return { text: `Ngưng tụ Đạo chủng ${s?.name ?? str(p.seedId)}.`, tone: "gold" };
+      return {
+        text: withName(p.characterId, `Ngưng tụ Đạo chủng ${s?.name ?? str(p.seedId)}.`),
+        tone: "gold",
+      };
     }
     case "run.finished":
     case "run.abandoned": {
@@ -148,6 +160,21 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       return {
         text: `Dùng ${num(res.used)} viên ${name}${gain > 0 ? `, tu vi +${vn(gain)}` : ""}.`,
         tone: "text",
+      };
+    }
+    case "shop.opened": {
+      const chest = CHESTS.find((c) => c.id === p.chestId);
+      const rare = [...arr(p.items), ...arr(p.stacks)]
+        .map(obj)
+        .filter((it) => (quality(it.quality)?.tier ?? 0) >= RARE_TIER)
+        .map((it) => {
+          const gear = GAME_DATA.gearTemplates.find((t) => t.id === it.templateId)?.name;
+          return `${gear ?? stackName(str(it.code))} (${quality(it.quality)?.name ?? ""})`;
+        });
+      return {
+        text: `Mở ${num(p.times)} ${(chest?.name ?? "rương").toLowerCase()}, tốn ${vn(num(p.cost))} linh thạch.`,
+        tone: "text",
+        ...(rare.length > 0 ? { detail: `Đồ hiếm: ${rare.join(", ")}` } : {}),
       };
     }
     case "meta.upgraded": {

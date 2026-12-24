@@ -1,30 +1,24 @@
-import {
-  BREAKTHROUGH_PILLS,
-  type BreakthroughResult,
-  breakthroughChance,
-  breakthroughTarget,
-  type GameState,
-  nextGate,
-  QUALITIES,
-  REALMS,
-} from "@tt/shared";
+import { type GameState, REALMS } from "@tt/shared";
 import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { SHORTCUTS } from "../app/menu.ts";
+import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
+import { DoKiepPanel } from "./DoKiepPanel.tsx";
 import { HuongDanCard } from "./HuongDanPage.tsx";
 import { RootView } from "./GateScreens.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmt = (n: number) => n.toLocaleString("vi-VN");
 
-/** Màn chính (mục 2.7): động phủ, tu vi và đột phá, lối tắt sang màn phụ, trận đang dở. */
+/** Màn chính (mục 2.7): động phủ, tu vi và độ kiếp, lối tắt sang màn phụ, trận đang dở. */
 export function DongPhuPage() {
   const player = usePlayer();
   if (!player) return null;
@@ -47,7 +41,7 @@ export function DongPhuPage() {
         <RerollRoot player={player} />
         <HuongDanCard />
         <Cultivation player={player} />
-        <nav aria-label="Lối tắt" className="grid grid-cols-4 gap-2">
+        <nav aria-label="Lối tắt" className="grid grid-cols-3 gap-2">
           {SHORTCUTS.map((s) => (
             <Link
               key={s.to}
@@ -103,80 +97,32 @@ function RerollRoot({ player }: { player: Player }) {
 }
 
 function Cultivation({ player }: { player: Player }) {
-  const { setState } = useGame();
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const realm = REALMS[player.realmLevel];
+  const me = useSelectedRow(player);
+  const realm = REALMS[me.realmLevel];
   if (!realm) return null;
-  const target = breakthroughTarget(player.realmLevel, player.cultivationExp, REALMS);
-  const gate = target ?? nextGate(player.realmLevel, REALMS);
-  const pillId = gate?.breakthrough?.pill;
-  const pillName = BREAKTHROUGH_PILLS.find((p) => p.id === pillId)?.name ?? "";
-  const pills = player.stacks.filter((s) => s.code === pillId && s.qty > 0);
-  const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
-  const best = [...pills].sort((a, b) => tier(b.quality) - tier(a.quality))[0];
-  const chance = target && best ? breakthroughChance(target, best.quality) : null;
-  const heartDemon = player.buffs.find((b) => b.code === "tam-ma");
   const last = realm.expToNext === 0;
-
-  const doBreak = () => {
-    setBusy(true);
-    setMessage(null);
-    api<{ result: BreakthroughResult; state: GameState }>("POST", "/cultivation/breakthrough", {})
-      .then(({ result, state }) => {
-        setState(state);
-        setMessage(
-          result.success
-            ? `Đột phá thành công: ${REALMS[result.realmAfter]?.name}!`
-            : `Đột phá thất bại, mất ${fmt(result.lostExp)} tu vi và bị Tâm ma trong trận tới.`,
-        );
-      })
-      .catch((e: unknown) => setMessage(errText(e)))
-      .finally(() => setBusy(false));
-  };
-
+  const full = !last && me.cultivationExp >= realm.expToNext;
   return (
     <Card className="flex flex-col gap-2">
-      <p className="m-0 text-2xl text-gold">{realm.name}</p>
+      <CharacterPicker player={player} />
       <ProgressBar
-        value={last ? 1 : player.cultivationExp / realm.expToNext}
+        value={last ? 1 : me.cultivationExp / realm.expToNext}
         label="Tu vi"
         color="var(--color-qi)"
       />
       <p className="m-0 text-lg text-muted">
-        <SmallIcon icon="tu-vi" /> Tu vi {fmt(player.cultivationExp)}
+        <SmallIcon icon="tu-vi" /> Tu vi {fmt(me.cultivationExp)}
         {last ? "" : ` / ${fmt(realm.expToNext)}`}
-        {target ? " · đã tới bình cảnh" : ""}
+        {full ? " · đã tới bình cảnh" : ""}
       </p>
-      {target ? (
-        <>
-          <p className="m-0 text-lg">
-            Đột phá {target.majorName}:{" "}
-            {best ? (
-              <>
-                dùng {pillName} {QUALITIES.find((q) => q.id === best.quality)?.name} (còn{" "}
-                {pills.reduce((a, s) => a + s.qty, 0)}), tỉ lệ{" "}
-                <span className="text-gold">{Math.round((chance ?? 0) * 100)}%</span>
-              </>
-            ) : (
-              <span className="text-muted">cần {pillName}, luyện ở mục Luyện đan</span>
-            )}
-          </p>
-          <Button variant="gold" disabled={busy || !best} onClick={doBreak}>
-            Đột phá
-          </Button>
-        </>
-      ) : gate && pills.length > 0 ? (
-        <p className="m-0 text-lg text-muted">
-          Có sẵn {pillName} ×{pills.reduce((a, s) => a + s.qty, 0)} cho {gate.majorName}
-        </p>
-      ) : null}
-      {heartDemon ? (
-        <p className="m-0 text-lg text-[#f87171]">
-          Tâm ma: {heartDemon.value}% sát thương trong {heartDemon.runsLeft} trận tới
-        </p>
-      ) : null}
-      {message ? <p className="m-0 text-lg text-gold">{message}</p> : null}
+      <DoKiepPanel
+        key={me.id}
+        characterId={me.id}
+        realmLevel={me.realmLevel}
+        cultivationExp={me.cultivationExp}
+        buffs={player.buffs.filter((b) => (b.characterId ?? me.id) === me.id)}
+        stacks={player.stacks}
+      />
     </Card>
   );
 }

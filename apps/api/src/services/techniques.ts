@@ -18,6 +18,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { currencies, eventLog, stacks, techniques } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { highestRealmOf, unlockedCharacter, updateCharacter } from "./characters.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 type Row = typeof techniques.$inferSelect;
@@ -26,7 +27,6 @@ export const toTechniqueView = (r: Row): TechniqueView => ({
   techniqueId: r.techniqueId,
   quality: QualityIdSchema.parse(r.quality),
   layer: r.layer,
-  equipped: r.equipped,
 });
 
 const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
@@ -44,19 +44,15 @@ export async function listTechniques(db: Db | Tx, playerId: string): Promise<Tec
     .sort((a, b) => (order.get(a.techniqueId) ?? 0) - (order.get(b.techniqueId) ?? 0));
 }
 
-/** Công pháp đang lắp, đưa vào computeStats khi vào trận. */
-export async function equippedTechniques(tx: Tx, playerId: string): Promise<EquippedTechnique[]> {
-  const rows = await tx
-    .select()
-    .from(techniques)
-    .where(and(eq(techniques.playerId, playerId), eq(techniques.equipped, true)));
-  return rows
-    .filter((r) => GAME_DATA.techniques.some((t) => t.id === r.techniqueId))
-    .map((r) => ({
-      techniqueId: r.techniqueId,
-      quality: QualityIdSchema.parse(r.quality),
-      layer: r.layer,
-    }));
+/** Công pháp một tu sĩ đang lắp (characters.techniques), đưa vào computeStats khi vào trận. */
+export async function equippedTechniques(
+  tx: Tx,
+  playerId: string,
+  ids: readonly string[],
+): Promise<EquippedTechnique[]> {
+  return (await listTechniques(tx, playerId)).filter(
+    (t) => ids.includes(t.techniqueId) && GAME_DATA.techniques.some((d) => d.id === t.techniqueId),
+  );
 }
 
 async function own(tx: Tx, playerId: string, techniqueId: string): Promise<Row> {
@@ -77,7 +73,7 @@ export async function learnTechnique(db: Db, req: LearnTechniqueRequest): Promis
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
     const def = definition(req.techniqueId);
-    if (!canLearnTechnique(p.realmLevel, req.quality)) {
+    if (!canLearnTechnique(await highestRealmOf(tx, p.id), req.quality)) {
       const need = REALMS[techniqueMinRealm(req.quality)]?.name ?? "";
       throw new AppError("REALM_TOO_LOW", 403, `Cần đạt ${need} mới học được công pháp phẩm này`);
     }
@@ -124,13 +120,18 @@ export async function learnTechnique(db: Db, req: LearnTechniqueRequest): Promis
   });
 }
 
-/** POST /techniques/:id/equip: không vượt số ô của loại đó (mục 1.6). */
-export async function equipTechnique(db: Db, techniqueId: string): Promise<TechniqueResult> {
+/** POST /techniques/:id/equip: tu sĩ lắp công pháp, không vượt số ô của loại đó (mục 1.6). */
+export async function equipTechnique(
+  db: Db,
+  techniqueId: string,
+  characterId: string,
+): Promise<TechniqueResult> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
     const row = await own(tx, p.id, techniqueId);
-    if (!row.equipped) {
-      const worn = await equippedTechniques(tx, p.id);
+    const c = await unlockedCharacter(tx, p.id, characterId);
+    if (!c.techniques.includes(techniqueId)) {
+      const worn = await equippedTechniques(tx, p.id, c.techniques);
       const list = [...worn, row].map((t) => ({
         techniqueId: t.techniqueId,
         kind: definition(t.techniqueId).kind,
@@ -143,28 +144,27 @@ export async function equipTechnique(db: Db, techniqueId: string): Promise<Techn
           `Đã lắp đủ ${TECHNIQUE_RULES.slots[kind]} ô loại này, tháo bớt trước`,
         );
       }
+      await updateCharacter(tx, p.id, characterId, {
+        techniques: list.map((t) => t.techniqueId),
+      });
     }
-    const [updated] = await tx
-      .update(techniques)
-      .set({ equipped: true })
-      .where(and(eq(techniques.playerId, p.id), eq(techniques.techniqueId, techniqueId)))
-      .returning();
-    if (!updated) throw new Error("không lắp được công pháp");
-    return { technique: toTechniqueView(updated), cost: 0 };
+    return { technique: toTechniqueView(row), cost: 0 };
   });
 }
 
-export async function unequipTechnique(db: Db, techniqueId: string): Promise<TechniqueResult> {
+export async function unequipTechnique(
+  db: Db,
+  techniqueId: string,
+  characterId: string,
+): Promise<TechniqueResult> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
-    await own(tx, p.id, techniqueId);
-    const [updated] = await tx
-      .update(techniques)
-      .set({ equipped: false })
-      .where(and(eq(techniques.playerId, p.id), eq(techniques.techniqueId, techniqueId)))
-      .returning();
-    if (!updated) throw new Error("không tháo được công pháp");
-    return { technique: toTechniqueView(updated), cost: 0 };
+    const row = await own(tx, p.id, techniqueId);
+    const c = await unlockedCharacter(tx, p.id, characterId);
+    await updateCharacter(tx, p.id, characterId, {
+      techniques: c.techniques.filter((id) => id !== techniqueId),
+    });
+    return { technique: toTechniqueView(row), cost: 0 };
   });
 }
 

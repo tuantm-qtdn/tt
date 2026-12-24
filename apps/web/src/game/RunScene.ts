@@ -13,6 +13,7 @@ import {
   dollSheet,
 } from "./doll-anim.ts";
 import { type Gait, gaitAt, gaitOf, type Motion } from "./gaits.ts";
+import { ALCHEMY_SHEET, HERB_BAG } from "./icon-sheets.ts";
 import { MoveInput } from "./input.ts";
 import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim/arsenal.ts";
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
@@ -37,12 +38,15 @@ export interface RunSceneOptions {
   prepare: (viewW: number, viewH: number) => { world: World; recorder: Recorder | null };
   /** Lưu nhật ký; chỉ có ở trận qua server. */
   persist?: (log: RunLog) => void;
+  /** Trận có thưởng: cho thấy thảo dược rơi từ tinh anh và boss. */
+  herbDrops?: boolean;
   /** Mở màn ở trạng thái tạm dừng (chơi tiếp sau khi mở lại app). */
   startPaused?: boolean;
 }
 const ONE_SHOT_POOL = 48;
 const NUMBER_LIFE = 0.6;
 const ATLAS = "sprites";
+const HERB_TEXTURE = "alchemy";
 const FLASH_SEC = 0.08;
 const BORN_SEC = 0.22;
 const CORPSE_SEC = 0.28;
@@ -137,6 +141,7 @@ export class RunScene extends Phaser.Scene {
   private fxKeyByIndex: readonly string[] = FX_MANIFEST.map((f) => f.key);
   private acc = 0;
   private hudAt = 0;
+  private herbSeen = { elites: 0, boss: false };
   private speed = 1;
   private god = false;
   private shownLevelUp = false;
@@ -181,6 +186,10 @@ export class RunScene extends Phaser.Scene {
 
   preload(): void {
     this.load.atlas(ATLAS, "/sprites/atlas.png", "/sprites/atlas.json");
+    this.load.spritesheet(HERB_TEXTURE, `/sprites/${ALCHEMY_SHEET.file}`, {
+      frameWidth: ALCHEMY_SHEET.cell,
+      frameHeight: ALCHEMY_SHEET.cell,
+    });
     const doll = dollSheet(this.opts.characterId);
     this.load.spritesheet(doll, `/sprites/${doll}.png`, {
       frameWidth: DOLL_FRAME.w,
@@ -228,6 +237,8 @@ export class RunScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const prepared = this.opts.prepare(cam.width, cam.height);
     this.world = prepared.world;
+    // Chơi tiếp trận dở: tinh anh hạ từ trước không rơi lại.
+    this.herbSeen = { elites: this.world.elitesKilled, boss: this.world.bossKilled };
     this.recorder = prepared.recorder;
     const w = this.world;
     this.shownFloor = w.floorsCleared;
@@ -623,6 +634,41 @@ export class RunScene extends Phaser.Scene {
     this.corpseLife[k] = CORPSE_SEC;
   }
 
+  /**
+   * Tinh anh và boss vừa chết: thảo dược bay về tu sĩ. Chỉ là hình, số thật do server tính cuối
+   * trận từ chính số tinh anh và boss đã hạ, nên không đụng tới World.
+   */
+  private dropHerb(x: number, y: number): void {
+    const { elitesKilled, bossKilled } = this.world;
+    const boss = bossKilled && !this.herbSeen.boss;
+    const elite = elitesKilled > this.herbSeen.elites;
+    if (!boss && !elite) return;
+    this.herbSeen = { elites: elitesKilled, boss: bossKilled };
+    if (!this.opts.herbDrops) return;
+    const code = boss ? "loi-am-thao" : HERB_BAG;
+    const img = this.add.image(x, y, HERB_TEXTURE, ALCHEMY_SHEET.keys.indexOf(code)).setDepth(26);
+    this.tweens.add({ targets: img, y: y - 34, duration: 380, ease: "Quad.easeOut" });
+    const from = { x, y: y - 34 };
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      delay: 700,
+      duration: 420,
+      ease: "Quad.easeIn",
+      onUpdate: (tw) => {
+        const k = tw.getValue() ?? 1;
+        img.setPosition(
+          from.x + (this.world.px - from.x) * k,
+          from.y + (this.world.py - from.y) * k,
+        );
+      },
+      onComplete: () => {
+        img.destroy();
+        audio.play("nhat-do");
+      },
+    });
+  }
+
   /** Yêu thú chết thì bẹp xuống rồi mờ đi. */
   private syncCorpses(dt: number): void {
     for (let k = 0; k < CORPSE_POOL; k++) {
@@ -892,6 +938,7 @@ export class RunScene extends Phaser.Scene {
         if (!s.visible) s.setVisible(true);
       } else if (s.visible) {
         this.dropCorpse(s, this.monsterScale[i] ?? 1);
+        this.dropHerb(s.x, s.y);
         s.setVisible(false).clearTint();
         this.monsterFlash[i] = 0;
       }

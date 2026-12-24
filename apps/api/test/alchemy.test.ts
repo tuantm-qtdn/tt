@@ -1,6 +1,6 @@
 import { type RunResult } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { players } from "../src/db/schema.ts";
+import { characters, players } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -44,7 +44,14 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
     const out = (await call("POST", `/runs/${run.id}/finish`, { result: victory })).json().data;
     const herbs = out.stacks.filter((s: { code: string }) => !s.code.startsWith("bi-tich-"));
     // 16 phút / 3 + 4 tinh anh + 2 thắng = 11 cây.
-    expect(herbs.reduce((a: number, s: { qty: number }) => a + s.qty, 0)).toBe(11);
+    const count = (boss: boolean) =>
+      herbs
+        .filter((s: { code: string }) => (s.code === "loi-am-thao") === boss)
+        .reduce((a: number, s: { qty: number }) => a + s.qty, 0);
+    expect(count(false)).toBe(11);
+    // Boss chắc rơi 2 Lôi Âm Thảo, mỗi tinh anh có thể thêm một.
+    expect(count(true)).toBeGreaterThanOrEqual(2);
+    expect(count(true)).toBeLessThanOrEqual(6);
   });
 
   it("thiếu thảo dược thì báo lỗi, không trừ gì", async () => {
@@ -93,10 +100,16 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
   });
 
   it("tu vi đan cộng tu vi và đan độc; trận xong đan độc giảm một nấc", async () => {
-    await database.db.update(players).set({ realmLevel: 0, cultivationExp: "0", pillToxicity: 0 });
+    await database.db.update(characters).set({ realmLevel: 0, cultivationExp: "0" });
+    await database.db.update(players).set({ pillToxicity: 0 });
     await grant([{ code: "tu-khi-dan", quality: "pham", qty: 3 }]);
     const r = (
-      await call("POST", "/pills/use", { code: "tu-khi-dan", quality: "pham", qty: 3 })
+      await call("POST", "/pills/use", {
+        characterId: "kiem-tu",
+        code: "tu-khi-dan",
+        quality: "pham",
+        qty: 3,
+      })
     ).json().data;
     expect(r).toMatchObject({ kind: "cultivation", used: 3, toxicity: 3 });
     expect(r.cultivationExp).toBeGreaterThan(0);
@@ -110,8 +123,13 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
 
   it("buff đan có trong POST /runs và hết sau đúng số trận", async () => {
     await grant([{ code: "phong-hanh-dan", quality: "pham", qty: 1 }]);
-    const r = (await call("POST", "/pills/use", { code: "phong-hanh-dan", quality: "pham" })).json()
-      .data;
+    const r = (
+      await call("POST", "/pills/use", {
+        characterId: "kiem-tu",
+        code: "phong-hanh-dan",
+        quality: "pham",
+      })
+    ).json().data;
     expect(r.buff).toEqual({ code: "phong-hanh-dan", value: 8, runsLeft: 2 });
     for (let i = 0; i < 2; i++) {
       const run = (
@@ -130,21 +148,44 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
 
   it("đan đột phá không dùng trực tiếp; tẩy tủy cần Thiên phẩm; hết đan thì NO_PILL", async () => {
     expect(
-      errCode(await call("POST", "/pills/use", { code: "truc-co-dan", quality: "pham" })),
+      errCode(
+        await call("POST", "/pills/use", {
+          characterId: "kiem-tu",
+          code: "truc-co-dan",
+          quality: "pham",
+        }),
+      ),
     ).toBe("PILL_NOT_USABLE");
     await grant([
       { code: "tay-tuy-dan", quality: "dia", qty: 1 },
       { code: "tay-tuy-dan", quality: "thien", qty: 1 },
     ]);
-    expect(errCode(await call("POST", "/pills/use", { code: "tay-tuy-dan", quality: "dia" }))).toBe(
-      "QUALITY_TOO_LOW",
-    );
-    const r = (await call("POST", "/pills/use", { code: "tay-tuy-dan", quality: "thien" })).json()
-      .data;
+    expect(
+      errCode(
+        await call("POST", "/pills/use", {
+          characterId: "kiem-tu",
+          code: "tay-tuy-dan",
+          quality: "dia",
+        }),
+      ),
+    ).toBe("QUALITY_TOO_LOW");
+    const r = (
+      await call("POST", "/pills/use", {
+        characterId: "kiem-tu",
+        code: "tay-tuy-dan",
+        quality: "thien",
+      })
+    ).json().data;
     expect(r.kind).toBe("reroot");
     expect((await state()).spiritRoot.elements).toEqual(r.spiritRoot);
     expect(
-      errCode(await call("POST", "/pills/use", { code: "tay-tuy-dan", quality: "thien" })),
+      errCode(
+        await call("POST", "/pills/use", {
+          characterId: "kiem-tu",
+          code: "tay-tuy-dan",
+          quality: "thien",
+        }),
+      ),
     ).toBe("NO_PILL");
   });
 });

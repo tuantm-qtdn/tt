@@ -1,4 +1,5 @@
 import {
+  CHARACTER_TIERS,
   ALCHEMY_RULES,
   BREAKTHROUGH_RULES,
   ELEMENT_COUNTERS,
@@ -20,10 +21,12 @@ import {
   TECHNIQUE_KINDS,
   TECHNIQUE_RULES,
   ZONE_LADDER,
+  TRIBULATION_PILLS,
 } from "@tt/shared";
 import type { ReactNode } from "react";
 import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { MODES } from "./mode-text.ts";
+import { supportText } from "./pill-text.ts";
 
 /**
  * Nội dung hướng dẫn chơi. Số liệu, tên giới, chế độ và công thức lấy thẳng từ dữ liệu game, nên
@@ -78,7 +81,7 @@ function BatDau() {
       </li>
       <li>
         Tu vi đầy ở {REALMS.find((r) => r.level + 1 === FIRST_GATE?.level)?.name} thì luyện{" "}
-        {FIRST_GATE?.majorName} Đan rồi đột phá để mở giới và tu sĩ mới.
+        {FIRST_GATE?.majorName} Đan rồi độ kiếp để mở giới và tu sĩ mới.
       </li>
     </List>
   );
@@ -180,11 +183,21 @@ function NguHanh() {
   );
 }
 
+const TIERS = Object.entries(CHARACTER_TIERS).map(([id, t]) => ({
+  ...t,
+  names: GAME_DATA.characters.filter((c) => c.tier === id).map((c) => c.name),
+}));
+
 function CanhGioi() {
   const b = BREAKTHROUGH_RULES;
   const gates = REALMS.filter((r) => r.breakthrough);
   return (
     <>
+      <P>
+        <B>Mỗi tu sĩ tu luyện riêng:</B> cảnh giới, tu vi, Đạo chủng, công pháp đang lắp và giới vào
+        được đều của riêng từng người. Tu sĩ mới bắt đầu từ {REALMS[0]?.name}. Linh căn, linh mạch,
+        linh thạch, kho đồ, đan và công pháp đã học thì dùng chung.
+      </P>
       <P>
         <B>Tu vi</B> nhận sau mỗi trận theo thời gian sống, số tinh anh, boss và cấp giới. Đủ tu vi
         thì tự lên bậc nhỏ, chỉ số gốc tăng theo.
@@ -194,7 +207,7 @@ function CanhGioi() {
         {SPIRIT_ROOTS.map((r) => `${r.name} ×${num(r.cultivationMultiplier)}`).join(", ")}.
       </P>
       <P>
-        <B>Đột phá</B> cần khi sang đại cảnh giới mới. Lúc tu vi đầy, phần dư sẽ mất, nên hãy luyện
+        <B>Độ kiếp</B> cần khi sang đại cảnh giới mới. Lúc tu vi đầy, phần dư sẽ mất, nên hãy luyện
         sẵn đan. Đan phẩm cao hơn thì mỗi bậc phẩm thêm {pct(b.pillQualityBonus)}, tối đa{" "}
         {pct(b.maxChance)}.
       </P>
@@ -203,13 +216,18 @@ function CanhGioi() {
         {gates.map((g) => `${g.majorName} ${pct(g.breakthrough?.baseChance ?? 0)}`).join(", ")}.
       </P>
       <P>
+        <B>Đan hỗ trợ</B> uống kèm khi độ kiếp, mỗi loại một viên:{" "}
+        {TRIBULATION_PILLS.map((p) => `${p.name} (${supportText(p.id, "pham")})`).join("; ")}. Phẩm
+        càng cao càng mạnh. Đều cần Lôi Âm Thảo, chỉ rơi từ boss và tinh anh.
+      </P>
+      <P>
         Thất bại thì mất đan, mất {pct(b.failExpLoss)} tu vi và bị Tâm ma: sát thương{" "}
         {b.heartDemon.damagePct}% trong {b.heartDemon.runs} trận kế tiếp.
       </P>
       <P>
         <B>Đạo chủng:</B> mỗi lần lên đại cảnh giới phải chọn một trong ba năng lực, thiên về Công,
-        Thủ hoặc Cơ duyên. Có tác dụng với mọi tu sĩ và không đổi lại được. Xem trước các lựa chọn ở
-        mục Đạo chủng trong Động phủ.
+        Thủ hoặc Cơ duyên. Chỉ có tác dụng với tu sĩ đã chọn và không đổi lại được. Xem trước các
+        lựa chọn ở mục Đạo chủng trong Động phủ.
       </P>
     </>
   );
@@ -285,7 +303,10 @@ function LuyenDan() {
           thì đan kém tác dụng dần. Mỗi trận giảm {a.toxicity.decayPerRun}.
         </li>
         <li>
-          <B>Đột phá đan:</B> bắt buộc có khi đột phá.
+          <B>Đan độ kiếp:</B> bắt buộc có khi độ kiếp, mỗi đại cảnh giới một loại.
+        </li>
+        <li>
+          <B>Đan hỗ trợ độ kiếp:</B> tăng tỉ lệ thành công hoặc giảm mất mát khi thất bại.
         </li>
         <li>
           <B>Buff đan:</B> tăng sức cho một hai trận kế tiếp. Uống trước khi đánh giới khó.
@@ -310,6 +331,10 @@ function ManhLen() {
         tủy để lấy lại toàn bộ linh thạch.
       </li>
       <li>
+        <B>Bảo Các:</B> mua rương bằng linh thạch để lấy thảo dược, bí tịch hoặc trang bị. Tỉ lệ ghi
+        ngay trong màn. Phá đảo giới cao hơn thì đồ trong rương tốt hơn, giá cũng tăng.
+      </li>
+      <li>
         <B>Kinh mạch:</B> của riêng từng tu sĩ, mở ở tab Tu sĩ. Chơi tu sĩ nào thì tu sĩ đó lên cấp
         thông thạo và có điểm.
       </li>
@@ -320,7 +345,12 @@ function ManhLen() {
         <B>Chỉ số:</B> xem ở tab Tu sĩ, bấm một dòng để biết nó đến từ đâu.
       </li>
       <li>
-        <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa.
+        <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa. Bậc càng cao càng khó mở và
+        càng mạnh:{" "}
+        {TIERS.map(
+          (t) => `${t.name} (${t.names.join(", ")}${t.power > 0 ? `, +${t.power}%` : ""})`,
+        ).join("; ")}
+        . Phần trăm cộng vào sinh lực và công.
       </li>
     </List>
   );
@@ -379,7 +409,7 @@ function MacKet() {
         nâng một ít. Để ý hệ khắc.
       </li>
       <li>
-        <B>Tu vi không tăng:</B> bạn đang ở bình cảnh, cần đột phá.
+        <B>Tu vi không tăng:</B> bạn đang ở bình cảnh, cần độ kiếp.
       </li>
       <li>
         <B>Thiếu tinh thiết:</B> phân giải đồ phẩm thấp ở Hành trang.
@@ -400,7 +430,7 @@ export const GUIDE: readonly GuideSection[] = [
   { id: "trong-tran", title: "Trong trận", inRun: true, body: TrongTran },
   { id: "dung-hop", title: "Dung hợp thần thông", inRun: true, body: DungHop },
   { id: "ngu-hanh", title: "Ngũ hành tương khắc", inRun: true, body: NguHanh },
-  { id: "canh-gioi", title: "Tu vi và đột phá", inRun: false, body: CanhGioi },
+  { id: "canh-gioi", title: "Tu vi và độ kiếp", inRun: false, body: CanhGioi },
   { id: "trang-bi", title: "Trang bị", inRun: false, body: TrangBi },
   { id: "cong-phap", title: "Công pháp", inRun: false, body: CongPhap },
   { id: "luyen-dan", title: "Luyện đan", inRun: false, body: LuyenDan },
