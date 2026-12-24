@@ -1,6 +1,7 @@
 import {
   type CustomRules,
   type DailyView,
+  difficultyOf,
   difficultyUnlocked,
   GAME_DATA,
   modeRules,
@@ -12,12 +13,16 @@ import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { usePlayer } from "../api/game.tsx";
+import { useInventory } from "../api/inventory.ts";
+import { useSheet } from "../api/sheet.ts";
 import { useStartRun } from "../api/start-run.ts";
+import { readLastRun } from "../app/last-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
+import { LucChienBar } from "../components/ui/LucChien.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
@@ -29,28 +34,37 @@ import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
 export function VaoTranPage() {
   const player = usePlayer();
+  const { items } = useInventory();
+  // Mở màn là có sẵn giới, độ khó, chế độ của trận trước.
+  const [last] = useState(readLastRun);
   const [params] = useSearchParams();
   const zones = ZONE_LADDER;
-  const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
+  const [zoneId, setZoneId] = useState(
+    zones.find((z) => z.id === last?.zoneId)?.id ?? zones[0]?.id ?? "",
+  );
   const me = useSelectedRow(player);
   const characterId = me.id;
+  const summary = useSheet(player, characterId, items);
   const { start: startRun, busy, error: startError } = useStartRun();
   const [dailyError, setDailyError] = useState<string | null>(null);
   const error = startError ?? dailyError;
   const [mode, setMode] = useState<RunMode>(
     // Leo xong một lượt thì quay lại đúng chế độ tháp.
-    params.get("mode") === "leo-thap" ? "leo-thap" : "thuong",
+    params.get("mode") === "leo-thap"
+      ? "leo-thap"
+      : !last || difficultyOf(last.mode)
+        ? "thuong"
+        : last.mode,
   );
   // Bậc độ khó đang xem ở Lịch luyện; đổi giới thì giữ nguyên nếu giới mới đã mở bậc đó.
-  const [level, setLevel] = useState<RunMode>("thuong");
+  const [level, setLevel] = useState<RunMode>(
+    last && difficultyOf(last.mode) ? last.mode : "thuong",
+  );
   const [towerPick, setTowerPick] = useState<string | null>(null);
   const [daily, setDaily] = useState<DailyView | null>(null);
-  const [custom, setCustom] = useState<CustomRules>({
-    hpMult: 1,
-    speedMult: 1,
-    densityMult: 1,
-    durationSec: 600,
-  });
+  const [custom, setCustom] = useState<CustomRules>(
+    last?.custom ?? { hpMult: 1, speedMult: 1, densityMult: 1, durationSec: 600 },
+  );
 
   useEffect(() => {
     if (mode !== "ngay" || daily) return;
@@ -135,6 +149,7 @@ export function VaoTranPage() {
         <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
           <CharacterPicker player={player} against={target?.element} />
           <CharacterNote id={characterId} />
+          {summary ? <LucChienBar {...summary} /> : null}
         </section>
       )}
 

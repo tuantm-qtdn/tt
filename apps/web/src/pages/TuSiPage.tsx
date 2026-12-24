@@ -1,7 +1,6 @@
 import {
   type Character,
   type CharacterSheet,
-  characterSheet,
   CHARACTER_TIERS,
   characterRow,
   characterUnlock,
@@ -18,16 +17,18 @@ import {
   characterElement,
   ELEMENT_COUNTERS,
 } from "@tt/shared";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
+import { useSheet } from "../api/sheet.ts";
 import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
 import { counterOf, ElementTag } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ItemCell } from "../components/ui/ItemCell.tsx";
+import { LucChienTable } from "../components/ui/LucChien.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
 import { CharacterIcon, ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -54,7 +55,7 @@ export function masteryView(
   };
 }
 
-type View = "stats" | "talent" | "dao";
+type View = "power" | "stats" | "talent" | "dao";
 
 /** Màn Tu sĩ (mục 1.8b, 2.7): chọn tu sĩ, đồ đang mặc, chỉ số, thiên phú, đạo tâm, kinh mạch. */
 export function TuSiPage() {
@@ -150,20 +151,11 @@ function Unlocked({
   items: ItemView[] | null;
 }) {
   const navigate = useNavigate();
-  const [view, setView] = useState<View>("stats");
+  const [view, setView] = useState<View>("power");
   const row = characterRow(player, c.id);
   const m = masteryView(c.id, row.masteryExp, row.meridians);
-  const sheet = useMemo(
-    () =>
-      items &&
-      characterSheet(
-        player,
-        c.id,
-        items.filter((i) => i.equippedBy === c.id),
-        GAME_DATA,
-      ),
-    [player, c.id, items],
-  );
+  const summary = useSheet(player, c.id, items);
+  const sheet = summary?.sheet;
 
   const column = (slots: typeof GEAR_SLOTS) => (
     <div className="flex flex-col gap-1.5">
@@ -215,6 +207,7 @@ function Unlocked({
       <Segmented
         label="Thông tin tu sĩ"
         options={[
+          ["power", "Sức mạnh"],
           ["stats", "Chỉ số"],
           ["talent", "Thiên phú"],
           ["dao", "Đạo tâm"],
@@ -222,11 +215,13 @@ function Unlocked({
         value={view}
         onChange={setView}
       />
-      {view === "stats" ? (
-        sheet ? (
-          <Stats sheet={sheet} />
-        ) : (
+      {view === "power" || view === "stats" ? (
+        !summary ? (
           <p className="m-0 text-lg text-muted">Đang xem mạch…</p>
+        ) : view === "power" ? (
+          <LucChienTable {...summary} characterId={c.id} />
+        ) : (
+          <Stats sheet={summary.sheet} />
         )
       ) : view === "talent" ? (
         <Card className="flex flex-col gap-2 text-lg">

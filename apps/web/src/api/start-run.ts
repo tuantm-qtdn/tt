@@ -1,7 +1,7 @@
-import type { ActiveRun } from "@tt/shared";
+import type { ActiveRun, StartRunRequest } from "@tt/shared";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
-import { saveLastRun, type StartRunBody } from "../app/last-run.ts";
+import { rememberRun } from "../app/last-run.ts";
 import { clearRunLog } from "../game/run-store.ts";
 import { api } from "./client.ts";
 import { useGame } from "./game.tsx";
@@ -13,12 +13,12 @@ export function useStartRun() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const start = useCallback(
-    async (body: StartRunBody) => {
+    async (body: StartRunRequest) => {
       setBusy(true);
       setError(null);
       try {
         await api<ActiveRun>("POST", "/runs", body);
-        saveLastRun(body);
+        rememberRun(body);
         await clearRunLog();
         await refresh();
         await navigate("/run");
