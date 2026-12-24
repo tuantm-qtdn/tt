@@ -7,10 +7,16 @@ import {
   CreatePlayerRequest,
   ResetRequest,
   DevGrantRequest,
+  EquipPetRequest,
   EquipRequest,
+  FeedPetRequest,
+  FusePetRequest,
+  HatchRequest,
   InventoryQuery,
   LockRequest,
   UnequipRequest,
+  LeaderboardQuery,
+  type LoginError,
   LoginRequest,
   CraftRequest,
   UsePillRequest,
@@ -25,6 +31,18 @@ import { z } from "zod";
 import { type Auth, LoginThrottle, SESSION_COOKIE } from "../auth.ts";
 import type { Db } from "../db/client.ts";
 import { AppError } from "../errors.ts";
+import { type GoogleAuth, packAttempt, safeEqual, unpackAttempt } from "../google.ts";
+import { runAs, type Session } from "../session.ts";
+import {
+  claimLegacyPlayer,
+  closeSession,
+  findSession,
+  getAccount,
+  openSession,
+  passwordOpen,
+  signIn,
+} from "../services/accounts.ts";
+import { getLeaderboard } from "../services/leaderboard.ts";
 import { createPlayer, loadState, rerollSpiritRoot } from "../services/player.ts";
 import { chooseDaoSeed, doBreakthrough } from "../services/cultivation.ts";
 import {
@@ -38,6 +56,7 @@ import {
 import { devGrant } from "../services/dev.ts";
 import { craftPills, usePill } from "../services/alchemy.ts";
 import { resetMeta, upgradeMeta } from "../services/meta.ts";
+import { claimPet, equipPet, feed, fusePet, hatchEggs } from "../services/pets.ts";
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
 import { claimAchievements } from "../services/achievements.ts";
@@ -63,8 +82,12 @@ import {
 
 export interface ApiDeps {
   db: Db;
-  /** null khi chưa đặt APP_PASSWORD: mọi request đều 401, đăng nhập trả 503. */
+  /** Mật khẩu của hồ sơ gốc. null khi chưa đặt APP_PASSWORD: đăng nhập bằng mật khẩu trả 503. */
   auth: Auth | null;
+  /** null hoặc bỏ trống khi chưa có OAuth client: không có đăng nhập Google. */
+  google?: GoogleAuth | null;
+  /** Chỉ test đặt false, để gửi kết quả trận 16 phút mà không phải chờ 16 phút. */
+  checkRunClock?: boolean;
   secureCookie: boolean;
   now: () => number;
   seed: () => string;
@@ -72,7 +95,23 @@ export interface ApiDeps {
   devRoutes?: boolean;
 }
 
-const PUBLIC = new Set(["/api/v1/auth/login", "/api/v1/auth/logout"]);
+const PUBLIC = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/logout",
+  "/api/v1/auth/config",
+  "/api/v1/auth/google",
+  "/api/v1/auth/google/callback",
+]);
+
+/** Cookie của lần đăng nhập Google đang dở, sống 10 phút. */
+const ATTEMPT_COOKIE = "tt_google";
+const ATTEMPT_PATH = "/api/v1/auth/google";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    player: Session | null;
+  }
+}
 
 function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   const r = schema.safeParse(body ?? {});
@@ -101,15 +140,34 @@ function runId(id: string): string {
 /** Các route dưới /api/v1 (mục 2.4). */
 export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
   const throttle = new LoginThrottle();
+  const checkClock = { checkClock: deps.checkRunClock ?? true };
+
+  /** Phiên mật khẩu cũ (có dấu chấm) chỉ còn giá trị khi hồ sơ gốc chưa nối Gmail. */
+  const passwordSession = async (token: string | undefined): Promise<boolean> =>
+    (deps.auth?.verify(token, deps.now()) ?? false) && (await passwordOpen(deps.db));
+
+  const sessionOf = async (token: string | undefined): Promise<Session | null> => {
+    if (!token) return null;
+    if (token.includes(".")) return (await passwordSession(token)) ? { accountId: null } : null;
+    return findSession(deps.db, token, deps.now());
+  };
+
   const ok = <T>(data: T) => ({ ok: true as const, data });
 
   app.register(
     async (api) => {
+      api.decorateRequest("player", null);
       api.addHook("onRequest", async (req) => {
         const path = req.url.split("?")[0] ?? "";
         if (PUBLIC.has(path)) return;
-        if (!deps.auth?.verify(req.cookies[SESSION_COOKIE], deps.now()))
-          throw new AppError("UNAUTHORIZED", 401, "Chưa đăng nhập");
+        req.player = await sessionOf(req.cookies[SESSION_COOKIE]);
+        if (!req.player) throw new AppError("UNAUTHORIZED", 401, "Chưa đăng nhập");
+      });
+
+      // Từ đây service biết đang phục vụ ai (session.ts). Dùng done để ngữ cảnh theo tới handler.
+      api.addHook("preHandler", (req, _reply, done) => {
+        if (req.player) runAs(req.player, done);
+        else done();
       });
 
       api.setErrorHandler((err, req, reply) => {
@@ -140,12 +198,72 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
           throw new AppError("WRONG_PASSWORD", 401, "Sai mật khẩu");
         }
         throttle.reset();
+        if (!(await passwordOpen(deps.db)))
+          throw new AppError(
+            "UNAUTHORIZED",
+            401,
+            "Hồ sơ này đã nối Gmail, hãy đăng nhập bằng Google",
+          );
         const { token, maxAgeSec } = deps.auth.issue(now);
         setSession(reply, token, maxAgeSec, deps.secureCookie);
         return ok({});
       });
 
-      api.post("/auth/logout", async (_req, reply) => {
+      api.get("/auth/config", async () =>
+        ok({
+          google: Boolean(deps.google),
+          password: deps.auth !== null && (await passwordOpen(deps.db)),
+        }),
+      );
+
+      // Trình duyệt mở thẳng địa chỉ này; ?noi=1 là nối Gmail vào hồ sơ mật khẩu đang mở.
+      api.get<{ Querystring: { noi?: string } }>("/auth/google", async (req, reply) => {
+        if (!deps.google)
+          throw new AppError("GOOGLE_NOT_CONFIGURED", 503, "Server chưa bật đăng nhập Google");
+        const { url, attempt } = deps.google.begin(req.query.noi === "1");
+        setAttempt(reply, packAttempt(attempt), 600, deps.secureCookie);
+        return reply.header("cache-control", "no-store").redirect(url);
+      });
+
+      api.get<{ Querystring: Record<string, unknown> }>(
+        "/auth/google/callback",
+        async (req, reply) => {
+          const attempt = unpackAttempt(req.cookies[ATTEMPT_COOKIE]);
+          setAttempt(reply, "", 0, deps.secureCookie);
+          void reply.header("cache-control", "no-store");
+          const home = attempt?.link ? "/them/cai-dat" : "/";
+          const fail = (why: LoginError) => reply.redirect(`${home}?dang-nhap=${why}`);
+          const { state, code, error } = req.query;
+          if (!deps.google || !attempt || typeof state !== "string") return fail("loi");
+          if (!safeEqual(state, attempt.state)) return fail("loi");
+          if (error === "access_denied") return fail("huy");
+          if (typeof code !== "string") return fail("loi");
+          try {
+            const user = await deps.google.finish(code, attempt, deps.now());
+            const linking = attempt.link && (await passwordSession(req.cookies[SESSION_COOKIE]));
+            if (attempt.link && !linking) return fail("loi");
+            const accountId = await signIn(deps.db, user, deps.now());
+            if (linking) await claimLegacyPlayer(deps.db, accountId);
+            const { token, maxAgeSec } = await openSession(deps.db, accountId, deps.now());
+            setSession(reply, token, maxAgeSec, deps.secureCookie);
+            return reply.redirect(home);
+          } catch (e) {
+            if (e instanceof AppError && e.code === "PLAYER_EXISTS") return fail("da-co-ho-so");
+            req.log.error(e, "đăng nhập Google lỗi");
+            return fail("loi");
+          }
+        },
+      );
+
+      api.get("/account", async () => ok(await getAccount(deps.db, Boolean(deps.google))));
+
+      api.get("/leaderboard", async (req) =>
+        ok(await getLeaderboard(deps.db, parse(LeaderboardQuery, req.query).board)),
+      );
+
+      api.post("/auth/logout", async (req, reply) => {
+        const token = req.cookies[SESSION_COOKIE];
+        if (token && !token.includes(".")) await closeSession(deps.db, token);
         setSession(reply, "", 0, deps.secureCookie);
         return ok({});
       });
@@ -278,6 +396,21 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         return ok(await openMeridian(deps.db, id, body.nodeId));
       });
 
+      const petId = (params: unknown) => parse(z.object({ id: Id }), params).id;
+      api.post("/pets/hatch", async (req) =>
+        ok(await hatchEggs(deps.db, parse(HatchRequest, req.body), deps.seed())),
+      );
+      api.post("/pets/:id/claim", async (req) => ok(await claimPet(deps.db, petId(req.params))));
+      api.post("/pets/:id/equip", async (req) =>
+        ok(await equipPet(deps.db, petId(req.params), parse(EquipPetRequest, req.body).slot)),
+      );
+      api.post("/pets/:id/fuse", async (req) =>
+        ok(await fusePet(deps.db, petId(req.params), parse(FusePetRequest, req.body).quality)),
+      );
+      api.post("/pets/:id/feed", async (req) =>
+        ok(await feed(deps.db, petId(req.params), parse(FeedPetRequest, req.body))),
+      );
+
       if (deps.devRoutes)
         api.post("/dev/grant", async (req) => {
           return ok(await devGrant(deps.db, parse(DevGrantRequest, req.body ?? {}), deps.seed()));
@@ -301,14 +434,24 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post<{ Params: { id: string } }>("/runs/:id/finish", async (req) => {
         const body = parse(z.object({ result: z.unknown() }), req.body);
         return ok(
-          await endRun(deps.db, runId(req.params.id), { kind: "finish", result: body.result }),
+          await endRun(
+            deps.db,
+            runId(req.params.id),
+            { kind: "finish", result: body.result },
+            checkClock,
+          ),
         );
       });
 
       api.post<{ Params: { id: string } }>("/runs/:id/abandon", async (req) => {
         const body = parse(AbandonRunRequest, req.body);
         return ok(
-          await endRun(deps.db, runId(req.params.id), { kind: "abandon", result: body.result }),
+          await endRun(
+            deps.db,
+            runId(req.params.id),
+            { kind: "abandon", result: body.result },
+            checkClock,
+          ),
         );
       });
     },
@@ -319,6 +462,16 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
 function setSession(reply: FastifyReply, token: string, maxAge: number, secure: boolean) {
   reply.setCookie(SESSION_COOKIE, token, {
     path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    maxAge,
+  });
+}
+
+function setAttempt(reply: FastifyReply, value: string, maxAge: number, secure: boolean) {
+  reply.setCookie(ATTEMPT_COOKIE, value, {
+    path: ATTEMPT_PATH,
     httpOnly: true,
     sameSite: "lax",
     secure,

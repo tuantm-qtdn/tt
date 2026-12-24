@@ -17,8 +17,41 @@ import {
 /** Số lớn (tu vi, linh thạch) lưu numeric, đọc ra dạng chuỗi để không mất chính xác (mục 2.5). */
 const bigAmount = (name: string) => numeric(name, { precision: 40, scale: 0 });
 
+/** Tài khoản đăng nhập bằng Google. Mỗi tài khoản có tối đa một hồ sơ (players.account_id). */
+export const accounts = pgTable("accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Mã cố định của tài khoản Google; email có thể đổi nên chỉ để hiện cho chính chủ. */
+  googleSub: text("google_sub").notNull().unique(),
+  email: text("email"),
+  /** Khóa ký file save của tài khoản này, không bao giờ gửi ra ngoài. */
+  saveKey: uuid("save_key").notNull().defaultRandom(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Phiên đăng nhập của tài khoản. Chỉ lưu mã băm của token trong cookie. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("sessions_account_idx").on(t.accountId)],
+);
+
 export const players = pgTable("players", {
   id: uuid("id").primaryKey().defaultRandom(),
+  /**
+   * Chủ hồ sơ. Null là hồ sơ gốc từ thời một mật khẩu, chưa nối Gmail; chỉ có tối đa một.
+   * Không nằm trong bản sao lưu và không đổi khi khôi phục hay chơi lại.
+   */
+  accountId: uuid("account_id")
+    .unique()
+    .references(() => accounts.id),
   name: text("name").notNull(),
   spiritRoot: jsonb("spirit_root").notNull(),
   /**
@@ -250,6 +283,29 @@ export const achievementClaims = pgTable(
     claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.playerId, t.achievementId] })],
+);
+
+/**
+ * Linh sủng đang nuôi, mỗi loại một dòng; con trùng và trứng nằm trong stacks. slot 1 là linh sủng
+ * chính, 2 chỉ theo Ngự thú sư. Con tặng sẵn chưa có dòng thì vẫn tính là có.
+ */
+export const spiritPets = pgTable(
+  "spirit_pets",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    petId: text("pet_id").notNull(),
+    quality: text("quality").notNull(),
+    exp: integer("exp").notNull().default(0),
+    slot: integer("slot"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playerId, t.petId] }),
+    uniqueIndex("spirit_pets_slot_idx")
+      .on(t.playerId, t.slot)
+      .where(sql`${t.slot} is not null`),
+  ],
 );
 
 /** Bản sao lưu toàn bộ dữ liệu người chơi (T31): tự tạo mỗi ngày, giữ 14 bản. */

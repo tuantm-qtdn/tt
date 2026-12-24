@@ -7,8 +7,10 @@ import { DongPhuPage } from "../pages/DongPhuPage.tsx";
 import { HanhTrangPage } from "../pages/HanhTrangPage.tsx";
 import { LuyenDanPage } from "../pages/LuyenDanPage.tsx";
 import { LinhMachPage } from "../pages/LinhMachPage.tsx";
+import { LinhSungPage } from "../pages/LinhSungPage.tsx";
 import { KinhMachPage } from "../pages/KinhMachPage.tsx";
 import { KyLucPage } from "../pages/KyLucPage.tsx";
+import { XepHangPage } from "../pages/XepHangPage.tsx";
 import { BaoCacPage } from "../pages/BaoCacPage.tsx";
 import { ThanhTuuPage } from "../pages/ThanhTuuPage.tsx";
 import { DaoChungPage } from "../pages/DaoChungPage.tsx";
@@ -40,9 +42,11 @@ export function App() {
             <Route path="them/luyen-dan" element={<LuyenDanPage />} />
             <Route path="them/bao-cac" element={<BaoCacPage />} />
             <Route path="them/linh-mach" element={<LinhMachPage />} />
+            <Route path="them/linh-sung" element={<LinhSungPage />} />
             <Route path="them/dao-chung" element={<DaoChungPage />} />
             <Route path="them/thanh-tuu" element={<ThanhTuuPage />} />
             <Route path="them/ky-luc" element={<KyLucPage />} />
+            <Route path="them/xep-hang" element={<XepHangPage />} />
             <Route path="them/nhat-ky" element={<NhatKyPage />} />
             <Route path="them/cai-dat" element={<CaiDatPage />} />
             <Route path="tu-si/:id/kinh-mach" element={<KinhMachPage />} />

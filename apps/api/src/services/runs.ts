@@ -15,7 +15,9 @@ import {
   computeStats,
   pendingDaoSeeds,
   gainCultivation,
+  carriedPets,
   makeCatalog,
+  PET_EGG,
   rewardSeed,
   validateRunResult,
   type CustomRules,
@@ -50,10 +52,12 @@ import {
   zoneProgress,
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { ownPlayer } from "../session.ts";
 import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques, trainTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
+import { listPets } from "./pets.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
 
 const catalog = makeCatalog(GAME_DATA);
@@ -61,7 +65,7 @@ const catalog = makeCatalog(GAME_DATA);
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export async function lockPlayer(tx: Tx) {
-  const [p] = await tx.select().from(players).limit(1).for("update");
+  const [p] = await tx.select().from(players).where(ownPlayer()).for("update");
   if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
   return p;
 }
@@ -108,7 +112,7 @@ export async function dailyFor(tx: Db | Tx, p: { id: string }, now: number): Pro
 }
 
 export async function getDaily(db: Db, now: number): Promise<DailyView> {
-  const [p] = await db.select().from(players).limit(1);
+  const [p] = await db.select().from(players).where(ownPlayer());
   if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
   return dailyFor(db, p, now);
 }
@@ -130,6 +134,22 @@ export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
     seed: r.seed,
     startedAt: r.startedAt.toISOString(),
   };
+}
+
+/**
+ * Một phút trong trận tốn ít nhất một phút ngoài đời, nên kết quả báo sống lâu hơn thời gian từ lúc
+ * vào trận là bịa. Nới 5% và 15 giây cho đồng hồ lệch.
+ */
+async function assertPlayable(tx: Tx, runId: string, survivedSec: number): Promise<void> {
+  const [r] = await tx.execute<{ sec: number }>(
+    sql`select extract(epoch from clock_timestamp() - started_at)::float as sec from runs where id = ${runId}`,
+  );
+  if (survivedSec > (r?.sec ?? 0) * 1.05 + 15)
+    throw new AppError(
+      "RUN_RESULT_INVALID",
+      422,
+      "Kết quả không hợp lệ: trận dài hơn thời gian thật đã trôi qua",
+    );
 }
 
 /** POST /runs: kiểm tra giới đã mở, tu sĩ đã mở, chưa có trận đang chơi. */
@@ -219,6 +239,7 @@ export async function startRun(
         gear,
         techniques: await equippedTechniques(tx, p.id, ch.techniques),
         meta: await ownedMeta(tx, p.id),
+        pets: carriedPets(await listPets(tx, p.id), req.characterId, GAME_DATA),
         daoSeeds: ch.daoSeeds,
         meridians: { characterId: req.characterId, opened: openedMeridians(ch.meridians) },
         daoTam: { characterId: req.characterId, done: doneDao(ch.daoHeart) },
@@ -262,6 +283,7 @@ const ZERO = {
   items: [],
   scrolls: [],
   herbs: [],
+  eggs: [],
 };
 
 /** Thảo dược cùng loại cùng phẩm gộp một dòng. */
@@ -275,6 +297,14 @@ function mergeHerbs(list: readonly { herb: string; quality: QualityId }[]) {
   }
   return [...out.values()];
 }
+
+/** Trứng cùng phẩm gộp một dòng. */
+const mergeEggs = (list: readonly QualityId[]) =>
+  [...new Set(list)].map((quality) => ({
+    code: PET_EGG,
+    quality,
+    qty: list.filter((x) => x === quality).length,
+  }));
 
 /** Bí tịch cùng loại cùng phẩm gộp một dòng. */
 function mergeScrolls(list: readonly { techniqueId: string; quality: QualityId }[]) {
@@ -298,6 +328,7 @@ export async function endRun(
   db: Db,
   runId: string,
   input: { kind: "finish"; result: unknown } | { kind: "abandon"; result: RunResult | undefined },
+  opts: { checkClock: boolean } = { checkClock: true },
 ): Promise<RunOutcome> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
@@ -330,6 +361,7 @@ export async function endRun(
       if (!check.ok)
         throw new AppError("RUN_RESULT_INVALID", 422, `Kết quả không hợp lệ: ${check.issues[0]}`);
       result = check.result;
+      if (opts.checkClock) await assertPlayable(tx, run.id, result.survivedSec);
     }
 
     const baseZone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
@@ -431,7 +463,11 @@ export async function endRun(
     );
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
     // Đan đột phá giờ luyện ở Luyện đan; trận cho bí tịch và thảo dược.
-    const drops = [...mergeScrolls(rewards.scrolls), ...mergeHerbs(rewards.herbs)];
+    const drops = [
+      ...mergeScrolls(rewards.scrolls),
+      ...mergeHerbs(rewards.herbs),
+      ...mergeEggs(rewards.eggs),
+    ];
     const masteryGain =
       result && run.mode !== "tu-tao"
         ? techniqueMasteryGain(result.survivedSec, result.status === "victory")

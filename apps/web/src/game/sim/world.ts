@@ -44,6 +44,7 @@ import {
 import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
 import { DaoSeeds } from "./dao-seeds.ts";
 import { Encounters } from "./encounters.ts";
+import { Pets } from "./pets.ts";
 import { Hazards } from "./hazards.ts";
 import { DamageQueue, FxQueue } from "./events.ts";
 import { Obstacles } from "./obstacles.ts";
@@ -93,6 +94,8 @@ export class World {
   readonly rngCombat: Rng;
   /** Nhánh riêng cho Đạo chủng: có hay không thì yêu thú, đồ rơi vẫn ra như cũ. */
   readonly rngDao: Rng;
+  /** Nhánh riêng cho linh sủng, cùng lý do. */
+  readonly rngPet: Rng;
   private readonly rngLevel: Rng;
   private readonly rngChest: Rng;
   readonly spawnRadius: number;
@@ -107,6 +110,7 @@ export class World {
   readonly arsenal: Arsenal;
   readonly encounters: Encounters;
   readonly dao: DaoSeeds;
+  readonly pets: Pets;
   readonly obstacles: Obstacles;
   readonly hazards: Hazards;
   /** Lựa chọn đang hiện trên bảng lên cấp; null là không mở bảng. */
@@ -247,6 +251,7 @@ export class World {
     this.rngMisc = root.fork("misc");
     this.rngCombat = root.fork("combat");
     this.rngDao = root.fork("dao");
+    this.rngPet = root.fork("pet");
     this.rngLevel = root.fork("levelup");
     this.rngChest = root.fork("chest");
     this.viewW = start.viewW;
@@ -327,6 +332,7 @@ export class World {
     this.arsenal = new Arsenal(this);
     this.encounters = new Encounters(this);
     this.dao = new DaoSeeds(this, this.baseStats.daoSeeds);
+    this.pets = new Pets(this, this.baseStats.pets);
     if (this.dao.rebirthPct > 0) this.revives.push(this.dao.rebirthPct);
     this.hazards = new Hazards(this, root.fork("hazard"));
     const rules = data.runRules;
@@ -433,13 +439,7 @@ export class World {
     });
     this.firstHitDone = true;
     const crit = hit.crit;
-    let damage = hit.damage;
-    const shield = this.mshield[i] ?? 0;
-    if (shield > 0) {
-      const absorbed = Math.min(shield, damage * 0.7);
-      this.mshield[i] = shield - absorbed;
-      damage -= absorbed;
-    }
+    const damage = this.throughShield(i, hit.damage);
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
     if (this.lifesteal > 0) {
       const heal = Math.min(this.stealLeft, (damage * this.lifesteal) / 100);
@@ -466,6 +466,44 @@ export class World {
       this.mx[i] = x + (dx / d) * knockback;
       this.my[i] = y + (dy / d) * knockback;
     }
+    if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
+  }
+
+  /** Khiên tinh anh hút một phần sát thương; trả phần còn lại. */
+  private throughShield(i: number, damage: number): number {
+    const shield = this.mshield[i] ?? 0;
+    if (shield <= 0) return damage;
+    const absorbed = Math.min(shield, damage * 0.7);
+    this.mshield[i] = shield - absorbed;
+    return damage - absorbed;
+  }
+
+  /** Linh sủng đánh trúng yêu thú i. Không hút máu, không kích thiên phú của tu sĩ. */
+  petHit(i: number, petId: string, element: ElementId, coefficient: number): void {
+    const m = this.monsterTypes[this.mtype[i] ?? 0];
+    if (!this.malive[i] || !m) return;
+    const { damage: raw, crit } = hitDamage(this.rngPet, {
+      atk: this.baseStats.atk,
+      coefficient: coefficient * Math.max(0, 1 + this.mods.might / 100),
+      monsterDef: m.def,
+      skillElement: element,
+      monsterElement: m.element,
+      crit: this.baseStats.crit,
+      critDmg: this.baseStats.critDmg,
+      extra:
+        (1 + (this.baseStats.elementDamage[element] ?? 0) / 100) *
+        (m.tier === "normal" ? 1 : 1 + this.baseStats.bossDamage / 100),
+    });
+    const damage = this.throughShield(i, raw);
+    this.mhp[i] = (this.mhp[i] ?? 0) - damage;
+    this.damageBySkill.set(petId, (this.damageBySkill.get(petId) ?? 0) + damage);
+    this.damageNumbers.push(
+      this.mx[i] ?? 0,
+      (this.my[i] ?? 0) - m.radius,
+      damage,
+      crit,
+      elementMatchup(element, m.element),
+    );
     if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
   }
 
@@ -617,6 +655,7 @@ export class World {
     this.rebuildHash();
     this.moveMonsters(dt);
     this.arsenal.update(dt);
+    this.pets.update(dt);
     this.dao.update(dt, ix, iy);
     this.encounters.update(dt);
     this.hazards.update(dt);
@@ -778,7 +817,8 @@ export class World {
           (this.mspeed[i] ?? 1) *
           this.rules.speedMult *
           this.hazards.monsterSpeed(x, y) *
-          this.dao.monsterSpeed(d, m.tier === "boss");
+          this.dao.monsterSpeed(d, m.tier === "boss") *
+          this.pets.monsterSpeed(d, m.tier === "boss");
         x += (dx / d) * sp * dt;
         y += (dy / d) * sp * dt;
         this.mflip[i] = dx < 0 ? 1 : 0;

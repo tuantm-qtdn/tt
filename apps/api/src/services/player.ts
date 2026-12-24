@@ -9,7 +9,7 @@ import {
   StoredSpiritRoot,
   rollSpiritRoot,
 } from "@tt/shared";
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import {
   buffs,
@@ -22,8 +22,10 @@ import {
   zoneProgress,
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { currentSession, ownPlayer } from "../session.ts";
 import { toActiveRun, type Tx } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
+import { listPets } from "./pets.ts";
 import { ownedMeta } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
 import { playerRecords } from "./characters.ts";
@@ -32,11 +34,11 @@ import { doneDao, openedMeridians } from "./meridians.ts";
 /** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
 export const newSeed = (): string => randomBytes(16).toString("hex");
 
-/** Khóa chung khi tạo hồ sơ, để hai request cùng lúc không tạo hai người chơi. */
-const CREATE_LOCK = 7_301_001;
+/** Khóa chung khi tạo hồ sơ hoặc nối hồ sơ gốc, để hai request cùng lúc không tạo hai hồ sơ. */
+export const PROFILE_LOCK = 7_301_001;
 
 export async function loadState(db: Db): Promise<GameState> {
-  const [p] = await db.select().from(players).orderBy(asc(players.createdAt)).limit(1);
+  const [p] = await db.select().from(players).where(ownPlayer());
   if (!p) return { player: null };
 
   const [cur, chars, zones, [active], buffRows, stackRows] = await Promise.all([
@@ -118,6 +120,7 @@ export async function loadState(db: Db): Promise<GameState> {
         characterId: b.characterId,
       })),
       techniques: await listTechniques(db, p.id),
+      pets: await listPets(db, p.id),
       meta: await ownedMeta(db, p.id),
       records: await playerRecords(db, p.id),
       achievements: await listAchievements(db, p.id),
@@ -151,15 +154,18 @@ export async function insertStarterRows(
   await tx.insert(eventLog).values({ playerId, type: "player.created", payload: created });
 }
 
-/** POST /player: tạo hồ sơ duy nhất, roll linh căn, mở các tu sĩ có sẵn. */
+/** POST /player: tạo hồ sơ của người đang đăng nhập, mỗi người một hồ sơ, roll linh căn, mở các tu sĩ có sẵn. */
 export async function createPlayer(db: Db, name: string, seed: string): Promise<void> {
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(${CREATE_LOCK})`);
-    const [existing] = await tx.select({ id: players.id }).from(players).limit(1);
+    await tx.execute(sql`select pg_advisory_xact_lock(${PROFILE_LOCK})`);
+    const [existing] = await tx.select({ id: players.id }).from(players).where(ownPlayer());
     if (existing) throw new AppError("PLAYER_EXISTS", 409, "Đã có hồ sơ");
 
     const spiritRoot = newSpiritRoot(seed);
-    const [p] = await tx.insert(players).values({ name, spiritRoot }).returning({ id: players.id });
+    const [p] = await tx
+      .insert(players)
+      .values({ name, spiritRoot, accountId: currentSession().accountId })
+      .returning({ id: players.id });
     if (!p) throw new Error("không tạo được người chơi");
 
     await insertStarterRows(tx, p.id, { name, seed, spiritRoot });
@@ -169,7 +175,7 @@ export async function createPlayer(db: Db, name: string, seed: string): Promise<
 /** Roll lại linh căn, tối đa SPIRIT_ROOT_REROLLS lần, chỉ trước trận đầu tiên. */
 export async function rerollSpiritRoot(db: Db, seed: string): Promise<void> {
   await db.transaction(async (tx) => {
-    const [p] = await tx.select().from(players).limit(1).for("update");
+    const [p] = await tx.select().from(players).where(ownPlayer()).for("update");
     if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
     const [played] = await tx
       .select({ id: runs.id })

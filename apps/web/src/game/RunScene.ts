@@ -22,6 +22,7 @@ import { LANE_FLY_SEC } from "./sim/hazards.ts";
 import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
 import { GEM_CAPACITY, type World } from "./sim/world.ts";
 import { GROUNDS, groundTexture, spriteFacing, spriteScale } from "./sprite-manifest.ts";
+import { PET_CAPACITY } from "./sim/pets.ts";
 import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
@@ -126,6 +127,7 @@ export class RunScene extends Phaser.Scene {
   private areaSprites: Phaser.GameObjects.Sprite[] = [];
   private areaSerial = new Uint32Array(AREA_CAPACITY);
   private summonSprites: Phaser.GameObjects.Image[] = [];
+  private petSprites: Phaser.GameObjects.Image[] = [];
   private oneShots: Phaser.GameObjects.Sprite[] = [];
   private oneShotNext = 0;
   private numbers: Phaser.GameObjects.BitmapText[] = [];
@@ -287,6 +289,8 @@ export class RunScene extends Phaser.Scene {
         this.add.image(0, 0, ATLAS, "linh-ho").setVisible(false).setDepth(18),
       );
     }
+    for (let k = 0; k < PET_CAPACITY; k++)
+      this.petSprites.push(this.add.image(0, 0, ATLAS, "gem").setVisible(false).setDepth(18));
     for (let k = 0; k < ONE_SHOT_POOL; k++) {
       const s = this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(25);
       s.on(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.setVisible(false));
@@ -1028,6 +1032,16 @@ export class RunScene extends Phaser.Scene {
       const sx = ars.sx[k] ?? 0;
       if (Math.abs(sx - s.x) > 0.2) s.setFlipX(sx > s.x);
       s.setPosition(sx, ars.sy[k] ?? 0);
+    }
+
+    // Linh sủng: nhún nhẹ theo nhịp để trông như đang chạy
+    for (let k = 0; k < PET_CAPACITY; k++) {
+      const s = this.petSprites[k];
+      const p = w.pets.list[k];
+      if (!s || !p) continue;
+      if (!s.visible) s.setVisible(true).setFrame(p.def.sprite).setPosition(p.x, p.y);
+      if (Math.abs(p.x - s.x) > 0.2) s.setFlipX(p.x > s.x);
+      s.setPosition(p.x, p.y - Math.abs(Math.sin(w.t * 8 + k)) * 3);
     }
 
     // Vật phẩm trên đất, linh đàn, vùng báo trước
