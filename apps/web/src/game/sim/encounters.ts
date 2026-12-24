@@ -108,7 +108,7 @@ export class Encounters {
   private spawnElites(): void {
     const w = this.w;
     const list = w.zone.elites;
-    while (this.eliteNext < list.length && (list[this.eliteNext]?.atSec ?? Infinity) <= w.t) {
+    while (this.eliteNext < list.length && (list[this.eliteNext]?.atSec ?? Infinity) <= w.clock) {
       const e = list[this.eliteNext++];
       const m = e ? w.monsterTypes.find((x) => x.id === e.id) : undefined;
       if (!e || !m) continue;
@@ -385,7 +385,7 @@ export class Encounters {
     // Tầng tháp ít yêu thú nên không có linh đàn.
     if (w.floors) return;
     if (this.shrineState === "none") {
-      if (w.t < this.nextShrineAt || w.timeUp) return;
+      if (w.clock < this.nextShrineAt || w.timeUp) return;
       const a = w.rngMisc.float(0, TAU);
       w.obstacles.resolve(
         w.px + Math.cos(a) * s.distance,
@@ -436,7 +436,7 @@ export class Encounters {
     const w = this.w;
     const s = w.data.runRules.shrines;
     this.shrineState = "none";
-    this.nextShrineAt = w.t + s.everySec * w.dao.shrineWait;
+    this.nextShrineAt = w.clock + s.everySec * w.dao.shrineWait;
     if (!won) {
       this.lastShrineResult = "Linh đàn: thất bại";
       w.notice = this.lastShrineResult;
