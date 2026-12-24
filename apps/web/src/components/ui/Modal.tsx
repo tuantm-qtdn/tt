@@ -23,7 +23,10 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      onClose={(e) => {
+        // React cho sự kiện đóng nổi lên, nên bảng con (ô chọn) đóng thì bảng này phải bỏ qua.
+        if (e.target === ref.current) onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
