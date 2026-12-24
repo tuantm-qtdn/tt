@@ -20,6 +20,10 @@ export type LearnTechniqueRequest = z.infer<typeof LearnTechniqueRequest>;
 export const EquipTechniqueRequest = z.object({ characterId: Id });
 export type EquipTechniqueRequest = z.infer<typeof EquipTechniqueRequest>;
 
+/** POST /techniques/:id/equip kèm `replace`: vào đúng chỗ của cuốn cùng loại đang lắp này. */
+export const SwapTechniqueRequest = EquipTechniqueRequest.extend({ replace: Id.optional() });
+export type SwapTechniqueRequest = z.infer<typeof SwapTechniqueRequest>;
+
 /** Kết quả học, lắp, tháo, lên tầng: công pháp sau thay đổi. */
 export const TechniqueResult = z.object({
   technique: TechniqueView,

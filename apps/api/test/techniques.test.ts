@@ -124,8 +124,19 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     expect((await call("POST", "/techniques/phan-thien-hoa-dien/main", KIEM)).statusCode).toBe(200);
     expect((await worn())?.[0]).toBe("phan-thien-hoa-dien");
     expect((await call("POST", "/techniques/van-moc-sinh-sat/main", KIEM)).statusCode).toBe(400);
+    // Thay tại chỗ: cuốn mới vào đúng ô của cuốn cũ, các ô khác giữ nguyên.
+    const before = (await worn())!;
+    const swap = (id: string, replace: string) =>
+      call("POST", `/techniques/${id}/equip`, { ...KIEM, replace });
+    await swap("van-moc-sinh-sat", "phan-thien-hoa-dien");
+    expect(await worn()).toEqual(["van-moc-sinh-sat", ...before.slice(1)]);
+    await swap("phan-thien-hoa-dien", "van-moc-sinh-sat");
+    expect(await worn()).toEqual(before);
     await scroll("canh-kim-quyet", "pham");
     await learn("canh-kim-quyet", "pham");
+    // Khác loại thì không thay được: vẫn đủ ba cuốn Công kích.
+    await swap("canh-kim-quyet", "phan-thien-hoa-dien");
+    expect(await worn()).toEqual([...before, "canh-kim-quyet"]);
     await call("POST", "/techniques/canh-kim-quyet/equip", KIEM);
     await call("POST", "/techniques/hau-tho-quyet/equip", KIEM);
     expect(await worn()).toContain("hau-tho-quyet");

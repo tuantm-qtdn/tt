@@ -3,6 +3,7 @@ import {
   ClaimAchievementsRequest,
   BreakthroughRequest,
   EquipTechniqueRequest,
+  SwapTechniqueRequest,
   FRESH_HEADER,
   ChooseDaoSeedRequest,
   CreatePlayerRequest,
@@ -412,8 +413,10 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         return ok(await learnTechnique(deps.db, parse(LearnTechniqueRequest, req.body)));
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/equip", async (req) => {
-        const { characterId } = parse(EquipTechniqueRequest, req.body);
-        return ok(await equipTechnique(deps.db, techniqueParam(req.params.id), characterId));
+        const { characterId, replace } = parse(SwapTechniqueRequest, req.body);
+        return ok(
+          await equipTechnique(deps.db, techniqueParam(req.params.id), characterId, replace),
+        );
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/unequip", async (req) => {
         const { characterId } = parse(EquipTechniqueRequest, req.body);
