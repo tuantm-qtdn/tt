@@ -25,6 +25,8 @@ export * from "./data/tempo.ts";
 export * from "./data/spirit-roots.ts";
 export * from "./contracts/dev.ts";
 export * from "./engine/techniques.ts";
+export * from "./engine/technique-drops.ts";
+export * from "./data/technique-zones.ts";
 export * from "./engine/stack-names.ts";
 export * from "./contracts/techniques.ts";
 export * from "./engine/alchemy.ts";

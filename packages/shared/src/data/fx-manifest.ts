@@ -1,3 +1,5 @@
+import { ATTACK_ART_FX } from "./attack-arts-fx.ts";
+
 /**
  * Danh sách hiệu ứng pixelfx được xuất thành sprite sheet (tài liệu thiết kế, mục 5).
  * `pnpm bake:fx` đọc file này và ghi ra apps/web/public/fx/<key>.png + <key>.json.
@@ -19,6 +21,15 @@ export interface FxEntry {
   to?: number;
   /** Đặt điểm chạm đất của hiệu ứng vào vị trí đòn (cột lửa, sét); bỏ trống là đặt tâm khung. */
   grounded?: boolean;
+  /**
+   * Gói gọn: 12 khung mỗi giây, cắt phần trống quanh hình, bỏ quầng sáng quá mờ. File ghi thêm `reach`,
+   * số pixel từ điểm đặt tới mép hình, để trận phóng đúng bán kính đòn.
+   */
+  compact?: boolean;
+  /** Hình vẽ hướng sang phải, trong trận xoay theo hướng đánh. */
+  directional?: boolean;
+  /** Đặt điểm gốc ở mép trái hình thay vì chỗ tu sĩ đứng. Chỉ cho hình hướng sang phải. */
+  fromEdge?: boolean;
   /** Ghi đè options mặc định của hiệu ứng. */
   options?: Readonly<Record<string, unknown>>;
 }
@@ -211,4 +222,7 @@ export const FX_MANIFEST: readonly FxEntry[] = [
     fps: 12,
     grounded: true,
   },
+
+  // Thần thông của công pháp Công kích.
+  ...ATTACK_ART_FX,
 ];

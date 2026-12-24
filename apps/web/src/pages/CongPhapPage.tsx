@@ -6,7 +6,6 @@ import {
   QUALITIES,
   type QualityId,
   type ResolvedSecret,
-  REALMS,
   scrollTechnique,
   TECHNIQUE_KINDS,
   TECHNIQUE_RULES,
@@ -19,11 +18,12 @@ import {
   techniqueStage,
   techniqueMasteryFor,
   wornTechniques,
-  canLearnTechnique,
   techniqueEffects,
   techniqueLayerCost,
-  techniqueMinRealm,
-  highestRealm,
+  techniqueZone,
+  TECHNIQUE_GRADES,
+  type TechniqueGrade,
+  TECHNIQUES_BY_ZONE,
 } from "@tt/shared";
 import { useState } from "react";
 import { api } from "../api/client.ts";
@@ -81,7 +81,18 @@ export function effectLines(
   return lines;
 }
 
-type Tab = "lap" | "hoc" | "bi-tich";
+type Tab = "lap" | "hoc" | "bi-tich" | "so";
+
+/** Mức mạnh vốn có của công pháp, nằm sau dòng loại và hệ. */
+function Grade({ grade }: { grade: TechniqueGrade | undefined }) {
+  const g = TECHNIQUE_GRADES.find((x) => x.id === grade);
+  return g ? (
+    <>
+      {" "}
+      · <span style={{ color: g.color }}>{g.name}</span>
+    </>
+  ) : null;
+}
 
 /** Màn Công pháp (mục 1.6, 2.7): ô theo loại, bí tịch chờ học, công pháp đã học. */
 export function CongPhapPage() {
@@ -92,6 +103,7 @@ export function CongPhapPage() {
   const [tab, setTab] = useState<Tab>("lap");
   const [kind, setKind] = useState<TechniqueKind | "">("");
   const [element, setElement] = useState<ElementId | "">("");
+  const [grade, setGrade] = useState<TechniqueGrade | "">("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!player) return null;
@@ -99,24 +111,19 @@ export function CongPhapPage() {
   const learned = player.techniques;
   const worn = wornTechniques(learned, me.techniques);
   const mainId = worn.find((x) => def(x.techniqueId)?.kind === "cong-kich")?.techniqueId;
-  const realm = highestRealm(player);
   const root = player.spiritRoot.elements;
   const scrolls = player.stacks.flatMap((s) => {
     const id = scrollTechnique(s.code);
     const t = id ? def(id) : undefined;
     return t && s.qty > 0 ? [{ t, quality: s.quality, qty: s.qty }] : [];
   });
-  // Học được thì lên trước.
-  scrolls.sort(
-    (a, b) =>
-      Number(canLearnTechnique(realm, b.quality)) - Number(canLearnTechnique(realm, a.quality)),
-  );
   const open = learned.find((x) => x.techniqueId === openId) ?? null;
 
   const shown = learned.filter(
     (x) =>
       (!kind || def(x.techniqueId)?.kind === kind) &&
-      (!element || def(x.techniqueId)?.element === element),
+      (!element || def(x.techniqueId)?.element === element) &&
+      (!grade || def(x.techniqueId)?.grade === grade),
   );
 
   const learn = (techniqueId: string, quality: QualityId) => {
@@ -143,12 +150,13 @@ export function CongPhapPage() {
 
       <CharacterPicker player={player} />
       <StartKit player={player} characterId={me.id} />
-      <div role="group" aria-label="Xem" className="grid grid-cols-3 gap-1">
+      <div role="group" aria-label="Xem" className="grid grid-cols-4 gap-1">
         {(
           [
             ["lap", "Đang lắp"],
             ["hoc", `Đã học ${learned.length}`],
             ["bi-tich", `Bí tịch ${scrolls.reduce((n, x) => n + x.qty, 0)}`],
+            ["so", "Sổ"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -159,6 +167,7 @@ export function CongPhapPage() {
               setTab(id);
               setKind("");
               setElement("");
+              setGrade("");
             }}
             className={`px-frame min-h-11 text-lg ${
               tab === id ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel text-text"
@@ -220,7 +229,6 @@ export function CongPhapPage() {
       {tab === "bi-tich" && scrolls.length > 0 ? (
         <section aria-label="Bí tịch" className="flex flex-col gap-2">
           {scrolls.map(({ t, quality, qty }) => {
-            const ok = canLearnTechnique(realm, quality);
             const known = learned.find((x) => x.techniqueId === t.id);
             const worse =
               known &&
@@ -244,14 +252,11 @@ export function CongPhapPage() {
                     <span style={{ color: qColor(quality) }}>
                       {QUALITIES.find((q) => q.id === quality)?.name}
                     </span>
-                    {!ok ? ` · cần ${REALMS[techniqueMinRealm(quality)]?.name}` : ""}
+                    <Grade grade={t.grade} />
                     {worse ? " · đã học phẩm bằng hoặc cao hơn" : ""}
                   </div>
                 </div>
-                <Button
-                  disabled={busy || !ok || Boolean(worse)}
-                  onClick={() => learn(t.id, quality)}
-                >
+                <Button disabled={busy || Boolean(worse)} onClick={() => learn(t.id, quality)}>
                   {known ? "Nâng phẩm" : "Học"}
                 </Button>
               </Card>
@@ -262,12 +267,12 @@ export function CongPhapPage() {
 
       {tab === "hoc" ? (
         <section aria-label="Đã học" className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-3 gap-1">
             <select
               aria-label="Lọc theo loại"
               value={kind}
               onChange={(e) => setKind(e.target.value as TechniqueKind | "")}
-              className="px-frame min-h-11 bg-panel px-2 text-lg text-text"
+              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
             >
               <option value="">Mọi loại</option>
               {TECHNIQUE_KINDS.map((k) => (
@@ -280,7 +285,7 @@ export function CongPhapPage() {
               aria-label="Lọc theo hệ"
               value={element}
               onChange={(e) => setElement(e.target.value as ElementId | "")}
-              className="px-frame min-h-11 bg-panel px-2 text-lg text-text"
+              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
             >
               <option value="">Mọi hệ</option>
               {ELEMENTS.map((x) => (
@@ -289,10 +294,25 @@ export function CongPhapPage() {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Lọc theo mức mạnh"
+              value={grade}
+              onChange={(e) => setGrade(e.target.value as TechniqueGrade | "")}
+              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
+            >
+              <option value="">Mọi mức</option>
+              {TECHNIQUE_GRADES.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
           </div>
           {shown.length === 0 ? (
             <p className="m-0 text-lg text-muted">
-              {kind || element ? "Chưa học công pháp nào khớp bộ lọc." : "Chưa học công pháp nào."}{" "}
+              {kind || element || grade
+                ? "Chưa học công pháp nào khớp bộ lọc."
+                : "Chưa học công pháp nào."}{" "}
               Hạ boss hoặc tinh anh để nhận bí tịch.
             </p>
           ) : (
@@ -314,6 +334,8 @@ export function CongPhapPage() {
         </section>
       ) : null}
 
+      {tab === "so" ? <Codex learned={learned.map((x) => x.techniqueId)} /> : null}
+
       {open ? (
         <TechniqueDetail
           t={open}
@@ -327,6 +349,60 @@ export function CongPhapPage() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** Toàn bộ công pháp xếp theo giới mở khóa, để người chơi biết quyển mình muốn rơi ở đâu. */
+function Codex({ learned }: { learned: readonly string[] }) {
+  const zones = [...GAME_DATA.zones].sort((a, b) => a.tier - b.tier);
+  return (
+    <>
+      <p className="m-0 text-lg text-muted">
+        Tới giới nào thì bí tịch của giới đó mới bắt đầu rơi, và rơi tiếp ở mọi giới sau. Quyển mạnh
+        rơi hiếm hơn.
+      </p>
+      {zones.map((z) => {
+        const ids = TECHNIQUES_BY_ZONE[z.id] ?? [];
+        return (
+          <section
+            key={z.id}
+            aria-label={z.name}
+            className="px-frame flex flex-col gap-2 bg-panel p-2"
+          >
+            <h2 className="m-0 flex items-baseline justify-between text-xl text-gold">
+              {z.name}
+              <span className="text-base text-muted">
+                đã học {ids.filter((id) => learned.includes(id)).length}/{ids.length}
+              </span>
+            </h2>
+            {ids.map((id) => {
+              const t = def(id);
+              if (!t) return null;
+              const known = learned.includes(id);
+              return (
+                <div key={id} className="flex items-center gap-2">
+                  <span className={known ? "" : "opacity-50"}>
+                    <TechniqueIcon technique={id} />
+                  </span>
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <div className={`text-lg ${known ? "text-jade" : ""}`}>{t.name}</div>
+                    <div className="text-base text-muted">
+                      {kindName(t.kind)} · hệ {elementName(t.element)}
+                      <Grade grade={t.grade} />
+                    </div>
+                    {t.skill ? (
+                      <div className="text-base text-muted">
+                        {skillName(t.skill)}: {t.desc}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        );
+      })}
+    </>
   );
 }
 
@@ -428,7 +504,10 @@ function TechniqueRow({
             {stage.name} {t.layer}
           </span>
         </span>
-        <span className="text-base leading-none text-muted">{role}</span>
+        <span className="text-base leading-none text-muted">
+          {role}
+          <Grade grade={d?.grade} />
+        </span>
         <span className="text-base leading-tight text-jade">
           {main ? `Có sẵn ${skillName(d?.skill)} cấp ${stage.rank}` : effectLines(t, spiritRoot)[0]}
         </span>
@@ -495,7 +574,9 @@ function TechniqueDetail({
             <QualityBadge quality={t.quality} />
             <div className="text-muted">
               {kindName(d.kind)} · hệ {elementName(d.element)}
+              <Grade grade={d.grade} />
             </div>
+            <div className="text-muted">Mở khóa: {techniqueZone(d.id)?.name}</div>
             {same ? (
               <div className="text-jade">
                 Cùng hệ linh căn +{Math.round(TECHNIQUE_RULES.sameElementBonus * 100)}%
@@ -543,7 +624,7 @@ function TechniqueDetail({
                   </span>
                   <span className={`w-24 shrink-0 ${on ? "text-gold" : ""}`}>{s.name}</span>
                   <span className="text-base leading-tight">
-                    Tầng {s.fromLayer}: chiêu chủ tu cấp {i + 1}
+                    Tầng {s.fromLayer}: vào trận ở cấp {i + 1}
                   </span>
                 </div>
               );

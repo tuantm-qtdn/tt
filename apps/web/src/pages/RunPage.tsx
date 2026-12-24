@@ -1,6 +1,8 @@
 import {
   type ActiveRun,
+  computeStats,
   GAME_DATA,
+  maxLevelOf,
   type RunOutcome,
   type RunResult,
   TEMPOS,
@@ -41,6 +43,15 @@ const PRACTICE_CHARACTER = "kiem-tu";
 /** Chơi thử giới khác bằng ?practice&gioi=<mã giới>. */
 const practiceZone = (): string =>
   GAME_DATA.zones.find((z) => z.id === query().get("gioi"))?.id ?? PRACTICE_ZONE;
+/** Chơi thử xem thần thông bằng ?practice&chieu=<mã,mã>: có sẵn ở cấp tối đa từ đầu trận. */
+const practiceStats = () => {
+  const ids = query().get("chieu")?.split(",") ?? [];
+  const startSkills = GAME_DATA.activeSkills
+    .filter((s) => ids.includes(s.id))
+    .map((s) => ({ id: s.id, level: maxLevelOf(s) }));
+  if (startSkills.length === 0) return {};
+  return { stats: { ...computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA), startSkills } };
+};
 const DT = GAME_DATA.runRules.fixedStep;
 
 /** Gợi ý điều khiển hiện mấy giây đầu của trận đầu tiên trên máy này. */
@@ -195,7 +206,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
               characterId,
               viewW,
               viewH,
-              ...(run ? { stats: run.stats, rules: run.rules } : {}),
+              ...(run ? { stats: run.stats, rules: run.rules } : practiceStats()),
             };
             const world = new World(start);
             const recorder = run ? new Recorder(newLog(run.id, start)) : null;
