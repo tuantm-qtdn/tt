@@ -33,7 +33,7 @@ Giao diện:
 pnpm dev:web      # http://localhost:5173, xem UI kit ở /dev/ui
 ```
 
-Web gọi API qua proxy `/api` của Vite, nên cần chạy cả `pnpm dev:api`. Mở `/run?practice` để chơi thử một trận không cần đăng nhập, không lưu gì.
+Web gọi API qua proxy `/api` của Vite, nên cần chạy cả `pnpm dev:api`. Mở `/run?practice` để chơi thử một trận không cần đăng nhập, không lưu gì; thêm `&gioi=<mã giới>` để thử giới khác.
 
 Hiệu ứng pixel (pixelfx, MIT, ghim theo commit):
 

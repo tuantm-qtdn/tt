@@ -2,7 +2,7 @@ import type { Boss, ElementId, EliteTrait, Monster, Zone, ZoneMechanic } from ".
 import { WAVE_CURVE } from "./wave-curve.ts";
 
 /**
- * Giới 2 đến 9 (mục 1.8). Mỗi giới 5 yêu thú thường, 2 tinh anh, 1 boss; số liệu sinh từ khuôn của
+ * Giới 2 đến 9 (mục 1.8) và các giới nhánh ở cảnh giới cao. Mỗi giới 5 yêu thú thường, 2 tinh anh, 1 boss; số liệu sinh từ khuôn của
  * Thanh Vân Sơn nhân hệ số theo cảnh giới mở giới, để giới mới khó tương xứng với tu sĩ vừa đủ cảnh giới.
  * Mã yêu thú và mã giới trùng với apps/web/src/game/zone-sprites.ts.
  */
@@ -34,6 +34,9 @@ interface Spec {
   elites: [[string, string], [string, string]];
   eliteTraits: [EliteTrait[], EliteTrait[], EliteTrait[]];
   boss: [string, string];
+  branch?: true;
+  /** Nhân máu và sát thương cho giới mở giữa đại cảnh giới, khi tu sĩ đã mạnh hơn lúc mới vào cấp. */
+  power?: number;
 }
 
 const ROLES: Role[] = ["swarm", "runner", "basic", "hunter", "brute"];
@@ -252,6 +255,231 @@ const SPECS: Spec[] = [
     ],
     boss: ["kim-long", "Kim Long"],
   },
+
+  // Giới nhánh. Luôn để sau 9 giới chính: tháp tính trọng theo thứ tự giới chính.
+  {
+    id: "van-kiem-trung",
+    name: "Vạn Kiếm Trủng",
+    element: "kim",
+    tier: 6,
+    unlockRealm: 25,
+    durationSec: 900,
+    branch: true,
+    mechanicDesc: "Kiếm trận quét theo làn, chém cả yêu thú. Đứng vào khe giữa hai làn.",
+    mechanic: {
+      kind: "swordLanes",
+      everySec: 8,
+      lanes: 5,
+      spacing: 110,
+      width: 44,
+      delay: 1.4,
+      damage: 0.16,
+      monsterHpFraction: 0.5,
+    },
+    monsters: [
+      ["doan-kiem-linh", "Đoản kiếm linh"],
+      ["phi-kiem-linh", "Phi kiếm linh"],
+      ["phu-linh", "Phủ linh"],
+      ["kiem-no", "Kiếm nô", "hoa"],
+      ["thiet-khoi", "Thiết khôi"],
+    ],
+    elites: [
+      ["kiem-thi", "Huyết Kiếm Thi"],
+      ["cu-thiet-khoi", "Cự Thiết Khôi Lỗi"],
+    ],
+    eliteTraits: [["fast"], ["shield", "split"], ["fast", "explode"]],
+    boss: ["thiet-long", "Vạn Kiếm Thiết Long"],
+  },
+  {
+    id: "cuu-u-minh-phu",
+    name: "Cửu U Minh Phủ",
+    element: "thuy",
+    tier: 7,
+    unlockRealm: 29,
+    durationSec: 900,
+    branch: true,
+    mechanicDesc: "Trụ chiêu hồn làm yêu thú nhanh hơn. Đứng cạnh trụ để phá: nổ vào bầy, hồi máu.",
+    mechanic: {
+      kind: "soulPillar",
+      everySec: 25,
+      distance: 230,
+      radius: 60,
+      breakSec: 3,
+      speedMult: 1.2,
+      blastRadius: 260,
+      monsterHpFraction: 0.6,
+      healFraction: 0.1,
+    },
+    monsters: [
+      ["du-hon", "Du hồn"],
+      ["quy-dau", "Quỷ đầu"],
+      ["nga-quy", "Ngạ quỷ", "moc"],
+      ["cau-hon-su", "Câu hồn sứ"],
+      ["thi-khoi", "Thi khôi", "tho"],
+    ],
+    elites: [
+      ["minh-phu-phan-quan", "Minh Phủ Phán Quan"],
+      ["quy-vuong", "Hoàng Tuyền Quỷ Vương"],
+    ],
+    eliteTraits: [
+      ["fast", "split"],
+      ["shield", "explode"],
+      ["fast", "shield"],
+    ],
+    boss: ["cot-long", "Cửu U Cốt Long"],
+  },
+  {
+    id: "thai-hu-me-lam",
+    name: "Thái Hư Mê Lâm",
+    element: "moc",
+    tier: 8,
+    unlockRealm: 33,
+    durationSec: 900,
+    branch: true,
+    mechanicDesc: "Sương mù che tầm nhìn. Chạm linh đăng để soi sáng và làm choáng yêu thú gần đó.",
+    mechanic: {
+      kind: "fog",
+      sight: 125,
+      litSight: 300,
+      litSec: 9,
+      lamps: 3,
+      lampRadius: 26,
+      lampLifeSec: 25,
+      stunRadius: 170,
+      stunSec: 2,
+    },
+    monsters: [
+      ["vu-nga", "Vụ nga"],
+      ["khieu-chu", "Khiêu chu"],
+      ["kinh-cuc-yeu", "Kinh cức yêu"],
+      ["thu-nu", "Thụ nữ"],
+      ["moc-khoi", "Mộc khôi", "tho"],
+    ],
+    elites: [
+      ["vu-chu-vuong", "Mê Vụ Chu Vương"],
+      ["thu-yeu-co", "Vạn Niên Thụ Yêu"],
+    ],
+    eliteTraits: [
+      ["fast", "split"],
+      ["shield", "explode"],
+      ["fast", "explode"],
+    ],
+    boss: ["vu-giao", "Mê Vụ Yêu Giao"],
+  },
+  {
+    id: "phan-thien-co-tran",
+    name: "Phần Thiên Cổ Trận",
+    element: "hoa",
+    tier: 8,
+    unlockRealm: 35,
+    power: 1.4,
+    durationSec: 900,
+    branch: true,
+    mechanicDesc: "Đại trận thiêu trời theo chu kỳ. Chạy vào trận nhãn trước khi lửa giáng.",
+    mechanic: {
+      kind: "shelter",
+      everySec: 28,
+      warnSec: 5,
+      distance: 200,
+      radius: 64,
+      damage: 0.4,
+      monsterHpFraction: 0.6,
+    },
+    monsters: [
+      ["hoa-chau", "Hỏa châu"],
+      ["hoa-toan", "Hỏa toàn"],
+      ["dung-nham-quy", "Dung nham quỷ", "tho"],
+      ["viem-ma", "Viêm ma"],
+      ["hoa-cu-nhan", "Hỏa cự nhân"],
+    ],
+    elites: [
+      ["xich-luyen-ma", "Xích Luyện Ma Tôn"],
+      ["hoa-xa-su", "Hỏa Xà Trận Sư"],
+    ],
+    eliteTraits: [
+      ["fast", "explode"],
+      ["shield", "split"],
+      ["shield", "explode"],
+    ],
+    boss: ["phuong-hoang", "Phần Thiên Phượng Hoàng"],
+  },
+  {
+    id: "thai-co-sa-mac",
+    name: "Thái Cổ Sa Mạc",
+    element: "tho",
+    tier: 9,
+    unlockRealm: 37,
+    durationSec: 1200,
+    branch: true,
+    mechanicDesc: "Hố lưu sa làm chậm mọi thứ. Dụ yêu thú vào hố, đừng để mình lún lâu.",
+    mechanic: {
+      kind: "quicksand",
+      count: 5,
+      radius: 80,
+      lifeSec: 16,
+      playerSpeed: 0.6,
+      monsterSpeed: 0.35,
+      graceSec: 2,
+      dps: 0.05,
+    },
+    monsters: [
+      ["giap-trung", "Giáp trùng"],
+      ["sa-tich", "Sa tích"],
+      ["kim-hat", "Kim hạt", "kim"],
+      ["khuyen-ve", "Khuyển thủ vệ", "hoa"],
+      ["thach-dung", "Thạch dũng"],
+    ],
+    elites: [
+      ["thien-hat-vuong", "Thiên Hạt Vương"],
+      ["co-mo-tuong", "Cổ Mộ Tướng Quân"],
+    ],
+    eliteTraits: [
+      ["fast", "split"],
+      ["shield", "explode"],
+      ["fast", "shield"],
+    ],
+    boss: ["nhan-su", "Nhân Diện Sư Vương"],
+  },
+  {
+    id: "hon-don-hai",
+    name: "Hỗn Độn Hải",
+    element: "thuy",
+    tier: 9,
+    unlockRealm: 39,
+    power: 1.4,
+    durationSec: 1200,
+    branch: true,
+    mechanicDesc: "Hố đen hút cả người lẫn yêu thú. Dụ bầy vào lõi để nghiền nát.",
+    mechanic: {
+      kind: "blackHole",
+      everySec: 22,
+      lifeSec: 9,
+      distance: 190,
+      radius: 240,
+      core: 34,
+      pull: 75,
+      monsterPull: 150,
+      dps: 0.15,
+      monsterDps: 1.5,
+    },
+    monsters: [
+      ["tinh-nhuc", "Tinh nhục"],
+      ["ta-tinh", "Tà tinh", "hoa"],
+      ["hon-don-giai", "Hỗn độn giải"],
+      ["vo-hinh-ma", "Vô hình ma", "moc"],
+      ["bach-nhan", "Bách nhãn", "tho"],
+    ],
+    elites: [
+      ["gioi-phoc-gia", "Giới Phọc Giả"],
+      ["hon-don-su", "Hỗn Độn Chức Sư"],
+    ],
+    eliteTraits: [
+      ["shield", "fast"],
+      ["split", "explode"],
+      ["fast", "explode"],
+    ],
+    boss: ["hon-don-ma-than", "Hỗn Độn Ma Thần"],
+  },
 ];
 
 /**
@@ -261,8 +489,8 @@ const SPECS: Spec[] = [
  */
 const HP_BY_TIER = [1, 7, 13, 34, 85, 320, 1500, 4000, 13000] as const;
 const DAMAGE_BY_TIER = [1, 3.2, 6.4, 14, 38, 75, 210, 520, 1500] as const;
-const hpScale = (s: Spec) => HP_BY_TIER[s.tier - 1] ?? 1;
-const dmgScale = (s: Spec) => DAMAGE_BY_TIER[s.tier - 1] ?? 1;
+const hpScale = (s: Spec) => (HP_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
+const dmgScale = (s: Spec) => (DAMAGE_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
 const r1 = (v: number) => Math.round(v);
 
 function scaled(
@@ -365,6 +593,7 @@ export const ZONE_PACK: readonly Zone[] = SPECS.map((s) => {
     boss: { atSec: s.durationSec, id: s.boss[0] },
     mechanicDesc: s.mechanicDesc,
     mechanic: s.mechanic,
+    ...(s.branch ? { branch: true } : {}),
   };
 });
 

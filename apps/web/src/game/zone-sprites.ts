@@ -1,7 +1,7 @@
 import type { GroundEntry, Recolor, SpriteEntry } from "./sprite-manifest.ts";
 
 /**
- * Hình của giới 2 đến 9: 5 yêu thú, 2 tinh anh, 1 boss, đạo cụ và nền. Khóa yêu thú và mã giới phải
+ * Hình của giới 2 đến 9 và các giới nhánh: 5 yêu thú, 2 tinh anh, 1 boss, đạo cụ và nền. Khóa yêu thú và mã giới phải
  * trùng mã trong shared/data khi dữ liệu các giới này được thêm.
  */
 const MON = "dcss/mon";
@@ -323,6 +323,215 @@ export const ZONE_SPRITES: readonly SpriteEntry[] = [
   stone("prop-thien-tuong-2", "Tượng vàng 2", "dngn/vaults/golden_statue_2"),
   stone("prop-thien-tru", "Cột ngọc", "dngn/statues/crumbled_column_1"),
   stone("prop-thien-dan", "Thiên đàn", "dngn/altars/zin"),
+
+  // Giới nhánh: Vạn Kiếm Trủng
+  monster("doan-kiem-linh", "Đoản kiếm linh", "nonliving/spectral_sbl"),
+  monster("phi-kiem-linh", "Phi kiếm linh", "nonliving/spectral_lbl"),
+  monster("phu-linh", "Phủ linh", "nonliving/spectral_axe"),
+  monster("kiem-no", "Kiếm nô", "hell_knight"),
+  monster("thiet-khoi", "Thiết khôi", "nonliving/iron_golem"),
+  elite(
+    "kiem-thi",
+    "Huyết Kiếm Thi",
+    "undead/vampire_knight",
+    { hue: 350, saturation: 0.7, light: 1.8 },
+    "#f87171",
+  ),
+  elite(
+    "cu-thiet-khoi",
+    "Cự Thiết Khôi Lỗi",
+    "juggernaut",
+    { hue: 45, saturation: 0.6 },
+    "#facc15",
+  ),
+  boss("thiet-long", "Vạn Kiếm Thiết Long", "dragons/iron_dragon"),
+  stone("prop-kiem-bia", "Kiếm cắm đá", "dngn/statues/statue_sword", {
+    hue: 190,
+    saturation: 0.25,
+  }),
+  stone("prop-kiem-tru", "Trụ gãy kiếm trủng", "dngn/statues/crumbled_column_6", {
+    hue: 200,
+    saturation: 0.15,
+    light: 0.8,
+  }),
+  tree("prop-kiem-cay", "Cây khô kiếm trủng", "mangrove1", {
+    hue: 210,
+    saturation: 0.1,
+    light: 0.7,
+  }),
+  plant("prop-kiem-co", "Cỏ sắt", "mon/fungi_plants/plant_crypt", { hue: 200, saturation: 0.2 }),
+
+  // Giới nhánh: Cửu U Minh Phủ
+  monster("du-hon", "Du hồn", "undead/lost_soul"),
+  monster("quy-dau", "Quỷ đầu", "undead/curse_skull"),
+  monster("nga-quy", "Ngạ quỷ", "undead/hungry_ghost"),
+  monster("cau-hon-su", "Câu hồn sứ", "demons/reaper"),
+  monster("thi-khoi", "Thi khôi", "undead/rotting_hulk"),
+  elite(
+    "minh-phu-phan-quan",
+    "Minh Phủ Phán Quan",
+    "undead/ancient_lich",
+    { hue: 265, saturation: 0.6 },
+    "#c084fc",
+  ),
+  elite(
+    "quy-vuong",
+    "Hoàng Tuyền Quỷ Vương",
+    "undead/wight_king",
+    { hue: 45, saturation: 0.7 },
+    "#facc15",
+  ),
+  boss("cot-long", "Cửu U Cốt Long", "undead/bone_dragon"),
+  stone("tru-chieu-hon", "Trụ chiêu hồn", "mon/statues/spooky_statue"),
+  stone("prop-minh-tuong", "Tượng oan hồn", "dngn/statues/statue_wraith", {
+    hue: 185,
+    saturation: 0.2,
+    light: 0.8,
+  }),
+  stone("prop-minh-bia", "Bia minh phủ", "dngn/altars/yredelemnul"),
+  tree("prop-minh-cay", "Cây âm giới", "mangrove2", { hue: 185, saturation: 0.3, light: 0.6 }),
+  plant("prop-minh-co", "Cỏ hoàng tuyền", "mon/fungi_plants/plant_crypt", {
+    hue: 175,
+    saturation: 0.45,
+    light: 0.9,
+  }),
+
+  // Giới nhánh: Thái Hư Mê Lâm
+  monster("vu-nga", "Vụ nga", "animals/ghost_moth"),
+  monster("khieu-chu", "Khiêu chu", "animals/jumping_spider"),
+  monster("kinh-cuc-yeu", "Kinh cức yêu", "fungi_plants/thorn_hunter"),
+  monster("thu-nu", "Thụ nữ", "dryad"),
+  monster("moc-khoi", "Mộc khôi", "nonliving/wood_golem"),
+  elite(
+    "vu-chu-vuong",
+    "Mê Vụ Chu Vương",
+    "animals/orb_spider",
+    { hue: 190, saturation: 0.6, light: 1.3 },
+    "#5eead4",
+  ),
+  elite(
+    "thu-yeu-co",
+    "Vạn Niên Thụ Yêu",
+    "dryad",
+    { hue: 300, saturation: 0.5, light: 1.2 },
+    "#f472b6",
+  ),
+  boss("vu-giao", "Mê Vụ Yêu Giao", "forest_drake"),
+  stone("linh-dang", "Linh đăng", "dngn/altars/makhleb_flame4", { hue: 42, saturation: 0.9 }),
+  tree("prop-me-cay-1", "Cây mê lâm 1", "mangrove2", { hue: 150, saturation: 0.35, light: 0.8 }),
+  tree("prop-me-cay-2", "Cây mê lâm 2", "mangrove3", { hue: 170, saturation: 0.3, light: 0.75 }),
+  plant("prop-me-nam", "Nấm mê lâm", "mon/fungi_plants/deathcap", { hue: 165, saturation: 0.5 }),
+  plant("prop-me-bui", "Bụi mê lâm", "mon/fungi_plants/bush3", {
+    hue: 150,
+    saturation: 0.4,
+    light: 0.9,
+  }),
+
+  // Giới nhánh: Phần Thiên Cổ Trận
+  monster("hoa-chau", "Hỏa châu", "nonliving/orb_of_fire"),
+  monster("hoa-toan", "Hỏa toàn", "nonliving/fire_vortex1"),
+  monster("dung-nham-quy", "Dung nham quỷ", "nonliving/molten_gargoyle"),
+  monster("viem-ma", "Viêm ma", "demons/efreet"),
+  monster("hoa-cu-nhan", "Hỏa cự nhân", "fire_giant"),
+  elite(
+    "xich-luyen-ma",
+    "Xích Luyện Ma Tôn",
+    "demons/hellion",
+    { hue: 335, saturation: 0.75 },
+    "#f472b6",
+  ),
+  elite(
+    "hoa-xa-su",
+    "Hỏa Xà Trận Sư",
+    "salamander_mystic",
+    { hue: 30, saturation: 0.85, light: 1.2 },
+    "#fb923c",
+  ),
+  boss("phuong-hoang", "Phần Thiên Phượng Hoàng", "phoenix"),
+  stone("prop-phan-tuong", "Tượng rồng trấn trận", "dngn/statues/statue_dragon", {
+    hue: 15,
+    saturation: 0.35,
+    light: 0.8,
+  }),
+  stone("prop-phan-lo", "Lò trận", "dngn/altars/makhleb_flame4"),
+  stone("prop-phan-tru", "Trụ trận", "dngn/statues/crumbled_column_1", {
+    hue: 15,
+    saturation: 0.4,
+    light: 0.7,
+  }),
+  plant("prop-phan-gai", "Gai than", "mon/fungi_plants/briar_patch", {
+    hue: 10,
+    saturation: 0.6,
+    light: 0.9,
+  }),
+
+  // Giới nhánh: Thái Cổ Sa Mạc
+  monster("giap-trung", "Giáp trùng", "animals/boulder_beetle"),
+  monster("sa-tich", "Sa tích", "animals/gila_monster"),
+  monster("kim-hat", "Kim hạt", "animals/giant_scorpion"),
+  monster("khuyen-ve", "Khuyển thủ vệ", "anubis_guard"),
+  monster("thach-dung", "Thạch dũng", "nonliving/ushabti"),
+  elite(
+    "thien-hat-vuong",
+    "Thiên Hạt Vương",
+    "animals/emperor_scorpion",
+    { hue: 5, saturation: 0.7, light: 1.2 },
+    "#f87171",
+  ),
+  elite(
+    "co-mo-tuong",
+    "Cổ Mộ Tướng Quân",
+    "undead/guardian_mummy",
+    { hue: 175, saturation: 0.5 },
+    "#5eead4",
+  ),
+  boss("nhan-su", "Nhân Diện Sư Vương", "sphinx"),
+  stone("prop-sa-mo", "Quan tài cổ", "dngn/vaults/sarcophagus_sealed"),
+  stone("prop-sa-meo", "Tượng linh miêu", "dngn/statues/statue_cat", { hue: 38, saturation: 0.35 }),
+  stone("prop-sa-tru", "Trụ sa thạch", "dngn/statues/crumbled_column_1", {
+    hue: 38,
+    saturation: 0.35,
+    light: 0.9,
+  }),
+  plant("prop-sa-gai", "Bụi gai khô", "mon/fungi_plants/briar_patch", {
+    hue: 38,
+    saturation: 0.45,
+    light: 1.2,
+  }),
+
+  // Giới nhánh: Hỗn Độn Hải
+  monster("tinh-nhuc", "Tinh nhục", "abyss/starcursed_mass"),
+  monster("ta-tinh", "Tà tinh", "abyss/wretched_star"),
+  monster("hon-don-giai", "Hỗn độn giải", "abyss/apocalypse_crab"),
+  monster("vo-hinh-ma", "Vô hình ma", "aberration/unseen_horror"),
+  monster("bach-nhan", "Bách nhãn", "eyes/great_orb_of_eyes"),
+  elite(
+    "gioi-phoc-gia",
+    "Giới Phọc Giả",
+    "abyss/worldbinder",
+    { hue: 190, saturation: 0.6 },
+    "#5eead4",
+  ),
+  elite("hon-don-su", "Hỗn Độn Chức Sư", "entropy_weaver", { hue: 45, saturation: 0.6 }, "#facc15"),
+  {
+    ...boss("hon-don-ma-than", "Hỗn Độn Ma Thần", "demons/tentacled_monstrosity"),
+    recolor: { hue: 280, saturation: 0.65, light: 1.1 },
+  },
+  stone("prop-hon-tuong", "Tượng cổ tà", "dngn/statues/statue_ancient_evil", {
+    hue: 250,
+    saturation: 0.35,
+    light: 0.8,
+  }),
+  stone("prop-hon-song", "Tượng song sinh", "dngn/statues/statue_twins", {
+    hue: 220,
+    saturation: 0.35,
+    light: 0.8,
+  }),
+  stone("prop-hon-tinh", "Tinh thạch hỗn độn", "mon/statues/zot_statue"),
+  plant("prop-hon-tua", "Tua hỗn độn", "mon/fungi_plants/plant_demonic", {
+    hue: 215,
+    saturation: 0.6,
+  }),
 ];
 
 const tiles = (file: string, from: number, to: number): string[] =>
@@ -429,5 +638,47 @@ export const ZONE_GROUNDS: readonly GroundEntry[] = [
       "thien-tru",
       "thien-dan",
     ),
+  },
+  {
+    zoneId: "van-kiem-trung",
+    tiles: tiles("rect_gray", 0, 3),
+    light: 1.3,
+    ambience: "snow",
+    props: props("kiem-bia", "kiem-bia", "kiem-bia", "kiem-tru", "kiem-cay", "kiem-co", "kiem-co"),
+  },
+  {
+    zoneId: "cuu-u-minh-phu",
+    tiles: tiles("green_bones", 1, 12),
+    light: 0.85,
+    ambience: "fog",
+    props: props("minh-tuong", "minh-bia", "minh-cay", "minh-cay", "minh-co", "minh-co", "minh-co"),
+  },
+  {
+    zoneId: "thai-hu-me-lam",
+    tiles: tiles("moss", 0, 3),
+    light: 1.3,
+    ambience: "fog",
+    props: props("me-cay-1", "me-cay-2", "me-cay-1", "me-nam", "me-bui", "me-bui"),
+  },
+  {
+    zoneId: "phan-thien-co-tran",
+    tiles: tiles("infernal", 1, 8),
+    light: 1.1,
+    ambience: "embers",
+    props: props("phan-tuong", "phan-lo", "phan-tru", "phan-tru", "phan-gai", "phan-gai"),
+  },
+  {
+    zoneId: "thai-co-sa-mac",
+    tiles: tiles("sand", 1, 8),
+    light: 0.6,
+    ambience: "dust",
+    props: props("sa-mo", "sa-meo", "sa-tru", "sa-tru", "sa-gai", "sa-gai", "sa-gai"),
+  },
+  {
+    zoneId: "hon-don-hai",
+    tiles: tiles("frozen", 0, 12),
+    light: 0.42,
+    ambience: "stars",
+    props: props("hon-tuong", "hon-song", "hon-tinh", "hon-tua", "hon-tua", "hon-tua"),
   },
 ];

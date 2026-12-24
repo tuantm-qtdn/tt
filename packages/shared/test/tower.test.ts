@@ -62,6 +62,9 @@ describe("Tháp Cửu Trọng", () => {
     expect(towerUnlocked(ZONES, [a], b)).toBe(true);
     expect(towerUnlocked(ZONES, [a], c)).toBe(false);
     expect(towerUnlocked(ZONES, [], "khong-co")).toBe(false);
+    // Giới nhánh không có trọng, kể cả khi đã phá hết tháp.
+    const all = ZONES.map((z) => z.id);
+    expect(towerUnlocked(ZONES, all, "hon-don-hai")).toBe(false);
   });
 
   it("thưởng lần đầu chỉ tính tầng mới, nhân cấp giới", () => {

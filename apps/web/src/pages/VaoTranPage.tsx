@@ -22,13 +22,16 @@ import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
 import { MODES, rulesText } from "./mode-text.ts";
 import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 
+/** Xếp theo cảnh giới mở để giới nhánh nằm cạnh giới chính cùng cảnh giới. */
+const ZONES_BY_REALM = [...GAME_DATA.zones].sort((a, b) => a.unlockRealm - b.unlockRealm);
+
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
 export function VaoTranPage() {
   const player = usePlayer();
   const { refresh } = useGame();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const zones = GAME_DATA.zones;
+  const zones = ZONES_BY_REALM;
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
   const unlocked = player?.characters.filter((c) => c.unlocked) ?? [];
   const characterId = useSelectedCharacter(player);

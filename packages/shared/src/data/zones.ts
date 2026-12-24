@@ -35,7 +35,10 @@ const MONSTERS_BY_WAVE: readonly (readonly [string, number])[][] = [
   ],
 ];
 
-/** 9 giới (mục 1.8). Thanh Vân Sơn là giới tập chơi; giới 2 đến 9 ở zone-pack.ts. */
+/**
+ * 9 giới chính (mục 1.8) rồi tới các giới nhánh. Thanh Vân Sơn là giới tập chơi; các giới khác ở
+ * zone-pack.ts.
+ */
 export const ZONES: readonly Zone[] = [
   {
     id: "thanh-van-son",
@@ -61,3 +64,6 @@ export const ZONES: readonly Zone[] = [
   },
   ...ZONE_PACK,
 ];
+
+/** 9 giới chính, mỗi giới ứng với một đại cảnh giới và một trọng tháp. */
+export const MAIN_ZONES: readonly Zone[] = ZONES.filter((z) => !z.branch);

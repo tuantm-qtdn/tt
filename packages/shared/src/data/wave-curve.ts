@@ -8,7 +8,7 @@ export interface WaveStep {
 }
 
 /**
- * Nhịp trận dùng chung cho cả 9 giới: áp lực tăng đều theo phút thay vì dồn vào một mốc.
+ * Nhịp trận dùng chung cho mọi giới: áp lực tăng đều theo phút thay vì dồn vào một mốc.
  * Máu tăng nhanh vì sức đánh của người chơi trong trận cũng nhân lên nhiều lần tới phút 15.
  */
 export const WAVE_CURVE: readonly [

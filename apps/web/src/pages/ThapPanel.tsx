@@ -1,10 +1,17 @@
-import { GAME_DATA, TOWER, towerFirstClear, towerFloorNo, towerUnlocked } from "@tt/shared";
+import {
+  GAME_DATA,
+  MAIN_ZONES,
+  TOWER,
+  towerFirstClear,
+  towerFloorNo,
+  towerUnlocked,
+} from "@tt/shared";
 import type { Player } from "../api/game.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 
-const ZONES = GAME_DATA.zones;
+const ZONES = MAIN_ZONES;
 
 export interface TowerRow {
   readonly zoneId: string;

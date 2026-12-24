@@ -7,6 +7,14 @@ export const RIFT_CAPACITY = 6;
 const TAU = Math.PI * 2;
 /** Sau khi bị khe không gian kéo đi, miễn kéo tiếp ngần này giây. */
 const RIFT_COOLDOWN = 1.2;
+/** Kiếm bay dọc làn trong ngần này giây; chém ngay khi bắt đầu bay. */
+export const LANE_FLY_SEC = 0.35;
+/** Trụ chiêu hồn cách xa hơn ngần này thì mọc lại gần người chơi. */
+const PILLAR_FAR = 620;
+/** Lõi hố đen bào máu yêu thú mỗi nhịp này. */
+const CRUSH_SEC = 0.25;
+/** Đại trận chỉ thiêu yêu thú quanh người chơi trong tầm này. */
+const SHELTER_REACH = 500;
 
 /**
  * Cơ chế riêng của từng giới (mục 1.8, T28). Chạy chung bước cố định với World,
@@ -15,7 +23,7 @@ const RIFT_COOLDOWN = 1.2;
  */
 export class Hazards {
   readonly mech: ZoneMechanic | undefined;
-  // Vũng độc
+  // Vũng độc, hố lưu sa, linh đăng
   readonly poolX = new Float32Array(POOL_CAPACITY);
   readonly poolY = new Float32Array(POOL_CAPACITY);
   readonly poolLife = new Float32Array(POOL_CAPACITY);
@@ -36,6 +44,24 @@ export class Hazards {
   private wave = 0;
   private strikesLeft = 0;
   private strikeTimer = 0;
+  // Trận nhãn, trụ chiêu hồn, hố đen: mỗi giới chỉ có một điểm.
+  spotX = 0;
+  spotY = 0;
+  /** Trận nhãn và hố đen: giây còn lại; trụ chiêu hồn: 1 là đang đứng, 0 là không có. */
+  spotLeft = 0;
+  /** Giây đã đứng phá trụ chiêu hồn. */
+  breakProgress = 0;
+  private crushIn = 0;
+  // Sương mù
+  sight = 0;
+  litLeft = 0;
+  // Kiếm trận: các làn song song cách đều, làn giữa đi qua (laneX, laneY)
+  laneX = 0;
+  laneY = 0;
+  laneAngle = 0;
+  /** Giây còn báo trước; hết thì chém. */
+  laneWarn = 0;
+  laneFly = 0;
   private readonly fxLightning: number;
   private readonly fxRevive: number;
 
@@ -50,6 +76,9 @@ export class Hazards {
     if (m?.kind === "tide") this.tideRadius = m.maxRadius;
     if (m?.kind === "lava" || m?.kind === "lightning") this.timer = m.everySec;
     if (m?.kind === "tribulation") this.timer = m.everySec;
+    if (m?.kind === "swordLanes" || m?.kind === "soulPillar") this.timer = m.everySec;
+    if (m?.kind === "shelter" || m?.kind === "blackHole") this.timer = m.everySec;
+    if (m?.kind === "fog") this.sight = m.sight;
   }
 
   /**
@@ -61,7 +90,59 @@ export class Hazards {
   }
 
   get poolCount(): number {
-    return this.mech?.kind === "poisonPools" ? Math.min(POOL_CAPACITY, this.mech.count) : 0;
+    const m = this.mech;
+    if (m?.kind === "poisonPools" || m?.kind === "quicksand")
+      return Math.min(POOL_CAPACITY, m.count);
+    return m?.kind === "fog" ? Math.min(POOL_CAPACITY, m.lamps) : 0;
+  }
+
+  private inPool(x: number, y: number, radius: number): boolean {
+    for (let k = 0; k < this.poolCount; k++) {
+      if ((this.poolLife[k] ?? 0) <= 0) continue;
+      const dx = x - (this.poolX[k] ?? 0);
+      const dy = y - (this.poolY[k] ?? 0);
+      if (dx * dx + dy * dy < radius * radius) return true;
+    }
+    return false;
+  }
+
+  /** Nhân tốc độ chạy của người chơi tại chỗ đang đứng. */
+  playerSpeed(): number {
+    const m = this.mech;
+    return m?.kind === "quicksand" && this.inPool(this.w.px, this.w.py, m.radius)
+      ? m.playerSpeed
+      : 1;
+  }
+
+  /** Nhân tốc độ của yêu thú đang ở (x, y). */
+  monsterSpeed(x: number, y: number): number {
+    const m = this.mech;
+    if (m?.kind === "soulPillar") return this.spotLeft > 0 ? m.speedMult : 1;
+    return m?.kind === "quicksand" && this.inPool(x, y, m.radius) ? m.monsterSpeed : 1;
+  }
+
+  /** Khoảng cách từ (x, y) tới giữa làn kiếm gần nhất; vô cực khi không có loạt nào. */
+  laneGap(x: number, y: number): number {
+    const m = this.mech;
+    if (m?.kind !== "swordLanes") return Infinity;
+    const across =
+      (y - this.laneY) * Math.cos(this.laneAngle) - (x - this.laneX) * Math.sin(this.laneAngle);
+    const half = (m.lanes - 1) / 2;
+    const lane = Math.max(-half, Math.min(half, Math.round(across / m.spacing + half) - half));
+    return Math.abs(across - lane * m.spacing);
+  }
+
+  /** Đặt điểm của giới cách người chơi `distance`, tránh vật cản để luôn tới được. */
+  private placeSpot(distance: number): void {
+    const w = this.w;
+    const a = this.rng.float(0, TAU);
+    w.obstacles.resolve(
+      w.px + Math.cos(a) * distance,
+      w.py + Math.sin(a) * distance,
+      w.playerRadius,
+    );
+    this.spotX = w.obstacles.x;
+    this.spotY = w.obstacles.y;
   }
 
   get riftCount(): number {
@@ -180,6 +261,168 @@ export class Hazards {
             );
           }
         }
+        break;
+      }
+      case "swordLanes": {
+        if (this.laneFly > 0) this.laneFly -= dt;
+        if (this.laneWarn > 0) {
+          this.laneWarn -= dt;
+          if (this.laneWarn > 0) break;
+          this.laneFly = LANE_FLY_SEC;
+          const half = m.width / 2;
+          // Chạm mép làn vẫn thoát: chỉ trúng khi quá nửa thân ở trong.
+          if (this.laneGap(w.px, w.py) < half) w.hurtPlayer(this.damage(m.damage), true);
+          w.eachMonster((i, x, y, r) => {
+            if (this.laneGap(x, y) < half + r) w.chipMonster(i, m.monsterHpFraction);
+          });
+          break;
+        }
+        this.timer -= dt;
+        if (this.timer > 0) break;
+        this.timer += m.everySec;
+        this.laneX = w.px;
+        this.laneY = w.py;
+        this.laneAngle = this.rng.float(0, Math.PI);
+        this.laneWarn = m.delay;
+        break;
+      }
+      case "soulPillar": {
+        if (this.spotLeft <= 0) {
+          this.timer -= dt;
+          if (this.timer > 0) break;
+          this.timer = m.everySec;
+          this.placeSpot(m.distance);
+          this.spotLeft = 1;
+          this.breakProgress = 0;
+          w.notice = "Trụ chiêu hồn mọc lên!";
+          break;
+        }
+        const d = Math.hypot(w.px - this.spotX, w.py - this.spotY);
+        if (d > PILLAR_FAR) this.placeSpot(m.distance);
+        else if (d < m.radius) this.breakProgress += dt;
+        if (this.breakProgress < m.breakSec) break;
+        this.spotLeft = 0;
+        const r2 = m.blastRadius * m.blastRadius;
+        w.eachMonster((i, x, y) => {
+          const dx = x - this.spotX;
+          const dy = y - this.spotY;
+          if (dx * dx + dy * dy < r2) w.chipMonster(i, m.monsterHpFraction);
+        });
+        w.hp = Math.min(w.maxHp, w.hp + w.maxHp * m.healFraction);
+        w.fx.push(this.fxRevive, this.spotX, this.spotY, m.blastRadius / 2);
+        w.notice = "Đã phá trụ chiêu hồn!";
+        break;
+      }
+      case "fog": {
+        for (let k = 0; k < this.poolCount; k++) {
+          const life = (this.poolLife[k] ?? 0) - dt;
+          this.poolLife[k] = life;
+          if (life <= 0) {
+            this.placeAround(this.poolX, this.poolY, this.poolLife, k, m.lampLifeSec, 160, 330);
+            w.obstacles.resolve(this.poolX[k] ?? 0, this.poolY[k] ?? 0, w.playerRadius);
+            this.poolX[k] = w.obstacles.x;
+            this.poolY[k] = w.obstacles.y;
+            continue;
+          }
+          const dx = w.px - (this.poolX[k] ?? 0);
+          const dy = w.py - (this.poolY[k] ?? 0);
+          const r = m.lampRadius + w.playerRadius;
+          if (dx * dx + dy * dy > r * r) continue;
+          this.poolLife[k] = 0;
+          this.litLeft = m.litSec;
+          w.fx.push(w.fxIndex("level-up"), w.px, w.py, 40);
+          const r2 = m.stunRadius * m.stunRadius;
+          w.eachMonster((i, x, y) => {
+            const ex = x - w.px;
+            const ey = y - w.py;
+            if (ex * ex + ey * ey < r2) w.stunMonster(i, m.stunSec);
+          });
+        }
+        if (this.litLeft > 0) this.litLeft -= dt;
+        const want = this.litLeft > 0 ? m.litSight : m.sight;
+        this.sight += (want - this.sight) * Math.min(1, dt * 3);
+        break;
+      }
+      case "shelter": {
+        if (this.spotLeft > 0) {
+          this.spotLeft -= dt;
+          if (this.spotLeft > 0) break;
+          const r2 = m.radius * m.radius;
+          const outside = (x: number, y: number) => {
+            const dx = x - this.spotX;
+            const dy = y - this.spotY;
+            return dx * dx + dy * dy > r2;
+          };
+          if (outside(w.px, w.py)) w.hurtPlayer(this.damage(m.damage), true);
+          w.eachMonster((i, x, y) => {
+            if (outside(x, y) && Math.hypot(x - w.px, y - w.py) < SHELTER_REACH)
+              w.chipMonster(i, m.monsterHpFraction);
+          });
+          const fire = w.fxIndex("fire-burst");
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * TAU;
+            const d = m.radius + 90;
+            w.fx.push(fire, this.spotX + Math.cos(a) * d, this.spotY + Math.sin(a) * d, 70);
+          }
+          break;
+        }
+        this.timer -= dt;
+        if (this.timer > 0) break;
+        this.timer += m.everySec;
+        this.placeSpot(m.distance);
+        this.spotLeft = m.warnSec;
+        w.notice = "Đại trận khởi động! Vào trận nhãn!";
+        break;
+      }
+      case "quicksand": {
+        for (let k = 0; k < this.poolCount; k++) {
+          const life = (this.poolLife[k] ?? 0) - dt;
+          this.poolLife[k] = life;
+          if (life <= 0)
+            this.placeAround(this.poolX, this.poolY, this.poolLife, k, m.lifeSec, 130, 340);
+        }
+        this.standSec = this.inPool(w.px, w.py, m.radius) ? this.standSec + dt : 0;
+        if (this.standSec > m.graceSec) w.drainHp(w.maxHp * m.dps * dt);
+        break;
+      }
+      case "blackHole": {
+        if (this.spotLeft <= 0) {
+          this.timer -= dt;
+          if (this.timer > 0) break;
+          this.timer += m.everySec;
+          this.placeSpot(m.distance);
+          this.spotLeft = m.lifeSec;
+          w.notice = "Hố đen mở ra!";
+          break;
+        }
+        this.spotLeft -= dt;
+        const dx = this.spotX - w.px;
+        const dy = this.spotY - w.py;
+        const d = Math.hypot(dx, dy);
+        if (d < m.radius && d > 1) {
+          const s = Math.min(d, m.pull * (1 - d / m.radius) * dt) / d;
+          if (w.obstacles.resolve(w.px + dx * s, w.py + dy * s, w.playerRadius)) {
+            w.px = w.obstacles.x;
+            w.py = w.obstacles.y;
+          }
+        }
+        if (d < m.core) w.drainHp(w.maxHp * m.dps * dt);
+        // Nghiền từng nhịp để yêu thú chớp trắng theo nhịp, không trắng xóa suốt.
+        this.crushIn -= dt;
+        const crush = this.crushIn <= 0;
+        if (crush) this.crushIn += CRUSH_SEC;
+        w.eachMonster((i, x, y, r) => {
+          const mx = this.spotX - x;
+          const my = this.spotY - y;
+          const md = Math.hypot(mx, my);
+          if (md > m.radius) return;
+          if (md > 1 && !w.isBoss(i)) {
+            const s = Math.min(md, m.monsterPull * (1 - md / m.radius) * dt) / md;
+            w.mx[i] = x + mx * s;
+            w.my[i] = y + my * s;
+          }
+          if (crush && md < m.core + r) w.chipMonster(i, m.monsterDps * CRUSH_SEC);
+        });
         break;
       }
       case "ice":

@@ -335,7 +335,7 @@ describe("cơ chế riêng của giới (T28)", () => {
       for (const z of GAME_DATA.zones) {
         const w = zoneWorld(
           z.id,
-          GAME_DATA.characters[GAME_DATA.zones.indexOf(z)]?.id ?? "kiem-tu",
+          GAME_DATA.characters[GAME_DATA.zones.indexOf(z) % 10]?.id ?? "kiem-tu",
         );
         w.fillTo(300);
         const t0 = performance.now();
@@ -436,6 +436,99 @@ describe("cơ chế riêng của giới (T28)", () => {
       w.killWithin(10_000);
     }
     expect(hits).toBeGreaterThan(0);
+  });
+
+  it("kiếm trận: đứng trong làn bị chém, đứng khe giữa hai làn thì không", () => {
+    for (const [offset, hurt] of [
+      [0, true],
+      [55, false],
+    ] as const) {
+      const w = zoneWorld("van-kiem-trung");
+      const hz = w.hazards;
+      hz.laneWarn = DT / 2;
+      hz.laneX = w.px;
+      hz.laneY = w.py - offset;
+      expect(hz.laneGap(w.px, w.py)).toBeCloseTo(offset);
+      const before = w.hp;
+      w.step(DT, 0, 0);
+      expect(w.hp < before).toBe(hurt);
+    }
+  });
+
+  it("trụ chiêu hồn: tăng tốc yêu thú tới khi đứng cạnh đủ lâu thì vỡ", () => {
+    const w = zoneWorld("cuu-u-minh-phu");
+    const hz = w.hazards;
+    hz.spotLeft = 1;
+    [hz.spotX, hz.spotY] = [w.px, w.py];
+    expect(hz.monsterSpeed(0, 0)).toBeGreaterThan(1);
+    w.fillTo(60);
+    for (let i = 0; i < Math.round(3.1 / DT); i++) {
+      w.invuln = 1;
+      w.step(DT, 0, 0);
+    }
+    expect(hz.spotLeft).toBe(0);
+    expect(hz.monsterSpeed(0, 0)).toBe(1);
+  });
+
+  it("linh đăng soi rộng tầm nhìn và làm choáng yêu thú gần", () => {
+    const w = zoneWorld("thai-hu-me-lam");
+    const hz = w.hazards;
+    const m = GAME_DATA.monsters.find((x) => x.id === "moc-khoi");
+    if (!m) throw new Error("thiếu yêu thú");
+    const i = w.addMonster(m, w.px + 120, w.py);
+    const dark = hz.sight;
+    [hz.poolX[0], hz.poolY[0], hz.poolLife[0]] = [w.px, w.py, 9];
+    w.step(DT, 0, 0);
+    expect(w.mstun[i]).toBeGreaterThan(1);
+    for (let k = 0; k < 60; k++) w.step(DT, 0, 0);
+    expect(hz.sight).toBeGreaterThan(dark * 1.5);
+  });
+
+  it("đại trận: ngoài trận nhãn bị thiêu, trong thì không", () => {
+    for (const [dx, hurt] of [
+      [0, false],
+      [150, true],
+    ] as const) {
+      const w = zoneWorld("phan-thien-co-tran");
+      const hz = w.hazards;
+      hz.spotLeft = DT / 2;
+      [hz.spotX, hz.spotY] = [w.px + dx, w.py];
+      const before = w.hp;
+      w.step(DT, 0, 0);
+      expect(w.hp < before).toBe(hurt);
+    }
+  });
+
+  it("lưu sa làm chậm cả người lẫn yêu thú, lún lâu mất máu", () => {
+    const w = zoneWorld("thai-co-sa-mac");
+    const hz = w.hazards;
+    w.step(DT, 0, 0);
+    [hz.poolX[0], hz.poolY[0], hz.poolLife[0]] = [w.px, w.py, 99];
+    expect(hz.playerSpeed()).toBeLessThan(1);
+    expect(hz.monsterSpeed(w.px, w.py)).toBeLessThan(hz.playerSpeed());
+    const before = w.hp;
+    for (let k = 0; k < 150; k++) w.step(DT, 0, 0);
+    expect(w.hp).toBeLessThan(before);
+  });
+
+  it("hố đen hút người chơi, nghiền yêu thú trong lõi nhưng boss chỉ xây xát", () => {
+    const w = zoneWorld("hon-don-hai");
+    const hz = w.hazards;
+    const type = (id: string) => {
+      const m = GAME_DATA.monsters.find((x) => x.id === id);
+      if (!m) throw new Error(id);
+      return m;
+    };
+    hz.spotLeft = 5;
+    [hz.spotX, hz.spotY] = [w.px + 150, w.py];
+    const small = w.addMonster(type("bach-nhan"), hz.spotX, hz.spotY);
+    const boss = w.addMonster(type("hon-don-ma-than"), hz.spotX, hz.spotY);
+    const x = w.px;
+    for (let k = 0; k < 60; k++) w.step(DT, 0, 0);
+    expect(w.px).toBeGreaterThan(x);
+    expect(w.kills).toBeGreaterThan(0);
+    expect(w.malive[small] === 1 && w.mtype[small] === w.mtype[boss]).toBe(false);
+    expect(w.mhp[boss]).toBeGreaterThan(type("hon-don-ma-than").hp * 0.9);
   });
 
   it("thiên phú Ma tu: không nhặt được đan hồi máu; Phật tu hồi máu theo giây", () => {
