@@ -25,6 +25,7 @@ import { AppError } from "../errors.ts";
 import { currentSession, ownPlayer } from "../session.ts";
 import { toActiveRun, type Tx } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
+import { listFurnaces } from "./furnaces.ts";
 import { listPets } from "./pets.ts";
 import { ownedMeta } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
@@ -73,6 +74,7 @@ export async function loadState(db: Db): Promise<GameState> {
     const code = CurrencyCode.safeParse(c.code);
     if (code.success) wallet[code.data] = Number(c.amount);
   }
+  const records = await playerRecords(db, p.id);
   const order = new Map(CHARACTERS.map((c, i) => [c.id, i]));
 
   return {
@@ -81,6 +83,7 @@ export async function loadState(db: Db): Promise<GameState> {
       spiritRoot: StoredSpiritRoot.parse(p.spiritRoot),
       pillToxicity: p.pillToxicity,
       alchemyExp: p.alchemyExp,
+      furnaces: await listFurnaces(db, p, records.clearedZones),
       version: p.version,
       currencies: wallet,
       // Tu sĩ thêm vào sau khi tạo hồ sơ chưa có dòng: coi là chưa mở khóa.
@@ -129,7 +132,7 @@ export async function loadState(db: Db): Promise<GameState> {
       techniques: await listTechniques(db, p.id),
       pets: await listPets(db, p.id),
       meta: await ownedMeta(db, p.id),
-      records: await playerRecords(db, p.id),
+      records,
       achievements: await listAchievements(db, p.id),
       stacks: stackRows
         .map((x) => ({ code: x.code, quality: QualityIdSchema.parse(x.quality), qty: x.qty }))

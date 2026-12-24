@@ -67,6 +67,8 @@ export const players = pgTable("players", {
     .default(sql`'[]'::jsonb`),
   pillToxicity: integer("pill_toxicity").notNull().default(0),
   alchemyExp: integer("alchemy_exp").notNull().default(0),
+  /** Đan lô đang dùng (data/alchemy.ts). */
+  furnaceId: text("furnace_id").notNull().default("lo-dat-nung"),
   version: integer("version").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -308,6 +310,19 @@ export const spiritPets = pgTable(
       .on(t.playerId, t.slot)
       .where(sql`${t.slot} is not null`),
   ],
+);
+
+/** Cấp của đan lô đã nâng. Có lô nào thì suy từ giới đã phá đảo, không ghi ở đây. */
+export const furnaces = pgTable(
+  "furnaces",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    furnaceId: text("furnace_id").notNull(),
+    level: integer("level").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.furnaceId] })],
 );
 
 /** Bản sao lưu toàn bộ dữ liệu người chơi (T31): tự tạo mỗi ngày, giữ 14 bản. */

@@ -1,6 +1,6 @@
 import {
   ELEMENTS,
-  FURNACE_CODE,
+  FURNACES,
   GAME_DATA,
   GEAR_STAT_INFO,
   HERBS,
@@ -71,13 +71,18 @@ export const TECHNIQUE_SHEET: IconSheet = {
 
 /** Túi dược: hình chung khi thảo dược rơi trong trận, lúc chưa biết là cây gì. */
 export const HERB_BAG = "tui-duoc";
-/** Thảo dược, đan (mã đan trùng mã đan phương) và lò đan. Phẩm của lò thể hiện bằng khung. */
+/** Thảo dược, đan (mã đan trùng mã đan phương) và đan lô (mã lô). */
 export const ALCHEMY_SHEET: IconSheet = {
   file: "alchemy.png",
   dir: "tu-ve/luyen-dan",
   cell: 32,
   columns: 9,
-  keys: [...HERBS.map((h) => h.id), ...RECIPES.map((r) => r.id), FURNACE_CODE, HERB_BAG],
+  keys: [
+    ...HERBS.map((h) => h.id),
+    ...RECIPES.map((r) => r.id),
+    ...FURNACES.map((f) => f.id),
+    HERB_BAG,
+  ],
 };
 
 /** Linh sủng (giống hình trong trận) và trứng; khóa là khóa trong SPRITES. */

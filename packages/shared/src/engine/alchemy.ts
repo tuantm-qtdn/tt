@@ -1,6 +1,7 @@
-import { ALCHEMY_RULES, FURNACES } from "../data/alchemy.ts";
+import { ALCHEMY_RULES } from "../data/alchemy.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import type { Recipe } from "../data/schema.ts";
+import type { FurnaceBonus } from "./furnaces.ts";
 import type { Rng } from "./rng.ts";
 
 const tierOf = (q: QualityId): number => QUALITIES.find((x) => x.id === q)?.tier ?? 1;
@@ -19,19 +20,16 @@ export function alchemyLevel(exp: number): number {
   return level;
 }
 
-export const furnaceOf = (quality: QualityId) =>
-  FURNACES[tierOf(quality) - 1] ?? FURNACES[0] ?? { tier: 1, name: "", chance: 0, qualityUp: 0 };
-
 /** Tỉ lệ thành công (mục 1.7), kẹp 5% đến 95%. Màn Luyện đan và server cùng gọi hàm này. */
-export function craftChance(recipe: Recipe, level: number, furnace: QualityId): number {
+export function craftChance(recipe: Recipe, level: number, furnace: FurnaceBonus): number {
   const r = ALCHEMY_RULES;
-  const raw = recipe.baseChance + r.perLevel * (level - recipe.level) + furnaceOf(furnace).chance;
+  const raw = recipe.baseChance + r.perLevel * (level - recipe.level) + furnace.chance;
   return Math.min(r.maxChance, Math.max(r.minChance, Math.round(raw * 1000) / 1000));
 }
 
 /** Cơ hội lên một bậc phẩm. */
-export const qualityUpChance = (furnace: QualityId): number =>
-  ALCHEMY_RULES.qualityUpChance + furnaceOf(furnace).qualityUp;
+export const qualityUpChance = (furnace: FurnaceBonus): number =>
+  ALCHEMY_RULES.qualityUpChance + furnace.qualityUp;
 
 /** Phẩm đan ra trước khi roll lên bậc: phẩm thảo dược thấp nhất. */
 export function basePillQuality(herbQualities: readonly QualityId[]): QualityId {
@@ -45,7 +43,7 @@ export interface CraftInput {
   readonly recipe: Recipe;
   /** Phẩm chọn cho từng thảo dược của đan phương. */
   readonly herbQualities: Readonly<Record<string, QualityId>>;
-  readonly furnace: QualityId;
+  readonly furnace: FurnaceBonus;
   readonly alchemyExp: number;
   readonly times: number;
 }

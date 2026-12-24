@@ -36,6 +36,7 @@ import { Segmented } from "../components/ui/Segmented.tsx";
 import { CharacterIcon, ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
 import { DanDuocList } from "./DanDuocList.tsx";
+import { DanLoList } from "./DanLoList.tsx";
 import { fmtSheet, SHEET_STAT_INFO } from "./sheet-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -64,7 +65,7 @@ export function HanhTrangPage() {
   const [sort, setSort] = useState<SortKey>("quality");
   const [openId, setOpenId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [view, setView] = useState<"gear" | "pills" | "herbs">("gear");
+  const [view, setView] = useState<"gear" | "pills" | "herbs" | "furnaces">("gear");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -138,12 +139,15 @@ export function HanhTrangPage() {
           ["gear", "Trang bị"],
           ["pills", "Đan dược"],
           ["herbs", "Thảo dược"],
+          ["furnaces", "Đan lô"],
         ]}
         value={view}
         onChange={setView}
       />
 
-      {view !== "gear" ? (
+      {view === "furnaces" ? (
+        <DanLoList />
+      ) : view !== "gear" ? (
         <DanDuocList show={view} />
       ) : (
         <>

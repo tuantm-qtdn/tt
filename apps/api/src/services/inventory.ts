@@ -182,7 +182,7 @@ async function characterGear(tx: Tx, playerId: string, characterId: string) {
   return rows.map(toItemView);
 }
 
-async function wallet(tx: Tx, playerId: string) {
+export async function wallet(tx: Tx, playerId: string) {
   const rows = await tx
     .select()
     .from(currencies)
@@ -191,7 +191,7 @@ async function wallet(tx: Tx, playerId: string) {
   return new Map(rows.map((r) => [r.code, Number(r.amount)]));
 }
 
-async function addCurrency(tx: Tx, playerId: string, code: string, delta: number) {
+export async function addCurrency(tx: Tx, playerId: string, code: string, delta: number) {
   if (delta === 0) return;
   await tx
     .update(currencies)

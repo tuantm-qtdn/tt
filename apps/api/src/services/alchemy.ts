@@ -1,10 +1,11 @@
 import {
+  activeFurnace,
   BREAKTHROUGH_RULES,
   type CraftRequest,
   type CraftResult,
   craft,
   craftChance,
-  FURNACE_CODE,
+  furnaceBonus,
   gainCultivation,
   GAME_DATA,
   pillBuffValue,
@@ -24,6 +25,7 @@ import type { Db } from "../db/client.ts";
 import { buffs, eventLog, players, stacks } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { unlockedCharacter, updateCharacter } from "./characters.ts";
+import { listFurnaces } from "./furnaces.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
@@ -78,20 +80,8 @@ export async function craftPills(db: Db, req: CraftRequest, seed: string): Promi
       if (!req.herbs[h.herb])
         throw new AppError("BAD_REQUEST", 400, `Chưa chọn phẩm cho thảo dược "${h.herb}"`);
 
-    if (req.furnace !== "pham") {
-      const [own] = await tx
-        .select()
-        .from(stacks)
-        .where(
-          and(
-            eq(stacks.playerId, p.id),
-            eq(stacks.code, FURNACE_CODE),
-            eq(stacks.quality, req.furnace),
-            sql`${stacks.qty} > 0`,
-          ),
-        );
-      if (!own) throw new AppError("NO_FURNACE", 409, "Chưa có lò đan phẩm này");
-    }
+    const used = activeFurnace(await listFurnaces(tx, p));
+    const furnace = furnaceBonus(used.id, used.level);
 
     for (const h of recipe.herbs) {
       const quality = req.herbs[h.herb] ?? "pham";
@@ -104,7 +94,7 @@ export async function craftPills(db: Db, req: CraftRequest, seed: string): Promi
     const out = craft(Rng.fromSeed(seed), {
       recipe,
       herbQualities: req.herbs,
-      furnace: req.furnace,
+      furnace,
       alchemyExp: p.alchemyExp,
       times: req.times,
     });
@@ -119,14 +109,14 @@ export async function craftPills(db: Db, req: CraftRequest, seed: string): Promi
       .where(eq(players.id, p.id));
     const result: CraftResult = {
       recipeId: recipe.id,
-      chance: craftChance(recipe, out.levelBefore, req.furnace),
+      chance: craftChance(recipe, out.levelBefore, furnace),
       ...out,
       pills: [...out.pills],
     };
     await tx.insert(eventLog).values({
       playerId: p.id,
       type: "alchemy.crafted",
-      payload: { req, seed, result },
+      payload: { req, seed, furnace: used, result },
     });
     return result;
   });

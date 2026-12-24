@@ -1,6 +1,6 @@
-import { PET_EGG, type RunResult } from "@tt/shared";
+import { GAME_DATA, PET_EGG, pendingDaoSeeds, type RunResult } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { characters, players } from "../src/db/schema.ts";
+import { characters, furnaces, players } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -92,17 +92,62 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
     expect((await state()).alchemyExp).toBe(5 * 15);
   });
 
-  it("lò chưa có thì NO_FURNACE", async () => {
-    const res = await call("POST", "/alchemy/craft", {
+  it("đan lô: chưa phá đảo thì chưa có, phá đảo lần đầu thì boss rơi", async () => {
+    const list = async () => (await state()).furnaces;
+    expect(await list()).toEqual([{ id: "lo-dat-nung", level: 1, active: true }]);
+    expect(errCode(await call("POST", "/furnaces/lo-dong-xanh/use"))).toBe("NO_FURNACE");
+    expect(errCode(await call("POST", "/furnaces/lo-dong-xanh/upgrade"))).toBe("NO_FURNACE");
+
+    // Lên Trúc Cơ thì phải chọn Đạo chủng trước khi vào trận.
+    const seedId = pendingDaoSeeds([], 9, GAME_DATA)[0]?.seeds[0]?.id ?? "";
+    await database.db.update(characters).set({ realmLevel: 9, daoSeeds: [seedId] });
+    const clear = async () => {
+      const start = await call("POST", "/runs", {
+        zoneId: "van-doc-trach",
+        characterId: "kiem-tu",
+      });
+      const id = start.json().data.id;
+      return (await call("POST", `/runs/${id}/finish`, { result: victory })).json().data;
+    };
+    expect((await clear()).furnace).toBe("lo-dong-xanh");
+    expect((await clear()).furnace).toBeNull();
+    expect(await list()).toEqual([
+      { id: "lo-dat-nung", level: 1, active: true },
+      { id: "lo-dong-xanh", level: 1, active: false },
+    ]);
+  });
+
+  it("chọn và nâng đan lô: trừ đúng giá, mẻ luyện dùng lô đang chọn", async () => {
+    await call("POST", "/dev/grant", { currencies: { "linh-thach": 1600, "tinh-thiet": 19 } });
+    expect(errCode(await call("POST", "/furnaces/lo-dong-xanh/upgrade"))).toBe(
+      "NOT_ENOUGH_CURRENCY",
+    );
+    await call("POST", "/dev/grant", { currencies: { "linh-thach": 1700, "tinh-thiet": 25 } });
+    expect((await call("POST", "/furnaces/lo-dong-xanh/upgrade")).json().data.level).toBe(2);
+    expect((await state()).currencies).toMatchObject({ "linh-thach": 100, "tinh-thiet": 5 });
+
+    await call("POST", "/furnaces/lo-dong-xanh/use");
+    const own = (await state()).furnaces;
+    expect(own.filter((f: { active: boolean }) => f.active)).toEqual([
+      { id: "lo-dong-xanh", level: 2, active: true },
+    ]);
+    await database.db.update(players).set({ alchemyExp: 0 });
+    await grant([
+      { code: "linh-chi", quality: "pham", qty: 2 },
+      { code: "hoang-tinh", quality: "pham", qty: 1 },
+    ]);
+    const r = await call("POST", "/alchemy/craft", {
       recipeId: "tu-khi-dan",
       herbs: { "linh-chi": "pham", "hoang-tinh": "pham" },
-      furnace: "huyen",
     });
-    expect(errCode(res)).toBe("NO_FURNACE");
+    expect(r.json().data.chance).toBeCloseTo(0.89);
+
+    await database.db.update(furnaces).set({ level: 5 });
+    expect(errCode(await call("POST", "/furnaces/lo-dong-xanh/upgrade"))).toBe("FURNACE_MAX");
   });
 
   it("tu vi đan cộng tu vi và đan độc; trận xong đan độc giảm một nấc", async () => {
-    await database.db.update(characters).set({ realmLevel: 0, cultivationExp: "0" });
+    await database.db.update(characters).set({ realmLevel: 0, cultivationExp: "0", daoSeeds: [] });
     await database.db.update(players).set({ pillToxicity: 0 });
     await grant([{ code: "tu-khi-dan", quality: "pham", qty: 3 }]);
     const r = (

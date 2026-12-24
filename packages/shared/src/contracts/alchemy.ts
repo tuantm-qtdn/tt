@@ -3,13 +3,19 @@ import { ALCHEMY_RULES } from "../data/alchemy.ts";
 import { ElementId, Id } from "../data/schema.ts";
 import { QualityIdSchema } from "./common.ts";
 
+/** Đan lô đang có. Đúng một lô `active`, mọi mẻ luyện dùng lô đó. */
+export const FurnaceView = z.object({
+  id: Id,
+  level: z.number().int().min(1),
+  active: z.boolean(),
+});
+export type FurnaceView = z.infer<typeof FurnaceView>;
+
 /** POST /alchemy/craft: luyện ngay, nhiều mẻ một lần (mục 1.7). */
 export const CraftRequest = z.object({
   recipeId: Id,
   /** Phẩm thảo dược dùng cho từng loại trong đan phương. */
   herbs: z.record(Id, QualityIdSchema),
-  /** Lò đan theo phẩm; Phàm ai cũng có. */
-  furnace: QualityIdSchema.default("pham"),
   times: z.number().int().min(1).max(ALCHEMY_RULES.maxBatch).default(1),
 });
 export type CraftRequest = z.infer<typeof CraftRequest>;

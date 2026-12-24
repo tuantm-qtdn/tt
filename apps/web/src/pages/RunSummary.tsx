@@ -2,6 +2,7 @@ import {
   claimableTiers,
   stackName,
   computeRunRewards,
+  furnaceById,
   GAME_DATA,
   PETS,
   QUALITIES,
@@ -24,7 +25,13 @@ import { nextRun } from "../app/last-run.ts";
 import { selectCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
-import { PetIcon, SkillIcon, SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
+import {
+  AlchemyIcon,
+  PetIcon,
+  SkillIcon,
+  SmallIcon,
+  TechniqueIcon,
+} from "../components/ui/SheetIcon.tsx";
 
 const TITLE = { victory: "Phá đảo", dead: "Tử trận", retreat: "Rút lui" } as const;
 const pet = (id: string) => PETS.find((p) => p.id === id);
@@ -267,6 +274,12 @@ function ServerRewards({
         Ngộ đạo +{o.rewards.insight}
       </p>
       {pills.length > 0 ? <p className="m-0 text-xl text-gold">Nhận {pills.join(", ")}</p> : null}
+      {o.furnace ? (
+        <p className="m-0 flex items-center gap-2 text-xl text-gold">
+          <AlchemyIcon code={o.furnace} />
+          Boss rơi đan lô mới: {furnaceById(o.furnace)?.name}. Chọn dùng ở Luyện đan.
+        </p>
+      ) : null}
       {o.firstClear ? (
         <p className="m-0 text-xl text-gold">
           Lần đầu phá đảo độ khó này: +{o.firstClear.spiritStones} linh thạch, +
