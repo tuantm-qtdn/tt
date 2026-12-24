@@ -46,7 +46,8 @@ import {
   signIn,
 } from "../services/accounts.ts";
 import { getLeaderboard } from "../services/leaderboard.ts";
-import { createPlayer, loadState, rerollSpiritRoot } from "../services/player.ts";
+import { createPlayer, loadState } from "../services/player.ts";
+import { rerollSpiritRoot } from "../services/spirit-root.ts";
 import { chooseDaoSeed, doBreakthrough } from "../services/cultivation.ts";
 import {
   enhanceItem,
@@ -362,8 +363,9 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         return reply.code(201).send(ok(await loadState(deps.db)));
       });
 
-      api.post("/player/spirit-root/reroll", async () => {
-        await rerollSpiritRoot(deps.db, deps.seed());
+      api.post("/characters/:id/spirit-root/reroll", async (req) => {
+        const { id } = parse(z.object({ id: Id }), req.params);
+        await rerollSpiritRoot(deps.db, id, deps.seed());
         return ok(await loadState(deps.db));
       });
 
@@ -454,7 +456,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
 
       api.post("/characters/:id/unlock", async (req) => {
         const { id } = parse(z.object({ id: Id }), req.params);
-        return ok(await unlockCharacter(deps.db, id));
+        return ok(await unlockCharacter(deps.db, id, deps.seed()));
       });
 
       api.post("/characters/:id/meridians", async (req) => {

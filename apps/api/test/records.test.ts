@@ -1,4 +1,5 @@
 import type { RunResult } from "@tt/shared";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { characters } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
@@ -53,8 +54,15 @@ describe.skipIf(!DATABASE_URL)("Đạo tâm và kỷ lục qua server", () => {
     const st = (await call("GET", "/state")).json().data.player;
     expect(st.characters[0].daoTam).toHaveLength(3);
     // Trận sau có bonus sinh lực, công, bạo kích.
-    // Đưa hai tu sĩ về cùng cảnh giới để chỉ còn khác phần Đạo tâm.
-    await database.db.update(characters).set({ realmLevel: 0 });
+    // Đưa hai tu sĩ về cùng cảnh giới, linh căn không hợp không xung, để chỉ còn khác phần Đạo tâm.
+    for (const [id, element] of [
+      ["kiem-tu", "moc"],
+      ["hoa-phap-tu", "kim"],
+    ] as const)
+      await database.db
+        .update(characters)
+        .set({ realmLevel: 0, spiritRoot: { elements: [element], rerollsLeft: 0 } })
+        .where(eq(characters.characterId, id));
     const run = (
       await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" })
     ).json().data;

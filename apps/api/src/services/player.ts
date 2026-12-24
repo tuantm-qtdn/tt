@@ -6,12 +6,9 @@ import {
   type GameState,
   ownedFurnaces,
   QualityIdSchema,
-  Rng,
-  SPIRIT_ROOT_REROLLS,
-  StoredSpiritRoot,
-  rollSpiritRoot,
+  type StoredSpiritRoot,
 } from "@tt/shared";
-import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import {
   buffs,
@@ -33,6 +30,7 @@ import { ownedMeta } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
 import { playerRecords } from "./characters.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
+import { newSpiritRoot, spiritRootOf } from "./spirit-root.ts";
 
 /** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
 export const newSeed = (): string => randomBytes(16).toString("hex");
@@ -60,7 +58,15 @@ export async function loadState(db: Db): Promise<GameState> {
     furnaceLevels,
   ] = await Promise.all([
     db.select().from(currencies).where(eq(currencies.playerId, p.id)),
-    db.select().from(characters).where(eq(characters.playerId, p.id)),
+    db
+      .select({
+        ...getTableColumns(characters),
+        // Viết tên bảng bằng tay: drizzle bỏ tên bảng trong select một bảng, nên cột sẽ trỏ nhầm sang runs.
+        fought: sql<boolean>`exists (select 1 from runs r
+          where r.player_id = characters.player_id and r.character_id = characters.character_id)`,
+      })
+      .from(characters)
+      .where(eq(characters.playerId, p.id)),
     db.select().from(zoneProgress).where(eq(zoneProgress.playerId, p.id)),
     db
       .select()
@@ -101,7 +107,6 @@ export async function loadState(db: Db): Promise<GameState> {
   return {
     player: {
       name: p.name,
-      spiritRoot: StoredSpiritRoot.parse(p.spiritRoot),
       pillToxicity: p.pillToxicity,
       alchemyExp: p.alchemyExp,
       recipes: knownRecipes(p.recipes),
@@ -119,6 +124,8 @@ export async function loadState(db: Db): Promise<GameState> {
           daoSeeds: [],
           techniques: [],
           masteryExp: "0",
+          spiritRoot: null,
+          fought: false,
           meridians: [],
           daoHeart: {},
         })),
@@ -131,6 +138,7 @@ export async function loadState(db: Db): Promise<GameState> {
           daoSeeds: c.daoSeeds,
           techniques: c.techniques,
           masteryExp: Number(c.masteryExp),
+          spiritRoot: c.unlocked ? viewRoot(c, p) : null,
           meridians: openedMeridians(c.meridians),
           daoTam: doneDao(c.daoHeart),
         }))
@@ -163,76 +171,52 @@ export async function loadState(db: Db): Promise<GameState> {
   };
 }
 
-/** Linh căn của hồ sơ mới, còn đủ lượt roll lại. */
-export function newSpiritRoot(seed: string): StoredSpiritRoot {
-  const root = rollSpiritRoot(Rng.fromSeed(seed));
-  return { elements: [...root.elements], rerollsLeft: SPIRIT_ROOT_REROLLS };
+/** Đã đánh trận thì không roll lại được nữa, nên báo hết lượt. */
+function viewRoot(
+  c: Parameters<typeof spiritRootOf>[0] & { fought: boolean },
+  p: Parameters<typeof spiritRootOf>[1],
+): StoredSpiritRoot {
+  const root = spiritRootOf(c, p);
+  return c.fought ? { ...root, rerollsLeft: 0 } : root;
 }
 
-/** Các dòng ban đầu của một hồ sơ mới: ví rỗng, tu sĩ có sẵn, dòng nhật ký nhập đạo. */
+const STARTERS = CHARACTERS.filter((c) => c.unlock.kind === "default");
+
+/** Cột players.spirit_root bắt buộc có giá trị: ghi linh căn của tu sĩ có sẵn đầu tiên. */
+export const starterSpiritRoot = (seed: string): StoredSpiritRoot =>
+  newSpiritRoot(seed, STARTERS[0]?.id ?? "");
+
+/** Các dòng ban đầu của một hồ sơ mới: ví rỗng, tu sĩ có sẵn kèm linh căn, dòng nhật ký nhập đạo. */
 export async function insertStarterRows(
   tx: Tx,
   playerId: string,
-  created: { name: string; seed: string; spiritRoot: StoredSpiritRoot },
+  created: { name: string; seed: string },
 ): Promise<void> {
   await tx.insert(currencies).values(CurrencyCode.options.map((code) => ({ playerId, code })));
   await tx.insert(characters).values(
     CHARACTERS.map((c) => ({
       playerId,
       characterId: c.id,
-      unlocked: c.unlock.kind === "default",
+      unlocked: STARTERS.includes(c),
+      spiritRoot: STARTERS.includes(c) ? newSpiritRoot(created.seed, c.id) : null,
     })),
   );
   await tx.insert(eventLog).values({ playerId, type: "player.created", payload: created });
 }
 
-/** POST /player: tạo hồ sơ của người đang đăng nhập, mỗi người một hồ sơ, roll linh căn, mở các tu sĩ có sẵn. */
+/** POST /player: tạo hồ sơ của người đang đăng nhập, mỗi người một hồ sơ, mở các tu sĩ có sẵn. */
 export async function createPlayer(db: Db, name: string, seed: string): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${PROFILE_LOCK})`);
     const [existing] = await tx.select({ id: players.id }).from(players).where(ownPlayer());
     if (existing) throw new AppError("PLAYER_EXISTS", 409, "Đã có hồ sơ");
 
-    const spiritRoot = newSpiritRoot(seed);
     const [p] = await tx
       .insert(players)
-      .values({ name, spiritRoot, accountId: currentSession().accountId })
+      .values({ name, spiritRoot: starterSpiritRoot(seed), accountId: currentSession().accountId })
       .returning({ id: players.id });
     if (!p) throw new Error("không tạo được người chơi");
 
-    await insertStarterRows(tx, p.id, { name, seed, spiritRoot });
-  });
-}
-
-/** Roll lại linh căn, tối đa SPIRIT_ROOT_REROLLS lần, chỉ trước trận đầu tiên. */
-export async function rerollSpiritRoot(db: Db, seed: string): Promise<void> {
-  await db.transaction(async (tx) => {
-    const [p] = await tx.select().from(players).where(ownPlayer()).for("update");
-    if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
-    const [played] = await tx
-      .select({ id: runs.id })
-      .from(runs)
-      .where(eq(runs.playerId, p.id))
-      .limit(1);
-    if (played)
-      throw new AppError("SPIRIT_ROOT_LOCKED", 409, "Đã vào trận thì không roll lại linh căn được");
-    const old = StoredSpiritRoot.parse(p.spiritRoot);
-    if (old.rerollsLeft <= 0)
-      throw new AppError("NO_SPIRIT_ROOT_REROLLS", 409, "Đã hết lượt roll lại linh căn");
-
-    const root = rollSpiritRoot(Rng.fromSeed(seed));
-    const spiritRoot: StoredSpiritRoot = {
-      elements: [...root.elements],
-      rerollsLeft: old.rerollsLeft - 1,
-    };
-    await tx
-      .update(players)
-      .set({ spiritRoot, version: p.version + 1 })
-      .where(eq(players.id, p.id));
-    await tx.insert(eventLog).values({
-      playerId: p.id,
-      type: "player.spirit_root_rerolled",
-      payload: { seed, from: old.elements, to: spiritRoot.elements },
-    });
+    await insertStarterRows(tx, p.id, { name, seed });
   });
 }

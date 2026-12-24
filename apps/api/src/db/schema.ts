@@ -53,6 +53,7 @@ export const players = pgTable("players", {
     .unique()
     .references(() => accounts.id),
   name: text("name").notNull(),
+  /** Linh căn chung kiểu cũ; nay nằm ở characters. Tu sĩ chưa có linh căn riêng thì suy từ đây. */
   spiritRoot: jsonb("spirit_root").notNull(),
   /**
    * realm_level, cultivation_exp, dao_seeds ở đây và techniques.equipped là cách lưu cũ, khi mọi tu sĩ
@@ -127,6 +128,8 @@ export const characters = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     masteryExp: bigAmount("mastery_exp").notNull().default("0"),
+    /** Null: chưa mở khóa, hoặc mở từ thời dùng chung linh căn (services/spirit-root.ts). */
+    spiritRoot: jsonb("spirit_root"),
     meridians: jsonb("meridians")
       .notNull()
       .default(sql`'[]'::jsonb`),

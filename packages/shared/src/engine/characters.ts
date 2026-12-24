@@ -17,6 +17,7 @@ export const characterRow = (player: Pick<Player, "characters">, id: string): Ch
     daoSeeds: [],
     techniques: [],
     masteryExp: 0,
+    spiritRoot: null,
     meridians: [],
     daoTam: [],
   };

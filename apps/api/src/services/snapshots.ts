@@ -15,7 +15,7 @@ import { eventLog, players, runs, snapshots } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { ownPlayer } from "../session.ts";
 import { checkSaveSignature, signSave } from "./accounts.ts";
-import { insertStarterRows, newSpiritRoot } from "./player.ts";
+import { insertStarterRows, starterSpiritRoot } from "./player.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 type Reason = SnapshotView["reason"];
@@ -288,7 +288,6 @@ export async function resetGame(db: Db, name: string, seed: string, now: number)
       await tx.execute(sql`delete from ${sql.identifier(t)} where player_id = ${p.id}`);
     }
     // Mọi cột khác của players về mặc định, kể cả cột thêm sau này.
-    const spiritRoot = newSpiritRoot(seed);
     const keep = new Set(["id", OWNER_COLUMN, "name", "spirit_root", "version"]);
     const defaults = (await columnsOf(tx, "players"))
       .filter((c) => !keep.has(c))
@@ -296,9 +295,9 @@ export async function resetGame(db: Db, name: string, seed: string, now: number)
     await tx.execute(sql`update players set ${sql.join(defaults, sql`, `)} where id = ${p.id}`);
     await tx
       .update(players)
-      .set({ name, spiritRoot, version: p.version + 1 })
+      .set({ name, spiritRoot: starterSpiritRoot(seed), version: p.version + 1 })
       .where(eq(players.id, p.id));
-    await insertStarterRows(tx, p.id, { name, seed, spiritRoot });
+    await insertStarterRows(tx, p.id, { name, seed });
   });
 }
 
