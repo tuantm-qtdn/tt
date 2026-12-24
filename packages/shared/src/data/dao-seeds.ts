@@ -16,7 +16,7 @@ export const DaoSeedEffect = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("killNova"), every: z.number().int().min(1), radius, fraction }),
   /** Đứng yên thì chịu đòn tốt hơn và hồi máu. */
   z.object({ kind: z.literal("rooted"), afterSec: sec, damageTakenPct: pct, regenPct: pct }),
-  /** Định kỳ hút hết linh khí trên đất. */
+  /** Định kỳ hút linh khí quanh người. */
   z.object({ kind: z.literal("autoMagnet"), everySec: sec }),
   /** Hạ tinh anh thì tăng sát thương một lúc. */
   z.object({ kind: z.literal("eliteFrenzy"), might: pct, sec }),
@@ -208,7 +208,7 @@ function describe(e: DaoSeedEffect): string {
     case "rooted":
       return `Đứng yên ${vn(e.afterSec)} giây trở lên thì nhận ít hơn ${e.damageTakenPct}% sát thương và hồi ${vn(e.regenPct)}% sinh lực mỗi giây.`;
     case "autoMagnet":
-      return `Cứ ${e.everySec} giây tự hút hết linh khí trên đất.`;
+      return `Cứ ${e.everySec} giây tự hút linh khí quanh người.`;
     case "eliteFrenzy":
       return `Hạ một tinh anh thì sát thương +${e.might}% trong ${e.sec} giây.`;
     case "lastStand":

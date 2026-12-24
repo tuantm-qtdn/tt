@@ -99,7 +99,7 @@ export function LinhMachPage() {
       {asking ? (
         <Card className="flex flex-col gap-2 text-lg">
           <p className="m-0">
-            Trả mọi nút về cấp 0 và nhận lại {vnd(metaSpent(player.meta, GAME_DATA))} linh thạch?
+            Trả mọi nút về cấp 0 và nhận lại {vnd(metaSpent(player.meta))} linh thạch?
           </p>
           <div className="grid grid-cols-2 gap-2">
             <Button onClick={() => setAsking(false)}>Thôi</Button>

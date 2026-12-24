@@ -1,5 +1,28 @@
 import type { MetaNode } from "./schema.ts";
 
+/**
+ * Giá các nút gần gốc nhân ít, nút sau nhân nhiều, còn mỗi cấp sau tăng chậm hơn. Giá cũ quá rẻ ở cấp đầu: vài trận đã
+ * mở được nửa cây. Số chọn theo linh thạch bot kiếm được qua từng trận.
+ */
+const PRICE = 5;
+const EARLY_PRICE: Readonly<Record<string, number>> = {
+  "linh-mach-goc": 2,
+  "kim-phong": 3,
+  "kim-than-ho": 3,
+  "tu-linh-khi": 3,
+  "long-khi": 3,
+  "sat-y": 4,
+  "phong-mang": 4,
+  "van-moc": 4,
+  "than-tuc": 4,
+  "ngo-tinh-sau": 4,
+  "long-lan": 4,
+};
+const GROWTH_KEEP = 0.75;
+
+/** Giá trước khi đổi, để Tẩy tủy hoàn đúng số đã trả cho cấp mua từ hồi đó. */
+export const OLD_META_COST = new Map<string, MetaNode["cost"]>();
+
 const n = (
   id: string,
   name: string,
@@ -9,7 +32,14 @@ const n = (
   base: number,
   effect: MetaNode["effect"],
   growth = 1.6,
-): MetaNode => ({ id, name, desc, requires, maxLevel, cost: { base, growth }, effect });
+): MetaNode => {
+  OLD_META_COST.set(id, { base, growth });
+  const cost = {
+    base: base * (EARLY_PRICE[id] ?? PRICE),
+    growth: Math.round((1 + (growth - 1) * GROWTH_KEEP) * 1000) / 1000,
+  };
+  return { id, name, desc, requires, maxLevel, cost, effect };
+};
 
 /** Đường tắt hai chiều: mở một đầu là mở được đầu kia. Năm hệ nối vòng theo tương sinh. */
 const SHORTCUTS: readonly (readonly [string, string])[] = [

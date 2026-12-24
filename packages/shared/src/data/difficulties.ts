@@ -13,16 +13,19 @@ export interface Difficulty {
 /**
  * Bốn bậc độ khó xếp từ dễ tới khó. Tâm ma có từ trước nên giữ mã cũ: hồ sơ đã phá đảo Tâm ma thì
  * mở luôn bậc kế. Số nhân chọn bằng bot, kiểm tra ở apps/web/test/balance.
+ * Mỗi bậc cần sức nhân vật (sát thương × sinh lực) khoảng gấp đôi bậc ngay trước.
  * Tu vi nhân nhiều hơn các thưởng khác để cày giới cũ bằng độ khó cao lợi hơn đánh lại Lịch luyện.
  */
 export const DIFFICULTIES: readonly Difficulty[] = [
   {
     mode: "tam-ma",
     name: "Tâm ma",
-    desc: "Yêu thú trâu và đau hơn hẳn, thưởng gấp rưỡi.",
+    desc: "Yêu thú trâu, đau, nhanh và đông hơn, thưởng gấp rưỡi.",
     rules: {
-      hpMult: 1.4,
-      damageMult: 1.25,
+      hpMult: 1.5,
+      damageMult: 1.3,
+      speedMult: 1.05,
+      densityMult: 1.2,
       rewardMult: 1.5,
       cultivationMult: 1.6,
       lootLuck: 5,
@@ -35,9 +38,10 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Tuyệt địa",
     desc: "Bầy đông hơn, mỗi đợt tinh anh thêm một con.",
     rules: {
-      hpMult: 1.9,
-      damageMult: 1.5,
-      densityMult: 1.15,
+      hpMult: 2.4,
+      damageMult: 1.6,
+      speedMult: 1.1,
+      densityMult: 1.4,
       eliteExtra: 1,
       rewardMult: 1.9,
       cultivationMult: 2.1,
@@ -51,10 +55,10 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Thiên phạt",
     desc: "Yêu thú nhanh hơn, boss ra đòn dồn dập.",
     rules: {
-      hpMult: 2.4,
-      damageMult: 1.7,
-      speedMult: 1.08,
-      densityMult: 1.25,
+      hpMult: 3.6,
+      damageMult: 2,
+      speedMult: 1.16,
+      densityMult: 1.6,
       eliteExtra: 1,
       bossCooldownMult: 0.8,
       rewardMult: 2.4,
@@ -69,10 +73,10 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Hỗn Độn",
     desc: "Bậc cao nhất: mọi thứ cùng khó, đồ rơi gần bằng giới kế tiếp.",
     rules: {
-      hpMult: 3,
-      damageMult: 1.95,
-      speedMult: 1.12,
-      densityMult: 1.35,
+      hpMult: 6,
+      damageMult: 2.5,
+      speedMult: 1.22,
+      densityMult: 1.85,
       eliteExtra: 2,
       bossCooldownMult: 0.7,
       rewardMult: 3,

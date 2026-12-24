@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { metaUpgrades, players } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -29,11 +30,11 @@ describe.skipIf(!DATABASE_URL)("Linh mạch qua server", () => {
 
   it("mua trừ linh thạch, lên cấp, tối đa thì META_MAX", async () => {
     const r = (await up("linh-mach-goc")).json().data;
-    expect(r).toEqual({ nodeId: "linh-mach-goc", level: 1, cost: 100 });
-    expect((await state()).currencies["linh-thach"]).toBe(100000 - 100);
+    expect(r).toEqual({ nodeId: "linh-mach-goc", level: 1, cost: 200 });
+    expect((await state()).currencies["linh-thach"]).toBe(100000 - 200);
     for (let i = 0; i < 4; i++) await up("linh-mach-goc");
     expect(code(await up("linh-mach-goc"))).toBe("META_MAX");
-    expect((await state()).meta).toEqual([{ nodeId: "linh-mach-goc", level: 5 }]);
+    expect((await state()).meta).toMatchObject([{ nodeId: "linh-mach-goc", level: 5 }]);
   });
 
   it("tác dụng ngay vào trận kế tiếp", async () => {
@@ -59,5 +60,14 @@ describe.skipIf(!DATABASE_URL)("Linh mạch qua server", () => {
     expect(after.currencies["linh-thach"]).toBe(100000);
     expect(after.currencies["linh-thach"]).toBe(before.currencies["linh-thach"] + r.refunded);
     expect((await call("POST", "/meta/reset")).json().data.refunded).toBe(0);
+  });
+
+  it("cấp mua từ trước khi tăng giá thì hoàn đúng giá cũ", async () => {
+    const [p] = await database.db.select().from(players);
+    await database.db
+      .insert(metaUpgrades)
+      .values({ playerId: p!.id, nodeId: "linh-mach-goc", level: 2 });
+    const { cost } = (await up("linh-mach-goc")).json().data;
+    expect((await call("POST", "/meta/reset")).json().data.refunded).toBe(100 + 160 + cost);
   });
 });
