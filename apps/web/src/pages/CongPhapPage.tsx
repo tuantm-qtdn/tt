@@ -3,6 +3,8 @@ import {
   ELEMENTS,
   GAME_DATA,
   type GearStat,
+  type ProcAct,
+  type ProcWhen,
   QUALITIES,
   type QualityId,
   type ResolvedSecret,
@@ -64,6 +66,50 @@ function secretText(s: ResolvedSecret): string {
   }
 }
 
+function whenText(w: ProcWhen): string {
+  switch (w.on) {
+    case "every":
+      return `Mỗi ${w.sec} giây`;
+    case "hurt":
+      return `Khi trúng đòn (hồi ${w.sec} giây)`;
+    case "low":
+      return `Khi máu dưới ${Math.round(w.below * 100)}% (hồi ${w.sec} giây)`;
+    case "move":
+      return `Đi liên tục ${num(w.sec)} giây`;
+    case "kills":
+      return `Mỗi ${w.count} yêu thú diệt được`;
+    case "levelUp":
+      return "Mỗi lần lên cấp trong trận";
+  }
+}
+
+function actText(a: ProcAct): string {
+  switch (a.do) {
+    case "blast":
+    case "strike": {
+      const parts = [
+        a.damage > 0 ? `gây ${Math.round(a.damage * 100)}% công` : "",
+        a.slowPct > 0 ? `làm chậm ${a.slowPct}%` : "",
+        a.do === "blast" && a.stunSec > 0 ? `choáng ${num(a.stunSec)} giây` : "",
+      ].filter(Boolean);
+      const where = a.do === "blast" ? "quanh người" : `giáng xuống ${a.count} chỗ`;
+      return `${where} ${parts.join(", ")}`;
+    }
+    case "heal":
+      return `hồi ${num(a.pct)}% sinh lực`;
+    case "shield":
+      return `khiên ${num(a.pct)}% sinh lực trong ${num(a.sec)} giây`;
+    case "haste":
+      return `tốc độ +${num(a.pct)}% trong ${num(a.sec)} giây`;
+    case "might":
+      return `sát thương +${num(a.pct)}% trong ${num(a.sec)} giây`;
+    case "magnet":
+      return "hút hết linh khí trên đất";
+    case "dash":
+      return "lướt đi theo hướng đang chạy, thoát đòn trong chốc lát";
+  }
+}
+
 /** Các dòng hiệu ứng ở một tầng, đã tính phẩm và cùng hệ linh căn. */
 export function effectLines(
   t: { techniqueId: string; quality: QualityId; layer: number },
@@ -78,6 +124,7 @@ export function effectLines(
   if (e.favoredElement)
     lines.push(`Lên cấp dễ gặp thần thông hệ ${elementName(e.favoredElement)} hơn`);
   for (const s of e.secrets) lines.push(secretText(s));
+  for (const p of e.procs) lines.push(`${whenText(p.when)}: ${p.acts.map(actText).join("; ")}`);
   return lines;
 }
 
@@ -390,9 +437,10 @@ function Codex({ learned }: { learned: readonly string[] }) {
                       {kindName(t.kind)} · hệ {elementName(t.element)}
                       <Grade grade={t.grade} />
                     </div>
-                    {t.skill ? (
+                    {t.skill || t.proc ? (
                       <div className="text-base text-muted">
-                        {skillName(t.skill)}: {t.desc}
+                        {t.skill ? `${skillName(t.skill)}: ` : ""}
+                        {t.desc}
                       </div>
                     ) : null}
                   </div>

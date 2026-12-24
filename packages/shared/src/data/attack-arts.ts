@@ -2,46 +2,19 @@ import type {
   ActiveSkill,
   ElementId,
   SkillKind,
-  SkillRider,
   SkillStats,
   SkillStatsDelta,
   Technique,
   TechniqueGrade,
 } from "./schema.ts";
+import { type Art, burn, slow, stun } from "./attack-arts-kit.ts";
+import { MORE_ARTS } from "./attack-arts-more.ts";
 
 /**
  * Công pháp Công kích và thần thông riêng của từng quyển, viết chung một dòng để thêm chiêu chỉ cần
  * thêm dữ liệu. `damage` được dò bằng `pnpm --filter @tt/web do-chieu` (test/balance/do-chieu.ts) cho
  * đúng mức mạnh của `grade`; sửa số khác của một chiêu thì dò lại chiêu đó.
  */
-interface Art {
-  /** Mã thần thông; mã công pháp là `<id>-quyet`. */
-  id: string;
-  grade: TechniqueGrade;
-  /** Tên thần thông và tên công pháp. */
-  name: string;
-  book: string;
-  desc: string;
-  kind: SkillKind;
-  /** Hiệu ứng trong FX_MANIFEST. */
-  fx: string;
-  body?: string;
-  hit?: string;
-  cast?: string;
-  rider?: SkillRider;
-  damage: number;
-  cooldown: number;
-  area: number;
-  amount?: number;
-  speed?: number;
-  duration?: number;
-  pierce?: number;
-}
-
-const slow = (pct: number, sec: number): SkillRider => ({ kind: "slow", pct, sec });
-const stun = (chance: number, sec: number): SkillRider => ({ kind: "stun", chance, sec });
-const burn = (pct: number, sec: number): SkillRider => ({ kind: "burn", pct, sec });
-
 const ARTS: Readonly<Record<ElementId, readonly Art[]>> = {
   kim: [
     {
@@ -736,7 +709,7 @@ function upgradesOf(kind: SkillKind, s: SkillStats): SkillStatsDelta[] {
 }
 
 const rows = (Object.entries(ARTS) as [ElementId, readonly Art[]][]).flatMap(([element, list]) =>
-  list.map((art) => ({ element, art })),
+  [...list, ...MORE_ARTS[element]].map((art) => ({ element, art })),
 );
 
 export const ATTACK_ART_SKILLS: readonly ActiveSkill[] = rows.map(({ element, art }) => {

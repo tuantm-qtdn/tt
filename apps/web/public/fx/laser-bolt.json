@@ -1,0 +1,172 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 21
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 112,
+    "y": 0,
+    "w": 112,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 21
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 21,
+    "w": 112,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 21
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 112,
+    "y": 21,
+    "w": 112,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 21
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 42,
+    "w": 112,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 21
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 112,
+    "y": 42,
+    "w": 112,
+    "h": 21
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 21
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 21
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "laser-bolt.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 224,
+   "h": 63
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "laser-bolt",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/laser-bolt",
+   "name": "Laser bolt",
+   "fps": 12,
+   "loop": true,
+   "frames": 6,
+   "frameSize": [
+    112,
+    21
+   ],
+   "pivot": [
+    101,
+    10
+   ],
+   "columns": 2,
+   "reach": 11
+  }
+ }
+}

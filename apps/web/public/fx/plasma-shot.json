@@ -1,0 +1,260 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 89,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 178,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 0,
+    "y": 45,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 89,
+    "y": 45,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 178,
+    "y": 45,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 89,
+    "y": 90,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 178,
+    "y": 90,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 0,
+    "y": 135,
+    "w": 89,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 89,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 89,
+    "h": 45
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "plasma-shot.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 267,
+   "h": 180
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "plasma-shot",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/plasma-shot",
+   "name": "Plasma shot",
+   "fps": 12,
+   "loop": true,
+   "frames": 10,
+   "frameSize": [
+    89,
+    45
+   ],
+   "pivot": [
+    72,
+    20
+   ],
+   "columns": 3,
+   "reach": 17
+  }
+ }
+}

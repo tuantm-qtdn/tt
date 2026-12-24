@@ -1,3 +1,4 @@
+import { PROC_ART_FX } from "./proc-arts-fx.ts";
 import { ATTACK_ART_FX } from "./attack-arts-fx.ts";
 
 /**
@@ -225,4 +226,5 @@ export const FX_MANIFEST: readonly FxEntry[] = [
 
   // Thần thông của công pháp Công kích.
   ...ATTACK_ART_FX,
+  ...PROC_ART_FX,
 ];

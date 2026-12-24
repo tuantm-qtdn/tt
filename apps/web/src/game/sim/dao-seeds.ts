@@ -124,7 +124,7 @@ export class DaoSeeds {
     if (thunder && (this.thunderLeft -= dt) <= 0) {
       this.thunderLeft += thunder.everySec;
       for (let k = 0; k < thunder.bolts; k++) {
-        const i = this.randomVisible();
+        const i = w.randomVisible(w.rngDao);
         if (i < 0) break;
         this.burst(
           w.mx[i] ?? 0,
@@ -193,21 +193,6 @@ export class DaoSeeds {
       const dy = (w.my[i] ?? 0) - y;
       if (dx * dx + dy * dy <= rr * rr) w.chipMonster(i, fraction);
     }
-  }
-
-  /** Một yêu thú bất kỳ trên màn hình, -1 nếu không có. */
-  private randomVisible(): number {
-    const w = this.w;
-    if (w.alive === 0) return -1;
-    let i = w.rngDao.int(0, w.capacity - 1);
-    for (let k = 0; k < w.capacity; k++, i = (i + 1) % w.capacity)
-      if (
-        w.malive[i] &&
-        Math.abs((w.mx[i] ?? 0) - w.px) <= w.viewW / 2 &&
-        Math.abs((w.my[i] ?? 0) - w.py) <= w.viewH / 2
-      )
-        return i;
-    return -1;
   }
 
   /** Gọi khi một yêu thú chết, trước khi ô được giải phóng. */

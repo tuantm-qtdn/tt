@@ -1,3 +1,4 @@
+import { PROC_ART_TECHNIQUES } from "./proc-arts.ts";
 import { ATTACK_ART_TECHNIQUES } from "./attack-arts.ts";
 import type { ElementId, Technique, TechniqueGrade, TechniqueKind } from "./schema.ts";
 
@@ -291,4 +292,5 @@ export const TECHNIQUES: readonly Technique[] = [
   }),
 
   ...ATTACK_ART_TECHNIQUES,
+  ...PROC_ART_TECHNIQUES,
 ];

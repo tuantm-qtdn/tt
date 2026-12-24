@@ -1,9 +1,9 @@
 import type { FxEntry } from "./fx-manifest.ts";
 
-type Extra = Partial<Omit<FxEntry, "key" | "id" | "use" | "compact">>;
+export type CompactExtra = Partial<Omit<FxEntry, "key" | "id" | "use" | "compact">>;
 
 /** Khóa trùng tên hiệu ứng trong pixelfx, trừ khi cùng hình đổi màu. */
-const fx = (id: string, use: string, extra: Extra = {}): FxEntry => ({
+export const compactFx = (id: string, use: string, extra: CompactExtra = {}): FxEntry => ({
   key: id.slice(id.indexOf("/") + 1),
   id,
   use,
@@ -11,6 +11,7 @@ const fx = (id: string, use: string, extra: Extra = {}): FxEntry => ({
   compact: true,
   ...extra,
 });
+const fx = compactFx;
 const ground = { grounded: true } as const;
 const facing = { directional: true } as const;
 
@@ -81,4 +82,57 @@ export const ATTACK_ART_FX: readonly FxEntry[] = [
   fx("shadow/grasping-hands", "Vạn Quỷ Phược", { ...ground, to: 3 }),
   fx("critters/flying-skull", "Bạch Cốt Linh"),
   fx("shadow/black-hole", "Hư Không Hắc Động", { to: 2 }),
+
+  // Lứa thứ hai (attack-arts-more.ts)
+  fx("moves/dash-strike", "Đột Kích Trảm", { ...facing, from: 0.15, to: 0.9 }),
+  fx("moves/arrow-shot", "Tiễn Vũ Thuật", { ...facing, from: 0.5, to: 1.4 }),
+  fx("moves/sword-combo", "Liên Hoàn Kiếm", { ...facing, from: 0.1, to: 2.2 }),
+  fx("projectiles/energy-disc", "Phi Luân Trảm", { ...facing }),
+  fx("arcane/arcane-missiles", "Tử Vi Tinh Tiễn", { ...facing, from: 0.2, to: 1.6 }),
+  fx("lightning/electrified", "Cuồng Lôi Liên Kích"),
+  fx("lightning/spark-arc", "Cuồng Lôi Liên Kích"),
+  fx("lightning/tesla-coil", "Lôi Tháp Trấn Yêu", { ...ground }),
+  fx("arcane/arcane-beam", "Tử Tiêu Thần Quang", { ...facing }),
+  fx("moves/lightning-call", "Cửu Tiêu Lôi Kiếp", { ...ground, from: 0.55, to: 1.8 }),
+  fx("projectiles/plasma-shot", "Thanh Mộc Đạn", { ...facing }),
+  fx("critters/slime", "Lục Dịch Thú", { ...ground, ...facing }),
+  fx("melee/whip-crack", "Đả Thần Tiên", { ...facing }),
+  fx("melee/spear-sweep", "Thanh Long Thương", { ...facing, to: 0.75 }),
+  fx("critters/frog", "Bích Thiềm Độc", { ...ground, ...facing, to: 2.4 }),
+  fx("shadow/hex-sigil", "Cổ Độc Đại Chú", { ...ground, to: 2.4 }),
+  fx("projectiles/magic-missile", "Huyễn Linh Tiễn", { ...facing, from: 0.5, to: 0.75 }),
+  fx("water/rain-splash", "Vũ Sát", { ...ground }),
+  fx("water/ripples", "Thủy Văn Chấn", { ...ground }),
+  fx("critters/fish-school", "Linh Ngư Trận", { to: 2.4 }),
+  fx("critters/jellyfish", "Huyễn Thủy Mẫu", { ...ground, to: 2.4 }),
+  fx("water/bubbles", "Thủy Lao Thuật", { ...ground, to: 2.4 }),
+  fx("moves/ice-lance-throw", "Băng Phách Thần Thương", { ...facing, from: 1, to: 2.4 }),
+  fx("arcane/arcane-orb", "Huyền Linh Châu"),
+  fx("water/waterfall", "Thiên Hà Đảo Quải", { ...ground }),
+  fx("projectiles/flare", "Tín Hỏa Phù", { to: 1.8 }),
+  fx("projectiles/muzzle-shotgun", "Tán Hỏa Chưởng", { ...facing, to: 0.6 }),
+  fx("moves/fireball-throw", "Liệt Diễm Đạn", { ...facing, from: 1.2, to: 2.8 }),
+  fx("projectiles/laser-bolt", "Xích Quang Đạn", { ...facing }),
+  fx("projectiles/muzzle-smg", "Liên Hỏa Thuật", { ...facing }),
+  fx("critters/bat", "Hỏa Bức", { ...facing }),
+  fx("projectiles/cannonball", "Hỏa Thần Pháo", { ...facing, to: 0.8 }),
+  fx("shadow/shadow-flames", "Hắc Viêm", { ...ground }),
+  fx("moves/meteor-call", "Lưu Tinh Hỏa Vũ", { ...ground, from: 1.5, to: 3.8 }),
+  fx("melee/uppercut", "Thăng Long Quyền", { ...facing }),
+  fx("explosions/cartoon-pow", "Bá Vương Quyền", { to: 0.3 }),
+  fx("explosions/smoke-bomb", "Mê Vụ Thuật", { ...ground, from: 1, to: 3.2 }),
+  fx("moves/earth-stomp", "Đạp Địa Kình", { ...ground, from: 0.35, to: 2.4 }),
+  fx("critters/ghost", "Dẫn Hồn Thuật", { ...ground }),
+  fx("critters/eyeball", "Tà Nhãn", { ...ground, to: 2.4 }),
+  fx("melee/scythe-reap", "Câu Hồn Liêm", { ...facing }),
+  fx("moves/ground-pound", "Băng Sơn Kình", { ...ground, from: 0.65, to: 2.2 }),
+  fx("shadow/void-orb", "Hư Không Châu", { to: 2.4 }),
+  fx("explosions/implosion", "Quy Khư Diệt Tận", { ...ground }),
+  fx("moves/pistol-shots", "Điểm Tinh Chỉ", { ...facing, to: 1.2 }),
+  fx("lightning/chain-lightning", "Lôi Tỏa Liên", { ...facing, from: 0.15, to: 1.3 }),
+  fx("shadow/life-steal", "Hấp Nguyên Trảo", { ...facing, to: 1.9 }),
+  fx("shadow/curse", "Vạn Chú Quy Thân", { ...ground, from: 0.4, to: 2.7 }),
+  fx("moves/rocket-launcher", "Phi Hỏa Thần Tiễn", { ...facing, from: 0.8, to: 2.8 }),
+  fx("projectiles/homing-missile", "Hồi Hoàn Hỏa Tiễn", { ...facing, to: 2.3 }),
+  fx("projectiles/muzzle-pistol", "Xích Quang Đạn lúc bắn", { ...facing, to: 0.5 }),
 ];

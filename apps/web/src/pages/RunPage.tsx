@@ -43,14 +43,21 @@ const PRACTICE_CHARACTER = "kiem-tu";
 /** Chơi thử giới khác bằng ?practice&gioi=<mã giới>. */
 const practiceZone = (): string =>
   GAME_DATA.zones.find((z) => z.id === query().get("gioi"))?.id ?? PRACTICE_ZONE;
-/** Chơi thử xem thần thông bằng ?practice&chieu=<mã,mã>: có sẵn ở cấp tối đa từ đầu trận. */
+/**
+ * Chơi thử xem thần thông bằng ?practice&chieu=<mã,mã>: có sẵn ở cấp tối đa từ đầu trận;
+ * &quyen=<mã,mã> là lắp công pháp đó. */
 const practiceStats = () => {
   const ids = query().get("chieu")?.split(",") ?? [];
   const startSkills = GAME_DATA.activeSkills
     .filter((s) => ids.includes(s.id))
     .map((s) => ({ id: s.id, level: maxLevelOf(s) }));
-  if (startSkills.length === 0) return {};
-  return { stats: { ...computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA), startSkills } };
+  const books = query().get("quyen")?.split(",") ?? [];
+  const techniques = GAME_DATA.techniques
+    .filter((t) => books.includes(t.id))
+    .map((t) => ({ techniqueId: t.id, quality: "linh" as const, layer: 5 }));
+  if (startSkills.length + techniques.length === 0) return {};
+  const stats = computeStats({ realmLevel: 0, buffs: [], techniques }, GAME_DATA);
+  return { stats: { ...stats, startSkills: [...stats.startSkills, ...startSkills] } };
 };
 const DT = GAME_DATA.runRules.fixedStep;
 
