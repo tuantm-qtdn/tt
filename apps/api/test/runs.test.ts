@@ -1,7 +1,7 @@
-import { GAME_DATA, REALMS, Rng, type RunResult, computeRunRewards, rewardSeed } from "@tt/shared";
+import { GAME_DATA, REALMS, Rng, type RunResult, computeRunRewards } from "@tt/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { characters } from "../src/db/schema.ts";
+import { characters, runs } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -79,16 +79,26 @@ describe.skipIf(!DATABASE_URL)("trận qua server", () => {
     expect((await state()).activeRun?.id).toBe(activeRun.id);
   });
 
-  it("kết thúc: thưởng đúng computeRunRewards với seed trận, gửi hai lần chỉ nhận một lần", async () => {
+  it("seed phần thưởng không nằm trong câu trả lời nào của server", async () => {
+    const [row] = await database.db.select().from(runs).where(eq(runs.status, "active"));
+    if (!row) throw new Error("chưa có trận");
+    expect(row.rewardSeed).not.toBe(row.seed);
+    for (const url of ["/state", "/journal", "/records", "/export"])
+      expect((await call("GET", url)).body).not.toContain(row.rewardSeed);
+  });
+
+  it("kết thúc: thưởng đúng computeRunRewards với seed thưởng của trận, gửi hai lần chỉ nhận một lần", async () => {
     const before = await state();
     const run = before.activeRun;
-    const expected = computeRunRewards(Rng.fromSeed(rewardSeed(run.seed)), dead, {
+    const [row] = await database.db.select().from(runs).where(eq(runs.id, run.id));
+    const expected = computeRunRewards(Rng.fromSeed(row!.rewardSeed), dead, {
       zone: GAME_DATA.zones[0]!,
       spiritRootElements: before.spiritRoot.elements.length,
       cultivationBonus: 0,
     });
     const first = await call("POST", `/runs/${run.id}/finish`, { result: dead });
     expect(first.statusCode).toBe(200);
+    expect(first.body).not.toContain(row!.rewardSeed);
     expect(first.json().data).toMatchObject({
       status: "dead",
       rewards: {

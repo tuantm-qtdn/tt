@@ -55,7 +55,7 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
     issues.push(`chơi ${playSec}s mà đồng hồ trận là ${r.survivedSec}s`);
 
   const tower = config.rules?.tower ? towerLimits(baseZone, r.floorsCleared ?? 0) : null;
-  if (tower) issues.push(...towerIssues(r));
+  if (tower) issues.push(...towerIssues(baseZone, r));
   const elitesMax = tower?.elites ?? elitesSpawnedBy(zone, r.survivedSec);
   if (r.elitesKilled > elitesMax)
     issues.push(`diệt ${r.elitesKilled} tinh anh, tới lúc đó chỉ có ${elitesMax}`);
