@@ -17,7 +17,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { currencies, eventLog, stacks, techniques } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
-import { highestRealmOf, unlockedCharacter, updateCharacter } from "./characters.ts";
+import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 type Row = typeof techniques.$inferSelect;

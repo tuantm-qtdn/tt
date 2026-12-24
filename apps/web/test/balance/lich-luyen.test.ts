@@ -73,6 +73,13 @@ describe("số trận cày", () => {
     // Luyện Khí có 9 tầng nên không so với Trúc Cơ.
     for (let i = 2; i < spent.length; i++)
       expect(spent[i], MAIN_ZONES[i]?.name).toBeGreaterThan(spent[i - 1] ?? 0);
-    expect(spent.at(-1)).toBeGreaterThanOrEqual(85);
+    // Phẩm tâm pháp nhặt được làm một hồ sơ lệch tới 20 trận, nên lấy trung bình nhiều hồ sơ.
+    const last = [..."abcdefgh"].map((seed) => {
+      const [from = 0, to = 0] = MAIN_ZONES.slice(-2).map(
+        (z) => profileEntering("kiem-tu", z.id, seed).runs,
+      );
+      return to - from;
+    });
+    expect(last.reduce((s, n) => s + n, 0) / last.length).toBeGreaterThanOrEqual(85);
   });
 });
