@@ -30,25 +30,65 @@ if (!player) throw new Error("thiếu nhân vật");
 describe("đánh tiếp trận trước", () => {
   it("giữ giới, độ khó, tùy chỉnh; theo tu sĩ đang chọn", () => {
     expect(nextRun(player, "kiem-tu", null)).toBeNull();
-    expect(nextRun(player, "kiem-tu", { zoneId: "van-doc-trach", mode: "tam-ma" })).toEqual({
+    expect(
+      nextRun(player, "kiem-tu", {
+        characterId: "hoa-phap-tu",
+        zoneId: "van-doc-trach",
+        mode: "tam-ma",
+      }),
+    ).toEqual({
       zoneId: "van-doc-trach",
       mode: "tam-ma",
       characterId: "kiem-tu",
     });
     const custom = { hpMult: 2, speedMult: 1, densityMult: 1, durationSec: 300 };
     expect(
-      nextRun(player, "kiem-tu", { zoneId: "thanh-van-son", mode: "tu-tao", custom }),
+      nextRun(player, "kiem-tu", {
+        characterId: "hoa-phap-tu",
+        zoneId: "thanh-van-son",
+        mode: "tu-tao",
+        custom,
+      }),
     ).toMatchObject({ mode: "tu-tao", custom });
   });
 
   it("không vào được thì null: tu sĩ thấp cảnh giới, độ khó chưa mở, giới đã bỏ", () => {
-    expect(nextRun(player, "hoa-phap-tu", { zoneId: "van-doc-trach", mode: "thuong" })).toBeNull();
-    expect(nextRun(player, "kiem-tu", { zoneId: "van-doc-trach", mode: "hon-don" })).toBeNull();
-    expect(nextRun(player, "kiem-tu", { zoneId: "khong-co", mode: "thuong" })).toBeNull();
+    expect(
+      nextRun(player, "hoa-phap-tu", {
+        characterId: "kiem-tu",
+        zoneId: "van-doc-trach",
+        mode: "thuong",
+      }),
+    ).toBeNull();
+    expect(
+      nextRun(player, "kiem-tu", {
+        characterId: "hoa-phap-tu",
+        zoneId: "van-doc-trach",
+        mode: "hon-don",
+      }),
+    ).toBeNull();
+    expect(
+      nextRun(player, "kiem-tu", {
+        characterId: "hoa-phap-tu",
+        zoneId: "khong-co",
+        mode: "thuong",
+      }),
+    ).toBeNull();
+  });
+
+  it("không chỉ định tu sĩ thì dùng tu sĩ của trận trước", () => {
+    const last = { characterId: "kiem-tu", zoneId: "van-doc-trach", mode: "thuong" } as const;
+    expect(nextRun(player, undefined, last)).toEqual(last);
   });
 
   it("Leo tháp thì leo trọng kế tiếp, không theo cảnh giới", () => {
-    expect(nextRun(player, "hoa-phap-tu", { zoneId: "loi-vuc", mode: "leo-thap" })).toMatchObject({
+    expect(
+      nextRun(player, "hoa-phap-tu", {
+        characterId: "kiem-tu",
+        zoneId: "loi-vuc",
+        mode: "leo-thap",
+      }),
+    ).toMatchObject({
       zoneId: "thanh-van-son",
       mode: "leo-thap",
     });
