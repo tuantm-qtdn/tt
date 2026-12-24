@@ -27,6 +27,8 @@ export interface HudSnapshot {
   tower: { floor: number; left: number; resting: boolean; boss: "mid" | "elite" | null } | null;
   /** Linh đàn đang thử thách: tên và tiến độ. */
   shrine: { label: string; progress: number; goal: number; timeLeft: number | null } | null;
+  /** Đang so tài với tu sĩ gặp giữa trận: máu đối thủ 0..1 và giây còn lại. */
+  duel: { hp: number; timeLeft: number } | null;
   /** Thần thông và bị động đang có, theo thứ tự nhận. */
   actives: RunSkillState["actives"];
   passives: RunSkillState["passives"];
@@ -56,11 +58,20 @@ export interface LevelUpView {
   banishesLeft: number;
 }
 
+/** Kỳ ngộ đang chờ người chơi chọn. */
+export interface FortuneView {
+  name: string;
+  desc: string;
+  options: { name: string; gain: string; cost: string | null; blocked: string | null }[];
+}
+
 export interface RunCommands {
   pause(): void;
   resume(): void;
   setTempo(index: number): void;
   choose(index: number): void;
+  /** Chọn trong bảng kỳ ngộ. */
+  chooseFortune(index: number): void;
   retreat(): void;
   /** Kết quả trận để hiện màn tổng kết (chưa lưu ở giai đoạn 1). */
   result(): RunResult | null;
@@ -76,6 +87,7 @@ export interface RunCommands {
     setSpeed(stepsPerFrame: number): void;
     levelUp(times: number): void;
     chest(): void;
+    fortune(): void;
   };
 }
 
@@ -84,6 +96,7 @@ type Listener = (s: HudSnapshot) => void;
 export class RunBridge {
   private listeners = new Set<Listener>();
   private levelUpListeners = new Set<(v: LevelUpView | null) => void>();
+  private fortuneListeners = new Set<(v: FortuneView | null) => void>();
   private noticeListeners = new Set<(text: string) => void>();
   commands: RunCommands | null = null;
 
@@ -94,6 +107,15 @@ export class RunBridge {
 
   emitLevelUp(v: LevelUpView | null): void {
     for (const fn of this.levelUpListeners) fn(v);
+  }
+
+  onFortune(fn: (v: FortuneView | null) => void): () => void {
+    this.fortuneListeners.add(fn);
+    return () => this.fortuneListeners.delete(fn);
+  }
+
+  emitFortune(v: FortuneView | null): void {
+    for (const fn of this.fortuneListeners) fn(v);
   }
 
   /** Thông báo ngắn giữa màn (dung hợp, rương). */

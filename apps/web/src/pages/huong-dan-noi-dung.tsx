@@ -4,6 +4,7 @@ import {
   CHARACTER_TIERS,
   characterElement,
   ALCHEMY_RULES,
+  FORTUNE_RULES,
   FURNACE_RULES,
   FURNACES,
   RECIPE_DROP,
@@ -131,6 +132,11 @@ function TrongTran() {
         diệt {r.shrines.killCount} yêu thú trong {r.shrines.killWithinSec} giây, đứng trong vòng{" "}
         {r.shrines.standSec} giây, hoặc {r.shrines.noHitSec} giây không trúng đòn. Xong thì được hồi
         đầy máu, tăng sát thương hoặc một rương.
+      </P>
+      <P>
+        <B>Kỳ ngộ:</B> thỉnh thoảng có thương nhân, bí động hay tu sĩ thách đấu hiện gần bạn, đi
+        theo mũi tên để tới. Bước lại gần thì trận dừng để chọn, mỗi lựa chọn ghi rõ được gì mất gì.
+        Không muốn thì cứ mặc kệ, {FORTUNE_RULES.staySec} giây sau họ đi. Leo tháp không có kỳ ngộ.
       </P>
       <P>
         <B>Boss</B> ra khi hết giờ. Bạn có {r.bossFightMaxSec / 60} phút để hạ, quá giờ tính là rút
