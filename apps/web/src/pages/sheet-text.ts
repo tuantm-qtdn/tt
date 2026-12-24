@@ -95,6 +95,7 @@ export const SOURCE_NAME: Readonly<Record<SheetSource, string>> = {
   meta: "Linh mạch",
   buffs: "Đan dược, tâm ma",
   tier: "Bậc tu sĩ",
+  root: "Linh căn",
   talent: "Thiên phú",
   pets: "Linh sủng",
 };

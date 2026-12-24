@@ -271,6 +271,7 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
         }),
       ),
     ).toBe("QUALITY_TOO_LOW");
+    const before = await state();
     const r = (
       await call("POST", "/pills/use", {
         characterId: "kiem-tu",
@@ -279,7 +280,11 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
       })
     ).json().data;
     expect(r.kind).toBe("reroot");
-    expect((await state()).spiritRoot.elements).toEqual(r.spiritRoot);
+    const rootOf = (p: { characters: { id: string; spiritRoot: unknown }[] }, id: string) =>
+      p.characters.find((c) => c.id === id)?.spiritRoot;
+    const after = await state();
+    expect(rootOf(after, "kiem-tu")).toMatchObject({ elements: r.spiritRoot });
+    expect(rootOf(after, "hoa-phap-tu")).toEqual(rootOf(before, "hoa-phap-tu"));
     expect(
       errCode(
         await call("POST", "/pills/use", {

@@ -1,10 +1,4 @@
-import {
-  type AccountView,
-  type AuthConfig,
-  ELEMENTS,
-  type GameState,
-  spiritRootInfo,
-} from "@tt/shared";
+import { type AccountView, type AuthConfig, type GameState } from "@tt/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { GOOGLE_LOGIN, loginErrorText } from "../api/account.ts";
@@ -13,9 +7,7 @@ import { useGame } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { GoogleLink } from "../components/ui/GoogleLink.tsx";
-import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { LogoutButton } from "./TaiKhoan.tsx";
-import { times } from "./mode-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -139,24 +131,6 @@ function PracticeLink() {
   );
 }
 
-export function RootView({ elements }: { elements: readonly string[] }) {
-  const info = spiritRootInfo({ elements: elements as never });
-  return (
-    <span>
-      <span className="text-gold">{info.name}</span>{" "}
-      {elements.map((id) => {
-        const el = ELEMENTS.find((e) => e.id === id);
-        return (
-          <span key={id} style={{ color: el?.color }}>
-            <SmallIcon icon={`he-${id}`} /> {el?.name}{" "}
-          </span>
-        );
-      })}
-      <span className="text-muted">· tu vi {times(info.cultivationMultiplier)}</span>
-    </span>
-  );
-}
-
 /** Chủ hồ sơ gốc lỡ vào bằng Gmail trước: nhắc quay lại, vì tạo hồ sơ mới rồi thì không nối được nữa. */
 function OldProfileHint() {
   const [show, setShow] = useState(false);
@@ -178,7 +152,7 @@ function OldProfileHint() {
   );
 }
 
-/** Tạo hồ sơ, rồi xem linh căn và roll lại trước trận đầu (mục 1.2). */
+/** Tạo hồ sơ; linh căn xem và roll lại ở Động phủ (mục 1.2). */
 export function CreatePlayerScreen() {
   const { setState } = useGame();
   const [name, setName] = useState("");
@@ -201,7 +175,7 @@ export function CreatePlayerScreen() {
   return (
     <Shell title="Bước vào tiên lộ">
       <p className="m-0 text-lg text-muted">
-        Đặt đạo hiệu. Linh căn sẽ được định khi tạo, roll lại được 3 lần trước trận đầu.
+        Đặt đạo hiệu. Mỗi tu sĩ có linh căn riêng, roll lại được 3 lần trước trận đầu của tu sĩ đó.
       </p>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-xl">
@@ -219,7 +193,8 @@ export function CreatePlayerScreen() {
         </Button>
       </form>
       <Card className="text-lg text-muted">
-        Thiên linh căn (1 hệ) tu nhanh gấp đôi, Ngũ linh căn (5 hệ) chỉ ×0,6.
+        Thiên linh căn (1 hệ) tu nhanh gấp đôi, Ngũ linh căn (5 hệ) chỉ ×0,6. Linh căn cùng hệ với
+        tu sĩ thì đánh đau hơn.
       </Card>
       <OldProfileHint />
     </Shell>

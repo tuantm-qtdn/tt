@@ -12,6 +12,7 @@ import { characters, eventLog, players, runs, zoneProgress } from "../db/schema.
 import { AppError } from "../errors.ts";
 import { ownPlayer } from "../session.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
+import { newSpiritRoot } from "./spirit-root.ts";
 
 type GameRecords = NonNullable<GameState["player"]>["records"];
 
@@ -88,10 +89,11 @@ export async function updateCharacter(
     .where(and(eq(characters.playerId, playerId), eq(characters.characterId, characterId)));
 }
 
-/** POST /characters/:id/unlock: mở khóa tu sĩ khi đủ điều kiện (mục 1.8b). */
+/** POST /characters/:id/unlock: mở khóa tu sĩ khi đủ điều kiện (mục 1.8b) và định linh căn riêng. */
 export async function unlockCharacter(
   db: Db,
   characterId: string,
+  seed: string,
 ): Promise<{ characterId: string }> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
@@ -108,16 +110,19 @@ export async function unlockCharacter(
     };
     const u = characterUnlock(def, ctx);
     if (!u.met) throw new AppError("UNLOCK_NOT_MET", 409, `Chưa đủ điều kiện: ${u.text}`);
+    const spiritRoot = newSpiritRoot(seed, characterId);
     await tx
       .insert(characters)
-      .values({ playerId: p.id, characterId, unlocked: true })
+      .values({ playerId: p.id, characterId, unlocked: true, spiritRoot })
       .onConflictDoUpdate({
         target: [characters.playerId, characters.characterId],
-        set: { unlocked: true },
+        set: { unlocked: true, spiritRoot },
       });
-    await tx
-      .insert(eventLog)
-      .values({ playerId: p.id, type: "character.unlocked", payload: { characterId } });
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: "character.unlocked",
+      payload: { characterId, seed, spiritRoot: spiritRoot.elements },
+    });
     return { characterId };
   });
 }

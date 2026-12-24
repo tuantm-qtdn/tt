@@ -44,7 +44,7 @@ describe.skipIf(!DATABASE_URL)("đăng nhập, hồ sơ, trạng thái", () => {
     for (const [m, u] of [
       ["GET", "/state"],
       ["POST", "/player"],
-      ["POST", "/player/spirit-root/reroll"],
+      ["POST", "/characters/kiem-tu/spirit-root/reroll"],
     ] as const) {
       const res = await call(m, u, { name: "x" }, "");
       expect(res.statusCode).toBe(401);
@@ -97,10 +97,10 @@ describe.skipIf(!DATABASE_URL)("đăng nhập, hồ sơ, trạng thái", () => {
       name: "Tuấn",
       version: 0,
       currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
-      spiritRoot: { rerollsLeft: 3 },
       zones: [],
     });
-    expect(player.spiritRoot.elements.length).toBeGreaterThanOrEqual(1);
+    for (const c of player.characters)
+      expect(c.spiritRoot?.rerollsLeft ?? null).toBe(c.unlocked ? 3 : null);
     expect(player.characters[0]).toMatchObject({
       realmLevel: 0,
       cultivationExp: 0,
@@ -118,16 +118,25 @@ describe.skipIf(!DATABASE_URL)("đăng nhập, hồ sơ, trạng thái", () => {
     expect(res.json()).toMatchObject({ error: { code: "PLAYER_EXISTS" } });
   });
 
-  it("roll lại linh căn tối đa 3 lần", async () => {
+  it("roll lại linh căn tối đa 3 lần, chỉ đổi của tu sĩ đó", async () => {
+    const rootOf = (res: Awaited<ReturnType<typeof call>>, id: string) =>
+      res.json().data.player.characters.find((c: { id: string }) => c.id === id).spiritRoot;
+    const other = rootOf(await call("GET", "/state"), "hoa-phap-tu");
     for (let left = 2; left >= 0; left--) {
-      const res = await call("POST", "/player/spirit-root/reroll");
+      const res = await call("POST", "/characters/kiem-tu/spirit-root/reroll");
       expect(res.statusCode).toBe(200);
-      expect(res.json().data.player.spiritRoot.rerollsLeft).toBe(left);
+      expect(rootOf(res, "kiem-tu").rerollsLeft).toBe(left);
+      expect(rootOf(res, "hoa-phap-tu")).toEqual(other);
     }
-    const res = await call("POST", "/player/spirit-root/reroll");
+    const res = await call("POST", "/characters/kiem-tu/spirit-root/reroll");
     expect(res.statusCode).toBe(409);
     expect(res.json()).toMatchObject({ error: { code: "NO_SPIRIT_ROOT_REROLLS" } });
     expect((await call("GET", "/state")).json().data.player.version).toBe(3);
+  });
+
+  it("tu sĩ chưa mở thì không có linh căn để roll", async () => {
+    const res = await call("POST", "/characters/the-tu/spirit-root/reroll");
+    expect(res.json()).toMatchObject({ error: { code: "CHARACTER_LOCKED" } });
   });
 
   it("phiên hết hạn sau 30 ngày", async () => {

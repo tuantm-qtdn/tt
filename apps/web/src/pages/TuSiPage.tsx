@@ -29,6 +29,7 @@ import { Card } from "../components/ui/Card.tsx";
 import { SlotFace } from "../components/ui/GearDoll.tsx";
 import { LucChienTable } from "../components/ui/LucChien.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
+import { RerollRoot, RootDetail, RootView } from "../components/ui/SpiritRoot.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
 import { CharacterIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
@@ -196,6 +197,11 @@ function Unlocked({
         {column(RIGHT)}
       </section>
 
+      <Card className="flex flex-col gap-2 text-lg">
+        <RootView row={row} />
+        {(row.spiritRoot?.elements.length ?? 0) > 1 ? <RootDetail row={row} /> : null}
+        <RerollRoot row={row} />
+      </Card>
       <Segmented
         label="Thông tin tu sĩ"
         options={[

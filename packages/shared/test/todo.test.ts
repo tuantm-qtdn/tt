@@ -17,7 +17,6 @@ const player = (over: Record<string, unknown> = {}, row: Record<string, unknown>
   GameState.parse({
     player: {
       name: "Vân Tiêu",
-      spiritRoot: { elements: ["kim"], rerollsLeft: 0 },
       pillToxicity: 0,
       version: 1,
       currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },

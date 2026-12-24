@@ -79,11 +79,15 @@ describe.skipIf(!DATABASE_URL)("trang bị qua server", () => {
     const g = sword("kiem-1", "dia");
     const player = (await call("GET", "/state")).json().data.player;
     // Trận thắng ở beforeAll đã xong vài thử thách Đạo tâm của Kiếm tu.
-    const { realmLevel, daoTam: done } = player.characters.find(
-      (c: { id: string }) => c.id === "kiem-tu",
-    );
+    const {
+      realmLevel,
+      daoTam: done,
+      spiritRoot,
+    } = player.characters.find((c: { id: string }) => c.id === "kiem-tu");
     const expected = computeStats(
       {
+        characterId: "kiem-tu",
+        spiritRoot: spiritRoot.elements,
         realmLevel,
         buffs: [],
         daoTam: { characterId: "kiem-tu", done },
@@ -102,9 +106,14 @@ describe.skipIf(!DATABASE_URL)("trang bị qua server", () => {
     expect(worn).toMatchObject({ atk: expected.atk, crit: expected.crit, maxHp: expected.maxHp });
     expect(worn.atk).toBeGreaterThan(bare.atk);
     // Hỏa pháp tu chưa đánh trận nào, không mặc gì: chỉ số gốc của người mới nhập đạo.
-    expect((await startStats("hoa-phap-tu")).atk).toBe(
-      computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA).atk,
-    );
+    const hoa = player.characters.find((c: { id: string }) => c.id === "hoa-phap-tu");
+    const input = {
+      characterId: "hoa-phap-tu",
+      spiritRoot: hoa.spiritRoot.elements,
+      realmLevel: 0,
+      buffs: [],
+    };
+    expect((await startStats("hoa-phap-tu")).atk).toBe(computeStats(input, GAME_DATA).atk);
   });
 
   it("bảng chỉ số dựng từ GET /state và túi đồ khớp với POST /runs", async () => {

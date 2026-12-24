@@ -49,6 +49,7 @@ export type SheetSource =
   | "buffs"
   | "pets"
   | "tier"
+  | "root"
   | "talent";
 
 export interface CharacterSheet {
@@ -70,7 +71,7 @@ export function statsInputOf(
   player: Player,
   characterId: string,
   gear: readonly EquippedGear[],
-): Required<StatsInput> {
+): Required<Omit<StatsInput, "rootAffinity">> {
   const row = characterRow(player, characterId);
   return {
     realmLevel: row.realmLevel,
@@ -79,7 +80,7 @@ export function statsInputOf(
     ),
     gear,
     techniques: wornTechniques(player.techniques, row.techniques),
-    spiritRoot: player.spiritRoot.elements,
+    spiritRoot: row.spiritRoot?.elements ?? [],
     meta: player.meta,
     pets: carriedPets(player.pets, characterId, GAME_DATA),
     meridians: { characterId, opened: row.meridians },
@@ -169,7 +170,8 @@ export function characterSheet(
     ["meta", { meta: full.meta }],
     ["buffs", { buffs: full.buffs }],
     ["pets", { pets: full.pets }],
-    ["tier", { characterId }],
+    ["tier", { characterId, rootAffinity: false }],
+    ["root", { rootAffinity: true }],
   ];
   const sources: { source: SheetSource; values: SheetValues; power: number }[] = [];
   let prev: SheetValues | null = null;

@@ -83,6 +83,20 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     expect((await list())[0]?.reason).toBe("before-restore");
   });
 
+  it("bản save từ thời linh căn dùng chung: mỗi tu sĩ giữ hệ số tu vi, có hệ của mình", async () => {
+    const now = (await call("GET", "/export")).json().data;
+    const old = structuredClone(now);
+    delete old.sig;
+    old.tables.players[0].spirit_root = { elements: ["kim"], rerollsLeft: 0 };
+    for (const c of old.tables.characters) delete c.spirit_root;
+    expect((await call("POST", "/import", old)).statusCode).toBe(200);
+    const roots = (await state()).characters
+      .filter((c: { unlocked: boolean }) => c.unlocked)
+      .map((c: { spiritRoot: { elements: string[] } }) => c.spiritRoot.elements);
+    expect(roots).toEqual([["kim"], ["hoa"]]);
+    expect((await call("POST", "/import", now)).statusCode).toBe(200);
+  });
+
   it("không khôi phục khi đang có trận", async () => {
     const [snap] = await list();
     await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" });
@@ -144,14 +158,21 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
         const created = (await otherCall("POST", "/player", { name: "Đạo hữu mới" })).json().data
           .player;
         delete created.version;
-        expect({ ...fresh, spiritRoot: null }).toEqual({ ...created, spiritRoot: null });
-        expect(fresh.spiritRoot.rerollsLeft).toBe(created.spiritRoot.rerollsLeft);
+        type Root = { spiritRoot: { rerollsLeft: number } | null };
+        const plain = (p: { characters: Root[] }) => ({
+          ...p,
+          characters: p.characters.map((c) => ({
+            ...c,
+            spiritRoot: c.spiritRoot && { rerollsLeft: c.spiritRoot.rerollsLeft },
+          })),
+        });
+        expect(plain(fresh)).toEqual(plain(created));
       } finally {
         await other.drop();
       }
       const newJournal = (await call("GET", "/journal")).json().data as { type: string }[];
       expect(newJournal.map((e) => e.type)).toEqual(["player.created"]);
-      expect((await call("POST", "/player/spirit-root/reroll")).statusCode).toBe(200);
+      expect((await call("POST", "/characters/kiem-tu/spirit-root/reroll")).statusCode).toBe(200);
 
       // Bản trước khi chơi lại không bị các bản sau đẩy đi.
       for (let i = 0; i < 16; i++) {

@@ -376,9 +376,46 @@ export const BossAttack = z.discriminatedUnion("kind", [
 ]);
 export type BossAttack = z.infer<typeof BossAttack>;
 
+/** Đòn riêng của từng boss (data/boss-moves.ts). */
+export const BossMoveId = z.enum([
+  "re-dam",
+  "mam-cay",
+  "phun-doc",
+  "xoay-doc",
+  "lao-lua",
+  "chu-thap",
+  "gai-bang",
+  "vong-bang",
+  "chem-nua-vong",
+  "quan-hon",
+  "nhay-bo",
+  "vong-mau",
+  "vong-kiem",
+  "ban-co",
+  "dan-loi",
+  "loi-cau",
+  "long-xuong",
+  "quy-hoi",
+  "sau-lung",
+  "phan-than",
+  "lan-suong",
+  "quat-duoi",
+  "long-lua",
+  "niet-ban",
+  "kim-quang",
+  "cuu-loi",
+  "sat-hong",
+  "loc-cat",
+  "hut-loi",
+  "muon-chieu",
+]);
+export type BossMoveId = z.infer<typeof BossMoveId>;
+
 export const Boss = z.object({
   /** Id yêu thú tier boss. */
   id: Id,
+  /** Đòn từ pha 2 và tuyệt chiêu pha 3; `damage` là sát thương chuẩn, từng đòn nhân thêm. */
+  special: z.object({ move: BossMoveId, ultimate: BossMoveId, damage: z.number().positive() }),
   phases: z
     .array(
       z.object({

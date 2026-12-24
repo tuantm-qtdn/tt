@@ -7,7 +7,6 @@ import {
   type RunMode,
   type RunOutcome,
   type RunResult,
-  StoredSpiritRoot,
   ALCHEMY_RULES,
   bossRecipe,
   type QualityId,
@@ -58,6 +57,7 @@ import {
 import { AppError } from "../errors.ts";
 import { ownPlayer } from "../session.ts";
 import { playerRecords, unlockedCharacter, updateCharacter } from "./characters.ts";
+import { spiritRootOf } from "./spirit-root.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques, trainTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
@@ -249,7 +249,7 @@ export async function startRun(
         daoSeeds: ch.daoSeeds,
         meridians: { characterId: req.characterId, opened: openedMeridians(ch.meridians) },
         daoTam: { characterId: req.characterId, done: doneDao(ch.daoHeart) },
-        spiritRoot: StoredSpiritRoot.parse(p.spiritRoot).elements,
+        spiritRoot: spiritRootOf(ch, p).elements,
       },
       GAME_DATA,
     );
@@ -372,7 +372,7 @@ export async function endRun(
 
     const baseZone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
     if (!baseZone) throw new Error(`giới ${run.zoneId} không còn trong dữ liệu`);
-    const root = StoredSpiritRoot.parse(p.spiritRoot);
+    const chRow = await unlockedCharacter(tx, p.id, run.characterId);
     const loadout = Loadout.safeParse(run.loadout);
     const rules = loadout.data?.rules ?? NORMAL_RULES;
     const zone = modeZone(baseZone, rules);
@@ -380,7 +380,7 @@ export async function endRun(
       result && rules.rewardMult > 0
         ? computeRunRewards(Rng.fromSeed(run.rewardSeed), result, {
             zone,
-            spiritRootElements: root.elements.length,
+            spiritRootElements: spiritRootOf(chRow, p).elements.length,
             // Tâm pháp chụp vào loadout lúc vào trận.
             cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
             luck: (loadout.data?.stats.mods.luck ?? 0) + rules.lootLuck,
@@ -439,7 +439,6 @@ export async function endRun(
     }
 
     // Đạo tâm (mục 1.8b): xét trên trận này của đúng tu sĩ, thưởng Ngộ đạo, ghi vào characters.
-    const chRow = await unlockedCharacter(tx, p.id, run.characterId);
     const completed = result
       ? newDaoCompletions(
           {

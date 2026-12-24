@@ -1,5 +1,6 @@
 import {
   DIFFICULTIES,
+  type ElementId,
   type EquippedGear,
   type EquippedTechnique,
   GAME_DATA,
@@ -93,6 +94,8 @@ export class Profile {
   constructor(
     readonly characterId: string,
     seed: string,
+    /** Tam linh căn là loại hay gặp nhất, tu vi ×1. */
+    readonly spiritRoot: readonly ElementId[] = ["kim", "moc", "thuy"],
   ) {
     this.rng = Rng.fromSeed(`ho-so-${seed}`);
   }
@@ -116,7 +119,7 @@ export class Profile {
         daoTam: { characterId: this.characterId, done: this.daoTam },
         gear: over.gear ?? [...this.gear.values()],
         techniques: over.techniques ?? this.techniques,
-        spiritRoot: ["kim", "moc", "thuy"],
+        spiritRoot: this.spiritRoot,
         meta: this.meta,
         meridians: { characterId: this.characterId, opened: this.opened },
         daoSeeds: this.daoSeeds,
@@ -212,7 +215,7 @@ export class Profile {
     this.record(result, zone, rules);
     const r = computeRunRewards(this.rng, result, {
       zone,
-      spiritRootElements: 3,
+      spiritRootElements: this.spiritRoot.length,
       cultivationBonus: stats.expPct / 100,
       luck: (stats.mods.luck ?? 0) + rules.lootLuck,
       itemLevelBonus: rules.itemLevelBonus,
@@ -453,8 +456,13 @@ export class Profile {
 }
 
 /** Hồ sơ vừa đủ cảnh giới vào giới này: mỗi giới trước chơi ở Lịch luyện tới khi mở giới kế. */
-export function profileEntering(characterId: string, zoneId: string, seed: string): Profile {
-  const p = new Profile(characterId, seed);
+export function profileEntering(
+  characterId: string,
+  zoneId: string,
+  seed: string,
+  spiritRoot?: readonly ElementId[],
+): Profile {
+  const p = new Profile(characterId, seed, spiritRoot);
   const goal = GAME_DATA.zones.find((z) => z.id === zoneId)?.unlockRealm ?? 0;
   ZONE_LADDER.forEach((here, i) => {
     const until = Math.min(goal, ZONE_LADDER[i + 1]?.unlockRealm ?? Infinity);

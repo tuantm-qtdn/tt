@@ -17,6 +17,15 @@ export const ELEMENT_COUNTERS: Readonly<Record<ElementId, ElementId>> = {
   hoa: "kim",
 };
 
+/** A sinh B: Kim sinh Thủy, Thủy sinh Mộc, Mộc sinh Hỏa, Hỏa sinh Thổ, Thổ sinh Kim. */
+export const ELEMENT_GENERATES: Readonly<Record<ElementId, ElementId>> = {
+  kim: "thuy",
+  thuy: "moc",
+  moc: "hoa",
+  hoa: "tho",
+  tho: "kim",
+};
+
 /** Hệ của thần thông so với hệ của yêu thú trúng đòn. */
 export const ELEMENT_MULTIPLIER = { counters: 1.25, countered: 0.8 } as const;
 

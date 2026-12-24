@@ -3,6 +3,8 @@ import { CHARACTER_TIERS } from "../data/characters.ts";
 import type { GameData } from "../data/index.ts";
 import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
 import { PETS } from "../data/pets.ts";
+import { characterElement } from "./characters.ts";
+import { rootDamagePct } from "./spirit-root.ts";
 import { atQuality } from "./pets.ts";
 import { meridianStats } from "./meridians.ts";
 import { activeDaoSeeds } from "./dao-seeds.ts";
@@ -86,9 +88,11 @@ export interface StatsInput {
   readonly buffs: readonly { code: string; value: number }[];
   /** Đồ tu sĩ được chọn đang mặc. */
   readonly gear?: readonly EquippedGear[];
-  /** Công pháp đang lắp và linh căn (để tính cùng hệ +20%). */
+  /** Công pháp đang lắp và linh căn của tu sĩ (công pháp cùng hệ +20%, hợp hệ tu sĩ thì thêm sát thương). */
   readonly techniques?: readonly EquippedTechnique[];
   readonly spiritRoot?: readonly ElementId[];
+  /** false: bỏ phần linh căn hợp hay xung hệ, để bảng chỉ số tách riêng nguồn này. */
+  readonly rootAffinity?: boolean;
   /** Nút Linh mạch đã mua. */
   readonly meta?: readonly OwnedMeta[];
   /** Tu sĩ vào trận, để cộng sức mạnh theo bậc. */
@@ -229,8 +233,14 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   for (const b of input.buffs) if (BUFF_STAT[b.code] === "damagePct") damagePct += b.value;
 
   const r1 = (v: number) => Math.round(v * 10) / 10;
-  const tier = data.characters.find((c) => c.id === input.characterId)?.tier;
-  const power = 1 + (tier ? CHARACTER_TIERS[tier].power : 0) / 100;
+  const character = data.characters.find((c) => c.id === input.characterId);
+  const power = 1 + (character ? CHARACTER_TIERS[character.tier].power : 0) / 100;
+  // Nhân vào công chứ không cộng vào damagePct, để +10% luôn đúng là +10% dù đồ cộng bao nhiêu.
+  const root =
+    character && input.rootAffinity !== false
+      ? 1 +
+        rootDamagePct(input.spiritRoot ?? [], characterElement(character, data.activeSkills)) / 100
+      : 1;
   return {
     maxHp: Math.round(
       (p.baseHp * realm.statMultiplier + (sum.hp ?? 0)) *
@@ -238,7 +248,7 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
         power *
         boost("hp"),
     ),
-    atk: r1((p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)) * power * boost("atk")),
+    atk: r1((p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)) * power * root * boost("atk")),
     damagePct: r1(damagePct),
     crit: r1(Math.min(100, p.baseCrit + (sum.crit ?? 0))),
     critDmg: r1((p.baseCritDmg + (sum.critDmg ?? 0)) * boost("critDmg")),

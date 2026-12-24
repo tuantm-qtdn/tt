@@ -112,7 +112,7 @@ export function CongPhapPage() {
   const learned = player.techniques;
   const worn = wornTechniques(learned, me.techniques);
   const mainId = worn.find((x) => def(x.techniqueId)?.kind === "cong-kich")?.techniqueId;
-  const root = player.spiritRoot.elements;
+  const root = me.spiritRoot?.elements ?? [];
   const scrolls = player.stacks.flatMap((s) => {
     const id = scrollTechnique(s.code);
     const t = id ? def(id) : undefined;
