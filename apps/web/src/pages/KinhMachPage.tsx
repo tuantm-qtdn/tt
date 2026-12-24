@@ -10,6 +10,7 @@ import { Link, useParams } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { TreeView } from "../components/tree/TreeView.tsx";
@@ -71,17 +72,11 @@ export function KinhMachPage() {
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <header className="flex items-baseline justify-between">
-        <h1 className="m-0 text-3xl text-gold">
-          <Link to="/tu-si" className="text-muted no-underline" aria-label="Quay lại Tu sĩ">
-            ‹{" "}
-          </Link>
-          {def.name}
-        </h1>
+      <PageHeader title={def.name} to="/tu-si" backLabel="Quay lại Tu sĩ">
         <span className="text-lg">
           {m.points} điểm · cấp {m.level}
         </span>
-      </header>
+      </PageHeader>
       <p className="m-0 text-lg text-muted">
         Điểm đến từ thông thạo: mỗi cấp 1 điểm, tăng theo số phút chơi bằng {def.name}.
       </p>

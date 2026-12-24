@@ -213,21 +213,26 @@ export function bestUpgrades<T extends SheetItem>(
 ): T[] {
   let worn = items.filter((i) => i.equippedBy === characterId);
   let power = powerWith(player, characterId, worn, data);
-  const picks: T[] = [];
-  for (const slot of new Set(items.map((i) => i.slot))) {
-    let best: T | null = null;
-    for (const item of items) {
-      if (item.slot !== slot || item.equippedBy) continue;
-      const p = powerWith(player, characterId, gearWith(worn, item), data);
-      if (p > power) {
-        power = p;
-        best = item;
+  const slots = new Set(items.map((i) => i.slot));
+  // Đổi một món có thể làm món ở ô khác đáng giá hơn, nên xét lại tới khi không ô nào tốt lên nữa.
+  // Lực chiến tăng sau mỗi lần đổi nên vòng này luôn dừng.
+  for (let better = true; better;) {
+    better = false;
+    for (const slot of slots) {
+      let best: T | null = null;
+      for (const item of items) {
+        if (item.slot !== slot || (item.equippedBy && item.equippedBy !== characterId)) continue;
+        const p = powerWith(player, characterId, gearWith(worn, item), data);
+        if (p > power) {
+          power = p;
+          best = item;
+        }
+      }
+      if (best) {
+        worn = gearWith(worn, best);
+        better = true;
       }
     }
-    if (best) {
-      worn = gearWith(worn, best);
-      picks.push(best);
-    }
   }
-  return picks;
+  return worn.filter((i) => i.equippedBy !== characterId);
 }

@@ -15,6 +15,7 @@ import { Card } from "../components/ui/Card.tsx";
 import { GoogleLink } from "../components/ui/GoogleLink.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { LogoutButton } from "./TaiKhoan.tsx";
+import { times } from "./mode-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -151,7 +152,7 @@ export function RootView({ elements }: { elements: readonly string[] }) {
           </span>
         );
       })}
-      <span className="text-muted">· tu vi ×{info.cultivationMultiplier}</span>
+      <span className="text-muted">· tu vi {times(info.cultivationMultiplier)}</span>
     </span>
   );
 }

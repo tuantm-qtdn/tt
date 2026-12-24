@@ -21,6 +21,7 @@ import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { audio } from "../audio/audio.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CHEST_FX, ChestOpening } from "../components/ui/ChestOpening.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
@@ -102,12 +103,7 @@ export function BaoCacPage() {
   const openedChest = CHESTS.find((c) => c.id === opened?.result.chestId);
   return (
     <div className="flex flex-col gap-3 p-4">
-      <header className="flex items-baseline justify-between gap-2">
-        <h1 className="m-0 text-3xl text-gold">Bảo Các</h1>
-        <Link to="/" className="text-lg text-muted">
-          ← Động phủ
-        </Link>
-      </header>
+      <PageHeader title="Bảo Các" />
       <p className="m-0 text-lg text-muted">
         <Fx name="coin-spin" loop className="float-left mr-2" />
         Kho rương theo giới cao nhất đã phá đảo: <span className="text-text">{zone.name}</span>. Phá

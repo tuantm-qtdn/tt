@@ -29,6 +29,7 @@ import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { QualityBadge } from "../components/ui/QualityBadge.tsx";
@@ -69,12 +70,7 @@ export function LinhSungPage() {
 
   return (
     <div className="flex flex-col gap-3 p-3">
-      <h1 className="m-0 text-2xl font-normal text-gold">
-        <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
-          ‹{" "}
-        </Link>
-        Linh sủng
-      </h1>
+      <PageHeader title="Linh sủng" />
       <Eggs player={player} busy={busy} run={run} />
       <div role="group" aria-label="Chọn linh sủng" className="grid grid-cols-3 gap-2">
         {PETS.map((p) => {

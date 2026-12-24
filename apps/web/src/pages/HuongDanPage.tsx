@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { usePlayer } from "../api/game.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { GUIDE, GuideSections } from "./huong-dan-noi-dung.tsx";
 
@@ -13,12 +14,7 @@ export function HuongDanPage() {
   }, [id]);
   return (
     <div className="flex flex-col gap-3 p-4">
-      <h1 className="m-0 text-3xl text-gold">
-        <Link to="/" className="text-muted no-underline" aria-label="Về Động phủ">
-          ‹{" "}
-        </Link>
-        Hướng dẫn chơi
-      </h1>
+      <PageHeader title="Hướng dẫn chơi" />
       <GuideSections key={openId} sections={GUIDE} openId={openId} />
     </div>
   );

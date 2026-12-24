@@ -6,6 +6,7 @@ import { useGame, usePlayer } from "../api/game.tsx";
 import { forgetCharacter } from "../app/selected-character.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { AccountSection } from "./TaiKhoan.tsx";
@@ -27,7 +28,7 @@ export const fmtBytes = (n: number) =>
     ? `${n} B`
     : n < 1024 * 1024
       ? `${Math.round(n / 1024)} KB`
-      : `${(n / 1024 / 1024).toFixed(1)} MB`;
+      : `${(Math.round((n / 1024 / 1024) * 10) / 10).toLocaleString("vi-VN")} MB`;
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("vi-VN", {
@@ -103,12 +104,7 @@ export function CaiDatPage() {
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <h1 className="m-0 text-3xl text-gold">
-        <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
-          ‹{" "}
-        </Link>
-        Cài đặt
-      </h1>
+      <PageHeader title="Cài đặt" />
       <Link
         to="/huong-dan"
         className="px-btn flex min-h-11 items-center justify-center bg-panel pb-1 text-xl text-text no-underline"

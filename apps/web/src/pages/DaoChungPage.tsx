@@ -10,11 +10,11 @@ import {
   pendingDaoSeeds,
 } from "@tt/shared";
 import { useState } from "react";
-import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ItemIcon } from "../components/ui/SheetIcon.tsx";
 
@@ -118,17 +118,11 @@ export function DaoChungPage() {
   const gates = daoSeedGates(GAME_DATA);
   return (
     <div className="flex flex-col gap-3 p-4">
-      <header className="flex items-baseline justify-between">
-        <h1 className="m-0 text-3xl text-gold">
-          <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
-            ‹{" "}
-          </Link>
-          Đạo chủng
-        </h1>
+      <PageHeader title="Đạo chủng">
         <span className="text-lg text-muted">
           {mine.length}/{gates.length}
         </span>
-      </header>
+      </PageHeader>
       <p className="m-0 text-lg text-muted">
         Đạo chủng của {nameOf(me.id)}. Mỗi lần lên đại cảnh giới, tu sĩ đó chọn một trong ba.
       </p>
