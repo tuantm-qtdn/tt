@@ -10,6 +10,9 @@ import {
   ENHANCE_SAFE_BELOW,
   DIFFICULTIES,
   GAME_DATA,
+  PET_RULES,
+  PETS,
+  petUnlock,
   MAX_ENHANCE,
   QUALITIES,
   REALMS,
@@ -20,12 +23,15 @@ import {
   SPIRIT_ROOTS,
   TECHNIQUE_KINDS,
   TECHNIQUE_RULES,
+  TEMPOS,
   TRIBULATION_PILLS,
 } from "@tt/shared";
 import type { ReactNode } from "react";
 import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { petTalentText } from "./pet-text.ts";
 import { MODES } from "./mode-text.ts";
 import { supportText } from "./pill-text.ts";
+import { tempoText } from "./mode-text.ts";
 
 /**
  * Nội dung hướng dẫn chơi. Số liệu, tên giới, chế độ và công thức lấy thẳng từ dữ liệu game, nên
@@ -101,7 +107,8 @@ function TrongTran() {
       <P>
         <B>Lên cấp:</B> nhặt linh khí yêu thú rơi ra. Mỗi cấp chọn 1 trong {r.levelUpChoices}. Mang
         tối đa {r.maxActiveSkills} thần thông và {r.maxPassiveSkills} bị động. “Làm mới” đổi cả
-        bảng, “Cấm” loại hẳn một thứ khỏi trận này.
+        bảng, “Cấm” loại hẳn một thứ khỏi trận này. Lựa chọn nào hợp kích được với thứ đang cầm thì
+        có nhãn vàng.
       </P>
       <P>
         <B>Đồ trên đất:</B> đan hồi {pct(r.drops.healFraction)} sinh lực, nam châm hút hết linh khí,
@@ -127,6 +134,16 @@ function TrongTran() {
       <P>
         <B>Boss</B> ra khi hết giờ. Bạn có {r.bossFightMaxSec / 60} phút để hạ, quá giờ tính là rút
         lui. Hạ xong nhớ nhặt rương thì trận mới thắng.
+      </P>
+      <P>
+        <B>Tốc độ:</B> nút ở góc dưới bên phải đổi giữa{" "}
+        {TEMPOS.map((t) => `×${num(t.rate)}`).join(", ")}. Yêu thú ra dày hơn và đi nhanh hơn nên
+        trận ngắn lại, còn chỉ số của bạn giữ nguyên.{" "}
+        {TEMPOS.slice(1)
+          .map((t) => tempoText(t))
+          .join(" ")}{" "}
+        Phần bù chỉ gỡ lại một phần nên vẫn khó hơn. Tới boss thì tốc độ về ×1. Thưởng theo yêu thú,
+        tinh anh, boss giữ nguyên; thưởng theo phút tính bằng phút thật.
       </P>
       <P>
         <B>Chết hoặc rút lui</B> vẫn giữ tu vi, linh thạch và đồ đã kiếm, chỉ mất thưởng phá đảo (
@@ -338,8 +355,9 @@ function ManhLen() {
         tủy để lấy lại toàn bộ linh thạch.
       </li>
       <li>
-        <B>Bảo Các:</B> mua rương bằng linh thạch để lấy thảo dược, bí tịch hoặc trang bị. Tỉ lệ ghi
-        ngay trong màn. Phá đảo giới cao hơn thì đồ trong rương tốt hơn, giá cũng tăng.
+        <B>Bảo Các:</B> mua rương bằng linh thạch để lấy thảo dược, bí tịch, trang bị hoặc trứng
+        linh thú. Tỉ lệ ghi ngay trong màn. Phá đảo giới cao hơn thì đồ trong rương tốt hơn, giá
+        cũng tăng.
       </li>
       <li>
         <B>Kinh mạch:</B> của riêng từng tu sĩ, mở ở tab Tu sĩ. Chơi tu sĩ nào thì tu sĩ đó lên cấp
@@ -412,7 +430,7 @@ function MacKet() {
         nút sinh lực ở Linh mạch.
       </li>
       <li>
-        <B>Đánh không đau:</B> dồn vài thần thông lên cấp tối đa để dung hợp, thay vì cái nào cũng
+        <B>Đánh không đau:</B> dồn vài thần thông lên cấp tối đa để hợp kích, thay vì cái nào cũng
         nâng một ít. Để ý hệ khắc.
       </li>
       <li>
@@ -432,14 +450,50 @@ function MacKet() {
   );
 }
 
+function LinhSung() {
+  const r = PET_RULES;
+  return (
+    <>
+      <P>
+        Tu sĩ nào cũng mang được <B>một linh sủng</B>, riêng <B>Ngự thú sư mang hai con</B> và làm
+        chúng mạnh thêm theo cấp trong trận. Linh sủng có mặt từ giây đầu, không chiếm ô thần thông
+        và không chết. Triệu Linh Hồ vẫn là thần thông riêng, có thể dùng cùng lúc.
+      </P>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {PETS.map((p) => (
+          <li key={p.id}>
+            <B>{p.name}</B> <Element id={p.element} />: {petTalentText(p, "pham")}{" "}
+            <span className="text-muted">({petUnlock(p, {}).text})</span>
+          </li>
+        ))}
+      </ul>
+      <P>
+        <B>Trứng linh thú</B> rơi từ tinh anh ({pct(r.eggs.eliteChance)}) và boss (
+        {pct(r.eggs.bossChance)}), cũng mua được ở Bảo Các. Nở ra một con bất kỳ cùng phẩm với
+        trứng. Giới càng cao thì trứng càng dễ có phẩm tốt.
+      </P>
+      <P>
+        <B>Con trùng</B> dùng được hai cách. Dung hợp: {r.fuseCopies} con cùng loại, cùng phẩm (tính
+        cả con đang nuôi) thành một con phẩm trên, giữ nguyên kinh nghiệm. Cho ăn: đổi con trùng
+        hoặc thảo dược lấy kinh nghiệm cho bất kỳ linh sủng nào.
+      </P>
+      <P>
+        Phẩm càng cao thì tài càng mạnh và cấp tối đa càng cao, từ {r.maxLevel[0]} ở Phàm phẩm tới{" "}
+        {r.maxLevel[6]} ở Thần phẩm.
+      </P>
+    </>
+  );
+}
+
 export const GUIDE: readonly GuideSection[] = [
   { id: "bat-dau", title: "Bắt đầu từ đâu", inRun: false, body: BatDau },
   { id: "trong-tran", title: "Trong trận", inRun: true, body: TrongTran },
-  { id: "dung-hop", title: "Dung hợp thần thông", inRun: true, body: DungHop },
+  { id: "dung-hop", title: "Hợp kích thần thông", inRun: true, body: DungHop },
   { id: "ngu-hanh", title: "Ngũ hành tương khắc", inRun: true, body: NguHanh },
   { id: "canh-gioi", title: "Tu vi và độ kiếp", inRun: false, body: CanhGioi },
   { id: "trang-bi", title: "Trang bị", inRun: false, body: TrangBi },
   { id: "cong-phap", title: "Công pháp", inRun: false, body: CongPhap },
+  { id: "linh-sung", title: "Linh sủng", inRun: false, body: LinhSung },
   { id: "luyen-dan", title: "Luyện đan", inRun: false, body: LuyenDan },
   { id: "manh-len", title: "Mạnh lên lâu dài", inRun: false, body: ManhLen },
   { id: "cac-gioi", title: "Các giới", inRun: true, body: CacGioi },

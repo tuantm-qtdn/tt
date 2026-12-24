@@ -1,4 +1,5 @@
 import { playSecOf, RunResult } from "../../contracts/run.ts";
+import { PETS } from "../../data/pets.ts";
 import type { Zone } from "../../data/schema.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
 import { elitesSpawnedBy, spawnBudget } from "./spawn.ts";
@@ -107,7 +108,7 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
     issues.push(`${passives} bị động, tối đa ${rules.maxPassiveSkills}`);
 
   for (const id of Object.keys(r.damageBySkill)) {
-    if (!cat.actives.has(id))
+    if (!cat.actives.has(id) && !PETS.some((p) => p.id === id))
       issues.push(`sát thương ghi cho "${id}" không phải thần thông công kích`);
   }
 

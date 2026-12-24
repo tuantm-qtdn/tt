@@ -1,4 +1,4 @@
-import { type RunResult } from "@tt/shared";
+import { PET_EGG, type RunResult } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { characters, players } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
@@ -42,7 +42,9 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
       await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" })
     ).json().data;
     const out = (await call("POST", `/runs/${run.id}/finish`, { result: victory })).json().data;
-    const herbs = out.stacks.filter((s: { code: string }) => !s.code.startsWith("bi-tich-"));
+    const herbs = out.stacks.filter(
+      (s: { code: string }) => !s.code.startsWith("bi-tich-") && s.code !== PET_EGG,
+    );
     // 16 phút / 3 + 4 tinh anh + 2 thắng = 11 cây.
     const count = (boss: boolean) =>
       herbs

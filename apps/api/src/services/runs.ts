@@ -16,7 +16,9 @@ import {
   computeStats,
   pendingDaoSeeds,
   gainCultivation,
+  carriedPets,
   makeCatalog,
+  PET_EGG,
   rewardSeed,
   validateRunResult,
   type CustomRules,
@@ -56,6 +58,7 @@ import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques, trainTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
+import { listPets } from "./pets.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
 
 const catalog = makeCatalog(GAME_DATA);
@@ -237,6 +240,7 @@ export async function startRun(
         gear,
         techniques: await equippedTechniques(tx, p.id, ch.techniques),
         meta: await ownedMeta(tx, p.id),
+        pets: carriedPets(await listPets(tx, p.id), req.characterId, GAME_DATA),
         daoSeeds: ch.daoSeeds,
         meridians: { characterId: req.characterId, opened: openedMeridians(ch.meridians) },
         daoTam: { characterId: req.characterId, done: doneDao(ch.daoHeart) },
@@ -280,6 +284,7 @@ const ZERO = {
   items: [],
   scrolls: [],
   herbs: [],
+  eggs: [],
 };
 
 /** Thảo dược cùng loại cùng phẩm gộp một dòng. */
@@ -293,6 +298,14 @@ function mergeHerbs(list: readonly { herb: string; quality: QualityId }[]) {
   }
   return [...out.values()];
 }
+
+/** Trứng cùng phẩm gộp một dòng. */
+const mergeEggs = (list: readonly QualityId[]) =>
+  [...new Set(list)].map((quality) => ({
+    code: PET_EGG,
+    quality,
+    qty: list.filter((x) => x === quality).length,
+  }));
 
 /** Bí tịch cùng loại cùng phẩm gộp một dòng. */
 function mergeScrolls(list: readonly { techniqueId: string; quality: QualityId }[]) {
@@ -451,7 +464,11 @@ export async function endRun(
     );
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
     // Đan đột phá giờ luyện ở Luyện đan; trận cho bí tịch và thảo dược.
-    const drops = [...mergeScrolls(rewards.scrolls), ...mergeHerbs(rewards.herbs)];
+    const drops = [
+      ...mergeScrolls(rewards.scrolls),
+      ...mergeHerbs(rewards.herbs),
+      ...mergeEggs(rewards.eggs),
+    ];
     const masteryGain =
       result && run.mode !== "tu-tao"
         ? techniqueMasteryGain(playSecOf(result), result.status === "victory")

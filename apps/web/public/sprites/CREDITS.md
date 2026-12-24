@@ -537,6 +537,7 @@ apps/web/art/tu-ve/
 - tu-ve/vat-pham/phuc-loc-boi.png
 - tu-ve/vat-pham/ruong-bi-tich.png
 - tu-ve/vat-pham/ruong-duoc.png
+- tu-ve/vat-pham/ruong-linh-thu.png
 - tu-ve/vat-pham/ruong-trang-bi.png
 - tu-ve/vat-pham/tay-tuy-dan.png
 - tu-ve/vat-pham/thanh-bao.png
@@ -556,6 +557,7 @@ apps/web/art/tu-ve/
 - tu-ve/vat-pham/truc-co-dan.png
 - tu-ve/vat-pham/truc-lap.png
 - tu-ve/vat-pham/truc-mang-phien.png
+- tu-ve/vat-pham/trung-linh-thu.png
 - tu-ve/vat-pham/truy-phong-ngoa.png
 - tu-ve/vat-pham/truy-tinh-cung.png
 - tu-ve/vat-pham/tu-chi.png

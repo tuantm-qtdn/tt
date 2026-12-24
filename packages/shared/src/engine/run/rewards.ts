@@ -7,6 +7,7 @@ import type { Rng } from "../rng.ts";
 import type { QualityId } from "../../data/qualities.ts";
 import { TECHNIQUES } from "../../data/techniques.ts";
 import { HERBS } from "../../data/alchemy.ts";
+import { PET_RULES } from "../../data/pets.ts";
 
 export interface RewardContext {
   readonly zone: Zone;
@@ -33,6 +34,8 @@ export interface RunRewards {
   readonly scrolls: readonly { techniqueId: string; quality: QualityId }[];
   /** Thảo dược hái được. */
   readonly herbs: readonly { herb: string; quality: QualityId }[];
+  /** Phẩm của từng trứng linh thú rơi được. */
+  readonly eggs: readonly QualityId[];
 }
 
 /**
@@ -112,6 +115,15 @@ export function computeRunRewards(
     herbs.push({ herb: rng.pick(pool).id, quality });
   }
 
+  // Trứng linh thú dùng nhánh riêng, nên không làm lệch các phần thưởng khác của cùng seed.
+  const eggRng = rng.fork("trung-linh-thu");
+  const eggs: QualityId[] = [];
+  const rollEgg = (chance: number) => {
+    if (eggRng.chance(chance)) eggs.push(rollQuality(eggRng, ctx.luck ?? 0, ctx.zone.tier));
+  };
+  for (let i = 0; i < result.elitesKilled; i++) rollEgg(PET_RULES.eggs.eliteChance);
+  if (result.bossKilled) rollEgg(PET_RULES.eggs.bossChance);
+
   // Nguyên liệu độ kiếp rút ở nhánh riêng, để không làm đổi các món khác của cùng seed.
   const bossRng = rng.fork("boss-herbs");
   const bh = rules.bossHerbs;
@@ -123,5 +135,5 @@ export function computeRunRewards(
     herbs.push({ herb: bossRng.pick(rare).id, quality });
   }
 
-  return { cultivationExp, spiritStones, insight, items, scrolls, herbs };
+  return { cultivationExp, spiritStones, insight, items, scrolls, herbs, eggs };
 }

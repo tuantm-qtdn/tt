@@ -186,6 +186,54 @@ export const SPRITES: readonly SpriteEntry[] = [
     outline: "#4fd1a1",
   },
 
+  // Linh sủng mang theo từ ngoài: viền màu hệ để phân biệt với yêu thú.
+  {
+    key: "pet-thanh-linh-ho",
+    name: "Thanh Linh Hồ",
+    layers: [`${MON}/animals/jackal.png`],
+    recolor: { hue: 145, saturation: 0.6, light: 1.7 },
+    outline: "#7cc048",
+  },
+  {
+    key: "pet-xich-viem-phuong",
+    name: "Xích Viêm Phượng",
+    layers: [`${MON}/phoenix.png`],
+    outline: "#f2701f",
+  },
+  {
+    key: "pet-huyen-thuy-xa",
+    name: "Huyền Thủy Xà",
+    layers: [`${MON}/animals/water_moccasin.png`],
+    recolor: { hue: 200, saturation: 0.7, light: 1.6 },
+    outline: "#58b4ec",
+  },
+  {
+    key: "pet-kim-loi-thu",
+    name: "Kim Lôi Thú",
+    layers: [`${MON}/animals/raiju.png`],
+    recolor: { hue: 46, saturation: 0.85, light: 1.2 },
+    outline: "#f3d98b",
+  },
+  {
+    key: "pet-thach-giap-trung",
+    name: "Thạch Giáp Trùng",
+    layers: [`${MON}/animals/boulder_beetle.png`],
+    outline: "#b88a52",
+  },
+  {
+    key: "pet-bach-trach",
+    name: "Bạch Trạch",
+    layers: [`${MON}/sphinx.png`],
+    recolor: { hue: 215, saturation: 0.25, light: 2 },
+    outline: "#ffffff",
+  },
+  {
+    key: "trung-linh-thu",
+    name: "Trứng linh thú",
+    layers: ["tu-ve/vat-pham/trung-linh-thu.png"],
+    outline: "#4fd1a1",
+  },
+
   { key: "cuu-vi-ho", name: "Cửu Vĩ Hồ", layers: ["tu-ve/cuu-vi-ho.png"] },
 
   // Đạn thần thông

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { QualityIdSchema } from "./common.ts";
 import { ElementId, Id, RunStat, SecretEffect } from "../data/schema.ts";
 import { ItemView } from "./items.ts";
+import { RunPet } from "./pets.ts";
 import { RunResult } from "./run.ts";
 
 /**
@@ -104,6 +105,7 @@ export const PlayerRunStatsSchema = z.object({
   insightPct: z.number().min(0).default(0),
   extraHerbs: z.number().int().min(0).default(0),
   daoSeeds: z.array(Id).default([]),
+  pets: z.array(RunPet).default([]),
 });
 
 export const BuffView = z.object({

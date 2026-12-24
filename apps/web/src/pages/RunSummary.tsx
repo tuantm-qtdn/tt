@@ -3,6 +3,7 @@ import {
   stackName,
   computeRunRewards,
   GAME_DATA,
+  PETS,
   QUALITIES,
   REALMS,
   type RunOutcome,
@@ -12,15 +13,20 @@ import {
   towerStage,
   rewardSeed,
   type RunResult,
+  playSecOf,
   type ModeRules,
   validateRunResult,
 } from "@tt/shared";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { usePlayer } from "../api/game.tsx";
+import { useStartRun } from "../api/start-run.ts";
+import { nextRun } from "../app/last-run.ts";
+import { selectCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
-import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { PetIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 
 const TITLE = { victory: "Phá đảo", dead: "Tử trận", retreat: "Rút lui" } as const;
+const pet = (id: string) => PETS.find((p) => p.id === id);
 const cat = makeCatalog(GAME_DATA);
 
 const fmtTime = (sec: number) => {
@@ -91,6 +97,12 @@ export function RunSummary({
           ) : null}
           <dt className="text-muted">Thời gian</dt>
           <dd className="m-0 text-right">{fmtTime(result.survivedSec)}</dd>
+          {result.survivedSec - playSecOf(result) >= 1 ? (
+            <>
+              <dt className="text-muted">Giờ thật (tăng tốc)</dt>
+              <dd className="m-0 text-right">{fmtTime(playSecOf(result))}</dd>
+            </>
+          ) : null}
           <dt className="text-muted">Yêu thú</dt>
           <dd className="m-0 text-right">{result.kills}</dd>
           <dt className="text-muted">Tinh anh</dt>
@@ -126,8 +138,8 @@ export function RunSummary({
           <h3 className="m-0 text-xl text-muted">Sát thương</h3>
           {top.map(([id, v]) => (
             <div key={id} className="flex items-center gap-2 text-lg">
-              <SkillIcon skill={id} />
-              <span className="flex-1">{cat.actives.get(id)?.name ?? id}</span>
+              {pet(id) ? <PetIcon pet={id} /> : <SkillIcon skill={id} />}
+              <span className="flex-1">{cat.actives.get(id)?.name ?? pet(id)?.name ?? id}</span>
               <span className="text-muted">{Math.round((v / total) * 100)}%</span>
             </div>
           ))}
@@ -136,9 +148,11 @@ export function RunSummary({
           {skills.map((s) => `${s.name} ${s.level}`).join(" · ")}
         </p>
 
-        {server?.kind === "sending" ? null : (
+        {server ? (
+          <NextSteps server={server} characterId={characterId} onChoose={onRestart} />
+        ) : (
           <Button variant="primary" onClick={onRestart}>
-            {server ? "Vào trận mới" : "Đánh lại"}
+            Đánh lại
           </Button>
         )}
         <Link to="/" className="contents">
@@ -146,6 +160,58 @@ export function RunSummary({
         </Link>
       </div>
     </div>
+  );
+}
+
+/** Việc kế tiếp sau trận: đột phá nếu tu vi đã đầy, vào lại đúng trận vừa rồi, hoặc chọn trận khác. */
+function NextSteps({
+  server,
+  characterId,
+  onChoose,
+}: {
+  server: ServerSubmit;
+  characterId: string;
+  onChoose: () => void;
+}) {
+  const player = usePlayer();
+  const navigate = useNavigate();
+  const { start, busy, error } = useStartRun();
+  // Chưa ghi xong thì server còn giữ trận cũ, chưa cho vào trận mới.
+  if (server.kind !== "done") return null;
+  const again = player ? nextRun(player) : null;
+  const ready = server.outcome.atBottleneck;
+  return (
+    <>
+      {ready ? (
+        <Button
+          variant="gold"
+          disabled={busy}
+          onClick={() => {
+            selectCharacter(characterId);
+            void navigate("/");
+          }}
+        >
+          Đột phá ngay
+        </Button>
+      ) : null}
+      {again ? (
+        <Button
+          variant={ready ? "secondary" : "primary"}
+          disabled={busy}
+          onClick={() => void start(again)}
+        >
+          Chơi lại ngay
+        </Button>
+      ) : null}
+      {error ? (
+        <p role="alert" className="m-0 text-lg text-[#f87171]">
+          {error}
+        </p>
+      ) : null}
+      <Button disabled={busy} onClick={onChoose}>
+        Chọn trận khác
+      </Button>
+    </>
   );
 }
 
