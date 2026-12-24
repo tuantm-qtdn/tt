@@ -36,6 +36,28 @@ export function basePillQuality(herbQualities: readonly QualityId[]): QualityId 
   return qualityAt(Math.min(...herbQualities.map(tierOf)));
 }
 
+/**
+ * Phẩm thảo dược nên bỏ vào: ra đan phẩm cao nhất luyện được, và không phí cây phẩm cao hơn mức đó vì
+ * phẩm đan theo cây thấp nhất. Có loại không phẩm nào đủ số cho một mẻ thì trả null.
+ */
+export function bestHerbs(
+  recipe: Recipe,
+  owned: (herb: string, quality: QualityId) => number,
+): Record<string, QualityId> | null {
+  const enough = recipe.herbs.map((h) => ({
+    herb: h.herb,
+    qualities: QUALITIES.filter((x) => owned(h.herb, x.id) >= h.qty),
+  }));
+  const reach = Math.min(...enough.map((e) => e.qualities.at(-1)?.tier ?? 0));
+  if (reach < 1) return null;
+  const pick: Record<string, QualityId> = {};
+  for (const e of enough) {
+    const low = e.qualities.find((x) => x.tier >= reach);
+    if (low) pick[e.herb] = low.id;
+  }
+  return pick;
+}
+
 export const craftExp = (recipe: Recipe): number =>
   ALCHEMY_RULES.exp.base + ALCHEMY_RULES.exp.perRecipeLevel * recipe.level;
 

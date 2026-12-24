@@ -4,11 +4,13 @@ import {
   alchemyExpFor,
   alchemyLevel,
   basePillQuality,
+  bestHerbs,
   canPattern,
   type CraftResult,
   craftChance,
   furnaceBonus,
   furnaceById,
+  fusedQuality,
   GAME_DATA,
   QUALITIES,
   type QualityId,
@@ -42,6 +44,43 @@ const GROUPS: readonly { kind: Recipe["effect"]["kind"]; name: string }[] = [
   { kind: "reroot", name: "Tẩy tủy đan" },
 ];
 
+/** Chú thích: phẩm thảo dược quyết định cái gì, tỉ lệ thành công từ đâu ra. */
+function ChonPhamHelp({
+  recipe,
+  level,
+  furnaceChance,
+}: {
+  recipe: Recipe;
+  level: number;
+  furnaceChance: number;
+}) {
+  const skill = ALCHEMY_RULES.perLevel * (level - recipe.level);
+  const signed = (v: number) => `${v < 0 ? "-" : "+"}${pctFine(Math.abs(v))}`;
+  return (
+    <div className="flex flex-col gap-3 text-lg">
+      <p className="m-0">
+        <span className="text-gold">Phẩm thảo dược quyết định phẩm đan.</span> Đan ra theo cây phẩm
+        thấp nhất bỏ vào: một cây Địa phẩm với một cây Phàm phẩm vẫn ra đan Phàm phẩm. Đan phẩm càng
+        cao càng mạnh.
+      </p>
+      <p className="m-0">
+        <span className="text-gold">Phẩm không đổi tỉ lệ thành công.</span> {recipe.name} đang là{" "}
+        {pct(recipe.baseChance)} gốc, {signed(skill)} từ Đan thuật cấp {level},{" "}
+        {signed(furnaceChance)} từ đan lô. Tỉ lệ luôn nằm trong {pct(ALCHEMY_RULES.minChance)} tới{" "}
+        {pct(ALCHEMY_RULES.maxChance)}.
+      </p>
+      <p className="m-0">
+        <span className="text-gold">Mỗi loại cây phải đủ số ở cùng một phẩm.</span> Cần 2 cây thì 1
+        cây Địa phẩm và 1 cây Phàm phẩm không gộp được.
+      </p>
+      <p className="m-0 text-muted">
+        Game chọn sẵn phẩm cho đan tốt nhất đang luyện được mà không phí cây quý. Muốn để dành thì
+        đổi ở ô bên phải từng cây.
+      </p>
+    </div>
+  );
+}
+
 /** Màn Luyện đan (mục 1.7): chọn đan phương, chọn phẩm thảo dược, xem tỉ lệ rồi luyện. */
 export function LuyenDanPage() {
   const player = usePlayer();
@@ -52,6 +91,7 @@ export function LuyenDanPage() {
     (GAME_DATA.recipes.find((r) => r.id === params.get("dan")) ?? GAME_DATA.recipes[0])?.id ?? "",
   );
   const [picked, setPicked] = useState<Record<string, QualityId>>({});
+  const [explain, setExplain] = useState(false);
   const [pickFurnace, setPickFurnace] = useState(false);
   const [times, setTimes] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -74,12 +114,16 @@ export function LuyenDanPage() {
   const furnace = furnaceById(own.id);
   const bonus = furnaceBonus(own.id, own.level, recipe);
 
-  /** Phẩm đã chọn cho một thảo dược; mặc định là phẩm cao nhất đang có. */
+  const count = (herb: string, quality: QualityId) => have.get(`${herb}|${quality}`) ?? 0;
+  const best = recipe ? bestHerbs(recipe, count) : null;
+  /** Phẩm đã chọn cho một thảo dược; mặc định theo bestHerbs, không đủ mẻ nào thì phẩm nhiều cây nhất. */
   const chosen = (herb: string): QualityId | null => {
     const p = picked[herb];
-    if (p) return p;
-    const owned = [...QUALITIES].reverse().find((x) => (have.get(`${herb}|${x.id}`) ?? 0) > 0);
-    return owned?.id ?? null;
+    // Phẩm chọn tay đã luyện hết thì quay về phẩm chọn sẵn.
+    if (p && count(herb, p) > 0) return p;
+    if (best) return best[herb] ?? null;
+    const most = QUALITIES.reduce((a, b) => (count(herb, b.id) > count(herb, a.id) ? b : a));
+    return count(herb, most.id) > 0 ? most.id : null;
   };
   const herbs = recipe?.herbs.map((h) => {
     const quality = chosen(h.herb);
@@ -95,6 +139,11 @@ export function LuyenDanPage() {
     herbs && herbs.every((h) => h.quality)
       ? basePillQuality(herbs.map((h) => h.quality as QualityId))
       : null;
+
+  // Cây quyết định phẩm đan, để nói rõ ngay dưới kết quả.
+  const lowest = herbs?.find((h) => h.quality === pillQ);
+  const up = pillQ ? fusedQuality(pillQ) : null;
+  const lacking = herbs?.find((h) => h.batches < 1);
 
   const brew = () => {
     if (!recipe || !herbs) return;
@@ -206,13 +255,29 @@ export function LuyenDanPage() {
             <p className="m-0 text-muted">{recipe.desc}</p>
           </div>
           <p className="m-0">{pillEffectText(recipe, pillQ ?? "pham")}</p>
-          <h2 className="m-0 text-xl text-muted">Thảo dược mỗi mẻ</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-xl text-muted">Thảo dược mỗi mẻ</h2>
+            <Button className="px-3 text-lg" onClick={() => setExplain(true)}>
+              ? Chọn phẩm nào
+            </Button>
+          </div>
+          <Modal open={explain} title="Chọn phẩm thảo dược" onClose={() => setExplain(false)}>
+            <ChonPhamHelp recipe={recipe} level={level} furnaceChance={bonus.chance} />
+          </Modal>
           {herbs?.map((h) => (
             <div key={h.herb} className="flex items-center gap-2">
               <AlchemyIcon code={h.herb} />
               <span className="min-w-0 flex-1">
                 {herbName(h.herb)} ×{h.qty}
-                <span className="block text-base text-muted">có {h.owned}</span>
+                {h.batches < 1 ? (
+                  <span className="block text-base text-[#f87171]">
+                    {h.quality ? `có ${h.owned}, cần ${h.qty}` : "chưa có cây nào"}
+                  </span>
+                ) : pillQ && h.quality !== pillQ ? (
+                  <span className="block text-base text-muted">cao hơn phẩm đan ra</span>
+                ) : (
+                  <span className="block text-base text-muted">có {h.owned}</span>
+                )}
               </span>
               <select
                 aria-label={`Phẩm ${herbName(h.herb)}`}
@@ -222,9 +287,9 @@ export function LuyenDanPage() {
                 style={{ color: h.quality ? q(h.quality)?.color : undefined }}
               >
                 {h.quality ? null : <option value="">Chưa có</option>}
-                {QUALITIES.filter((x) => (have.get(`${h.herb}|${x.id}`) ?? 0) > 0).map((x) => (
+                {QUALITIES.filter((x) => count(h.herb, x.id) > 0).map((x) => (
                   <option key={x.id} value={x.id}>
-                    {x.name} ({have.get(`${h.herb}|${x.id}`)})
+                    {x.name} ({count(h.herb, x.id)})
                   </option>
                 ))}
               </select>
@@ -245,11 +310,21 @@ export function LuyenDanPage() {
 
           <p className="m-0" data-testid="craft-chance">
             Tỉ lệ thành công <span className="text-gold">{pct(chance)}</span>
+            <span className="block text-base text-muted">
+              Theo Đan thuật và đan lô, phẩm nào cũng vậy
+            </span>
             {pillQ ? (
               <>
-                {" "}
-                · ra <span style={{ color: q(pillQ)?.color }}>{q(pillQ)?.name}</span>,{" "}
-                {pctFine(qualityUpChance(bonus))} cơ hội lên một bậc
+                Đan ra <span style={{ color: q(pillQ)?.color }}>{q(pillQ)?.name}</span>
+                {up ? (
+                  <>
+                    , {pctFine(qualityUpChance(bonus))} lên{" "}
+                    <span style={{ color: q(up)?.color }}>{q(up)?.name}</span>
+                  </>
+                ) : null}
+                <span className="block text-base text-muted">
+                  Theo cây phẩm thấp nhất: {herbName(lowest?.herb ?? "")}
+                </span>
               </>
             ) : null}
             {canPattern(recipe) ? (
@@ -281,7 +356,7 @@ export function LuyenDanPage() {
             </span>
           </div>
           <Button variant="gold" disabled={busy || !ready} onClick={brew}>
-            {ready ? `Luyện ${n} mẻ` : "Thiếu thảo dược"}
+            {ready ? `Luyện ${n} mẻ` : `Thiếu ${lacking ? herbName(lacking.herb) : "thảo dược"}`}
           </Button>
           {error ? <p className="m-0 text-[#f87171]">{error}</p> : null}
           {result ? (
