@@ -1,6 +1,7 @@
 import { GAME_DATA, type ItemView, QUALITIES } from "@tt/shared";
 import { ItemIcon } from "./SheetIcon.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
+import { Shine } from "./Shine.tsx";
 
 export interface ItemCellProps {
   item: ItemView;
@@ -42,6 +43,7 @@ export function ItemCell({
       }}
     >
       <ItemIcon item={item.templateId} zoom={large ? 1.5 : 1} />
+      <Shine quality={item.quality} seed={String(item.id)} />
       {item.enhanceLevel > 0 ? (
         <span className="absolute right-0.5 top-0 text-lg leading-none text-gold [text-shadow:1px_1px_#000,-1px_0_#000]">
           +{item.enhanceLevel}

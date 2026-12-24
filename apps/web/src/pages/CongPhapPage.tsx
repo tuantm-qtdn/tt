@@ -26,6 +26,7 @@ import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { QualityBadge } from "../components/ui/QualityBadge.tsx";
 import { SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
+import { Shine } from "../components/ui/Shine.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -156,8 +157,12 @@ export function CongPhapPage() {
                 (QUALITIES.find((q) => q.id === quality)?.tier ?? 0);
             return (
               <Card key={`${t.id}-${quality}`} className="flex items-center gap-3">
-                <span className="px-frame p-0.5" style={{ ["--px-c" as string]: qColor(quality) }}>
+                <span
+                  className="px-frame relative p-0.5"
+                  style={{ ["--px-c" as string]: qColor(quality) }}
+                >
                   <TechniqueIcon technique={t.id} />
+                  <Shine quality={quality} seed={t.id} />
                 </span>
                 <div className="min-w-0 flex-1 text-lg">
                   <div>
@@ -218,10 +223,11 @@ export function CongPhapPage() {
                   className="px-frame flex items-center gap-3 bg-panel p-2 text-left"
                 >
                   <span
-                    className="px-frame p-0.5"
+                    className="px-frame relative p-0.5"
                     style={{ ["--px-c" as string]: qColor(x.quality) }}
                   >
                     <TechniqueIcon technique={x.techniqueId} />
+                    <Shine quality={x.quality} seed={x.techniqueId} />
                   </span>
                   <span className="min-w-0 flex-1 text-lg">
                     {t?.name}{" "}
@@ -264,6 +270,7 @@ function TechniqueCell({ t, onClick }: { t: TechniqueView; onClick: () => void }
       style={{ ["--px-c" as string]: qColor(t.quality) }}
     >
       <TechniqueIcon technique={t.techniqueId} />
+      <Shine quality={t.quality} seed={t.techniqueId} />
       <span className="absolute right-0.5 top-0 text-base leading-none text-gold">{t.layer}</span>
     </button>
   );
@@ -309,10 +316,11 @@ function TechniqueDetail({
       <div className="flex flex-col gap-2 text-lg">
         <div className="flex items-center gap-3">
           <span
-            className="px-frame bg-panel-2 p-1"
+            className="px-frame relative bg-panel-2 p-1"
             style={{ ["--px-c" as string]: qColor(t.quality) }}
           >
             <TechniqueIcon technique={d.id} zoom={2} />
+            <Shine quality={t.quality} seed={d.id} />
           </span>
           <div>
             <QualityBadge quality={t.quality} />

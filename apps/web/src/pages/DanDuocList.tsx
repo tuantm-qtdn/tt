@@ -5,6 +5,7 @@ import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { AlchemyIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
+import { Shine } from "../components/ui/Shine.tsx";
 import { herbName, pillEffectText, recipeOf } from "./pill-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -50,10 +51,11 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
         {herbs.map((h) => (
           <div
             key={`${h.code}-${h.quality}`}
-            className="px-frame flex flex-col items-center gap-1 bg-panel p-1.5 text-center text-base leading-none"
+            className="px-frame relative flex flex-col items-center gap-1 bg-panel p-1.5 text-center text-base leading-none"
             style={{ ["--px-c" as string]: q(h.quality)?.color }}
           >
             <AlchemyIcon code={h.code} />
+            <Shine quality={h.quality} seed={h.code} />
             {herbName(h.code)}
             <span className="text-lg leading-none text-gold">×{h.qty}</span>
             <span style={{ color: q(h.quality)?.color }}>{q(h.quality)?.name}</span>
@@ -83,10 +85,11 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
           return (
             <Card key={`${s.code}-${s.quality}`} className="flex items-center gap-3">
               <span
-                className="px-frame p-0.5"
+                className="px-frame relative p-0.5"
                 style={{ ["--px-c" as string]: q(s.quality)?.color }}
               >
                 <ItemIcon item={s.code} />
+                <Shine quality={s.quality} seed={s.code} />
               </span>
               <div className="min-w-0 flex-1 text-lg">
                 <div>

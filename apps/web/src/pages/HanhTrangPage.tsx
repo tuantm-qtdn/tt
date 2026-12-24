@@ -33,6 +33,7 @@ import { ItemCell } from "../components/ui/ItemCell.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { Shine } from "../components/ui/Shine.tsx";
 import { DanDuocList } from "./DanDuocList.tsx";
 import { fmtSheet, SHEET_STAT_INFO } from "./sheet-text.ts";
 
@@ -345,13 +346,14 @@ function ItemDetail({
       <div className="flex flex-col gap-3 text-lg">
         <div className="flex items-center gap-3">
           <span
-            className="px-frame grid shrink-0 place-items-center p-1"
+            className="px-frame relative grid shrink-0 place-items-center p-1"
             style={{
               ["--px-c" as string]: qq?.color,
               backgroundColor: `color-mix(in srgb, ${qq?.color} 16%, var(--color-panel-2))`,
             }}
           >
             <ItemIcon item={item.templateId} zoom={2} />
+            <Shine quality={item.quality} seed={String(item.id)} />
           </span>
           <div className="flex min-w-0 flex-col leading-tight">
             <span className="text-muted">
