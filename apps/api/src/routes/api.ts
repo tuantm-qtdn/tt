@@ -3,6 +3,7 @@ import {
   ClaimAchievementsRequest,
   BreakthroughRequest,
   CreatePlayerRequest,
+  ResetRequest,
   DevGrantRequest,
   EquipRequest,
   InventoryQuery,
@@ -44,6 +45,7 @@ import {
   exportSave,
   importSave,
   listSnapshots,
+  resetGame,
   restoreSnapshot,
 } from "../services/snapshots.ts";
 import { endRun, getDaily, startRun } from "../services/runs.ts";
@@ -155,6 +157,11 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         const id = z.uuid().safeParse(req.params.id);
         if (!id.success) throw new AppError("NOT_FOUND", 404, "Không có bản sao lưu này");
         return ok(await restoreSnapshot(deps.db, id.data, deps.now()));
+      });
+      api.post("/reset", async (req) => {
+        const { name } = parse(ResetRequest, req.body);
+        await resetGame(deps.db, name, deps.seed(), deps.now());
+        return ok(await loadState(deps.db));
       });
       api.get("/export", async (_req, reply) => {
         const save = await exportSave(deps.db, deps.now());

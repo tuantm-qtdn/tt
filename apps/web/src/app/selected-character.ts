@@ -26,6 +26,17 @@ export function selectCharacter(id: string): void {
   listeners.forEach((f) => f());
 }
 
+/** Quên tu sĩ đang chọn khi chơi lại từ đầu. */
+export function forgetCharacter(): void {
+  current = null;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Như trên.
+  }
+  listeners.forEach((f) => f());
+}
+
 const subscribe = (f: () => void) => {
   listeners.add(f);
   return () => void listeners.delete(f);

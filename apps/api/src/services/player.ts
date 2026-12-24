@@ -22,7 +22,7 @@ import {
   zoneProgress,
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
-import { toActiveRun } from "./runs.ts";
+import { toActiveRun, type Tx } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
@@ -117,6 +117,29 @@ export async function loadState(db: Db): Promise<GameState> {
   };
 }
 
+/** Linh căn của hồ sơ mới, còn đủ lượt roll lại. */
+export function newSpiritRoot(seed: string): StoredSpiritRoot {
+  const root = rollSpiritRoot(Rng.fromSeed(seed));
+  return { elements: [...root.elements], rerollsLeft: SPIRIT_ROOT_REROLLS };
+}
+
+/** Các dòng ban đầu của một hồ sơ mới: ví rỗng, tu sĩ có sẵn, dòng nhật ký nhập đạo. */
+export async function insertStarterRows(
+  tx: Tx,
+  playerId: string,
+  created: { name: string; seed: string; spiritRoot: StoredSpiritRoot },
+): Promise<void> {
+  await tx.insert(currencies).values(CurrencyCode.options.map((code) => ({ playerId, code })));
+  await tx.insert(characters).values(
+    CHARACTERS.map((c) => ({
+      playerId,
+      characterId: c.id,
+      unlocked: c.unlock.kind === "default",
+    })),
+  );
+  await tx.insert(eventLog).values({ playerId, type: "player.created", payload: created });
+}
+
 /** POST /player: tạo hồ sơ duy nhất, roll linh căn, mở các tu sĩ có sẵn. */
 export async function createPlayer(db: Db, name: string, seed: string): Promise<void> {
   await db.transaction(async (tx) => {
@@ -124,29 +147,11 @@ export async function createPlayer(db: Db, name: string, seed: string): Promise<
     const [existing] = await tx.select({ id: players.id }).from(players).limit(1);
     if (existing) throw new AppError("PLAYER_EXISTS", 409, "Đã có hồ sơ");
 
-    const root = rollSpiritRoot(Rng.fromSeed(seed));
-    const spiritRoot: StoredSpiritRoot = {
-      elements: [...root.elements],
-      rerollsLeft: SPIRIT_ROOT_REROLLS,
-    };
+    const spiritRoot = newSpiritRoot(seed);
     const [p] = await tx.insert(players).values({ name, spiritRoot }).returning({ id: players.id });
     if (!p) throw new Error("không tạo được người chơi");
 
-    await tx
-      .insert(currencies)
-      .values(CurrencyCode.options.map((code) => ({ playerId: p.id, code })));
-    await tx.insert(characters).values(
-      CHARACTERS.map((c) => ({
-        playerId: p.id,
-        characterId: c.id,
-        unlocked: c.unlock.kind === "default",
-      })),
-    );
-    await tx.insert(eventLog).values({
-      playerId: p.id,
-      type: "player.created",
-      payload: { name, seed, spiritRoot },
-    });
+    await insertStarterRows(tx, p.id, { name, seed, spiritRoot });
   });
 }
 
