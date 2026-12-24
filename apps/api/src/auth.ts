@@ -44,25 +44,31 @@ export class Auth {
   }
 }
 
-/** Chặn dò mật khẩu: sai quá `max` lần trong `windowMs` thì khóa tới hết cửa sổ. Một người chơi nên đếm chung. */
+/** Chặn dò mật khẩu: một địa chỉ sai quá `max` lần trong `windowMs` thì khóa riêng địa chỉ đó tới hết cửa sổ. */
 export class LoginThrottle {
-  private failures: number[] = [];
+  private readonly failures = new Map<string, number[]>();
 
   constructor(
     private readonly max = 5,
     private readonly windowMs = 60_000,
   ) {}
 
-  blocked(nowMs: number): boolean {
-    this.failures = this.failures.filter((t) => nowMs - t < this.windowMs);
-    return this.failures.length >= this.max;
+  blocked(ip: string, nowMs: number): boolean {
+    return this.recent(ip, nowMs).length >= this.max;
   }
 
-  fail(nowMs: number): void {
-    this.failures.push(nowMs);
+  fail(ip: string, nowMs: number): void {
+    // Dọn địa chỉ đã hết cửa sổ, để bộ nhớ không phình theo số địa chỉ từng thử.
+    for (const key of this.failures.keys())
+      if (this.recent(key, nowMs).length === 0) this.failures.delete(key);
+    this.failures.set(ip, [...this.recent(ip, nowMs), nowMs]);
   }
 
-  reset(): void {
-    this.failures = [];
+  reset(ip: string): void {
+    this.failures.delete(ip);
+  }
+
+  private recent(ip: string, nowMs: number): number[] {
+    return (this.failures.get(ip) ?? []).filter((t) => nowMs - t < this.windowMs);
   }
 }

@@ -26,10 +26,11 @@ import {
   SalvageRequest,
   StartRunRequest,
 } from "@tt/shared";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { type Auth, LoginThrottle, SESSION_COOKIE } from "../auth.ts";
 import type { Db } from "../db/client.ts";
+import { clientIp, RATE_LIMITS, RateLimiter } from "../rate-limit.ts";
 import { AppError } from "../errors.ts";
 import { type GoogleAuth, packAttempt, safeEqual, unpackAttempt } from "../google.ts";
 import { runAs, type Session } from "../session.ts";
@@ -89,6 +90,10 @@ export interface ApiDeps {
   google?: GoogleAuth | null;
   /** Chỉ test đặt false, để gửi kết quả trận 16 phút mà không phải chờ 16 phút. */
   checkRunClock?: boolean;
+  /** Chỉ test đặt false, vì test gửi cả trăm yêu cầu trong một phút. */
+  rateLimit?: boolean;
+  /** Server đứng sau Cloudflare (Render): lấy địa chỉ người gọi từ CF-Connecting-IP. */
+  behindCloudflare?: boolean;
   secureCookie: boolean;
   now: () => number;
   seed: () => string;
@@ -103,6 +108,16 @@ const PUBLIC = new Set([
   "/api/v1/auth/google",
   "/api/v1/auth/google/callback",
 ]);
+
+const LOGIN = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/google",
+  "/api/v1/auth/google/callback",
+]);
+
+/** Các route đọc hoặc ghi cả hồ sơ (RATE_LIMITS.heavy). */
+const HEAVY =
+  /^(POST \/api\/v1\/(snapshots(\/:id\/restore)?|reset|import)|(GET|HEAD) \/api\/v1\/export)$/;
 
 /** Cookie của lần đăng nhập Google đang dở, sống 10 phút. */
 const ATTEMPT_COOKIE = "tt_google";
@@ -141,6 +156,15 @@ function runId(id: string): string {
 /** Các route dưới /api/v1 (mục 2.4). */
 export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
   const throttle = new LoginThrottle();
+  const limiter = new RateLimiter();
+  const ipOf = (req: FastifyRequest) => clientIp(req, deps.behindCloudflare ?? false);
+  const limit = (reply: FastifyReply, key: string, max: number) => {
+    if (deps.rateLimit === false) return;
+    const wait = limiter.hit(key, max, deps.now());
+    if (wait === 0) return;
+    void reply.header("retry-after", wait);
+    throw new AppError("TOO_MANY_REQUESTS", 429, `Thao tác quá nhanh, thử lại sau ${wait} giây`);
+  };
   const checkClock = { checkClock: deps.checkRunClock ?? true };
 
   /** Phiên mật khẩu cũ (có dấu chấm) chỉ còn giá trị khi hồ sơ gốc chưa nối Gmail. */
@@ -158,11 +182,17 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
   app.register(
     async (api) => {
       api.decorateRequest("player", null);
-      api.addHook("onRequest", async (req) => {
-        const path = req.url.split("?")[0] ?? "";
+      api.addHook("onRequest", async (req, reply) => {
+        // Mẫu route chứ không phải req.url, để viết khác đi (%73napshots) vẫn tính là một.
+        const path = req.routeOptions.url ?? "";
+        limit(reply, `ip:${ipOf(req)}`, RATE_LIMITS.ip);
+        if (LOGIN.has(path)) limit(reply, `auth:${ipOf(req)}`, RATE_LIMITS.auth);
         if (PUBLIC.has(path)) return;
         req.player = await sessionOf(req.cookies[SESSION_COOKIE]);
         if (!req.player) throw new AppError("UNAUTHORIZED", 401, "Chưa đăng nhập");
+        const who = req.player.accountId ?? "goc";
+        limit(reply, `account:${who}`, RATE_LIMITS.account);
+        if (HEAVY.test(`${req.method} ${path}`)) limit(reply, `heavy:${who}`, RATE_LIMITS.heavy);
       });
 
       // Từ đây service biết đang phục vụ ai (session.ts). Dùng done để ngữ cảnh theo tới handler.
@@ -191,14 +221,15 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       api.post("/auth/login", async (req, reply) => {
         if (!deps.auth) throw new AppError("AUTH_NOT_CONFIGURED", 503, "Server chưa đặt mật khẩu");
         const now = deps.now();
-        if (throttle.blocked(now))
+        const ip = ipOf(req);
+        if (throttle.blocked(ip, now))
           throw new AppError("TOO_MANY_ATTEMPTS", 429, "Sai quá nhiều lần, thử lại sau 1 phút");
         const { password } = parse(LoginRequest, req.body);
         if (!deps.auth.checkPassword(password)) {
-          throttle.fail(now);
+          throttle.fail(ip, now);
           throw new AppError("WRONG_PASSWORD", 401, "Sai mật khẩu");
         }
-        throttle.reset();
+        throttle.reset(ip);
         if (!(await passwordOpen(deps.db)))
           throw new AppError(
             "UNAUTHORIZED",

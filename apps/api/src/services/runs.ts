@@ -20,7 +20,6 @@ import {
   carriedPets,
   makeCatalog,
   PET_EGG,
-  rewardSeed,
   validateRunResult,
   type CustomRules,
   type DailyView,
@@ -325,7 +324,7 @@ function mergeScrolls(list: readonly { techniqueId: string; quality: QualityId }
 
 /**
  * Kết thúc trận (finish) hoặc bỏ trận (abandon) theo luồng mục 2.3: khóa người chơi, kiểm tra
- * kết quả, tính thưởng bằng seed của trận, cộng tu vi, ghi lại. Trận đã kết thúc thì trả lại
+ * kết quả, tính thưởng bằng seed thưởng của trận, cộng tu vi, ghi lại. Trận đã kết thúc thì trả lại
  * outcome cũ, nên gửi hai lần chỉ nhận thưởng một lần.
  */
 export async function endRun(
@@ -376,7 +375,7 @@ export async function endRun(
     const zone = modeZone(baseZone, rules);
     const raw =
       result && rules.rewardMult > 0
-        ? computeRunRewards(Rng.fromSeed(rewardSeed(run.seed)), result, {
+        ? computeRunRewards(Rng.fromSeed(run.rewardSeed), result, {
             zone,
             spiritRootElements: root.elements.length,
             // Tâm pháp chụp vào loadout lúc vào trận.

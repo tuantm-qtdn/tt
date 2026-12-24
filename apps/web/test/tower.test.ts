@@ -3,7 +3,9 @@ import {
   GAME_DATA,
   makeCatalog,
   modeRules,
+  TEMPOS,
   TOWER,
+  towerMinSec,
   validateRunResult,
 } from "@tt/shared";
 import { describe, expect, it } from "vitest";
@@ -48,6 +50,28 @@ describe("leo tháp", () => {
     const alive = w.alive;
     w.step(DT, 0, 0);
     expect(w.alive).toBe(alive);
+  });
+
+  it("người chơi mạnh nhất ở tốc độ cao nhất vẫn không nhanh hơn mức server chặn", () => {
+    const w = new World(start);
+    w.setTempo(TEMPOS.length - 1);
+    const zone = GAME_DATA.zones[0];
+    if (!zone) throw new Error("thiếu giới");
+    const slack: number[] = [];
+    // Diệt sạch mỗi bước: không cách đánh nào nhanh hơn.
+    run(
+      w,
+      () => {
+        slack.push(w.clock - towerMinSec(zone, w.floorsCleared, w.kills));
+        return w.floorsCleared === 9;
+      },
+      1,
+    );
+    expect(w.floorsCleared).toBe(9);
+    // Server nới 1 giây.
+    expect(Math.min(...slack)).toBeGreaterThan(-0.5);
+    // Và mức chặn sát với thực tế, không phải con số cho có.
+    expect(slack.at(-1)).toBeLessThan(5);
   });
 
   it("tầng 5 có phân thân boss, tầng 10 boss tinh anh có khiên và hộ vệ, nhặt rương là phá trọng", () => {
