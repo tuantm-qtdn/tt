@@ -114,7 +114,8 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     );
   });
 
-  it("chơi lại từ đầu như hồ sơ mới, khôi phục lại được cả lịch sử trận", async () => {
+  // Dựng thêm một database và tạo 16 bản sao lưu nên cần nhiều thời gian hơn trên máy CI chậm.
+  it("chơi lại từ đầu như hồ sơ mới, khôi phục lại được cả lịch sử trận", { timeout: 20_000 }, async () => {
     const full = async () => {
       const p = (await call("GET", "/state")).json().data.player;
       delete p.version;
