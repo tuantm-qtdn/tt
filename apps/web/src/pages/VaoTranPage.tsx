@@ -19,7 +19,7 @@ import { useSheet } from "../api/sheet.ts";
 import { useStartRun } from "../api/start-run.ts";
 import { readLastRun } from "../app/last-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
-import { ZoneAffinity } from "../components/ui/Affinity.tsx";
+import { ElementTag, ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
@@ -163,7 +163,14 @@ export function VaoTranPage() {
                 Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
               </p>
               <ZoneAffinity element={zone.element} characterId={characterId} />
-              <p className="m-0">Rơi trang bị bộ {setOfZone(zone.id, GAME_DATA)?.name}</p>
+              <p className="m-0">
+                Rơi trang bị bộ {setOfZone(zone.id, GAME_DATA)?.name}
+                {zone.element ? (
+                  <>
+                    , hiếm khi ra đồ hệ <ElementTag id={zone.element} />
+                  </>
+                ) : null}
+              </p>
               {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
               {mode === "thuong" && lockOf(zone) === null ? (
                 <DoKhoPicker

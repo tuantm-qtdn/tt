@@ -43,6 +43,33 @@ describe.skipIf(!DATABASE_URL)("POST /dev/grant", () => {
     expect((await dev("POST", "/dev/grant", {})).statusCode).toBe(400);
   });
 
+  it("đồ có hệ giữ nguyên hệ khi mặc và cộng công cho tu sĩ cùng hệ", async () => {
+    const atk = async (element?: string) => {
+      const grant = await dev("POST", "/dev/grant", {
+        items: {
+          templateId: "hong-lo",
+          quality: "pham",
+          itemLevel: 1,
+          ...(element && { element }),
+        },
+      });
+      const { id } = grant.json().data.items[0];
+      await dev("POST", "/characters/kiem-tu/equip", { itemId: id });
+      const worn = (await dev("GET", "/inventory"))
+        .json()
+        .data.find((i: { id: string }) => i.id === id);
+      expect(worn).toMatchObject({ equippedBy: "kiem-tu", element: element ?? null });
+      const run = (
+        await dev("POST", "/runs", { characterId: "kiem-tu", zoneId: "thanh-van-son" })
+      ).json();
+      await dev("POST", `/runs/${run.data.id}/abandon`, {});
+      return run.data.stats.atk;
+    };
+    const plain = await atk();
+    expect(await atk("hoa")).toBe(plain);
+    expect(await atk("kim")).toBeGreaterThan(plain);
+  });
+
   it("vẫn cần đăng nhập", async () => {
     const { buildServer } = await import("../src/server.ts");
     const app = buildServer({

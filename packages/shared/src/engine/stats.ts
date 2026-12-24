@@ -9,7 +9,7 @@ import { atQuality } from "./pets.ts";
 import { meridianStats } from "./meridians.ts";
 import { activeDaoSeeds } from "./dao-seeds.ts";
 import { daoStats } from "./dao-tam.ts";
-import { setEffects } from "./gear-sets.ts";
+import { gearElementBonus, setEffects } from "./gear-sets.ts";
 import { metaEffects, type OwnedMeta } from "./meta.ts";
 import {
   type EquippedTechnique,
@@ -80,6 +80,7 @@ export interface EquippedGear {
   readonly main: readonly { stat: GearStat; value: number }[];
   readonly affixes: readonly { stat: GearStat; value: number }[];
   readonly talent: string | null;
+  readonly element?: ElementId | null;
 }
 
 export interface StatsInput {
@@ -93,6 +94,8 @@ export interface StatsInput {
   readonly spiritRoot?: readonly ElementId[];
   /** false: bỏ phần linh căn hợp hay xung hệ, để bảng chỉ số tách riêng nguồn này. */
   readonly rootAffinity?: boolean;
+  /** Hệ của tu sĩ khi chưa đưa `characterId`; bảng chỉ số dùng để tách phần của trang bị. */
+  readonly element?: ElementId;
   /** Nút Linh mạch đã mua. */
   readonly meta?: readonly OwnedMeta[];
   /** Tu sĩ vào trận, để cộng sức mạnh theo bậc. */
@@ -235,6 +238,8 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   const r1 = (v: number) => Math.round(v * 10) / 10;
   const character = data.characters.find((c) => c.id === input.characterId);
   const power = 1 + (character ? CHARACTER_TIERS[character.tier].power : 0) / 100;
+  const own = character ? characterElement(character, data.activeSkills) : input.element;
+  const sameElement = 1 + gearElementBonus(input.gear ?? [], own).atkPct / 100;
   // Nhân vào công chứ không cộng vào damagePct, để +10% luôn đúng là +10% dù đồ cộng bao nhiêu.
   const root =
     character && input.rootAffinity !== false
@@ -248,7 +253,13 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
         power *
         boost("hp"),
     ),
-    atk: r1((p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)) * power * root * boost("atk")),
+    atk: r1(
+      (p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)) *
+        power *
+        root *
+        sameElement *
+        boost("atk"),
+    ),
     damagePct: r1(damagePct),
     crit: r1(Math.min(100, p.baseCrit + (sum.crit ?? 0))),
     critDmg: r1((p.baseCritDmg + (sum.critDmg ?? 0)) * boost("critDmg")),

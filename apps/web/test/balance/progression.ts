@@ -329,10 +329,13 @@ export class Profile {
     const score = (gear: readonly Gear[]) =>
       power(this.stats({ gear: gear.map((g) => ({ ...g, enhanceLevel: 0 })) }));
     let best: readonly Gear[] = [...worn.filter((g) => g.slot !== it.slot), next];
-    // Kém hẳn món cùng mẫu đang có thì khỏi dò.
+    // Kém hẳn món cùng mẫu đang có, lại không hơn ở hệ ngũ hành, thì khỏi dò.
     const beaten = [...worn, ...this.spare].some(
       (g) =>
-        g.templateId === it.templateId && tierOf(g) > tierOf(next) && g.itemLevel >= it.itemLevel,
+        g.templateId === it.templateId &&
+        tierOf(g) > tierOf(next) &&
+        g.itemLevel >= it.itemLevel &&
+        (it.element === null || g.element === it.element),
     );
     if (beaten) best = worn;
     else if (setOf(it.templateId, GAME_DATA))

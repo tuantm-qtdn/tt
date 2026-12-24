@@ -1,5 +1,6 @@
 import type { GameData } from "../data/index.ts";
-import type { GearSet, GearTemplate, SetBoostStat } from "../data/schema.ts";
+import { GEAR_ELEMENT } from "../data/elements.ts";
+import type { ElementId, GearSet, GearTemplate, SetBoostStat } from "../data/schema.ts";
 import type { ResolvedProc } from "./techniques.ts";
 
 /** Số món cần cho hai mốc hiệu ứng. */
@@ -33,6 +34,16 @@ export function wornSets(
     if (s) count.set(s, (count.get(s) ?? 0) + 1);
   }
   return [...count].map(([set, n]) => ({ set, count: n })).sort((a, b) => b.count - a.count);
+}
+
+/** Số món cùng hệ với tu sĩ được tính, và % công chúng cộng. */
+export function gearElementBonus(
+  gear: readonly { readonly element?: ElementId | null }[],
+  own: ElementId | null | undefined,
+): { readonly pieces: number; readonly atkPct: number } {
+  const same = own ? gear.filter((g) => g.element === own).length : 0;
+  const pieces = Math.min(same, GEAR_ELEMENT.maxPieces);
+  return { pieces, atkPct: pieces * GEAR_ELEMENT.atkPct };
 }
 
 export interface SetEffects {

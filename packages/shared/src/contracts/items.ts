@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GearSlot, GearStat, Id } from "../data/schema.ts";
+import { ElementId, GearSlot, GearStat, Id } from "../data/schema.ts";
 import { QualityIdSchema } from "./common.ts";
 
 export const ItemView = z.object({
@@ -12,6 +12,8 @@ export const ItemView = z.object({
   main: z.array(z.object({ stat: GearStat, value: z.number() })),
   affixes: z.array(z.object({ id: Id, stat: GearStat, value: z.number() })),
   talent: Id.nullable(),
+  /** Hệ ngũ hành; đồ có từ trước và phần lớn đồ rơi không có. */
+  element: ElementId.nullable().default(null),
   /** Tu sĩ đang mặc, null nếu nằm trong túi. */
   equippedBy: Id.nullable(),
   locked: z.boolean(),
