@@ -243,10 +243,11 @@ describe("spawnBudget, levelForXp", () => {
     expect(spawnBudget(zone, 900)).toBe(spawnBudget(zone, 2000));
   });
 
-  it("đường cong linh khí: 5 lên cấp 2, thêm 13 lên cấp 3", () => {
+  it("đường cong linh khí: 5 lên cấp 2, thêm 14 lên cấp 3", () => {
     expect(levelForXp(4, GAME_DATA.runRules)).toBe(1);
     expect(levelForXp(5, GAME_DATA.runRules)).toBe(2);
-    expect(levelForXp(18, GAME_DATA.runRules)).toBe(3);
+    expect(levelForXp(18, GAME_DATA.runRules)).toBe(2);
+    expect(levelForXp(19, GAME_DATA.runRules)).toBe(3);
   });
 });
 
