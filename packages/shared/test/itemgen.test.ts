@@ -7,6 +7,7 @@ import {
   Rng,
   type RunResult,
   computeRunRewards,
+  RUN_REWARDS,
   generateItem,
   qualityWeights,
   rollQuality,
@@ -32,7 +33,7 @@ describe("phẩm chất đồ rơi", () => {
     const lucky = qualityWeights(20, 1);
     const hard = qualityWeights(0, 3);
     expect(lucky[0]).toBeCloseTo(30);
-    expect(hard[0]).toBeCloseTo(40);
+    expect(hard[0]).toBeCloseTo(44);
     for (const w of [base, lucky, hard]) expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
     expect(lucky[6]! / base[6]!).toBeCloseTo(lucky[1]! / base[1]!);
     expect(qualityWeights(999, 1)[0]).toBe(0);
@@ -104,13 +105,23 @@ describe("đồ trong phần thưởng trận", () => {
     for (const it of r.items) expect(it.itemLevel).toBe(5);
   });
 
-  it("không hạ tinh anh, boss, rương thì không rơi đồ", () => {
-    const r = computeRunRewards(
-      Rng.fromSeed("none"),
-      { ...base, status: "dead", bossKilled: false, elitesKilled: 0, chestsOpened: 0 },
-      ctx,
-    );
-    expect(r.items).toEqual([]);
+  it("chưa hạ được gì thì mỗi 150 giây sống vẫn được một món, chết sớm hơn thì không", () => {
+    const lost = (survivedSec: number) =>
+      computeRunRewards(
+        Rng.fromSeed("none"),
+        {
+          ...base,
+          status: "dead",
+          survivedSec,
+          bossKilled: false,
+          elitesKilled: 0,
+          chestsOpened: 0,
+        },
+        ctx,
+      ).items.length;
+    expect(lost(RUN_REWARDS.gear.pitySec - 1)).toBe(0);
+    expect(lost(300)).toBe(2);
+    expect(lost(480)).toBe(3);
   });
 
   it("thêm đồ không đổi số linh thạch của cùng seed", () => {
