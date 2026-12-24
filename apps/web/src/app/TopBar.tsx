@@ -27,7 +27,7 @@ export const hasMeridianPoints = (player: Player): boolean =>
 export function TopBar({ player }: { player: Player }) {
   const me = useSelectedRow(player);
   return (
-    <header className="flex shrink-0 items-center gap-2 bg-bar px-3 pb-2 pt-[max(8px,env(safe-area-inset-top))] shadow-[inset_0_-2px_var(--color-line)]">
+    <header className="flex shrink-0 items-center gap-2 bg-bar px-3 pb-2 pt-[max(8px,var(--mep-tren))] shadow-[inset_0_-2px_var(--color-line)]">
       <Link
         to="/tu-si"
         aria-label="Xem tu sĩ và chỉ số"
