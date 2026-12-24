@@ -7,6 +7,7 @@ import {
   Rng,
   type RunResult,
   computeRunRewards,
+  RUN_REWARDS,
   generateItem,
   qualityWeights,
   rollQuality,
@@ -104,13 +105,23 @@ describe("đồ trong phần thưởng trận", () => {
     for (const it of r.items) expect(it.itemLevel).toBe(5);
   });
 
-  it("không hạ tinh anh, boss, rương thì không rơi đồ", () => {
-    const r = computeRunRewards(
-      Rng.fromSeed("none"),
-      { ...base, status: "dead", bossKilled: false, elitesKilled: 0, chestsOpened: 0 },
-      ctx,
-    );
-    expect(r.items).toEqual([]);
+  it("chưa hạ được gì thì mỗi 150 giây sống vẫn được một món, chết sớm hơn thì không", () => {
+    const lost = (survivedSec: number) =>
+      computeRunRewards(
+        Rng.fromSeed("none"),
+        {
+          ...base,
+          status: "dead",
+          survivedSec,
+          bossKilled: false,
+          elitesKilled: 0,
+          chestsOpened: 0,
+        },
+        ctx,
+      ).items.length;
+    expect(lost(RUN_REWARDS.gear.pitySec - 1)).toBe(0);
+    expect(lost(300)).toBe(2);
+    expect(lost(480)).toBe(3);
   });
 
   it("thêm đồ không đổi số linh thạch của cùng seed", () => {

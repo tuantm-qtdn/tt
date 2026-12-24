@@ -7,6 +7,7 @@ import {
   modeRules,
   REALMS,
   type RunMode,
+  ZONE_LADDER,
 } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
@@ -22,16 +23,13 @@ import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
 import { MODES, rulesText } from "./mode-text.ts";
 import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 
-/** Xếp theo cảnh giới mở để giới nhánh nằm cạnh giới chính cùng cảnh giới. */
-const ZONES_BY_REALM = [...GAME_DATA.zones].sort((a, b) => a.unlockRealm - b.unlockRealm);
-
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
 export function VaoTranPage() {
   const player = usePlayer();
   const { refresh } = useGame();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const zones = ZONES_BY_REALM;
+  const zones = ZONE_LADDER;
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
   const unlocked = player?.characters.filter((c) => c.unlocked) ?? [];
   const characterId = useSelectedCharacter(player);
@@ -97,7 +95,7 @@ export function VaoTranPage() {
     zoneId: z.id,
     boss: z.boss.id,
     name: z.name,
-    note: `${mode === "vo-tan" ? "Không giới hạn giờ" : `${Math.round((mode === "tu-tao" ? custom.durationSec : z.durationSec) / 60)} phút`}${cleared(z.id) ? " · đã phá đảo" : ""}`,
+    note: `Bậc ${z.tier}/${ZONE_LADDER.length} · ${mode === "vo-tan" ? "Không giới hạn giờ" : `${Math.round((mode === "tu-tao" ? custom.durationSec : z.durationSec) / 60)} phút`}${cleared(z.id) ? " · đã phá đảo" : ""}`,
     done: cleared(z.id),
     locked: lockOf(z),
   }));

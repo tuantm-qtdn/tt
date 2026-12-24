@@ -35,8 +35,6 @@ interface Spec {
   eliteTraits: [EliteTrait[], EliteTrait[], EliteTrait[]];
   boss: [string, string];
   branch?: true;
-  /** Nhân máu và sát thương cho giới mở giữa đại cảnh giới, khi tu sĩ đã mạnh hơn lúc mới vào cấp. */
-  power?: number;
 }
 
 const ROLES: Role[] = ["swarm", "runner", "basic", "hunter", "brute"];
@@ -161,7 +159,7 @@ const SPECS: Spec[] = [
     id: "loi-vuc",
     name: "Lôi Vực",
     element: "kim",
-    tier: 7,
+    tier: 8,
     unlockRealm: 29,
     durationSec: 900,
     mechanicDesc: "Sét đánh ngẫu nhiên, trúng cả yêu thú.",
@@ -196,7 +194,7 @@ const SPECS: Spec[] = [
     id: "hu-khong-loan-luu",
     name: "Hư Không Loạn Lưu",
     element: "tho",
-    tier: 8,
+    tier: 10,
     unlockRealm: 33,
     durationSec: 900,
     mechanicDesc: "Khe không gian dịch chuyển người chơi.",
@@ -223,7 +221,7 @@ const SPECS: Spec[] = [
     id: "thien-kiep-dai",
     name: "Thiên Kiếp Đài",
     element: "kim",
-    tier: 9,
+    tier: 13,
     unlockRealm: 37,
     durationSec: 1200,
     mechanicDesc: "Lôi kiếp giáng theo đợt, mạnh dần. Boss cuối game.",
@@ -261,8 +259,8 @@ const SPECS: Spec[] = [
     id: "van-kiem-trung",
     name: "Vạn Kiếm Trủng",
     element: "kim",
-    tier: 6,
-    unlockRealm: 25,
+    tier: 7,
+    unlockRealm: 27,
     durationSec: 900,
     branch: true,
     mechanicDesc: "Kiếm trận quét theo làn, chém cả yêu thú. Đứng vào khe giữa hai làn.",
@@ -294,8 +292,8 @@ const SPECS: Spec[] = [
     id: "cuu-u-minh-phu",
     name: "Cửu U Minh Phủ",
     element: "thuy",
-    tier: 7,
-    unlockRealm: 29,
+    tier: 9,
+    unlockRealm: 31,
     durationSec: 900,
     branch: true,
     mechanicDesc: "Trụ chiêu hồn làm yêu thú nhanh hơn. Đứng cạnh trụ để phá: nổ vào bầy, hồi máu.",
@@ -332,8 +330,8 @@ const SPECS: Spec[] = [
     id: "thai-hu-me-lam",
     name: "Thái Hư Mê Lâm",
     element: "moc",
-    tier: 8,
-    unlockRealm: 33,
+    tier: 11,
+    unlockRealm: 35,
     durationSec: 900,
     branch: true,
     mechanicDesc: "Sương mù che tầm nhìn. Chạm linh đăng để soi sáng và làm choáng yêu thú gần đó.",
@@ -370,9 +368,8 @@ const SPECS: Spec[] = [
     id: "phan-thien-co-tran",
     name: "Phần Thiên Cổ Trận",
     element: "hoa",
-    tier: 8,
-    unlockRealm: 35,
-    power: 1.35,
+    tier: 12,
+    unlockRealm: 36,
     durationSec: 900,
     branch: true,
     mechanicDesc: "Đại trận thiêu trời theo chu kỳ. Chạy vào trận nhãn trước khi lửa giáng.",
@@ -407,8 +404,8 @@ const SPECS: Spec[] = [
     id: "thai-co-sa-mac",
     name: "Thái Cổ Sa Mạc",
     element: "tho",
-    tier: 9,
-    unlockRealm: 37,
+    tier: 14,
+    unlockRealm: 38,
     durationSec: 1200,
     branch: true,
     mechanicDesc: "Hố lưu sa làm chậm mọi thứ. Dụ yêu thú vào hố, đừng để mình lún lâu.",
@@ -444,9 +441,8 @@ const SPECS: Spec[] = [
     id: "hon-don-hai",
     name: "Hỗn Độn Hải",
     element: "thuy",
-    tier: 9,
+    tier: 15,
     unlockRealm: 39,
-    power: 1.65,
     durationSec: 1200,
     branch: true,
     mechanicDesc: "Hố đen hút cả người lẫn yêu thú. Dụ bầy vào lõi để nghiền nát.",
@@ -487,12 +483,16 @@ const SPECS: Spec[] = [
  * thường thua lần đầu, gom vài món đồ giới mới rồi mới phá đảo: đồ mỗi giới mạnh hơn 1.12^5 lần nên yêu thú phải tăng theo cấp số nhân, không theo cảnh giới.
  * Đo bằng bot ở apps/web/test/balance.
  */
-const HP_BY_TIER = [1, 12.5, 40, 118, 380, 1750, 7500, 21500, 53000] as const;
-const DAMAGE_BY_TIER = [1, 8.2, 23, 52, 195, 365, 1100, 2450, 6500] as const;
+const HP_BY_TIER = [
+  1, 20, 52, 140, 300, 770, 2400, 8800, 18000, 78000, 190000, 290000, 1300000, 3600000, 11000000,
+] as const;
+const DAMAGE_BY_TIER = [
+  1, 12, 28, 60, 160, 240, 500, 1220, 1900, 5300, 9400, 11600, 34000, 66000, 142000,
+] as const;
 /** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 3% mỗi cấp giới. */
-export const SPEED_PER_TIER = 0.03;
-const hpScale = (s: Spec) => (HP_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
-const dmgScale = (s: Spec) => (DAMAGE_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
+export const SPEED_PER_TIER = 0.02;
+const hpScale = (s: Spec) => HP_BY_TIER[s.tier - 1] ?? 1;
+const dmgScale = (s: Spec) => DAMAGE_BY_TIER[s.tier - 1] ?? 1;
 const r1 = (v: number) => Math.round(v);
 
 function scaled(
