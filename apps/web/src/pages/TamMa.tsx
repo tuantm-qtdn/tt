@@ -9,7 +9,6 @@ import {
 } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
@@ -25,7 +24,7 @@ export function buffLeftText(b: BuffView, now: number): string {
 /** Tâm ma đang ám một tu sĩ: còn bao lâu, và nút uống đan để xóa. Không bị thì không hiện gì. */
 export function TamMa({ characterId }: { characterId: string }) {
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { refresh, act } = useGame();
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,12 +58,11 @@ export function TamMa({ characterId }: { characterId: string }) {
     if (!pill) return;
     setBusy(true);
     setError(null);
-    api<UsePillResult>("POST", "/pills/use", {
+    act<UsePillResult>("/pills/use", {
       characterId,
       code: CLEANSE_PILL,
       quality: pill.quality,
     })
-      .then(() => refresh())
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setBusy(false));
   };

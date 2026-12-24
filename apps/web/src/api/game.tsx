@@ -1,6 +1,8 @@
-import type { GameState } from "@tt/shared";
+import type { Fresh, GameState } from "@tt/shared";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { api, ApiError } from "./client.ts";
+import { flushSync } from "react-dom";
+import { api, ApiError, request } from "./client.ts";
+import { bagStillFits, setInventory } from "./inventory.ts";
 
 export type Player = NonNullable<GameState["player"]>;
 
@@ -16,6 +18,15 @@ interface GameContextValue {
   refresh: () => Promise<void>;
   /** Thay trạng thái bằng bản server vừa trả, khỏi gọi lại. */
   setState: (s: GameState) => void;
+  /** Gửi một lệnh rồi cập nhật hồ sơ, xong mới trả kết quả. Chỉ tốn một vòng tới máy chủ. */
+  act: <T>(path: string, body?: unknown, opts?: ActOptions) => Promise<T>;
+}
+
+export interface ActOptions {
+  /** Lệnh làm đổi túi đồ: tải luôn túi mới. */
+  items?: boolean;
+  /** Chờ xong việc này (hoạt ảnh) mới cập nhật hồ sơ. */
+  after?: Promise<unknown>;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -37,11 +48,32 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, [setState]);
 
+  const act = useCallback(
+    async <T,>(path: string, body?: unknown, opts: ActOptions = {}): Promise<T> => {
+      const want: Fresh = opts.items ? "state,items" : "state";
+      const [r] = await Promise.all([request<T>("POST", path, body, want), opts.after]);
+      const { state, items } = r;
+      if (!state || (opts.items && !items)) {
+        // Hồ sơ đổi thì thanh dưới tự tải lại túi đồ.
+        await refresh();
+        return r.data;
+      }
+      if (state.player) bagStillFits(state.player);
+      // Túi và hồ sơ vào cùng một lần vẽ.
+      flushSync(() => {
+        if (items) setInventory(items);
+        setState(state);
+      });
+      return r.data;
+    },
+    [refresh, setState],
+  );
+
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  return <GameContext value={{ status, refresh, setState }}>{children}</GameContext>;
+  return <GameContext value={{ status, refresh, setState, act }}>{children}</GameContext>;
 }
 
 export function useGame(): GameContextValue {

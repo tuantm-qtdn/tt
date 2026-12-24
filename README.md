@@ -69,6 +69,13 @@ Database dùng tài khoản riêng `tt_api`, cũng là chủ của mọi bảng.
 - Start: `pnpm db:migrate && pnpm --filter @tt/api start` (chạy migration rồi mới mở server)
 - Biến môi trường: `DATABASE_URL`, `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` (xem dưới), `APP_PASSWORD` (mật khẩu mở hồ sơ gốc, ít nhất 8 ký tự; bỏ được sau khi hồ sơ đó đã nối Gmail) và `NODE_ENV=production` (cookie chỉ gửi qua https), đặt trên Render, không commit. Dùng chuỗi Session pooler (cổng 5432) của Supabase, vì Render không nối được địa chỉ IPv6 của kết nối trực tiếp.
 
+### Giữ cho giao diện nhanh
+
+Người chơi ở xa máy chủ và gói Render rất ít CPU, nên bớt số lần gọi là chính:
+
+- Lệnh từ giao diện dùng `act()` của `useGame()`: server trả kết quả kèm hồ sơ (và túi đồ) mới trong cùng một lần gọi. Đừng gọi `api("POST")` rồi `refresh()`.
+- Hình, tiếng trong `public` lấy địa chỉ qua `assetUrl("sprites/...")`: địa chỉ có hash nội dung nên trình duyệt giữ mãi, đổi hình thì tự tải bản mới.
+
 ### Đăng nhập Google
 
 Tạo OAuth client loại Web application trong [Google Cloud](https://console.cloud.google.com/auth/clients), Authorized redirect URI là `<địa chỉ game>/api/v1/auth/google/callback`. Trên Render địa chỉ game lấy từ `RENDER_EXTERNAL_URL`; dùng tên miền riêng thì đặt thêm `PUBLIC_URL`. Khi chạy ở máy, địa chỉ là `http://localhost:5173`.

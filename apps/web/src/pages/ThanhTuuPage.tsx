@@ -12,7 +12,6 @@ import {
   tierText,
 } from "@tt/shared";
 import { useState } from "react";
-import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
@@ -49,7 +48,7 @@ function ClaimBurst() {
 /** Màn Thành tựu: tiến độ lấy từ GET /state, nhận thưởng qua POST /achievements/claim. */
 export function ThanhTuuPage() {
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [busy, setBusy] = useState(false);
   /** Đếm số lần nhận để hiệu ứng chạy lại từ đầu. */
   const [claims, setClaims] = useState(0);
@@ -65,9 +64,8 @@ export function ThanhTuuPage() {
   const claim = (id?: string) => {
     setBusy(true);
     setMsg(null);
-    api<ClaimAchievementsResult>("POST", "/achievements/claim", id ? { id } : {})
-      .then(async (r) => {
-        await refresh();
+    act<ClaimAchievementsResult>("/achievements/claim", id ? { id } : {})
+      .then((r) => {
         setClaims((n) => n + 1);
         setMsg({ text: `Đã nhận ${rewardText(r.reward)}.`, error: false });
       })

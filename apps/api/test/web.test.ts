@@ -18,6 +18,9 @@ describe("phục vụ web", () => {
     mkdirSync(join(webRoot, "assets"));
     writeFileSync(join(webRoot, "index.html"), "<title>Tu Tiên</title>");
     writeFileSync(join(webRoot, "assets", "app-abc123.js"), "1;");
+    mkdirSync(join(webRoot, "sprites"));
+    writeFileSync(join(webRoot, "sprites", "items.png"), "png");
+    writeFileSync(join(webRoot, "asset-versions.json"), '{"sprites/items.png":"aaaa1111"}');
   });
   afterAll(() => rmSync(webRoot, { recursive: true, force: true }));
 
@@ -32,6 +35,13 @@ describe("phục vụ web", () => {
     const res = await get("/assets/app-abc123.js", "*/*");
     expect(res.statusCode).toBe(200);
     expect(res.headers["cache-control"]).toContain("immutable");
+  });
+
+  it("hình chỉ được cache lâu khi ?v= đúng với file đang có", async () => {
+    const cache = async (url: string) => (await get(url, "*/*")).headers["cache-control"];
+    expect(await cache("/sprites/items.png?v=aaaa1111")).toContain("immutable");
+    expect(await cache("/sprites/items.png?v=bbbb2222")).toBe("no-cache");
+    expect(await cache("/sprites/items.png")).toBe("no-cache");
   });
 
   it("API không tồn tại và file thiếu trả 404 dạng JSON", async () => {

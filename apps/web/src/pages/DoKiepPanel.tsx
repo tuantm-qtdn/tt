@@ -23,6 +23,7 @@ import { Button } from "../components/ui/Button.tsx";
 import { AlchemyIcon, CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { TamMa } from "./TamMa.tsx";
 import { supportText } from "./pill-text.ts";
+import { assetUrl } from "../asset.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmt = (n: number) => n.toLocaleString("vi-VN");
@@ -251,7 +252,7 @@ function LoiKiep(props: { characterId: string; over: boolean; good: boolean }) {
           style={{
             width: FX.w,
             height: FX.h,
-            backgroundImage: "url(/fx/lightning-strike.png)",
+            backgroundImage: `url(${assetUrl("fx/lightning-strike.png")})`,
             backgroundPosition: `${FX.w}px 0`,
           }}
         />

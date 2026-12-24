@@ -18,7 +18,12 @@ describe("PWA", () => {
     const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
     expect(sw).toContain('url.pathname.startsWith("/api/")');
   });
-  it("chỉ /assets (có hash) được lấy cache trước", () => {
+  it("hình và tiếng chỉ lấy cache trước khi địa chỉ có hash, và chỉ lưu khi máy chủ xác nhận", () => {
+    const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+    expect(sw).toContain('isMedia(url.pathname) && url.searchParams.has("v")');
+    expect(sw).toContain('includes("immutable")');
+  });
+  it("tệp /assets có hash được lấy cache trước", () => {
     const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
     expect(sw).toMatch(/const isHashed = \(p\) => p\.startsWith\("\/assets\/"\);/);
     expect(sw).not.toContain('"tt-v1"');

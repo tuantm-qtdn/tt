@@ -41,6 +41,18 @@ export async function loadInventory(): Promise<void> {
   if (mine === latest) loading = false;
 }
 
+/** Thay túi đồ bằng bản server vừa trả; lần tải đang dở thì bỏ. */
+export function setInventory(items: ItemView[]): void {
+  latest++;
+  loading = false;
+  publish({ items, error: null });
+}
+
+const fits = new WeakSet<object>();
+/** Bản hồ sơ này đến từ một lệnh không đổi túi đồ, hoặc đã kèm túi mới: khỏi tải lại túi. */
+export const bagStillFits = (player: object): void => void fits.add(player);
+export const needsBag = (player: object): boolean => !fits.has(player);
+
 /** Bỏ túi đồ đang giữ, kể cả lần tải còn dở, khi rời khung chính (vào trận, đổi tài khoản). */
 export function clearInventory(): void {
   latest++;

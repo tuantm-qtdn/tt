@@ -125,8 +125,19 @@ const GLYPHS: Record<Glyph, readonly string[]> = {
   ],
 };
 
+/** Mỗi hình gộp thành một path: túi đồ có hàng trăm mũi tên, vẽ từng ô thì trang có hàng vạn phần tử. */
+const PATHS = Object.fromEntries(
+  Object.entries(GLYPHS).map(([name, rows]) => [
+    name,
+    rows
+      .flatMap((row, y) =>
+        [...row.matchAll(/#+/g)].map((m) => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`),
+      )
+      .join(""),
+  ]),
+) as Record<Glyph, string>;
+
 export function PixelIcon({ name, size = 24 }: { name: Glyph; size?: number }) {
-  const rows = GLYPHS[name];
   return (
     <svg
       width={size}
@@ -137,11 +148,7 @@ export function PixelIcon({ name, size = 24 }: { name: Glyph; size?: number }) {
       aria-hidden="true"
       fill="currentColor"
     >
-      {rows.flatMap((row, y) =>
-        [...row].map((c, x) =>
-          c === "#" ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" /> : null,
-        ),
-      )}
+      <path d={PATHS[name]} />
     </svg>
   );
 }

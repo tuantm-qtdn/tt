@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { audio } from "../audio/audio.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
-import { clearInventory, useInventory } from "../api/inventory.ts";
+import { clearInventory, needsBag, useInventory } from "../api/inventory.ts";
 import { upgradesFor } from "../components/ui/LucChien.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { ChonDaoChung, nextDaoChoice } from "../pages/DaoChungPage.tsx";
@@ -31,14 +31,12 @@ export function MobileLayout() {
 /** Việc đang chờ của tu sĩ đang chọn ở từng tab, để hiện chấm đỏ; cùng nguồn với màn Vào trận. */
 function useTabTodo(player: Player, character: string): Record<string, string | undefined> {
   const { items, load } = useInventory();
-  const { pathname } = useLocation();
-  // Mở rương, nhận thưởng... cũng thêm đồ, nên hồ sơ đổi thì tải lại. Hành trang tự tải sau mỗi lệnh.
-  const own = pathname === "/hanh-trang";
+  // Hồ sơ đổi mà không rõ túi đồ có đổi không (khôi phục, chơi lại...) thì tải lại túi.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
-    else if (!own) void load();
-  }, [player, own, load]);
+    else if (needsBag(player)) void load();
+  }, [player, load]);
   useEffect(() => clearInventory, []);
   return useMemo(() => {
     const todo = (source: SheetSource) =>

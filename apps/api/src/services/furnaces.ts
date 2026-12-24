@@ -13,16 +13,23 @@ import { playerRecords } from "./characters.ts";
 import { addCurrency, wallet } from "./inventory.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
+/** Cấp của từng lô đã nâng. */
+export async function furnaceLevelsOf(
+  db: Db | Tx,
+  playerId: string,
+): Promise<Record<string, number>> {
+  const rows = await db.select().from(furnaces).where(eq(furnaces.playerId, playerId));
+  return Object.fromEntries(rows.map((r) => [r.furnaceId, r.level]));
+}
+
 /** Đan lô đang có của người chơi, đúng một lô đang dùng. */
 export async function listFurnaces(
   db: Db | Tx,
   p: { id: string; furnaceId: string },
-  clearedZones?: readonly string[],
 ): Promise<FurnaceView[]> {
-  const rows = await db.select().from(furnaces).where(eq(furnaces.playerId, p.id));
   return ownedFurnaces(
-    clearedZones ?? (await playerRecords(db, p.id)).clearedZones,
-    Object.fromEntries(rows.map((r) => [r.furnaceId, r.level])),
+    (await playerRecords(db, p.id)).clearedZones,
+    await furnaceLevelsOf(db, p.id),
     p.furnaceId,
   );
 }

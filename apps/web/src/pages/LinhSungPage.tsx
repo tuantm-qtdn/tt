@@ -26,7 +26,6 @@ import {
 } from "@tt/shared";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
-import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
@@ -42,12 +41,13 @@ const qOf = (id: QualityId) => QUALITIES.find((q) => q.id === id);
 const petOf = (id: string) => PETS.find((p) => p.id === id);
 const frame = (q: QualityId) => ({ ["--px-c" as string]: qOf(q)?.color });
 
-type Run = (work: () => Promise<string>) => void;
+type Act = ReturnType<typeof useGame>["act"];
+type Run = (work: (act: Act) => Promise<string>) => void;
 
 /** Màn Linh sủng: chọn con mang theo, xem chỉ số, ấp trứng, dung hợp con trùng, cho ăn. */
 export function LinhSungPage() {
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -56,9 +56,8 @@ export function LinhSungPage() {
   const run: Run = (work) => {
     setBusy(true);
     setMsg(null);
-    work()
-      .then(async (text) => {
-        await refresh();
+    work(act)
+      .then((text) => {
         setMsg(text);
       })
       .catch((e: unknown) => setMsg(errText(e)))
@@ -128,8 +127,8 @@ function Eggs({ player, busy, run }: { player: Player; busy: boolean; run: Run }
     (e) => e.n > 0,
   );
   const hatch = (quality: QualityId, times: number) =>
-    run(async () => {
-      const r = await api<HatchResult>("POST", "/pets/hatch", { quality, times });
+    run(async (act) => {
+      const r = await act<HatchResult>("/pets/hatch", { quality, times });
       const names = r.hatched.map((h) => `${petOf(h.petId)?.name ?? ""}${h.isNew ? " (mới)" : ""}`);
       return `Nở ra ${names.join(", ")}.`;
     });
@@ -178,8 +177,8 @@ function Missing(props: { def: Pet; player: Player; busy: boolean; run: Run }) {
           variant="primary"
           disabled={busy || !u.met}
           onClick={() =>
-            run(async () => {
-              await api("POST", `/pets/${def.id}/claim`);
+            run(async (act) => {
+              await act(`/pets/${def.id}/claim`);
               return `Đã kết khế ước với ${def.name}.`;
             })
           }
@@ -200,8 +199,8 @@ function Owned(props: { def: Pet; view: PetView; player: Player; busy: boolean; 
   const from = petExpAt(level);
   const to = petExpAt(level + 1);
   const equip = (slot: 1 | 2 | null) =>
-    run(async () => {
-      await api("POST", `/pets/${def.id}/equip`, { slot });
+    run(async (act) => {
+      await act(`/pets/${def.id}/equip`, { slot });
       return slot === null
         ? `${def.name} ở lại động phủ.`
         : `${def.name} sẽ theo vào trận${slot === 2 ? " cùng Ngự thú sư" : ""}.`;
@@ -306,8 +305,8 @@ function Fusion(props: { def: Pet; view: PetView; player: Player; busy: boolean;
             variant={main ? "primary" : "secondary"}
             disabled={busy || have < need}
             onClick={() =>
-              run(async () => {
-                await api("POST", `/pets/${def.id}/fuse`, { quality: q.id });
+              run(async (act) => {
+                await act(`/pets/${def.id}/fuse`, { quality: q.id });
                 return main
                   ? `${def.name} lên ${qOf(to)?.name}!`
                   : `Ghép được một con trùng ${qOf(to)?.name}.`;
@@ -332,8 +331,8 @@ function Feeding(props: { def: Pet; view: PetView; player: Player; busy: boolean
     .sort((a, b) => tier(a.quality) - tier(b.quality) || a.code.localeCompare(b.code));
   const full = petLevel(view.exp, view.quality) >= petMaxLevel(view.quality);
   const feed = (code: string, quality: QualityId, qty: number) =>
-    run(async () => {
-      const r = await api<FeedPetResult>("POST", `/pets/${def.id}/feed`, { code, quality, qty });
+    run(async (act) => {
+      const r = await act<FeedPetResult>(`/pets/${def.id}/feed`, { code, quality, qty });
       return `Đã ăn ${r.used} phần, hiện cấp ${r.level}, tốn ${vn(r.stones)} linh thạch.`;
     });
   return (
