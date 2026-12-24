@@ -2,6 +2,8 @@ import {
   canLearnTechnique,
   checkTechniqueSlots,
   type EquippedTechnique,
+  gainTechniqueMastery,
+  wornTechniques,
   GAME_DATA,
   type LearnTechniqueRequest,
   QUALITIES,
@@ -27,6 +29,7 @@ export const toTechniqueView = (r: Row): TechniqueView => ({
   techniqueId: r.techniqueId,
   quality: QualityIdSchema.parse(r.quality),
   layer: r.layer,
+  mastery: r.mastery,
 });
 
 const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
@@ -50,8 +53,8 @@ export async function equippedTechniques(
   playerId: string,
   ids: readonly string[],
 ): Promise<EquippedTechnique[]> {
-  return (await listTechniques(tx, playerId)).filter(
-    (t) => ids.includes(t.techniqueId) && GAME_DATA.techniques.some((d) => d.id === t.techniqueId),
+  return wornTechniques(await listTechniques(tx, playerId), ids).filter((t) =>
+    GAME_DATA.techniques.some((d) => d.id === t.techniqueId),
   );
 }
 
@@ -132,12 +135,17 @@ export async function equipTechnique(
     const c = await unlockedCharacter(tx, p.id, characterId);
     if (!c.techniques.includes(techniqueId)) {
       const worn = await equippedTechniques(tx, p.id, c.techniques);
-      const list = [...worn, row].map((t) => ({
+      const kind = definition(techniqueId).kind;
+      // Loại chỉ có một ô thì thay luôn cuốn đang lắp.
+      const kept =
+        TECHNIQUE_RULES.slots[kind] === 1
+          ? worn.filter((t) => definition(t.techniqueId).kind !== kind)
+          : worn;
+      const list = [...kept, row].map((t) => ({
         techniqueId: t.techniqueId,
         kind: definition(t.techniqueId).kind,
       }));
       if (checkTechniqueSlots(list)) {
-        const kind = definition(techniqueId).kind;
         throw new AppError(
           "SLOT_FULL",
           409,
@@ -168,14 +176,57 @@ export async function unequipTechnique(
   });
 }
 
-/** POST /techniques/:id/upgrade: lên một tầng bằng Ngộ đạo điểm. */
+/** POST /techniques/:id/main: đặt công pháp công kích đang lắp làm chủ tu (đứng đầu danh sách). */
+export async function setMainTechnique(
+  db: Db,
+  techniqueId: string,
+  characterId: string,
+): Promise<TechniqueResult> {
+  return db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const row = await own(tx, p.id, techniqueId);
+    const c = await unlockedCharacter(tx, p.id, characterId);
+    if (definition(techniqueId).kind !== "cong-kich" || !c.techniques.includes(techniqueId))
+      throw new AppError(
+        "BAD_REQUEST",
+        400,
+        "Chỉ công pháp công kích đang lắp mới làm chủ tu được",
+      );
+    await updateCharacter(tx, p.id, characterId, {
+      techniques: [techniqueId, ...c.techniques.filter((id) => id !== techniqueId)],
+    });
+    return { technique: toTechniqueView(row), cost: 0 };
+  });
+}
+
+/** Sau trận: công pháp đã lắp lúc vào trận nhận điểm thành thục, đủ thì lên tầng. */
+export async function trainTechniques(
+  tx: Tx,
+  playerId: string,
+  ids: readonly string[],
+  gain: number,
+): Promise<{ techniqueId: string; layerBefore: number; layerAfter: number }[]> {
+  if (gain <= 0) return [];
+  const out = [];
+  for (const t of wornTechniques(await listTechniques(tx, playerId), ids)) {
+    const next = gainTechniqueMastery(t, gain);
+    await tx
+      .update(techniques)
+      .set({ layer: next.layer, mastery: next.mastery })
+      .where(and(eq(techniques.playerId, playerId), eq(techniques.techniqueId, t.techniqueId)));
+    out.push({ techniqueId: t.techniqueId, layerBefore: t.layer, layerAfter: next.layer });
+  }
+  return out;
+}
+
+/** POST /techniques/:id/upgrade: dùng Ngộ đạo bù phần thành thục còn thiếu để lên một tầng. */
 export async function upgradeTechnique(db: Db, techniqueId: string): Promise<TechniqueResult> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
     const row = await own(tx, p.id, techniqueId);
     if (row.layer >= TECHNIQUE_RULES.maxLayer)
       throw new AppError("MAX_LAYER", 409, `Đã đạt tầng ${TECHNIQUE_RULES.maxLayer}`);
-    const cost = techniqueLayerCost(row.layer, QualityIdSchema.parse(row.quality));
+    const cost = techniqueLayerCost(row.layer, QualityIdSchema.parse(row.quality), row.mastery);
     const [paid] = await tx
       .update(currencies)
       .set({ amount: sql`${currencies.amount} - ${cost}` })
@@ -191,7 +242,7 @@ export async function upgradeTechnique(db: Db, techniqueId: string): Promise<Tec
       throw new AppError("NOT_ENOUGH_CURRENCY", 409, `Cần ${cost} Ngộ đạo điểm để lên tầng`);
     const [updated] = await tx
       .update(techniques)
-      .set({ layer: row.layer + 1 })
+      .set({ layer: row.layer + 1, mastery: 0 })
       .where(and(eq(techniques.playerId, p.id), eq(techniques.techniqueId, techniqueId)))
       .returning();
     if (!updated) throw new Error("không lên tầng được");
