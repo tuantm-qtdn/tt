@@ -111,14 +111,15 @@ export function computeRunRewards(
     herbs.push({ herb: rng.pick(pool).id, quality });
   }
 
-  // Nguyên liệu độ kiếp rút sau cùng, để không làm đổi các món trên của cùng seed.
+  // Nguyên liệu độ kiếp rút ở nhánh riêng, để không làm đổi các món khác của cùng seed.
+  const bossRng = rng.fork("boss-herbs");
   const bh = rules.bossHerbs;
   const rare = HERBS.filter((h) => h.source === "boss" && h.zoneTier <= ctx.zone.tier);
   let rareCount = result.bossKilled ? bh.bossDrops : 0;
-  for (let i = 0; i < result.elitesKilled; i++) if (rng.chance(bh.eliteChance)) rareCount++;
+  for (let i = 0; i < result.elitesKilled; i++) if (bossRng.chance(bh.eliteChance)) rareCount++;
   for (let i = 0; i < rareCount && rare.length > 0; i++) {
-    const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
-    herbs.push({ herb: rng.pick(rare).id, quality });
+    const quality = rollQuality(bossRng, ctx.luck ?? 0, ctx.zone.tier);
+    herbs.push({ herb: bossRng.pick(rare).id, quality });
   }
 
   return { cultivationExp, spiritStones, insight, items, scrolls, herbs };
