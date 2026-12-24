@@ -25,6 +25,7 @@ const app = buildServer({
             redirectUri: googleRedirectUri(env),
           })
         : null,
+    behindCloudflare: env.RENDER_EXTERNAL_URL !== undefined,
     secureCookie: env.NODE_ENV === "production",
     now: () => Date.now(),
     seed: newSeed,

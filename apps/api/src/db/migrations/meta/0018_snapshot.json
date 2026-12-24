@@ -1,5 +1,5 @@
 {
-  "id": "539d1418-49c3-4fed-89d4-53a0c0674afa",
+  "id": "7d92b041-2e06-48c3-90d6-04f73cfcb82c",
   "prevId": "70b5d1c0-b408-4cdf-b438-34702f6e3432",
   "version": "7",
   "dialect": "postgresql",
@@ -796,13 +796,6 @@
           "notNull": true,
           "default": 0
         },
-        "recipes": {
-          "name": "recipes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "furnace_id": {
           "name": "furnace_id",
           "type": "text",
@@ -895,6 +888,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "reward_seed": {
+          "name": "reward_seed",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
         "loadout": {
           "name": "loadout",

@@ -1,13 +1,7 @@
-import {
-  GAME_DATA,
-  Rng,
-  type RunResult,
-  computeRunRewards,
-  rewardSeed,
-  scrollCode,
-} from "@tt/shared";
+import { GAME_DATA, Rng, type RunResult, computeRunRewards, scrollCode } from "@tt/shared";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { characters, currencies } from "../src/db/schema.ts";
+import { characters, currencies, runs } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -154,7 +148,8 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
 
     const root = (await state()).spiritRoot.elements.length;
     const zone = GAME_DATA.zones.find((z) => z.id === "thanh-van-son")!;
-    const plain = computeRunRewards(Rng.fromSeed(rewardSeed(run.seed)), victory, {
+    const [row] = await database.db.select().from(runs).where(eq(runs.id, run.id));
+    const plain = computeRunRewards(Rng.fromSeed(row!.rewardSeed), victory, {
       zone,
       spiritRootElements: root,
       cultivationBonus: 0,

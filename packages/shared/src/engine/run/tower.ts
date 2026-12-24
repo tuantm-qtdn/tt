@@ -103,14 +103,36 @@ export function towerLimits(zone: Zone, cleared: number): { kills: number; elite
   };
 }
 
+/**
+ * Đồng hồ trận ít nhất phải tới đâu mới vượt được `cleared` tầng và diệt `kills` yêu thú thường.
+ * Yêu thú ra dần theo `perSec` và phải diệt hết mới lên tầng, nên không cách đánh nào nhanh hơn.
+ * Riêng tầng 10 chỉ cần hạ boss, đám hộ tống chưa ra hết cũng thắng.
+ */
+export function towerMinSec(zone: Zone, cleared: number, kills: number): number {
+  const done = towerFloors(zone).slice(0, Math.min(cleared, TOWER.floors - 1));
+  const next = towerFloors(zone)[done.length];
+  const spawned = done.reduce((s, f) => s + f.count, 0);
+  const sec = done.reduce((s, f) => s + f.count / f.perSec + TOWER.breakSec, 0);
+  const extra = Math.max(0, kills - spawned);
+  // Lên tầng rồi mới nghỉ, nên chưa đánh tầng kế thì chưa tính nhịp nghỉ cuối.
+  if (extra === 0 && cleared < TOWER.floors) return Math.max(0, sec - TOWER.breakSec);
+  return sec + extra / (next?.perSec ?? 1);
+}
+
 /** Lỗi riêng của kết quả leo tháp. */
-export function towerIssues(r: RunResult): string[] {
+export function towerIssues(zone: Zone, r: RunResult): string[] {
   const issues: string[] = [];
   const cleared = r.floorsCleared;
   if (cleared === undefined) return ["leo tháp mà không gửi số tầng"];
   if ((r.status === "victory") !== (cleared === TOWER.floors))
     issues.push(`trạng thái ${r.status} không khớp ${cleared} tầng đã vượt`);
   if (r.bossKilled && cleared < TOWER.floors - 1) issues.push("hạ boss tinh anh khi chưa lên tới");
+  // Nới 1 giây cho số làm tròn.
+  const minSec = towerMinSec(zone, cleared, r.kills);
+  if (r.survivedSec + 1 < minSec)
+    issues.push(
+      `vượt ${cleared} tầng trong ${r.survivedSec}s, nhanh nhất là ${Math.ceil(minSec)}s`,
+    );
   return issues;
 }
 

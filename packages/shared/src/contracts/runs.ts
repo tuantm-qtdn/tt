@@ -226,7 +226,10 @@ export const RunOutcome = z.object({
 });
 export type RunOutcome = z.infer<typeof RunOutcome>;
 
-/** Seed phần thưởng suy ra từ seed trận; client dùng cùng hàm để tính thử ở màn tổng kết. */
+/**
+ * Seed phần thưởng của trận chơi thử (không lưu gì). Trận thật rút thưởng bằng `runs.reward_seed`,
+ * chỉ server biết: client biết trước seed thì chọn được kết quả cho đồ đẹp nhất.
+ */
 export const rewardSeed = (runSeed: string): string => `${runSeed}:rewards`;
 
 const SupportPillSchema = z.object({ code: Id, quality: QualityIdSchema });
