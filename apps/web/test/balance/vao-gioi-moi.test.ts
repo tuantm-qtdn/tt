@@ -10,6 +10,7 @@ const LATER = ZONE_LADDER.slice(1);
 const NAMED = LATER.map((z) => [z.name, z.id] as const);
 
 describe("vừa đủ cảnh giới vào giới mới", () => {
+  // 28 hồ sơ cày từ đầu, mỗi lần nhặt món của bộ lại dò cách mặc: khoảng 86 giây trên CI.
   it("lần đầu vào thì phần lớn là thua", () => {
     const wins = LATER.flatMap((z) =>
       ["kiem-tu", "hoa-phap-tu"].filter(
@@ -17,7 +18,7 @@ describe("vừa đủ cảnh giới vào giới mới", () => {
       ),
     );
     expect(wins.length).toBeLessThanOrEqual(LATER.length * 2 * 0.45);
-  }, 90_000);
+  }, 200_000);
 
   it.each(NAMED)(
     "%s: thua rồi mạnh lên thì phá đảo được, không cần cày lại giới cũ",
