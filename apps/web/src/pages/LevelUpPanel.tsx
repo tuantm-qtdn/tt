@@ -35,7 +35,7 @@ export function LevelUpPanel({
 }) {
   const [banishing, setBanishing] = useState(false);
   return (
-    <div className="absolute inset-0 flex flex-col justify-center-safe gap-2 overflow-y-auto bg-black/70 p-4">
+    <div className="absolute inset-0 flex flex-col justify-center-safe gap-2 overflow-y-auto bg-black/70 p-4 pt-[calc(1rem+var(--mep-tren))]">
       <h2 className="m-0 text-center text-3xl text-gold">
         {banishing ? "Chọn thứ muốn cấm" : "Lên cấp"}
       </h2>

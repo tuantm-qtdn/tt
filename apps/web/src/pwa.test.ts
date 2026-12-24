@@ -32,4 +32,10 @@ describe("PWA", () => {
     const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
     expect(sw).toContain("Promise.race([net, late])");
   });
+  it("app mở từ màn hình chính iPhone chừa thêm 36 px dưới thanh trạng thái, tránh lớp kính mờ", () => {
+    const css = readFileSync(new URL("./styles/index.css", import.meta.url), "utf8");
+    expect(css).toMatch(
+      /-webkit-touch-callout: none[\s\S]*display-mode: standalone[\s\S]*--mep-tren: calc\([\s\S]*min\(36px/,
+    );
+  });
 });
