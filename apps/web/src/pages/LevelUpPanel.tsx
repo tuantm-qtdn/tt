@@ -69,7 +69,7 @@ export function LevelUpPanel({
                       : `Cấp ${c.level}/${c.maxLevel}`}
                 </span>
               </span>
-              <span className="flex items-center gap-1 text-base text-muted">
+              <span className="flex flex-wrap items-center gap-x-1 text-base text-muted">
                 {el ? <SmallIcon icon={`he-${el.id}`} /> : null}
                 {KIND_LABEL[c.kind]}
                 {el ? <span style={{ color: el.color }}>{el.name}</span> : null}
@@ -78,6 +78,7 @@ export function LevelUpPanel({
                     {m === "counters" ? "▲ khắc giới này" : "▼ bị giới này khắc"}
                   </span>
                 )}
+                {c.origin ? <span className="text-gold">◆ {c.origin}</span> : null}
               </span>
               <span className="text-lg leading-tight">{c.desc}</span>
             </span>

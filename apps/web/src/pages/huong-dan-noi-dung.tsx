@@ -284,7 +284,8 @@ function CongPhap() {
     <>
       <P>
         Boss chắc chắn rơi bí tịch, tinh anh thỉnh thoảng. Học rồi phải <B>lắp vào ô</B> mới có tác
-        dụng. Nâng tầng bằng Ngộ đạo, tối đa tầng {t.maxLayer}.
+        dụng. Công pháp là bộ khởi đầu mang vào trận, còn thần thông chọn khi lên cấp chỉ dùng trong
+        trận đó.
       </P>
       <List>
         {TECHNIQUE_KINDS.map((k) => (
@@ -293,6 +294,14 @@ function CongPhap() {
           </li>
         ))}
       </List>
+      <P>
+        <B>Chủ tu</B> là công pháp Công kích bạn đặt làm chính: vào trận có sẵn thần thông của nó.
+      </P>
+      <P>
+        <B>Thành thục:</B> lắp công pháp rồi đi trận thì tự tăng, đủ thì lên tầng, tối đa tầng{" "}
+        {t.maxLayer}. Muốn nhanh hơn thì dùng Ngộ đạo bù phần còn thiếu. Thần thông chủ tu mạnh lên
+        ở {t.stages.map((s) => `${s.name} (tầng ${s.fromLayer})`).join(", ")}.
+      </P>
       <P>
         Công pháp cùng hệ với linh căn mạnh thêm {pct(t.sameElementBonus)}, nên ưu tiên học trước.
       </P>

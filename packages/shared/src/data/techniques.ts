@@ -16,20 +16,43 @@ export const TECHNIQUE_RULES = {
   } satisfies Record<TechniqueKind, number>,
   /** Cảnh giới tối thiểu để học, theo bậc phẩm 1..7 (Luyện Khí 1, tầng 5, Trúc Cơ, Kết Đan...). */
   minRealmByTier: [0, 4, 9, 13, 17, 21, 25],
-  /** Từ bậc phẩm này công pháp công kích mở thần thông riêng (5 = Thiên phẩm). */
-  skillFromTier: 5,
-  /** Ngộ đạo điểm để lên tầng L+1: round(base × growth^(L-1) × bậc phẩm). */
-  layerCost: { base: 20, growth: 1.6 },
+  /**
+   * Bốn mốc thành thục. Công pháp chủ tu (công kích lắp đầu tiên) cho sẵn thần thông của nó ở cấp
+   * bằng số thứ tự mốc.
+   */
+  stages: [
+    { fromLayer: 1, name: "Nhập môn" },
+    { fromLayer: 4, name: "Tiểu thành" },
+    { fromLayer: 7, name: "Đại thành" },
+    { fromLayer: 9, name: "Viên mãn" },
+  ],
+  mastery: {
+    /** Điểm để lên tầng L+1: round(base × growth^(L-1) × (1 + perTier × (bậc phẩm − 1))). */
+    base: 200,
+    growth: 1.5,
+    perTier: 0.25,
+    /** Mỗi công pháp đang lắp nhận sau trận. */
+    perMinute: 10,
+    victory: 50,
+    /** Một Ngộ đạo bù được ngần này điểm. */
+    perInsight: 10,
+  },
+  /** Trọng số khi rút lựa chọn lên cấp: thần thông phụ tu, thần thông cùng hệ tâm pháp. */
+  offerWeight: { support: 2, favored: 2 },
   /** Bí thuật `passive`: cấp bị động lúc vào trận theo tầng (tầng 1..9). */
   passiveLevelByLayer: [1, 1, 2, 2, 3, 3, 4, 4, 5],
 } as const;
 
 export const TECHNIQUE_KINDS: readonly { id: TechniqueKind; name: string; desc: string }[] = [
-  { id: "tam-phap", name: "Tâm pháp", desc: "Tăng tu vi nhận sau trận và chỉ số gốc." },
+  {
+    id: "tam-phap",
+    name: "Tâm pháp",
+    desc: "Tăng tu vi nhận sau trận và chỉ số gốc; lên cấp dễ gặp thần thông cùng hệ.",
+  },
   {
     id: "cong-kich",
     name: "Công kích",
-    desc: "Tăng sát thương thần thông cùng hệ; từ Thiên phẩm mở thêm thần thông riêng.",
+    desc: "Tăng sát thương cùng hệ. Chủ tu cho sẵn thần thông từ đầu trận, phụ tu đưa thần thông vào bảng lên cấp.",
   },
   { id: "than-phap", name: "Thân pháp", desc: "Tăng tốc độ và né." },
   { id: "ho-the", name: "Hộ thể", desc: "Tăng sinh lực và thủ." },
