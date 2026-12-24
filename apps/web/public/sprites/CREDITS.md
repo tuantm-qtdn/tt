@@ -453,6 +453,7 @@ apps/web/art/tu-ve/
 - tu-ve/luyen-dan/phuc-duyen-dan.png
 - tu-ve/luyen-dan/tay-tuy-dan.png
 - tu-ve/luyen-dan/thai-thanh-dan.png
+- tu-ve/luyen-dan/thanh-tam-dan.png
 - tu-ve/luyen-dan/thien-tinh-thach.png
 - tu-ve/luyen-dan/ti-loi-dan.png
 - tu-ve/luyen-dan/truc-co-dan.png

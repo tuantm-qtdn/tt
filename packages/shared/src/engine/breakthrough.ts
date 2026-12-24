@@ -91,7 +91,7 @@ export interface BreakthroughOutcome {
   readonly cultivationExp: number;
   readonly lostExp: number;
   /** Buff mới sinh ra (Tâm ma khi thất bại). */
-  readonly buffs: readonly { code: string; value: number; runs: number }[];
+  readonly buffs: readonly { code: string; value: number; minutes: number }[];
 }
 
 /**
@@ -131,7 +131,7 @@ export function breakthrough(
     cultivationExp: state.cultivationExp - lostExp,
     lostExp,
     buffs: heartDemon
-      ? [{ code: r.heartDemon.code, value: r.heartDemon.damagePct, runs: r.heartDemon.runs }]
+      ? [{ code: r.heartDemon.code, value: r.heartDemon.damagePct, minutes: r.heartDemon.minutes }]
       : [],
   };
 }

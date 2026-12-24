@@ -25,8 +25,8 @@ export const ITEM_LEVEL_PCT_GROWTH = 0.1;
 const FLAT_STATS: ReadonlySet<GearStat> = new Set(["atk", "hp", "def"]);
 export const statGrowth = (stat: GearStat, itemLevel: number): number =>
   FLAT_STATS.has(stat) ? ITEM_LEVEL_GROWTH ** itemLevel : 1 + ITEM_LEVEL_PCT_GROWTH * itemLevel;
-/** Mỗi cấp giới trên 1 chuyển thêm 5 điểm trọng số khỏi Phàm phẩm, như 5 điểm Cơ duyên. */
-export const DIFFICULTY_SHIFT_PER_TIER = 5;
+/** Mỗi cấp giới trên 1 chuyển thêm 3 điểm trọng số khỏi Phàm phẩm, như 3 điểm Cơ duyên. */
+export const DIFFICULTY_SHIFT_PER_TIER = 3;
 
 /**
  * Trọng số từng phẩm (mục 1.1): bắt đầu từ tỉ lệ rơi gốc; mỗi điểm Cơ duyên (và độ khó) chuyển

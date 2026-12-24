@@ -2,14 +2,14 @@
 export const RUN_REWARDS = {
   /**
    * TuVi = (perMinute·phút sống + perElite·tinh anh + perBoss·boss) · byTier[cấp giới − 1] ·
-   * linh căn · (1 + bonus). Chọn để số trận mỗi đại cảnh giới tăng đều, từ khoảng 10 trận ở Luyện Khí
-   * tới hơn 100 trận ở Đại Thừa (chỉ tính Lịch luyện; độ khó cao thưởng nhiều hơn nên nhanh hơn).
+   * linh căn · (1 + bonus). Chọn để sau khi phá đảo một giới chỉ cần đánh thêm chừng bằng số trận đã
+   * thua ở đó là mở được giới kế, không phải cày một giới cũ hàng chục trận.
    */
   cultivation: {
-    perMinute: 10,
+    perMinute: 20,
     perElite: 50,
-    perBoss: 300,
-    byTier: [1, 1.1, 1.7, 2.7, 4.15, 6.4, 9.3, 13.6, 15],
+    perBoss: 200,
+    byTier: [1, 2, 4.2, 8.1, 14, 15, 20, 26, 36, 46, 47, 48, 52, 58, 65],
   },
   /** Linh thạch theo số yêu thú, dao động ±spread. */
   spiritStones: { perKill: 0.2, spread: 0.1 },
@@ -20,7 +20,17 @@ export const RUN_REWARDS = {
   /**
    * Trang bị rơi từ tinh anh, boss, rương (mục 1.8); chết vẫn giữ. Cấp đồ = cấp giới × itemLevelPerTier.
    */
-  gear: { itemLevelPerTier: 5, eliteChance: 0.5, chestChance: 0.5, bossDrops: 2 },
+  gear: {
+    itemLevelPerTier: 5,
+    eliteChance: 0.5,
+    chestChance: 0.5,
+    bossDrops: 2,
+    /**
+     * Trận nào cũng được ít nhất một món cho mỗi ngần này giây đã sống. Người thua ở phút 5 thường
+     * chưa hạ được tinh anh nào, không có mức này thì đánh mãi vẫn tay trắng và kẹt lại.
+     */
+    pitySec: 150,
+  },
   /** Bí tịch công pháp (mục 1.6): boss chắc rơi, tinh anh có cơ hội. Phẩm rút như đồ. */
   scrolls: { bossDrops: 1, eliteChance: 0.15 },
   /** Thảo dược (mục 1.7): một cây mỗi `minutesPer` phút sống, mỗi tinh anh một cây, thắng thêm. */

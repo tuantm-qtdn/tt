@@ -732,6 +732,8 @@ export const PillEffect = z.discriminatedUnion("kind", [
     value: z.number().positive(),
     runs: z.number().int().min(1),
   }),
+  /** Xóa Tâm ma đang ám một tu sĩ. Phẩm nào cũng xóa hết. */
+  z.object({ kind: z.literal("cleanse") }),
   /** Tẩy tủy đan: roll lại linh căn, cần phẩm tối thiểu. */
   z.object({ kind: z.literal("reroot"), minTier: z.number().int().min(1).max(7) }),
 ]);

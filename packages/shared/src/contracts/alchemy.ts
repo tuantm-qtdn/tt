@@ -26,9 +26,9 @@ export const CraftResult = z.object({
 });
 export type CraftResult = z.infer<typeof CraftResult>;
 
-/** POST /pills/use: dùng đan trong kho (tu vi, buff, tẩy tủy). */
+/** POST /pills/use: dùng đan trong kho (tu vi, buff, tẩy tủy, xóa Tâm ma). */
 export const UsePillRequest = z.object({
-  /** Tu sĩ nhận tu vi; buff đan và tẩy tủy thì dùng chung. */
+  /** Tu sĩ nhận tu vi hoặc được xóa Tâm ma; buff đan và tẩy tủy thì dùng chung. */
   characterId: Id,
   code: Id,
   quality: QualityIdSchema,
@@ -37,7 +37,7 @@ export const UsePillRequest = z.object({
 export type UsePillRequest = z.infer<typeof UsePillRequest>;
 
 export const UsePillResult = z.object({
-  kind: z.enum(["cultivation", "buff", "reroot"]),
+  kind: z.enum(["cultivation", "buff", "reroot", "cleanse"]),
   used: z.number().int().min(1),
   cultivationExp: z.number().int().min(0).default(0),
   realmAfter: z.number().int().min(0),

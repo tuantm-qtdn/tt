@@ -83,6 +83,7 @@ export function computeRunRewards(
   let drops = result.bossKilled ? g.bossDrops : 0;
   for (let i = 0; i < result.elitesKilled; i++) if (rng.chance(g.eliteChance)) drops++;
   for (let i = 0; i < result.chestsOpened; i++) if (rng.chance(g.chestChance)) drops++;
+  drops = Math.max(drops, Math.floor((minutes * 60) / g.pitySec));
   const itemLevel = ctx.zone.tier * g.itemLevelPerTier + (ctx.itemLevelBonus ?? 0);
   const items: GeneratedItem[] = [];
   for (let i = 0; i < drops; i++) {
