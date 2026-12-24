@@ -68,7 +68,11 @@ export function ChestOddsTable({
   recipes: readonly string[];
 }) {
   const entries = chestEntries(chest, zone).sort((a, b) => b.chance - a.chance);
-  const groups = [...TECHNIQUE_KINDS, ...GEAR_SLOTS]
+  const groups = [
+    ...GAME_DATA.gearSets.map((s) => ({ id: s.id, name: `Bộ ${s.name}` })),
+    ...TECHNIQUE_KINDS,
+    ...GEAR_SLOTS,
+  ]
     .map((g) => ({ ...g, list: entries.filter((e) => e.group === g.id) }))
     .filter((g) => g.list.length > 0);
   const missing = unknownRecipes(knownRecipes(recipes), zone.tier);

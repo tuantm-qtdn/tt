@@ -1,11 +1,12 @@
 import { HERBS } from "../data/alchemy.ts";
 import { GEAR_TEMPLATES } from "../data/equipment.ts";
+import { GEAR_SETS } from "../data/gear-sets.ts";
 import { PET_EGG, PETS } from "../data/pets.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { RUN_REWARDS } from "../data/run-rewards.ts";
 import type { Zone } from "../data/schema.ts";
 import type { Chest } from "../data/shop.ts";
-import { type GeneratedItem, generateItem, qualityWeights, rollQuality } from "./itemgen.ts";
+import { type GeneratedItem, qualityWeights, rollDrop, rollQuality } from "./itemgen.ts";
 import type { Rng } from "./rng.ts";
 import { pickTechnique, scrollQuality, techniquesIn } from "./technique-drops.ts";
 import { scrollCode } from "./techniques.ts";
@@ -53,9 +54,25 @@ export const chestHerbs = (zone: Zone) =>
 export interface ChestEntry {
   /** Mã thảo dược, công pháp, mẫu trang bị hoặc linh thú. */
   readonly id: string;
-  /** Loại công pháp hoặc ô trang bị; hai rương còn lại không chia nhóm. */
+  /** Loại công pháp, ô trang bị hoặc mã bộ; hai rương còn lại không chia nhóm. */
   readonly group: string | null;
   readonly chance: number;
+}
+
+/** Như `rollDrop`: `setChance` ra món của bộ rơi ở giới này, còn lại là đồ thường, mỗi mẫu đều nhau. */
+function gearWeights(zone: Zone): { id: string; group: string; weight: number }[] {
+  const set = GEAR_SETS.find((s) => s.zones.includes(zone.id));
+  const pieces = GEAR_TEMPLATES.filter((t) => set && t.set === set.id);
+  const plain = GEAR_TEMPLATES.filter((t) => !t.set);
+  const setChance = set ? RUN_REWARDS.gear.setChance : 0;
+  return [
+    ...pieces.map((t) => ({
+      id: t.id,
+      group: t.set ?? t.slot,
+      weight: setChance / pieces.length,
+    })),
+    ...plain.map((t) => ({ id: t.id, group: t.slot, weight: (1 - setChance) / plain.length })),
+  ];
 }
 
 /**
@@ -71,7 +88,7 @@ export function chestEntries(chest: Chest, zone: Zone): ChestEntry[] {
         group: x.technique.kind,
         weight: x.weight,
       })),
-    "trang-bi": () => GEAR_TEMPLATES.map((t) => ({ id: t.id, group: t.slot, weight: 1 })),
+    "trang-bi": () => gearWeights(zone),
     "linh-thu": () => PETS.map((p) => ({ id: p.id, group: null, weight: p.eggWeight })),
   }[chest.id]();
   const total = list.reduce((s, x) => s + x.weight, 0);
@@ -93,7 +110,7 @@ export function openChests(rng: Rng, chest: Chest, zone: Zone, times: number): C
     const rolled = rollQuality(rng, 0, zone.tier);
     const quality = chestQuality(chest, zone, rolled);
     if (chest.id === "trang-bi") {
-      items.push(generateItem(rng, { quality, itemLevel: chestItemLevel(zone) }));
+      items.push(rollDrop(rng, { quality, itemLevel: chestItemLevel(zone), zoneId: zone.id }));
       continue;
     }
     const code =

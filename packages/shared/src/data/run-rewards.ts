@@ -25,6 +25,8 @@ export const RUN_REWARDS = {
     eliteChance: 0.5,
     chestChance: 0.5,
     bossDrops: 2,
+    /** Tỉ lệ một món rơi ra là món của bộ thuộc giới đó. */
+    setChance: 0.3,
     /**
      * Trận nào cũng được ít nhất một món cho mỗi ngần này giây đã sống. Người thua ở phút 5 thường
      * chưa hạ được tinh anh nào, không có mức này thì đánh mãi vẫn tay trắng và kẹt lại.

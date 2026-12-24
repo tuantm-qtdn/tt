@@ -53,6 +53,16 @@ const t = (
   ...(skill ? { skill } : {}),
 });
 
+/** Món thuộc bộ: chỉ số ngang mẫu thường cùng ô, phần hơn nằm ở hiệu ứng bộ (gear-sets.ts). */
+const inSet = (
+  set: string,
+  id: string,
+  slot: GearSlot,
+  name: string,
+  desc: string,
+  main: [GearStat, number][],
+): GearTemplate => ({ ...t(id, slot, name, desc, main), set });
+
 /** Mẫu trang bị: mỗi nhóm 3 mẫu, cùng chỉ số chính nhưng nặng nhẹ khác nhau. */
 export const GEAR_TEMPLATES: readonly GearTemplate[] = [
   t("thiet-kiem", "weapon", "Thiết Kiếm", "Kiếm sắt rèn ở chân núi, nặng tay mà bền.", [
@@ -160,6 +170,156 @@ export const GEAR_TEMPLATES: readonly GearTemplate[] = [
     "chuong-tam-loi",
   ),
   t("hong-lo", "artifact", "Hồng Lô", "Lò lửa nhỏ, phun cầu lửa không ngớt.", [], "hoa-cau"),
+
+  inSet(
+    "bo-thanh-ngoc",
+    "ngoc-hoan",
+    "hands",
+    "Ngọc Hoàn",
+    "Đôi vòng ngọc, đeo vào tay ấm dần lên.",
+    [
+      ["atk", 3],
+      ["crit", 2],
+    ],
+  ),
+  inSet("bo-thanh-ngoc", "ngoc-dai", "belt", "Ngọc Đai", "Đai khảm ngọc lục, dưỡng khí đan điền.", [
+    ["hp", 14],
+    ["def", 2],
+  ]),
+  inSet(
+    "bo-thanh-ngoc",
+    "thanh-ngoc",
+    "jade",
+    "Thanh Ngọc Bội",
+    "Ngọc xanh ủ linh khí núi Thanh Vân.",
+    [
+      ["dodge", 1.5],
+      ["luck", 2],
+    ],
+  ),
+  inSet(
+    "bo-thanh-ngoc",
+    "ngoc-chau-lien",
+    "necklace",
+    "Ngọc Châu Liên",
+    "Chuỗi ngọc châu, mỗi hạt một mạch sống.",
+    [["hpPct", 4]],
+  ),
+
+  inSet(
+    "bo-huyet-viem",
+    "huyet-dao",
+    "weapon",
+    "Huyết Đao",
+    "Đao đỏ như than, càng chém càng nóng.",
+    [["atk", 6.5]],
+  ),
+  inSet(
+    "bo-huyet-viem",
+    "hoa-van-ho-thu",
+    "hands",
+    "Hỏa Vân Hộ Thủ",
+    "Hộ thủ vẽ mây lửa, chạm vào là bỏng.",
+    [
+      ["atk", 3],
+      ["crit", 2],
+    ],
+  ),
+  inSet("bo-huyet-viem", "liet-hoa-hai", "feet", "Liệt Hỏa Hài", "Giày đỏ, bước qua cỏ cháy.", [
+    ["spd", 3.5],
+  ]),
+  inSet(
+    "bo-huyet-viem",
+    "huyet-tam-lien",
+    "necklace",
+    "Huyết Tâm Liên",
+    "Viên huyết tinh đập theo nhịp tim.",
+    [["hpPct", 4]],
+  ),
+
+  inSet(
+    "bo-huyen-bang",
+    "huyen-bang-kiem",
+    "weapon",
+    "Huyền Băng Kiếm",
+    "Kiếm băng ngàn năm không tan.",
+    [["atk", 6.5]],
+  ),
+  inSet(
+    "bo-huyen-bang",
+    "bang-lien-tram",
+    "head",
+    "Băng Liên Trâm",
+    "Trâm sen băng, giữ đầu óc lạnh.",
+    [["hp", 20]],
+  ),
+  inSet("bo-huyen-bang", "bach-bao", "body", "Bạch Bào", "Áo trắng dệt sương Hàn Băng Cốc.", [
+    ["def", 3],
+    ["hp", 12],
+  ]),
+  inSet(
+    "bo-huyen-bang",
+    "bang-phach-gioi",
+    "ring",
+    "Băng Phách Giới",
+    "Nhẫn khảm băng phách, lạnh thấu xương.",
+    [["critDmg", 8]],
+  ),
+
+  inSet(
+    "bo-long-lan",
+    "long-lan-thuong",
+    "weapon",
+    "Long Lân Thương",
+    "Thương bịt sừng rồng, nặng ngàn cân.",
+    [["atk", 6.5]],
+  ),
+  inSet("bo-long-lan", "long-lan-giap", "body", "Long Lân Giáp", "Giáp kết từ vảy rồng rụng.", [
+    ["def", 3],
+    ["hp", 12],
+  ]),
+  inSet(
+    "bo-long-lan",
+    "kim-hoan",
+    "hands",
+    "Kim Hoàn",
+    "Đôi vòng vàng của tướng cổ chiến trường.",
+    [
+      ["atk", 3],
+      ["crit", 2],
+    ],
+  ),
+  inSet("bo-long-lan", "kim-lan-dai", "belt", "Kim Lân Đai", "Đai vảy vàng, khóa hình đầu rồng.", [
+    ["hp", 14],
+    ["def", 2],
+  ]),
+
+  inSet(
+    "bo-tu-loi",
+    "ngan-quan",
+    "head",
+    "Ngân Quan",
+    "Mũ bạc dẫn sét, đứng giữa giông không sao.",
+    [["hp", 20]],
+  ),
+  inSet("bo-tu-loi", "tu-ha-bao", "body", "Tử Hà Bào", "Áo tím ráng chiều, chỉ thêu là tơ sét.", [
+    ["def", 3],
+    ["hp", 12],
+  ]),
+  inSet(
+    "bo-tu-loi",
+    "tu-tinh-boi",
+    "jade",
+    "Tử Tinh Bội",
+    "Tử tinh khắc lôi văn, sờ vào thì tê tay.",
+    [
+      ["dodge", 1.5],
+      ["luck", 2],
+    ],
+  ),
+  inSet("bo-tu-loi", "tu-loi-gioi", "ring", "Tử Lôi Giới", "Nhẫn giam một tia tử lôi.", [
+    ["critDmg", 8],
+  ]),
 ];
 
 const a = (
