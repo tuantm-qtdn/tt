@@ -1,3 +1,5 @@
+import type { QualityId } from "./qualities.ts";
+
 /** Đổi kết quả trận thành phần thưởng lâu dài (mục 1.3, 1.7, 1.8). */
 export const RUN_REWARDS = {
   /**
@@ -27,6 +29,18 @@ export const RUN_REWARDS = {
     bossDrops: 2,
     /** Tỉ lệ một món rơi ra là món của bộ thuộc giới đó. */
     setChance: 0.3,
+    /** Tỉ lệ một món rơi ra mang hệ ngũ hành: phẩm càng cao càng dễ có, tính chung vẫn hiếm. */
+    elementChance: {
+      pham: 0.05,
+      linh: 0.05,
+      huyen: 0.08,
+      dia: 0.12,
+      thien: 0.2,
+      tien: 0.3,
+      than: 0.3,
+    } satisfies Record<QualityId, number>,
+    /** Đồ có hệ thì chừng này là hệ của giới, còn lại chia đều bốn hệ kia. */
+    zoneElementShare: 0.7,
     /**
      * Trận nào cũng được ít nhất một món cho mỗi ngần này giây đã sống. Người thua ở phút 5 thường
      * chưa hạ được tinh anh nào, không có mức này thì đánh mãi vẫn tay trắng và kẹt lại.

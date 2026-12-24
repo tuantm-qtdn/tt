@@ -1,6 +1,8 @@
 import {
   GAME_DATA,
   GEAR_SLOTS,
+  GEAR_ELEMENT,
+  gearElementBonus,
   type GearSet,
   type GearTemplate,
   type ItemView,
@@ -10,8 +12,10 @@ import {
   setOf,
   setPieces,
   wornSets,
+  ZONE_LADDER,
 } from "@tt/shared";
 import { setSteps, setZones } from "../../pages/gear-set-text.ts";
+import { ElementTag, elementOf } from "./Affinity.tsx";
 import { Modal } from "./Modal.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
 import { Segmented } from "./Segmented.tsx";
@@ -82,6 +86,34 @@ function progressText(set: GearSet, pieces: readonly PieceState[]): string {
     ]
       .filter(Boolean)
       .join(". ")
+  );
+}
+
+/** Đồ cùng hệ tu sĩ: đang có mấy món, cộng bao nhiêu, đi đâu để săn. */
+export function ElementGearNote({
+  worn,
+  characterId,
+}: {
+  worn: readonly ItemView[];
+  characterId: string;
+}) {
+  const own = elementOf(characterId);
+  if (!own) return null;
+  const { pieces, atkPct } = gearElementBonus(worn, own);
+  const zones = ZONE_LADDER.filter((z) => z.element === own).map((z) => z.name);
+  return (
+    <section aria-label="Đồ cùng hệ" className="px-frame flex flex-col gap-1 bg-panel p-2">
+      <h2 className="m-0 flex items-center justify-between text-xl font-normal leading-none">
+        <span>
+          Đồ hệ <ElementTag id={own} /> {pieces}/{GEAR_ELEMENT.maxPieces}
+        </span>
+        <span className={atkPct > 0 ? "text-jade" : "text-muted"}>Công +{atkPct}%</span>
+      </h2>
+      <p className="m-0 text-base leading-tight text-muted">
+        Mỗi món cùng hệ tu sĩ: Công +{GEAR_ELEMENT.atkPct}%. Đồ có hệ rất hiếm, dễ ra hệ này nhất ở{" "}
+        {zones.join(", ")}.
+      </p>
+    </section>
   );
 }
 

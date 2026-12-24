@@ -204,6 +204,11 @@ function lootOf(r: OpenChestResult): Loot[] {
       icon: (
         <>
           <SetTag templateId={i.templateId} />
+          {i.element ? (
+            <span className="absolute right-0.5 top-0.5">
+              <SmallIcon icon={`he-${i.element}`} />
+            </span>
+          ) : null}
           <ItemIcon item={i.templateId} />
         </>
       ),

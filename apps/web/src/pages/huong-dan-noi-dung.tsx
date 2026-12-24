@@ -37,6 +37,7 @@ import {
   TEMPOS,
   ZONE_LADDER,
   TRIBULATION_PILLS,
+  GEAR_ELEMENT,
   SET_FOUR,
   SET_TWO,
 } from "@tt/shared";
@@ -318,6 +319,14 @@ function TrangBi() {
       </P>
       <P>
         <B>Pháp bảo</B> cho thêm một thần thông có sẵn từ đầu trận.
+      </P>
+      <P>
+        <B>Đồ có hệ:</B> trang bị rơi ra hiếm khi mang một hệ ngũ hành, từ{" "}
+        {pct(RUN_REWARDS.gear.elementChance.pham)} ở Phàm phẩm tới{" "}
+        {pct(RUN_REWARDS.gear.elementChance.tien)} ở Tiên phẩm. Hình hệ nằm ở góc dưới ô đồ. Tu sĩ
+        mặc món cùng hệ mình thì Công +{GEAR_ELEMENT.atkPct}% mỗi món, tính tối đa{" "}
+        {GEAR_ELEMENT.maxPieces} món. {pct(RUN_REWARDS.gear.zoneElementShare)} đồ có hệ mang đúng hệ
+        của giới, nên muốn săn thì vào giới cùng hệ với tu sĩ.
       </P>
       <P>
         <B>Bộ trang bị</B> gồm {SET_FOUR} món, tên bộ ghi ở góc ô đồ. Mặc đủ {SET_TWO} món thì tăng

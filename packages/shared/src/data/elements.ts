@@ -26,6 +26,9 @@ export const ELEMENT_GENERATES: Readonly<Record<ElementId, ElementId>> = {
   tho: "kim",
 };
 
+/** Trang bị cùng hệ với tu sĩ đang mặc: % nhân vào công mỗi món, tính tối đa `maxPieces` món. */
+export const GEAR_ELEMENT = { atkPct: 5, maxPieces: 3 } as const;
+
 /** Hệ của thần thông so với hệ của yêu thú trúng đòn. */
 export const ELEMENT_MULTIPLIER = { counters: 1.25, countered: 0.8 } as const;
 

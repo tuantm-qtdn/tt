@@ -6,6 +6,7 @@ import {
   enhanceCost,
   enhanceFailChance,
   GAME_DATA,
+  GEAR_ELEMENT,
   GEAR_SLOTS,
   GEAR_STAT_INFO,
   type GearSlot,
@@ -32,7 +33,14 @@ import { selectCharacter, useSelectedCharacter } from "../app/selected-character
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { GearDoll, SlotFace } from "../components/ui/GearDoll.tsx";
-import { GearSetModal, GearSetPanel, setColor, SetSteps } from "../components/ui/GearSets.tsx";
+import { ElementTag, elementOf } from "../components/ui/Affinity.tsx";
+import {
+  ElementGearNote,
+  GearSetModal,
+  GearSetPanel,
+  setColor,
+  SetSteps,
+} from "../components/ui/GearSets.tsx";
 import { ItemCell, ItemFace, WearerBadge } from "../components/ui/ItemCell.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
@@ -222,7 +230,10 @@ export function HanhTrangPage() {
           ) : null}
           {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
           {items ? (
-            <GearSetPanel items={items} characterId={characterId} onOpen={setSetId} />
+            <>
+              <GearSetPanel items={items} characterId={characterId} onOpen={setSetId} />
+              <ElementGearNote worn={worn} characterId={characterId} />
+            </>
           ) : null}
           {slot ? (
             <SlotBar
@@ -493,6 +504,20 @@ function ItemDetail({
           </p>
         ) : null}
 
+        {item.element ? (
+          <p className="m-0">
+            Hệ <ElementTag id={item.element} />:{" "}
+            {item.element === elementOf(characterId) ? (
+              <span className="text-jade">
+                cùng hệ {who}, Công +{GEAR_ELEMENT.atkPct}% (tính tối đa {GEAR_ELEMENT.maxPieces}{" "}
+                món)
+              </span>
+            ) : (
+              <span className="text-muted">khác hệ {who}, không cộng gì</span>
+            )}
+          </p>
+        ) : null}
+
         {set ? (
           <section aria-label={`Bộ ${set.name}`} className="px-inset flex flex-col gap-1 p-2">
             <h3
@@ -660,7 +685,7 @@ function BulkSalvage({
   const targets = items.filter(
     (i) => (quality(i.quality)?.tier ?? 0) < tier && !i.locked && !i.equippedBy,
   );
-  const inSets = targets.filter((i) => setOf(i.templateId, GAME_DATA)).length;
+  const special = targets.filter((i) => i.element || setOf(i.templateId, GAME_DATA)).length;
   const gain = targets.reduce((s, i) => s + salvageYield(i.quality, i.enhanceLevel), 0);
   return (
     <Modal open={open} title="Phân giải hàng loạt" onClose={onClose}>
@@ -682,9 +707,9 @@ function BulkSalvage({
         <p className="m-0 text-muted">
           {targets.length} món (bỏ qua đồ khóa và đồ đang mặc), nhận {gain} tinh thiết.
         </p>
-        {inSets > 0 ? (
+        {special > 0 ? (
           <p className="m-0 text-gold">
-            Trong đó có {inSets} món thuộc bộ. Món nào muốn để dành thì khóa lại trước.
+            Trong đó có {special} món thuộc bộ hoặc có hệ. Món nào muốn để dành thì khóa lại trước.
           </p>
         ) : null}
         {msg ? <p className="m-0 text-gold">{msg}</p> : null}

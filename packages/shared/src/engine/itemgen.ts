@@ -1,8 +1,17 @@
 import { AFFIXES, GOD_TALENTS, GEAR_TEMPLATES } from "../data/equipment.ts";
+import { ELEMENTS } from "../data/elements.ts";
+import { ZONES } from "../data/zones.ts";
 import { GEAR_SETS } from "../data/gear-sets.ts";
 import { RUN_REWARDS } from "../data/run-rewards.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
-import type { Affix, GearSlot, GearStat, GearTemplate, GodTalent } from "../data/schema.ts";
+import type {
+  Affix,
+  ElementId,
+  GearSlot,
+  GearStat,
+  GearTemplate,
+  GodTalent,
+} from "../data/schema.ts";
 import type { Rng } from "./rng.ts";
 
 export interface GearTables {
@@ -63,6 +72,8 @@ export interface GeneratedItem {
   readonly main: readonly { stat: GearStat; value: number }[];
   readonly affixes: readonly { id: string; stat: GearStat; value: number }[];
   readonly talent: string | null;
+  /** Hệ ngũ hành; null là không có hệ. */
+  readonly element: ElementId | null;
 }
 
 const round = (v: number) => Math.round(v * 10) / 10;
@@ -72,6 +83,7 @@ export interface GenerateOptions {
   readonly templateId?: string;
   readonly itemLevel: number;
   readonly quality: QualityId;
+  readonly element?: ElementId | null;
 }
 
 /**
@@ -130,18 +142,33 @@ export function generateItem(
     main,
     affixes,
     talent,
+    element: opts.element ?? null,
   };
+}
+
+function rollElement(rng: Rng, quality: QualityId, zoneId: string): ElementId | null {
+  const { elementChance, zoneElementShare } = RUN_REWARDS.gear;
+  if (!rng.chance(elementChance[quality])) return null;
+  const home = ZONES.find((z) => z.id === zoneId)?.element;
+  if (home && rng.chance(zoneElementShare)) return home;
+  return rng.pick(ELEMENTS.filter((e) => e.id !== home)).id;
 }
 
 /**
  * Một món rơi ở giới `zoneId`: có `RUN_REWARDS.gear.setChance` là món của bộ rơi ở giới đó, còn lại
- * là đồ thường. Dùng chung cho đồ sau trận và Rương trang bị.
+ * là đồ thường. Món nào cũng có một tỉ lệ nhỏ mang hệ, thường là hệ của giới. Dùng chung cho đồ
+ * sau trận và Rương trang bị.
  */
 export function rollDrop(
   rng: Rng,
   opts: Pick<GenerateOptions, "quality" | "itemLevel"> & { readonly zoneId: string },
 ): GeneratedItem {
-  const { zoneId, ...rest } = opts;
+  const { zoneId } = opts;
+  const rest = {
+    quality: opts.quality,
+    itemLevel: opts.itemLevel,
+    element: rollElement(rng, opts.quality, zoneId),
+  };
   const set = GEAR_SETS.find((s) => s.zones.includes(zoneId));
   if (!set || !rng.chance(RUN_REWARDS.gear.setChance)) return generateItem(rng, rest);
   const piece = rng.pick(GEAR_TEMPLATES.filter((t) => t.set === set.id));

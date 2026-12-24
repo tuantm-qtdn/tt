@@ -241,6 +241,8 @@ export const items = pgTable(
     main: jsonb("main").notNull(),
     affixes: jsonb("affixes").notNull(),
     talent: text("talent"),
+    /** Hệ ngũ hành, null là không có hệ. */
+    element: text("element"),
     equippedBy: text("equipped_by"),
     locked: boolean("locked").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

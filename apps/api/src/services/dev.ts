@@ -30,6 +30,7 @@ export async function devGrant(
           generateItem(rng, {
             quality: spec.quality ?? rollQuality(rng, 0, 1),
             itemLevel: spec.itemLevel,
+            ...(spec.element ? { element: spec.element } : {}),
             ...(spec.slot ? { slot: spec.slot } : {}),
             ...(spec.templateId ? { templateId: spec.templateId } : {}),
           }),

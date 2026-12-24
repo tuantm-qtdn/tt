@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GearSlot, Id } from "../data/schema.ts";
+import { ElementId, GearSlot, Id } from "../data/schema.ts";
 import { CurrencyCode, QualityIdSchema } from "./common.ts";
 import { ItemView } from "./items.ts";
 
@@ -15,6 +15,7 @@ export const DevGrantRequest = z
         quality: QualityIdSchema.optional(),
         slot: GearSlot.optional(),
         templateId: z.string().min(1).optional(),
+        element: ElementId.optional(),
         itemLevel: z.number().int().min(0).max(200).default(0),
       })
       .optional(),

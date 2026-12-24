@@ -3,7 +3,7 @@ import { GEAR_SETS } from "../data/gear-sets.ts";
 import { GAME_DATA, type GameData } from "../data/index.ts";
 import type { Character, GearSlot } from "../data/schema.ts";
 import { carriedPets } from "./pets.ts";
-import { characterRow } from "./characters.ts";
+import { characterElement, characterRow } from "./characters.ts";
 import { wornTechniques } from "./techniques.ts";
 import { SET_FOUR, SET_TWO, setOf } from "./gear-sets.ts";
 import { computeStats, type EquippedGear, type PlayerRunStats, type StatsInput } from "./stats.ts";
@@ -71,7 +71,7 @@ export function statsInputOf(
   player: Player,
   characterId: string,
   gear: readonly EquippedGear[],
-): Required<Omit<StatsInput, "rootAffinity">> {
+): Required<Omit<StatsInput, "rootAffinity" | "element">> {
   const row = characterRow(player, characterId);
   return {
     realmLevel: row.realmLevel,
@@ -158,12 +158,13 @@ export function characterSheet(
   data: GameData,
 ): CharacterSheet {
   const full = statsInputOf(player, characterId, gear);
-  const talent = data.characters.find((c) => c.id === characterId)?.talent;
+  const self = data.characters.find((c) => c.id === characterId);
+  const talent = self?.talent;
   // Thêm dần từng nguồn rồi lấy chênh lệch, nên tổng các nguồn luôn đúng bằng kết quả cuối.
   let input: StatsInput = { realmLevel: full.realmLevel, buffs: [] };
   const steps: [SheetSource, Partial<StatsInput>][] = [
     ["realm", {}],
-    ["gear", { gear: full.gear }],
+    ["gear", { gear: full.gear, ...(self ? { element: characterElement(self) } : {}) }],
     ["techniques", { techniques: full.techniques, spiritRoot: full.spiritRoot }],
     ["meridians", { meridians: full.meridians }],
     ["daoTam", { daoTam: full.daoTam }],

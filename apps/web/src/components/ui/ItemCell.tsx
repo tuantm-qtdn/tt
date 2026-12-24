@@ -1,6 +1,6 @@
-import { GAME_DATA, type ItemView, QUALITIES, setOf } from "@tt/shared";
+import { ELEMENTS, GAME_DATA, type ItemView, QUALITIES, setOf } from "@tt/shared";
 import { SetTag } from "./GearSets.tsx";
-import { CharacterIcon, ItemIcon } from "./SheetIcon.tsx";
+import { CharacterIcon, ItemIcon, SmallIcon } from "./SheetIcon.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
 import { Shine } from "./Shine.tsx";
 
@@ -13,7 +13,7 @@ export interface ItemCellProps {
   large?: boolean;
 }
 
-/** Mặt món đồ: nền và viền theo phẩm, hai góc trên hiện tên bộ và cường hóa. */
+/** Mặt món đồ: nền và viền theo phẩm, góc trên hiện tên bộ và cường hóa, góc dưới trái hiện hệ. */
 export function ItemFace({ item, large = false }: { item: ItemView; large?: boolean }) {
   const color = QUALITIES.find((x) => x.id === item.quality)?.color;
   return (
@@ -27,6 +27,11 @@ export function ItemFace({ item, large = false }: { item: ItemView; large?: bool
       <ItemIcon item={item.templateId} zoom={large ? 1.5 : 1} />
       <Shine quality={item.quality} seed={String(item.id)} />
       <SetTag templateId={item.templateId} />
+      {item.element ? (
+        <span className="absolute bottom-0 left-0 grid bg-ink/85">
+          <SmallIcon icon={`he-${item.element}`} />
+        </span>
+      ) : null}
       {item.enhanceLevel > 0 ? (
         <span className="absolute right-0.5 top-0 text-lg leading-none text-gold [text-shadow:1px_1px_#000,-1px_0_#000]">
           +{item.enhanceLevel}
@@ -53,8 +58,12 @@ export function ItemCell({ item, onClick, better = false, large = false }: ItemC
   const name = GAME_DATA.gearTemplates.find((t) => t.id === item.templateId)?.name;
   const wearer = GAME_DATA.characters.find((c) => c.id === item.equippedBy);
   const set = setOf(item.templateId, GAME_DATA);
+  const element = ELEMENTS.find((e) => e.id === item.element);
+  // Chừa chỗ cho hình hệ ở góc dưới trái.
+  const shift = element ? "translate-x-4" : "";
   const notes = [
     q?.name,
+    element ? `hệ ${element.name}` : "",
     set ? `bộ ${set.name}` : "",
     item.enhanceLevel ? `+${item.enhanceLevel}` : "",
     wearer ? `${wearer.name} đang mặc` : "",
@@ -72,11 +81,11 @@ export function ItemCell({ item, onClick, better = false, large = false }: ItemC
         <ItemFace item={item} large={large} />
       </span>
       {wearer ? (
-        <span className="absolute bottom-0 left-0">
+        <span className={`absolute bottom-0 left-0 ${shift}`}>
           <WearerBadge character={wearer.id} />
         </span>
       ) : item.locked ? (
-        <span className="absolute bottom-0.5 left-0.5 text-gold">
+        <span className={`absolute bottom-0.5 left-0.5 text-gold ${shift}`}>
           <PixelIcon name="lock" size={16} />
         </span>
       ) : null}

@@ -19,6 +19,7 @@ import {
   validateRunResult,
   setOf,
 } from "@tt/shared";
+import { ElementTag } from "../components/ui/Affinity.tsx";
 import { Link, useNavigate } from "react-router";
 import { usePlayer } from "../api/game.tsx";
 import { useStartRun } from "../api/start-run.ts";
@@ -335,6 +336,12 @@ function ServerRewards({
                 {i > 0 ? ", " : ""}
                 {name}
                 {set ? ` (bộ ${set.name})` : ""}
+                {it.element ? (
+                  <>
+                    {" "}
+                    <ElementTag id={it.element} />
+                  </>
+                ) : null}
               </span>
             );
           })}

@@ -32,6 +32,7 @@ export function toItemView(r: Row): ItemView {
     main: r.main,
     affixes: r.affixes,
     talent: r.talent,
+    element: r.element,
     equippedBy: r.equippedBy,
     locked: r.locked,
   });
@@ -55,6 +56,7 @@ export async function equippedGear(
       main: v.main,
       affixes: v.affixes,
       talent: v.talent,
+      element: v.element,
     };
   });
 }
@@ -78,6 +80,7 @@ export async function addItems(
         main: d.main,
         affixes: d.affixes,
         talent: d.talent,
+        element: d.element,
       })),
     )
     .returning();
