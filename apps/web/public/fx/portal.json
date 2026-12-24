@@ -1,0 +1,436 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 112,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 224,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 336,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 448,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 0,
+    "y": 106,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 112,
+    "y": 106,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 224,
+    "y": 106,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 336,
+    "y": 106,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 448,
+    "y": 106,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 0,
+    "y": 212,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 112,
+    "y": 212,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "12",
+   "frame": {
+    "x": 224,
+    "y": 212,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "13",
+   "frame": {
+    "x": 336,
+    "y": 212,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "14",
+   "frame": {
+    "x": 448,
+    "y": 212,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "15",
+   "frame": {
+    "x": 0,
+    "y": 318,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "16",
+   "frame": {
+    "x": 112,
+    "y": 318,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  },
+  {
+   "filename": "17",
+   "frame": {
+    "x": 224,
+    "y": 318,
+    "w": 112,
+    "h": 106
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 106
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 106
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "portal.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 560,
+   "h": 424
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "portal",
+    "from": 0,
+    "to": 17,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "arcane/portal",
+   "name": "Portal",
+   "fps": 12,
+   "loop": true,
+   "frames": 18,
+   "frameSize": [
+    112,
+    106
+   ],
+   "pivot": [
+    57,
+    97
+   ],
+   "columns": 5,
+   "reach": 57
+  }
+ }
+}

@@ -1,0 +1,435 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 283,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 52,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 283,
+    "y": 52,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 104,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 283,
+    "y": 104,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 156,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 283,
+    "y": 156,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 208,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 283,
+    "y": 208,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 0,
+    "y": 260,
+    "w": 283,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 52
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "arrow-shot.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 566,
+   "h": 312
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "arrow-shot",
+    "from": 0,
+    "to": 10,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "moves/arrow-shot",
+   "name": "Arrow shot",
+   "fps": 12,
+   "loop": false,
+   "frames": 11,
+   "frameSize": [
+    283,
+    52
+   ],
+   "pivot": [
+    31,
+    22
+   ],
+   "columns": 2,
+   "act": {
+    "windup": 0.44,
+    "recovery": 0,
+    "onBody": false,
+    "targets": [
+     180
+    ],
+    "hits": [
+     {
+      "t": 0.8,
+      "freeze": 0.07,
+      "shake": 0.12,
+      "amp": 2,
+      "push": 2.2
+     }
+    ],
+    "poses": [
+     {
+      "t": -0.44,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 12,
+       "fy": -20,
+       "bx": 6,
+       "by": -17,
+       "ffx": 7,
+       "fbx": -7,
+       "weapon": "bow",
+       "sa": -0.4
+      }
+     },
+     {
+      "t": -0.14,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 18,
+       "fy": -28,
+       "bx": 10,
+       "by": -27,
+       "ffx": 11,
+       "fbx": -9,
+       "weapon": "bow",
+       "sa": 0,
+       "lean": 1,
+       "nocked": true
+      }
+     },
+     {
+      "t": 0.16,
+      "how": "smooth",
+      "pose": {
+       "crouch": 4,
+       "fx": 18,
+       "fy": -28,
+       "bx": -3,
+       "by": -29,
+       "ffx": 11,
+       "fbx": -9,
+       "weapon": "bow",
+       "sa": 0,
+       "lean": -2,
+       "nocked": true,
+       "pull": true
+      }
+     },
+     {
+      "t": 0.56,
+      "how": "smooth",
+      "pose": {
+       "crouch": 4,
+       "fx": 18,
+       "fy": -28,
+       "bx": -3,
+       "by": -29,
+       "ffx": 11,
+       "fbx": -9,
+       "weapon": "bow",
+       "sa": 0,
+       "lean": -2,
+       "nocked": true,
+       "pull": true
+      }
+     },
+     {
+      "t": 0.562,
+      "how": "snap",
+      "pose": {
+       "crouch": 3,
+       "fx": 19,
+       "fy": -28,
+       "bx": -9,
+       "by": -32,
+       "ffx": 11,
+       "fbx": -9,
+       "weapon": "bow",
+       "sa": 0,
+       "lean": 2,
+       "nocked": false,
+       "pull": false
+      }
+     },
+     {
+      "t": 1.1,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 19,
+       "fy": -28,
+       "bx": -6,
+       "by": -25,
+       "ffx": 11,
+       "fbx": -9,
+       "weapon": "bow",
+       "sa": 0,
+       "lean": 2,
+       "nocked": false,
+       "pull": false
+      }
+     },
+     {
+      "t": 1.6,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 12,
+       "fy": -20,
+       "bx": 6,
+       "by": -17,
+       "ffx": 7,
+       "fbx": -7,
+       "weapon": "bow",
+       "sa": -0.4
+      }
+     },
+     {
+      "t": 1.9,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 12,
+       "fy": -20,
+       "bx": 6,
+       "by": -17,
+       "ffx": 7,
+       "fbx": -7,
+       "weapon": "bow",
+       "sa": -0.4
+      }
+     }
+    ]
+   },
+   "reach": 252
+  }
+ }
+}

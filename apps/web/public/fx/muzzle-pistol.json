@@ -1,0 +1,172 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 61,
+    "h": 51
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 61,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 61,
+    "h": 51
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 122,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 61,
+    "h": 51
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 0,
+    "y": 51,
+    "w": 61,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 61,
+    "h": 51
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 61,
+    "y": 51,
+    "w": 61,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 61,
+    "h": 51
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 122,
+    "y": 51,
+    "w": 61,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 61,
+    "h": 51
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "muzzle-pistol.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 183,
+   "h": 102
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "muzzle-pistol",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/muzzle-pistol",
+   "name": "Pistol shot",
+   "fps": 12,
+   "loop": false,
+   "frames": 6,
+   "frameSize": [
+    61,
+    51
+   ],
+   "pivot": [
+    23,
+    22
+   ],
+   "columns": 3,
+   "reach": 38
+  }
+ }
+}

@@ -44,6 +44,7 @@ import {
   type Zone,
 } from "@tt/shared";
 import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
+import { Procs } from "./procs.ts";
 import { DaoSeeds } from "./dao-seeds.ts";
 import { Encounters } from "./encounters.ts";
 import { Pets } from "./pets.ts";
@@ -98,6 +99,8 @@ export class World {
   readonly rngDao: Rng;
   /** Nhánh riêng cho linh sủng, cùng lý do. */
   readonly rngPet: Rng;
+  /** Công pháp tự kích hoạt. */
+  readonly rngProc: Rng;
   private readonly rngLevel: Rng;
   private readonly rngChest: Rng;
   readonly spawnRadius: number;
@@ -112,6 +115,7 @@ export class World {
   readonly arsenal: Arsenal;
   readonly encounters: Encounters;
   readonly dao: DaoSeeds;
+  readonly procs: Procs;
   readonly pets: Pets;
   readonly obstacles: Obstacles;
   readonly hazards: Hazards;
@@ -120,6 +124,8 @@ export class World {
   readonly damageBySkill = new Map<string, number>();
   bonusSpiritStones = 0;
   readonly fx = new FxQueue(64);
+  /** Hiệu ứng quanh tu sĩ, đi theo tu sĩ tới khi hết. */
+  readonly selfFx = new FxQueue(8);
   readonly damageNumbers: DamageQueue;
   private readonly fxKeys: ReadonlyMap<string, number> = new Map(
     FX_MANIFEST.map((f, i) => [f.key, i]),
@@ -269,6 +275,7 @@ export class World {
     this.rngCombat = root.fork("combat");
     this.rngDao = root.fork("dao");
     this.rngPet = root.fork("pet");
+    this.rngProc = root.fork("proc");
     this.rngLevel = root.fork("levelup");
     this.rngChest = root.fork("chest");
     this.viewW = start.viewW;
@@ -354,6 +361,7 @@ export class World {
     this.arsenal = new Arsenal(this);
     this.encounters = new Encounters(this);
     this.dao = new DaoSeeds(this, this.baseStats.daoSeeds);
+    this.procs = new Procs(this, this.baseStats.procs ?? []);
     this.pets = new Pets(this, this.baseStats.pets);
     if (this.dao.rebirthPct > 0) this.revives.push(this.dao.rebirthPct);
     this.hazards = new Hazards(this, root.fork("hazard"));
@@ -394,7 +402,7 @@ export class World {
     mods.armor *= body;
     mods.regen *= body;
     if (this.encounters) mods.might += this.encounters.buffMight;
-    mods.might += this.baseStats.damagePct + this.dao.might;
+    mods.might += this.baseStats.damagePct + this.dao.might + (this.procs?.might ?? 0);
     for (const [k, v] of Object.entries(this.baseStats.mods) as [keyof RunModifiers, number][])
       mods[k] += v;
     this.mods = mods;
@@ -501,10 +509,7 @@ export class World {
     if (!r) return;
     switch (r.kind) {
       case "slow": {
-        const pct = (boss ? r.pct / 2 : r.pct) / 100;
-        const now = (this.mslowSec[i] ?? 0) > 0 ? (this.mslow[i] ?? 0) : 0;
-        this.mslow[i] = Math.max(now, pct);
-        this.mslowSec[i] = Math.max(this.mslowSec[i] ?? 0, r.sec);
+        this.slowMonster(i, boss ? r.pct / 2 : r.pct, r.sec);
         break;
       }
       case "stun":
@@ -521,6 +526,13 @@ export class World {
         break;
       }
     }
+  }
+
+  /** Làm chậm `pct`% trong `sec` giây; lấy mức chậm nặng nhất đang có. */
+  slowMonster(i: number, pct: number, sec: number): void {
+    const now = (this.mslowSec[i] ?? 0) > 0 ? (this.mslow[i] ?? 0) : 0;
+    this.mslow[i] = Math.max(now, pct / 100);
+    this.mslowSec[i] = Math.max(this.mslowSec[i] ?? 0, sec);
   }
 
   private burnMonsters(dt: number): void {
@@ -545,11 +557,16 @@ export class World {
     return damage - absorbed;
   }
 
-  /** Linh sủng đánh trúng yêu thú i. Không hút máu, không kích thiên phú của tu sĩ. */
+  /** Linh sủng đánh trúng yêu thú i. */
   petHit(i: number, petId: string, element: ElementId, coefficient: number): void {
+    this.sideHit(this.rngPet, i, petId, element, coefficient);
+  }
+
+  /** Đòn không phải thần thông của tu sĩ: không hút máu, không kích thiên phú. */
+  sideHit(rng: Rng, i: number, source: string, element: ElementId, coefficient: number): void {
     const m = this.monsterTypes[this.mtype[i] ?? 0];
     if (!this.malive[i] || !m) return;
-    const { damage: raw, crit } = hitDamage(this.rngPet, {
+    const { damage: raw, crit } = hitDamage(rng, {
       atk: this.baseStats.atk,
       coefficient: coefficient * Math.max(0, 1 + this.mods.might / 100),
       monsterDef: m.def,
@@ -564,7 +581,7 @@ export class World {
     });
     const damage = this.throughShield(i, raw);
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
-    this.damageBySkill.set(petId, (this.damageBySkill.get(petId) ?? 0) + damage);
+    this.damageBySkill.set(source, (this.damageBySkill.get(source) ?? 0) + damage);
     this.damageNumbers.push(
       this.mx[i] ?? 0,
       (this.my[i] ?? 0) - m.radius,
@@ -723,7 +740,7 @@ export class World {
     // Kẹt giữa hai vật cản thì đứng yên tại chỗ cũ. Mặt băng (Hàn Băng Cốc) có quán tính.
     const obs = this.obstacles;
     const hz = this.hazards;
-    const speed = this.moveSpeed * hz.playerSpeed();
+    const speed = this.moveSpeed * hz.playerSpeed() * this.procs.speed;
     hz.velocity(ix * speed, iy * speed, dt);
     if (obs.resolve(this.px + hz.vx * dt, this.py + hz.vy * dt, this.playerRadius)) {
       this.px = obs.x;
@@ -749,6 +766,7 @@ export class World {
     this.arsenal.update(dt);
     this.pets.update(dt);
     this.dao.update(dt, ix, iy);
+    this.procs.update(dt, ix, iy);
     this.encounters.update(dt);
     this.hazards.update(dt);
     if (!this.status && this.clock > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
@@ -979,9 +997,11 @@ export class World {
     if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
     const affinity = element ? AFFINITY[elementMatchup(this.element, element)].taken : 1;
     const taken = damageAfterArmor(dmg * this.rules.damageMult * affinity, this.mods.armor);
-    this.hp -= Math.max(1, this.dao.soften(taken * this.damageTakenMult, telegraphed));
+    const hurt = Math.max(1, this.dao.soften(taken * this.damageTakenMult, telegraphed));
+    this.hp -= this.procs.absorb(hurt);
     this.hitsTaken++;
     this.dao.onHurt();
+    this.procs.onHurt();
     this.checkDeath();
   }
 
@@ -1009,11 +1029,29 @@ export class World {
   /** Dịch chuyển người chơi (khe không gian), tránh rơi vào vật cản. */
   teleport(x: number, y: number): void {
     this.fx.push(this.fxIndex("poof"), this.px, this.py, 24);
-    if (this.obstacles.resolve(x, y, this.playerRadius)) {
-      this.px = this.obstacles.x;
-      this.py = this.obstacles.y;
-    }
+    this.slideTo(x, y);
     this.fx.push(this.fxIndex("poof"), this.px, this.py, 24);
+  }
+
+  /** Đặt người chơi vào chỗ gần nhất không vướng vật cản. */
+  slideTo(x: number, y: number): void {
+    if (!this.obstacles.resolve(x, y, this.playerRadius)) return;
+    this.px = this.obstacles.x;
+    this.py = this.obstacles.y;
+  }
+
+  /** Một yêu thú bất kỳ trên màn hình, -1 nếu không có. */
+  randomVisible(rng: Rng): number {
+    if (this.alive === 0) return -1;
+    let i = rng.int(0, this.capacity - 1);
+    for (let k = 0; k < this.capacity; k++, i = (i + 1) % this.capacity)
+      if (
+        this.malive[i] &&
+        Math.abs((this.mx[i] ?? 0) - this.px) <= this.viewW / 2 &&
+        Math.abs((this.my[i] ?? 0) - this.py) <= this.viewH / 2
+      )
+        return i;
+    return -1;
   }
 
   /** Đòn của giới (sét) trúng yêu thú: thường mất `fraction` máu tối đa, tinh anh và boss một phần mười. */
@@ -1152,6 +1190,7 @@ export class World {
       this.xp -= need;
       this.level++;
       this.pendingLevelUps += this.dao.picksAt(this.level);
+      this.procs.onLevelUp();
     }
   }
 

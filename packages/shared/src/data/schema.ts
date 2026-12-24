@@ -660,6 +660,58 @@ export const SecretEffect = z.discriminatedUnion("kind", [
 ]);
 export type SecretEffect = z.infer<typeof SecretEffect>;
 
+/** Lúc công pháp tự kích hoạt trong trận. `sec` ở hurt và low là thời gian hồi. */
+export const ProcWhen = z.discriminatedUnion("on", [
+  z.object({ on: z.literal("every"), sec: z.number().positive() }),
+  z.object({ on: z.literal("hurt"), sec: z.number().positive() }),
+  z.object({ on: z.literal("low"), below: z.number().min(0).max(1), sec: z.number().positive() }),
+  /** Đi liên tục đủ `sec` giây. */
+  z.object({ on: z.literal("move"), sec: z.number().positive() }),
+  z.object({ on: z.literal("kills"), count: z.number().int().min(1) }),
+  z.object({ on: z.literal("levelUp") }),
+]);
+export type ProcWhen = z.infer<typeof ProcWhen>;
+
+const ProcRadius = z.number().positive();
+/** Việc công pháp làm khi kích hoạt. `damage` là hệ số công lực, `pct` là phần trăm. */
+export const ProcAct = z.discriminatedUnion("do", [
+  /** Vòng nổ quanh người; `damage` 0 là chỉ khống chế. */
+  z.object({
+    do: z.literal("blast"),
+    radius: ProcRadius,
+    damage: z.number().min(0),
+    slowPct: z.number().min(0).max(90).default(0),
+    stunSec: z.number().min(0).default(0),
+  }),
+  /** Giáng xuống `count` yêu thú ngẫu nhiên trên màn hình. */
+  z.object({
+    do: z.literal("strike"),
+    count: z.number().int().min(1),
+    radius: ProcRadius,
+    damage: z.number().positive(),
+    slowPct: z.number().min(0).max(90).default(0),
+  }),
+  z.object({ do: z.literal("heal"), pct: z.number().positive() }),
+  /** Khiên bằng `pct` sinh lực tối đa, tan sau `sec` giây. */
+  z.object({ do: z.literal("shield"), pct: z.number().positive(), sec: z.number().positive() }),
+  z.object({ do: z.literal("haste"), pct: z.number().positive(), sec: z.number().positive() }),
+  z.object({ do: z.literal("might"), pct: z.number().positive(), sec: z.number().positive() }),
+  z.object({ do: z.literal("magnet") }),
+  /** Dịch chuyển theo hướng đang đi, bất tử trong chốc lát. */
+  z.object({ do: z.literal("dash"), distance: z.number().positive() }),
+]);
+export type ProcAct = z.infer<typeof ProcAct>;
+
+export const TechniqueProc = z.object({
+  when: ProcWhen,
+  acts: z.array(ProcAct).min(1),
+  /** Hiệu ứng trong FX_MANIFEST: quanh người, hoặc ở chỗ giáng xuống với strike. */
+  fx: z.string(),
+  /** Hiệu ứng ở chỗ tới của dash. */
+  fxEnd: z.string().optional(),
+});
+export type TechniqueProc = z.infer<typeof TechniqueProc>;
+
 /** Độ mạnh vốn có của một quyển công pháp, tách với 7 phẩm chất. */
 export const TechniqueGrade = z.enum(["yeu", "thuong", "manh", "cuc"]);
 export type TechniqueGrade = z.infer<typeof TechniqueGrade>;
@@ -682,6 +734,8 @@ export const Technique = z
     skill: Id.optional(),
     /** Bí thuật. */
     secret: SecretEffect.optional(),
+    /** Tự kích hoạt trong trận; loại nào cũng có thể có, trừ Công kích đã có thần thông riêng. */
+    proc: TechniqueProc.optional(),
   })
   .refine((t) => (t.kind === "tam-phap") === (t.expPct !== undefined), {
     message: "chỉ tâm pháp mới có expPct, và tâm pháp phải có",
@@ -689,8 +743,11 @@ export const Technique = z
   .refine((t) => (t.kind === "cong-kich") === (t.elementDamage !== undefined), {
     message: "chỉ công kích mới có elementDamage, và công kích phải có",
   })
-  .refine((t) => (t.kind === "bi-thuat") === (t.secret !== undefined), {
-    message: "chỉ bí thuật mới có secret, và bí thuật phải có",
+  .refine((t) => (t.kind === "bi-thuat" ? !!t.secret !== !!t.proc : !t.secret), {
+    message: "bí thuật có đúng một trong secret và proc, loại khác không có secret",
+  })
+  .refine((t) => t.proc === undefined || t.kind !== "cong-kich", {
+    message: "công kích dùng thần thông riêng, không có proc",
   })
   .refine((t) => t.skill === undefined || t.kind === "cong-kich", {
     message: "chỉ công kích mới có thần thông riêng",

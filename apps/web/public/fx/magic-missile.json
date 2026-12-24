@@ -1,0 +1,106 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 39
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 0,
+    "y": 39,
+    "w": 124,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 39
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 78,
+    "w": 124,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 39
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "magic-missile.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 124,
+   "h": 117
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "magic-missile",
+    "from": 0,
+    "to": 2,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/magic-missile",
+   "name": "Magic missile",
+   "fps": 12,
+   "loop": false,
+   "frames": 3,
+   "frameSize": [
+    124,
+    39
+   ],
+   "pivot": [
+    12,
+    18
+   ],
+   "columns": 1,
+   "reach": 112
+  }
+ }
+}

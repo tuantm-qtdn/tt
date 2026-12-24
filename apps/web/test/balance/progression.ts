@@ -32,6 +32,7 @@ import {
   salvageYield,
   spawnBudget,
   gainTechniqueMastery,
+  type TechniqueGrade,
   techniqueLayerCost,
   techniqueMasteryGain,
 } from "@tt/shared";
@@ -231,7 +232,9 @@ export class Profile {
         for (const old of same) {
           const swapped = this.techniques.map((t) => (t === old ? cand : t));
           const lv1 = this.techniques.map((t) => (t === old ? { ...t, layer: 1 } : t));
-          if (power(this.stats({ techniques: swapped })) > power(this.stats({ techniques: lv1 }))) {
+          const worth = (list: EquippedTechnique[]) =>
+            power(this.stats({ techniques: list })) * list.reduce((k, t) => k * gradeWorth(t), 1);
+          if (worth(swapped) > worth(lv1)) {
             this.techniques = swapped;
             break;
           }
@@ -330,6 +333,16 @@ export function climb(p: Profile, zoneId: string, maxTries: number): number[] {
   }
   return out;
 }
+
+/** Người chơi thấy mức mạnh của chiêu ghi trên bí tịch, còn `power` chỉ nhìn chỉ số. */
+const GRADE_WORTH: Readonly<Record<TechniqueGrade, number>> = {
+  yeu: 0.8,
+  thuong: 1,
+  manh: 1.2,
+  cuc: 1.4,
+};
+const gradeWorth = (t: EquippedTechnique): number =>
+  GRADE_WORTH[GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.grade ?? "thuong"];
 
 /** Sức mạnh gộp: sát thương × sức chịu đòn, chỉ để so hai bộ đồ. */
 export function power(s: PlayerRunStats): number {

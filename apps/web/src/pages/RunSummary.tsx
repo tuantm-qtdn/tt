@@ -23,10 +23,11 @@ import { useStartRun } from "../api/start-run.ts";
 import { nextRun } from "../app/last-run.ts";
 import { selectCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
-import { PetIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { PetIcon, SkillIcon, SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 
 const TITLE = { victory: "Phá đảo", dead: "Tử trận", retreat: "Rút lui" } as const;
 const pet = (id: string) => PETS.find((p) => p.id === id);
+const book = (id: string) => GAME_DATA.techniques.find((t) => t.id === id);
 const cat = makeCatalog(GAME_DATA);
 
 const fmtTime = (sec: number) => {
@@ -138,8 +139,16 @@ export function RunSummary({
           <h3 className="m-0 text-xl text-muted">Sát thương</h3>
           {top.map(([id, v]) => (
             <div key={id} className="flex items-center gap-2 text-lg">
-              {pet(id) ? <PetIcon pet={id} /> : <SkillIcon skill={id} />}
-              <span className="flex-1">{cat.actives.get(id)?.name ?? pet(id)?.name ?? id}</span>
+              {pet(id) ? (
+                <PetIcon pet={id} />
+              ) : book(id) ? (
+                <TechniqueIcon technique={id} />
+              ) : (
+                <SkillIcon skill={id} />
+              )}
+              <span className="flex-1">
+                {cat.actives.get(id)?.name ?? pet(id)?.name ?? book(id)?.name ?? id}
+              </span>
               <span className="text-muted">{Math.round((v / total) * 100)}%</span>
             </div>
           ))}

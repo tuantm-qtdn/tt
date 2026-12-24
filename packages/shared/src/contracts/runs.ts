@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { QualityIdSchema } from "./common.ts";
-import { ElementId, Id, RunStat, SecretEffect } from "../data/schema.ts";
+import { ElementId, Id, RunStat, SecretEffect, TechniqueProc } from "../data/schema.ts";
 import { ItemView } from "./items.ts";
 import { RunPet } from "./pets.ts";
 import { RunResult } from "./run.ts";
@@ -94,6 +94,7 @@ export const PlayerRunStatsSchema = z.object({
       ]),
     )
     .default([]),
+  procs: z.array(TechniqueProc.extend({ techniqueId: Id, element: ElementId })).default([]),
   extraRerolls: z.number().int().min(0).default(0),
   extraBanishes: z.number().int().min(0).default(0),
   extraChoices: z.number().int().min(0).default(0),
