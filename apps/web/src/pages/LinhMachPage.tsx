@@ -1,9 +1,9 @@
 import { GAME_DATA, metaBlocker, metaCost, metaSpent, type MetaNode } from "@tt/shared";
 import { useState } from "react";
-import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -87,19 +87,11 @@ export function LinhMachPage() {
 
   return (
     <div className="flex h-full min-h-[480px] flex-col gap-2 p-3 pb-0">
-      <header className="flex items-center gap-3">
-        <h1 className="m-0 whitespace-nowrap text-2xl font-normal text-gold">
-          <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
-            ‹{" "}
-          </Link>
-          Linh mạch
-        </h1>
-        <div className="flex-1">
+      <PageHeader title="Linh mạch">
+        <div className="flex w-16 shrink-0 flex-col gap-1 text-center text-lg leading-none text-muted">
+          {bought}/{total}
           <ProgressBar value={bought / total} label="Linh mạch đã khai" color="var(--color-qi)" />
         </div>
-        <span className="text-lg text-muted">
-          {bought}/{total}
-        </span>
         <Button
           className="px-2! text-lg!"
           disabled={busy || bought === 0}
@@ -107,7 +99,7 @@ export function LinhMachPage() {
         >
           Tẩy tủy
         </Button>
-      </header>
+      </PageHeader>
       {asking ? (
         <Card className="flex flex-col gap-2 text-lg">
           <p className="m-0">

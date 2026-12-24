@@ -43,22 +43,23 @@ export const MODES: readonly {
 export const modeName = (id: string): string =>
   MODES.find((m) => m.id === id)?.name ?? difficultyOf(id)?.name ?? id;
 
-const x = (v: number) => `×${(Math.round(v * 100) / 100).toLocaleString("vi-VN")}`;
+/** Hệ số, viết với dấu phẩy: ×0,6. */
+export const times = (v: number) => `×${(Math.round(v * 100) / 100).toLocaleString("vi-VN")}`;
 
 /** Các dòng mô tả quy tắc khác Lịch luyện. */
 export function rulesText(r: ModeRules): string[] {
   const out: string[] = [];
-  if (r.hpMult !== 1) out.push(`Máu yêu thú ${x(r.hpMult)}`);
-  if (r.damageMult !== 1) out.push(`Sát thương yêu thú ${x(r.damageMult)}`);
-  if (r.speedMult !== 1) out.push(`Tốc độ yêu thú ${x(r.speedMult)}`);
-  if (r.densityMult !== 1) out.push(`Mật độ ${x(r.densityMult)}`);
+  if (r.hpMult !== 1) out.push(`Máu yêu thú ${times(r.hpMult)}`);
+  if (r.damageMult !== 1) out.push(`Sát thương yêu thú ${times(r.damageMult)}`);
+  if (r.speedMult !== 1) out.push(`Tốc độ yêu thú ${times(r.speedMult)}`);
+  if (r.densityMult !== 1) out.push(`Mật độ ${times(r.densityMult)}`);
   if (r.eliteExtra > 0) out.push(`Mỗi đợt thêm ${r.eliteExtra} tinh anh`);
   if (r.bossCooldownMult < 1)
     out.push(`Boss ra đòn nhanh hơn ${Math.round((1 / r.bossCooldownMult - 1) * 100)}%`);
   if (r.endless) out.push("Không giới hạn thời gian");
   else if (r.durationSec !== null) out.push(`${Math.round(r.durationSec / 60)} phút`);
   if (r.rewardMult === 0) out.push("Không thưởng");
-  else if (r.rewardMult !== 1) out.push(`Thưởng ${x(r.rewardMult)}`);
+  else if (r.rewardMult !== 1) out.push(`Thưởng ${times(r.rewardMult)}`);
   if (r.lootLuck > 0) out.push(`Cơ duyên khi rơi đồ +${r.lootLuck}`);
   if (r.itemLevelBonus > 0) out.push(`Đồ rơi cao hơn ${r.itemLevelBonus} cấp`);
   return out;

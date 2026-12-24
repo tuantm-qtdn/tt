@@ -1,7 +1,7 @@
 import { GAME_DATA, type RecordsView, towerFloorNo, towerStage } from "@tt/shared";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { api } from "../api/client.ts";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { modeName } from "./mode-text.ts";
@@ -31,12 +31,7 @@ export function KyLucPage() {
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <h1 className="m-0 text-3xl text-gold">
-        <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
-          ‹{" "}
-        </Link>
-        Kỷ lục
-      </h1>
+      <PageHeader title="Kỷ lục" />
       {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
       {!rec ? (
         error ? null : (

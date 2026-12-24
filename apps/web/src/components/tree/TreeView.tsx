@@ -100,10 +100,10 @@ export function TreeView({
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
   return (
-    <div className={`relative min-h-64 ${className}`}>
+    <div className={`flex min-h-64 gap-2 ${className}`}>
       <div
         ref={box}
-        className="px-frame absolute inset-0 touch-none overflow-hidden bg-panel-2 select-none"
+        className="px-frame relative min-w-0 flex-1 touch-none overflow-hidden bg-panel-2 select-none"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -192,7 +192,7 @@ export function TreeView({
           })}
         </div>
       </div>
-      <div className="absolute right-2 bottom-2 flex flex-col gap-2">
+      <div className="flex shrink-0 flex-col justify-end gap-2">
         <button
           type="button"
           aria-label="Phóng to"

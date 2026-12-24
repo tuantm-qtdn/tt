@@ -1,7 +1,7 @@
 import type { JournalEntry } from "@tt/shared";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { api } from "../api/client.ts";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { journalLine, type Tone } from "./journal-text.ts";
 
@@ -35,12 +35,7 @@ export function NhatKyPage() {
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <h1 className="m-0 text-3xl text-gold">
-        <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
-          ‹{" "}
-        </Link>
-        Nhật ký
-      </h1>
+      <PageHeader title="Nhật ký" />
       {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
       {!list && !error ? <p className="m-0 text-lg text-muted">Đang tải…</p> : null}
       {list && rows.length === 0 ? (

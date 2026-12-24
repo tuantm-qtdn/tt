@@ -12,11 +12,11 @@ import {
   tierText,
 } from "@tt/shared";
 import { useState } from "react";
-import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -80,17 +80,11 @@ export function ThanhTuuPage() {
   return (
     <div className="flex flex-col gap-3 p-4">
       {claims > 0 ? <ClaimBurst key={claims} /> : null}
-      <header className="flex items-baseline justify-between">
-        <h1 className="m-0 text-3xl text-gold">
-          <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
-            ‹{" "}
-          </Link>
-          Thành tựu
-        </h1>
+      <PageHeader title="Thành tựu">
         <span className="text-lg text-muted">
           {done}/{TOTAL_TIERS} mốc
         </span>
-      </header>
+      </PageHeader>
       {/* Dính trên đầu để thấy kết quả khi bấm nhận ở cuối danh sách. */}
       {ready > 0 || msg ? (
         <div className="sticky top-0 z-10 flex flex-col gap-2 bg-ink py-2">

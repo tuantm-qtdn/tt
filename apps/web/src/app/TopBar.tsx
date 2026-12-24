@@ -36,24 +36,29 @@ export function TopBar({ player }: { player: Player }) {
         <CharacterIcon character={me.id} />
       </Link>
       <div className="min-w-0 flex-1 leading-none">
-        <div className="truncate text-xl leading-none text-gold">{player.name}</div>
-        <div className="mt-0.5 truncate text-base leading-none text-muted">
-          {GAME_DATA.characters.find((c) => c.id === me.id)?.name} · {REALMS[me.realmLevel]?.name}
+        <div className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-xl leading-none text-gold">
+            {player.name}
+          </span>
+          {CURRENCIES.map(([code, name]) => {
+            const n = player.currencies[code] ?? 0;
+            return (
+              <span
+                key={code}
+                title={`${name}: ${n.toLocaleString("vi-VN")}`}
+                className="px-inset flex h-7 shrink-0 items-center gap-1 px-1 text-lg"
+              >
+                <SmallIcon icon={code} label={name} />
+                {shortNumber(n)}
+              </span>
+            );
+          })}
+        </div>
+        {/* Dòng riêng hết bề ngang, để tên cảnh giới dài không bị cắt trên máy hẹp. */}
+        <div className="truncate text-base leading-none text-muted">
+          {REALMS[me.realmLevel]?.name}
         </div>
       </div>
-      {CURRENCIES.map(([code, name]) => {
-        const n = player.currencies[code] ?? 0;
-        return (
-          <span
-            key={code}
-            title={`${name}: ${n.toLocaleString("vi-VN")}`}
-            className="px-inset flex h-7 items-center gap-1 px-1 text-lg"
-          >
-            <SmallIcon icon={code} label={name} />
-            {shortNumber(n)}
-          </span>
-        );
-      })}
     </header>
   );
 }

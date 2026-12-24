@@ -14,10 +14,11 @@ import {
   type Recipe,
 } from "@tt/shared";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 import { herbName, pillEffectText } from "./pill-text.ts";
@@ -111,12 +112,7 @@ export function LuyenDanPage() {
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <header className="flex items-baseline justify-between gap-2">
-        <h1 className="m-0 text-3xl text-gold">Luyện đan</h1>
-        <Link to="/" className="text-lg text-muted">
-          ← Động phủ
-        </Link>
-      </header>
+      <PageHeader title="Luyện đan" />
       <Card className="flex flex-col gap-1 text-lg">
         <span>
           Đan thuật cấp <span className="text-gold">{level}</span>

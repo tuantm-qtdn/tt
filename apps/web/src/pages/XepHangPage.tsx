@@ -1,7 +1,7 @@
 import { GAME_DATA, type LeaderboardId, type LeaderboardView, REALMS } from "@tt/shared";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { api } from "../api/client.ts";
+import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
 import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
@@ -56,12 +56,7 @@ export function XepHangPage() {
   const rows = view?.board === board ? view.rows : null;
   return (
     <div className="flex flex-col gap-3 p-4">
-      <h1 className="m-0 text-3xl text-gold">
-        <Link to="/" className="text-muted no-underline" aria-label="Quay lại Động phủ">
-          ‹{" "}
-        </Link>
-        Xếp hạng
-      </h1>
+      <PageHeader title="Xếp hạng" />
       <Segmented
         label="Bảng xếp hạng"
         options={BOARDS.map((b) => [b.id, b.label] as const)}
@@ -93,9 +88,20 @@ export function XepHangPage() {
                     {r.name}
                     {r.me ? <span className="text-gold"> (bạn)</span> : null}
                   </div>
-                  <div className="truncate text-base text-muted">{detail(r)}</div>
+                  <div className="text-base leading-tight text-muted">
+                    {detail(r)}
+                    {board === "canh-gioi" ? (
+                      <>
+                        {" · "}
+                        <span className="text-jade">{scoreText(board, r)}</span>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
-                <span className="shrink-0 text-right text-jade">{scoreText(board, r)}</span>
+                {/* Tên cảnh giới dài nên nằm ở dòng dưới, nhường chỗ cho đạo hiệu. */}
+                {board === "canh-gioi" ? null : (
+                  <span className="shrink-0 text-right text-jade">{scoreText(board, r)}</span>
+                )}
               </Card>
             </li>
           ))}

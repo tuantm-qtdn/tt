@@ -27,7 +27,7 @@ import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
 import { PetRow } from "./LinhSungPage.tsx";
-import { MODES, rulesText } from "./mode-text.ts";
+import { MODES, rulesText, times } from "./mode-text.ts";
 import { TamMa } from "./TamMa.tsx";
 import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 
@@ -145,14 +145,6 @@ export function VaoTranPage() {
         {rules.length > 0 ? <p className="m-0 text-lg text-gold">{rules.join(" · ")}</p> : null}
       </section>
 
-      {mode === "ngay" ? null : (
-        <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
-          <CharacterPicker player={player} against={target?.element} />
-          <CharacterNote id={characterId} />
-          {summary ? <LucChienBar {...summary} /> : null}
-        </section>
-      )}
-
       {mode === "ngay" ? (
         <DailyCard daily={daily} />
       ) : mode === "leo-thap" ? (
@@ -184,6 +176,14 @@ export function VaoTranPage() {
         </StagePicker>
       )}
       {mode === "tu-tao" ? <CustomForm value={custom} onChange={setCustom} /> : null}
+
+      {mode === "ngay" ? null : (
+        <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
+          <CharacterPicker player={player} against={target?.element} />
+          <CharacterNote id={characterId} />
+          {summary ? <LucChienBar {...summary} /> : null}
+        </section>
+      )}
 
       <PetRow
         pets={player.pets}
@@ -257,9 +257,9 @@ const SLIDERS: readonly {
   step: number;
   fmt: (v: number) => string;
 }[] = [
-  { key: "hpMult", label: "Máu yêu thú", min: 0.25, max: 5, step: 0.25, fmt: (v) => `×${v}` },
-  { key: "speedMult", label: "Tốc độ yêu thú", min: 0.5, max: 2, step: 0.1, fmt: (v) => `×${v}` },
-  { key: "densityMult", label: "Mật độ", min: 0.25, max: 5, step: 0.25, fmt: (v) => `×${v}` },
+  { key: "hpMult", label: "Máu yêu thú", min: 0.25, max: 5, step: 0.25, fmt: times },
+  { key: "speedMult", label: "Tốc độ yêu thú", min: 0.5, max: 2, step: 0.1, fmt: times },
+  { key: "densityMult", label: "Mật độ", min: 0.25, max: 5, step: 0.25, fmt: times },
   {
     key: "durationSec",
     label: "Thời lượng",

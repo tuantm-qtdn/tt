@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import type { SheetSource } from "@tt/shared";
+import { useEffect, useMemo, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { audio } from "../audio/audio.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
+import { clearInventory, useInventory } from "../api/inventory.ts";
+import { upgradesFor } from "../components/ui/LucChien.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { ChonDaoChung, nextDaoChoice } from "../pages/DaoChungPage.tsx";
 import { CreatePlayerScreen, LoginScreen, OfflineScreen } from "../pages/GateScreens.tsx";
@@ -20,13 +23,37 @@ export function MobileLayout() {
       <main className="flex-1 overflow-y-auto pb-6">
         <Gate />
       </main>
-      <BottomNav player={player} />
+      {player ? <BottomNav player={player} /> : null}
     </div>
   );
 }
 
-function BottomNav({ player }: { player: Player | null }) {
+/** Việc đang chờ của tu sĩ đang chọn ở từng tab, để hiện chấm đỏ; cùng nguồn với màn Vào trận. */
+function useTabTodo(player: Player, character: string): Record<string, string | undefined> {
+  const { items, load } = useInventory();
+  const { pathname } = useLocation();
+  // Mở rương, nhận thưởng... cũng thêm đồ, nên hồ sơ đổi thì tải lại. Hành trang tự tải sau mỗi lệnh.
+  const own = pathname === "/hanh-trang";
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else if (!own) void load();
+  }, [player, own, load]);
+  useEffect(() => clearInventory, []);
+  return useMemo(() => {
+    const todo = (source: SheetSource) =>
+      upgradesFor(player, character, items ?? []).find((u) => u.source === source)?.text;
+    return {
+      "/tu-si": hasMeridianPoints(player) ? "có điểm kinh mạch chưa dùng" : undefined,
+      "/hanh-trang": todo("gear"),
+      "/cong-phap": todo("techniques"),
+    };
+  }, [player, character, items]);
+}
+
+function BottomNav({ player }: { player: Player }) {
   const character = useSelectedCharacter(player);
+  const todo = useTabTodo(player, character);
   return (
     <nav
       aria-label="Điều hướng chính"
@@ -59,10 +86,10 @@ function BottomNav({ player }: { player: Player | null }) {
             <CharacterIcon character={character} />
           )}
           {tab.label}
-          {tab.path === "/tu-si" && player && hasMeridianPoints(player) ? (
+          {todo[tab.path] ? (
             <span
               role="img"
-              aria-label="Có điểm kinh mạch chưa dùng"
+              aria-label={todo[tab.path]}
               className="absolute right-3 top-2 size-2.5 bg-cinnabar"
             />
           ) : null}

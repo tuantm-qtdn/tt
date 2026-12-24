@@ -130,7 +130,7 @@ export function LucChienBar({
     <div className="flex flex-col gap-2">
       <Link
         to="/tu-si"
-        className="px-inset flex min-h-11 items-center justify-between gap-2 px-2.5 text-lg text-text no-underline"
+        className="px-inset flex min-h-11 flex-wrap content-center items-center justify-between gap-x-2 px-2.5 text-lg text-text no-underline"
       >
         <span className="whitespace-nowrap text-gold">Lực chiến {vn(sheet.power)}</span>
         <span className="whitespace-nowrap text-base text-muted">
@@ -138,17 +138,25 @@ export function LucChienBar({
         </span>
       </Link>
       {upgrades.length > 0 ? (
-        <nav aria-label="Còn nâng được" className="flex flex-wrap gap-1.5">
-          {upgrades.map((u) => (
-            <Link
-              key={u.to}
-              to={u.to}
-              className="px-frame flex min-h-11 items-center bg-panel-2 px-2.5 text-base leading-none text-jade no-underline"
-            >
-              {u.source === "realm" ? u.text : `${SOURCE_NAME[u.source]}: ${u.text}`} ›
-            </Link>
-          ))}
-        </nav>
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between px-2.5 text-lg text-jade [&::-webkit-details-marker]:hidden">
+            Còn {upgrades.length} chỗ nâng được
+            <span aria-hidden className="text-muted in-open:rotate-180">
+              ▾
+            </span>
+          </summary>
+          <nav aria-label="Còn nâng được" className="flex flex-wrap gap-1.5">
+            {upgrades.map((u) => (
+              <Link
+                key={u.to}
+                to={u.to}
+                className="px-frame flex min-h-11 items-center bg-panel-2 px-2.5 text-base leading-none text-jade no-underline"
+              >
+                {u.source === "realm" ? u.text : `${SOURCE_NAME[u.source]}: ${u.text}`} ›
+              </Link>
+            ))}
+          </nav>
+        </details>
       ) : null}
     </div>
   );

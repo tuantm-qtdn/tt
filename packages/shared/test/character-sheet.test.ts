@@ -5,6 +5,8 @@ import {
   GAME_DATA,
   GameState,
   gearWith,
+  generateItem,
+  Rng,
   SHEET_STATS,
   type SheetItem,
 } from "../src/index.ts";
@@ -88,5 +90,19 @@ describe("bảng chỉ số tu sĩ", () => {
         GAME_DATA,
       ),
     ).toEqual([]);
+  });
+
+  it("mặc xong các món gợi ý thì không còn món nào tốt hơn", () => {
+    const rng = Rng.fromSeed("mac-nhanh");
+    const bag: SheetItem[] = Array.from({ length: 80 }, (_, i) => ({
+      ...generateItem(rng, { quality: "linh", itemLevel: 40 }),
+      id: String(i),
+      enhanceLevel: 0,
+      equippedBy: null,
+    }));
+    const picks = new Set(bestUpgrades(player, "kiem-tu", bag, GAME_DATA).map((i) => i.id));
+    expect(picks.size).toBeGreaterThan(5);
+    const after = bag.map((i) => (picks.has(i.id) ? { ...i, equippedBy: "kiem-tu" } : i));
+    expect(bestUpgrades(player, "kiem-tu", after, GAME_DATA)).toEqual([]);
   });
 });
