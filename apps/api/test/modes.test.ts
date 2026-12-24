@@ -1,4 +1,4 @@
-import { GAME_DATA, modeRules, type RunResult, TOWER } from "@tt/shared";
+import { GAME_DATA, cultivationMultOf, modeRules, type RunResult, TOWER } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { players, zoneProgress } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
@@ -73,6 +73,12 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
     expect(first.out.firstClear).toEqual({ insight: 10, spiritStones: 500 });
     const again = await play(at("tam-ma"), won);
     expect(again.out.firstClear).toBeNull();
+    const plain = await play(at("thuong"), won);
+    // Cùng kết quả thì tu vi chỉ khác nhau ở số nhân tu vi của độ khó.
+    expect(again.out.rewards.cultivationExp / plain.out.rewards.cultivationExp).toBeCloseTo(
+      cultivationMultOf(modeRules("tam-ma")),
+      1,
+    );
     const next = await play(at("tuyet-dia"));
     expect(next.run.rules).toMatchObject({ eliteExtra: 1, itemLevelBonus: 2 });
     expect(next.out.firstClear).toBeNull();

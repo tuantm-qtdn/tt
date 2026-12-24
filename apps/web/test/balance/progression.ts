@@ -27,6 +27,7 @@ import {
   modeRules,
   pendingDaoSeeds,
   modeZone,
+  cultivationMultOf,
   NORMAL_RULES,
   type RunMode,
   type RunResult,
@@ -209,7 +210,7 @@ export class Profile {
     const g = gainCultivation(
       this.realm,
       this.exp,
-      Math.round(r.cultivationExp * rules.rewardMult),
+      Math.round(r.cultivationExp * cultivationMultOf(rules)),
       REALMS,
     );
     this.realm = g.realmLevel;

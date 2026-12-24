@@ -38,6 +38,8 @@ export const ModeRules = z.object({
   /** Nhân thưởng sau trận; 0 là trận luyện tập không thưởng. */
   rewardMult: z.number().min(0).max(5),
   // Các trường dưới có default để trận lưu trước khi có độ khó vẫn đọc được.
+  /** Nhân riêng tu vi, thay cho rewardMult; null là theo rewardMult. */
+  cultivationMult: z.number().min(0).max(5).nullable().default(null),
   /** Nhân thời gian nghỉ giữa hai đòn của boss; nhỏ hơn 1 là đánh dồn hơn. */
   bossCooldownMult: z.number().min(0.25).max(2).default(1),
   /** Thêm ngần này con vào mỗi đợt tinh anh. */

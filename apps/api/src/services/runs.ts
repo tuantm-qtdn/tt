@@ -26,6 +26,7 @@ import {
   type CustomRules,
   type DailyView,
   ModeRules,
+  cultivationMultOf,
   NORMAL_RULES,
   dailyChallenge,
   modeRules,
@@ -393,7 +394,7 @@ export async function endRun(
     const mult = rules.rewardMult;
     const rewards = {
       ...raw,
-      cultivationExp: Math.round(raw.cultivationExp * mult),
+      cultivationExp: Math.round(raw.cultivationExp * cultivationMultOf(rules)),
       spiritStones: Math.round(raw.spiritStones * mult),
       insight: Math.round(raw.insight * mult),
     };

@@ -13,13 +13,21 @@ export interface Difficulty {
 /**
  * Bốn bậc độ khó xếp từ dễ tới khó. Tâm ma có từ trước nên giữ mã cũ: hồ sơ đã phá đảo Tâm ma thì
  * mở luôn bậc kế. Số nhân chọn bằng bot, kiểm tra ở apps/web/test/balance.
+ * Tu vi nhân nhiều hơn các thưởng khác để cày giới cũ bằng độ khó cao lợi hơn đánh lại Lịch luyện.
  */
 export const DIFFICULTIES: readonly Difficulty[] = [
   {
     mode: "tam-ma",
     name: "Tâm ma",
     desc: "Yêu thú trâu và đau hơn hẳn, thưởng gấp rưỡi.",
-    rules: { hpMult: 1.4, damageMult: 1.25, rewardMult: 1.5, lootLuck: 5, itemLevelBonus: 1 },
+    rules: {
+      hpMult: 1.4,
+      damageMult: 1.25,
+      rewardMult: 1.5,
+      cultivationMult: 1.6,
+      lootLuck: 5,
+      itemLevelBonus: 1,
+    },
     firstClear: { insight: 10, spiritStones: 500 },
   },
   {
@@ -32,6 +40,7 @@ export const DIFFICULTIES: readonly Difficulty[] = [
       densityMult: 1.15,
       eliteExtra: 1,
       rewardMult: 1.9,
+      cultivationMult: 2.1,
       lootLuck: 10,
       itemLevelBonus: 2,
     },
@@ -49,6 +58,7 @@ export const DIFFICULTIES: readonly Difficulty[] = [
       eliteExtra: 1,
       bossCooldownMult: 0.8,
       rewardMult: 2.4,
+      cultivationMult: 2.7,
       lootLuck: 15,
       itemLevelBonus: 3,
     },
@@ -66,6 +76,7 @@ export const DIFFICULTIES: readonly Difficulty[] = [
       eliteExtra: 2,
       bossCooldownMult: 0.7,
       rewardMult: 3,
+      cultivationMult: 3.4,
       lootLuck: 20,
       itemLevelBonus: 4,
     },
