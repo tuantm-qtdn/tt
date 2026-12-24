@@ -8,6 +8,9 @@ describe("Nhật ký", () => {
     expect(journalLine(e("cultivation.breakthrough", { realmAfter: 9 }))?.text).toBe(
       "Đột phá thành công, lên Trúc Cơ Sơ kỳ!",
     );
+    expect(journalLine(e("cultivation.dao_seed", { seedId: "sat-dan" }))?.text).toBe(
+      "Ngưng tụ Đạo chủng Sát Đan.",
+    );
     expect(
       journalLine(
         e("record.new", {

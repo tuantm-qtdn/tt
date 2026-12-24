@@ -13,6 +13,7 @@ import {
   scrollCode,
   computeRunRewards,
   computeStats,
+  pendingDaoSeeds,
   gainCultivation,
   makeCatalog,
   rewardSeed,
@@ -139,6 +140,13 @@ export async function startRun(
 ): Promise<ActiveRun> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
+    const owed = pendingDaoSeeds(p.daoSeeds, p.realmLevel, GAME_DATA)[0];
+    if (owed)
+      throw new AppError(
+        "DAO_SEED_PENDING",
+        409,
+        `Cần chọn Đạo chủng ${owed.realm.majorName} trước khi vào trận`,
+      );
     // Thử thách ngày: giới, tu sĩ, seed và quy tắc do server bốc theo ngày (mục 1.8c).
     let req = input;
     let seed = randomSeed;
@@ -209,6 +217,7 @@ export async function startRun(
         gear,
         techniques: await equippedTechniques(tx, p.id),
         meta: await ownedMeta(tx, p.id),
+        daoSeeds: p.daoSeeds,
         meridians: { characterId: req.characterId, opened: openedMeridians(ch.meridians) },
         daoTam: { characterId: req.characterId, done: doneDao(ch.daoHeart) },
         spiritRoot: StoredSpiritRoot.parse(p.spiritRoot).elements,

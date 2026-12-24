@@ -436,7 +436,7 @@ export class Encounters {
     const w = this.w;
     const s = w.data.runRules.shrines;
     this.shrineState = "none";
-    this.nextShrineAt = w.t + s.everySec;
+    this.nextShrineAt = w.t + s.everySec * w.dao.shrineWait;
     if (!won) {
       this.lastShrineResult = "Linh đàn: thất bại";
       w.notice = this.lastShrineResult;

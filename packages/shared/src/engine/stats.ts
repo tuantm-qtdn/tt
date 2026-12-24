@@ -1,6 +1,7 @@
 import type { GameData } from "../data/index.ts";
 import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
 import { meridianStats } from "./meridians.ts";
+import { activeDaoSeeds } from "./dao-seeds.ts";
 import { daoStats } from "./dao-tam.ts";
 import { metaEffects, type OwnedMeta } from "./meta.ts";
 import { type EquippedTechnique, type ResolvedSecret, techniqueEffects } from "./techniques.ts";
@@ -48,6 +49,8 @@ export interface PlayerRunStats {
   readonly stonesPct: number;
   readonly insightPct: number;
   readonly extraHerbs: number;
+  /** Đạo chủng có hiệu lực trong trận. */
+  readonly daoSeeds: readonly string[];
 }
 
 /** Một món đang mặc, đủ để tính chỉ số. */
@@ -74,6 +77,8 @@ export interface StatsInput {
   readonly meridians?: { readonly characterId: string; readonly opened: readonly string[] };
   /** Thử thách Đạo tâm đã xong của tu sĩ vào trận: bonus nhỏ vĩnh viễn. */
   readonly daoTam?: { readonly characterId: string; readonly done: readonly string[] };
+  /** Đạo chủng đã chọn. */
+  readonly daoSeeds?: readonly string[];
 }
 
 /** Buff không phải đan cộng vào chỉ số nào. Buff đan tra trong đan phương. */
@@ -171,6 +176,21 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     if ((mods[k] ?? 0) > cap) mods[k] = cap;
   if (sum.def) mods.armor = Math.round(sum.def * DEF_TO_ARMOR * 10) / 10;
 
+  // Đạo chủng: phần chạy trong trận thì trận tự đọc từ mã, ở đây chỉ cộng phần thuộc chỉ số.
+  const seeds = activeDaoSeeds(input.daoSeeds ?? [], input.realmLevel, data);
+  const dao = { rerolls: 0, banishes: 0, choices: 0, startPicks: 0, stonesPct: 0, herbs: 0 };
+  for (const { effect: e } of seeds) {
+    if (e.kind === "tools") {
+      dao.rerolls += e.rerolls;
+      dao.banishes += e.banishes;
+    } else if (e.kind === "choices") dao.choices += e.extra;
+    else if (e.kind === "startPicks") dao.startPicks += e.picks;
+    else if (e.kind === "loot") {
+      dao.stonesPct += e.stonesPct;
+      dao.herbs += e.herbs;
+    }
+  }
+
   let damagePct = sum.might ?? 0;
   for (const b of input.buffs) if (BUFF_STAT[b.code] === "damagePct") damagePct += b.value;
 
@@ -195,16 +215,17 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
       meta.revivePct > 0
         ? [...tech.secrets, { kind: "revive", hpPct: meta.revivePct }]
         : tech.secrets,
-    extraRerolls: meta.rerolls,
-    extraBanishes: meta.banishes,
-    extraChoices: meta.choices,
-    startPicks: meta.startPicks,
+    extraRerolls: meta.rerolls + dao.rerolls,
+    extraBanishes: meta.banishes + dao.banishes,
+    extraChoices: meta.choices + dao.choices,
+    startPicks: meta.startPicks + dao.startPicks,
     bossDamage: meta.bossDamage,
     healPct: meta.healPct,
     wardSec: meta.wardSec,
-    stonesPct: meta.stonesPct,
+    stonesPct: meta.stonesPct + dao.stonesPct,
     insightPct: meta.insightPct,
-    extraHerbs: meta.extraHerbs,
+    extraHerbs: meta.extraHerbs + dao.herbs,
+    daoSeeds: seeds.map((s) => s.id),
   };
 }
 

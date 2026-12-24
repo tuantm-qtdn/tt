@@ -2,6 +2,7 @@ import {
   AbandonRunRequest,
   ClaimAchievementsRequest,
   BreakthroughRequest,
+  ChooseDaoSeedRequest,
   CreatePlayerRequest,
   ResetRequest,
   DevGrantRequest,
@@ -23,7 +24,7 @@ import { type Auth, LoginThrottle, SESSION_COOKIE } from "../auth.ts";
 import type { Db } from "../db/client.ts";
 import { AppError } from "../errors.ts";
 import { createPlayer, loadState, rerollSpiritRoot } from "../services/player.ts";
-import { doBreakthrough } from "../services/cultivation.ts";
+import { chooseDaoSeed, doBreakthrough } from "../services/cultivation.ts";
 import {
   enhanceItem,
   equip,
@@ -191,6 +192,11 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         const { pillQuality } = parse(BreakthroughRequest, req.body);
         const result = await doBreakthrough(deps.db, pillQuality, deps.seed());
         return ok({ result, state: await loadState(deps.db) });
+      });
+
+      api.post("/cultivation/dao-seed", async (req) => {
+        await chooseDaoSeed(deps.db, parse(ChooseDaoSeedRequest, req.body).seedId);
+        return ok(await loadState(deps.db));
       });
 
       api.get("/inventory", async (req) => {

@@ -104,7 +104,34 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     expect(result).toMatchObject({ success: true, realmBefore: 8, realmAfter: 9 });
     expect(s.player).toMatchObject({ realmLevel: 9, cultivationExp: 0 });
     expect(pills(s.player.stacks)[0]?.qty ?? 0).toBe(before - 1);
-    const lk = (await win()).run.stats.maxHp;
+    expect(s.player.daoSeeds).toEqual([]);
+    const blocked = await call("POST", "/runs", {
+      zoneId: "thanh-van-son",
+      characterId: "kiem-tu",
+    });
+    expect(blocked.json()).toMatchObject({ error: { code: "DAO_SEED_PENDING" } });
+    const early = await call("POST", "/cultivation/dao-seed", { seedId: "sat-dan" });
+    expect(early.json()).toMatchObject({ error: { code: "DAO_SEED_NOT_OFFERED" } });
+    const chosen = await call("POST", "/cultivation/dao-seed", { seedId: "kiem-y-dao-co" });
+    expect(chosen.json().data.player.daoSeeds).toEqual(["kiem-y-dao-co"]);
+    // Mỗi cảnh giới chỉ chọn một lần, không đổi được.
+    const again = await call("POST", "/cultivation/dao-seed", { seedId: "dan-khi-dao-co" });
+    expect(again.json()).toMatchObject({ error: { code: "DAO_SEED_NOT_OFFERED" } });
+    const next = (await win()).run;
+    expect(next.stats.daoSeeds).toEqual(["kiem-y-dao-co"]);
+    const lk = next.stats.maxHp;
     expect(lk).toBeGreaterThan(Math.round(100 * REALMS[8]!.statMultiplier));
+  });
+
+  it("hồ sơ lên cao từ trước khi có Đạo chủng: chọn bù từng cảnh giới rồi mới vào trận được", async () => {
+    await database.db.update(players).set({ realmLevel: 17, daoSeeds: [] });
+    const enter = () => call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" });
+    for (const seedId of ["ban-thach-dao-co", "bao-dan", "than-thuc"]) {
+      expect((await enter()).json()).toMatchObject({ error: { code: "DAO_SEED_PENDING" } });
+      expect((await call("POST", "/cultivation/dao-seed", { seedId })).statusCode).toBe(200);
+    }
+    const run = (await enter()).json().data;
+    expect(run.stats.daoSeeds).toEqual(["ban-thach-dao-co", "bao-dan", "than-thuc"]);
+    expect(run.stats.extraRerolls).toBe(2);
   });
 });

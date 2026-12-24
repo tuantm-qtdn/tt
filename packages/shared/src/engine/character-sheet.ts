@@ -62,6 +62,7 @@ export function statsInputOf(
     meta: player.meta,
     meridians: { characterId, opened: row?.meridians ?? [] },
     daoTam: { characterId, done: row?.daoTam ?? [] },
+    daoSeeds: player.daoSeeds,
   };
 }
 

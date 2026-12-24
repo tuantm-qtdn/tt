@@ -64,6 +64,10 @@ export function journalLine(e: JournalEntry): JournalLine | null {
         text: `Đột phá thất bại, mất ${vn(num(p.lostExp))} tu vi, bị Tâm ma quấy nhiễu.`,
         tone: "red",
       };
+    case "cultivation.dao_seed": {
+      const s = GAME_DATA.daoSeeds.find((x) => x.id === p.seedId);
+      return { text: `Ngưng tụ Đạo chủng ${s?.name ?? str(p.seedId)}.`, tone: "gold" };
+    }
     case "run.finished":
     case "run.abandoned": {
       const r = obj(p.rewards);

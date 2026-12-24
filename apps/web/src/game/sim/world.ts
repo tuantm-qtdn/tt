@@ -38,6 +38,7 @@ import {
   type Zone,
 } from "@tt/shared";
 import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
+import { DaoSeeds } from "./dao-seeds.ts";
 import { Encounters } from "./encounters.ts";
 import { Hazards } from "./hazards.ts";
 import { DamageQueue, FxQueue } from "./events.ts";
@@ -84,6 +85,8 @@ export class World {
   private readonly rngSpawn: Rng;
   readonly rngMisc: Rng;
   readonly rngCombat: Rng;
+  /** Nhánh riêng cho Đạo chủng: có hay không thì yêu thú, đồ rơi vẫn ra như cũ. */
+  readonly rngDao: Rng;
   private readonly rngLevel: Rng;
   private readonly rngChest: Rng;
   readonly spawnRadius: number;
@@ -97,6 +100,7 @@ export class World {
   mods: RunModifiers;
   readonly arsenal: Arsenal;
   readonly encounters: Encounters;
+  readonly dao: DaoSeeds;
   readonly obstacles: Obstacles;
   readonly hazards: Hazards;
   /** Lựa chọn đang hiện trên bảng lên cấp; null là không mở bảng. */
@@ -235,6 +239,7 @@ export class World {
     this.rngSpawn = root.fork("spawn");
     this.rngMisc = root.fork("misc");
     this.rngCombat = root.fork("combat");
+    this.rngDao = root.fork("dao");
     this.rngLevel = root.fork("levelup");
     this.rngChest = root.fork("chest");
     this.viewW = start.viewW;
@@ -314,6 +319,8 @@ export class World {
 
     this.arsenal = new Arsenal(this);
     this.encounters = new Encounters(this);
+    this.dao = new DaoSeeds(this, this.baseStats.daoSeeds);
+    if (this.dao.rebirthPct > 0) this.revives.push(this.dao.rebirthPct);
     this.hazards = new Hazards(this, root.fork("hazard"));
     const rules = data.runRules;
     this.skills = {
@@ -352,7 +359,7 @@ export class World {
     mods.armor *= body;
     mods.regen *= body;
     if (this.encounters) mods.might += this.encounters.buffMight;
-    mods.might += this.baseStats.damagePct;
+    mods.might += this.baseStats.damagePct + this.dao.might;
     for (const [k, v] of Object.entries(this.baseStats.mods) as [keyof RunModifiers, number][])
       mods[k] += v;
     this.mods = mods;
@@ -505,19 +512,23 @@ export class World {
   /** Nhặt rương trên đất. Rương boss mở xong thì thắng trận. */
   collectChest(boss: boolean): void {
     this.chestsOpened++;
-    const out = this.openChest();
-    if (out.kind === "fused")
-      this.notice = `Dung hợp: ${this.cat.actives.get(out.fusion.result)?.name ?? out.fusion.result}`;
-    else if (out.kind === "upgraded") {
-      const name =
-        this.cat.actives.get(out.id)?.name ?? this.cat.passives.get(out.id)?.name ?? out.id;
-      this.notice = `Rương: ${name} lên cấp ${out.level}`;
-    } else this.notice = "Rương: đã đạt tối đa";
+    const first = this.chestText(this.openChest());
+    this.notice =
+      !boss && this.dao.chestAgain() ? `${first} · ${this.chestText(this.openChest())}` : first;
     // Thiên kiếp vô tận không kết thúc khi hạ boss: sống tiếp tới khi chết hoặc rút lui.
     if (boss && !this.rules.endless) {
       if (this.floors) this.floorsCleared = this.floors.length;
       this.status = "victory";
     }
+  }
+
+  private chestText(out: ChestOutcome): string {
+    if (out.kind === "fused")
+      return `Dung hợp: ${this.cat.actives.get(out.fusion.result)?.name ?? out.fusion.result}`;
+    if (out.kind !== "upgraded") return "Rương: đã đạt tối đa";
+    const name =
+      this.cat.actives.get(out.id)?.name ?? this.cat.passives.get(out.id)?.name ?? out.id;
+    return `Rương: ${name} lên cấp ${out.level}`;
   }
 
   get ended(): boolean {
@@ -592,6 +603,7 @@ export class World {
     this.rebuildHash();
     this.moveMonsters(dt);
     this.arsenal.update(dt);
+    this.dao.update(dt, ix, iy);
     this.encounters.update(dt);
     this.hazards.update(dt);
     if (!this.status && this.t > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
@@ -748,7 +760,11 @@ export class World {
       if (stunned) this.mstun[i] = (this.mstun[i] ?? 0) - dt;
       if (d > 0.001 && !stunned) {
         const sp =
-          m.speed * (this.mspeed[i] ?? 1) * this.rules.speedMult * this.hazards.monsterSpeed(x, y);
+          m.speed *
+          (this.mspeed[i] ?? 1) *
+          this.rules.speedMult *
+          this.hazards.monsterSpeed(x, y) *
+          this.dao.monsterSpeed(d, m.tier === "boss");
         x += (dx / d) * sp * dt;
         y += (dy / d) * sp * dt;
         this.mflip[i] = dx < 0 ? 1 : 0;
@@ -796,6 +812,7 @@ export class World {
     if (this.status) return;
     if (!telegraphed && this.invuln > 0) return;
     this.invuln = this.data.runRules.player.invulnSec;
+    if (this.dao.blocks()) return;
     if (this.ward > 0) {
       // Cương khí (Linh mạch) đỡ trọn một đòn rồi tụ lại.
       this.ward = 0;
@@ -804,17 +821,16 @@ export class World {
       return;
     }
     if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
-    this.hp -= Math.max(
-      1,
-      damageAfterArmor(dmg * this.rules.damageMult, this.mods.armor) * this.damageTakenMult,
-    );
+    const taken = damageAfterArmor(dmg * this.rules.damageMult, this.mods.armor);
+    this.hp -= Math.max(1, this.dao.soften(taken * this.damageTakenMult, telegraphed));
     this.hitsTaken++;
+    this.dao.onHurt();
     this.checkDeath();
   }
 
   /** Mất máu đều theo thời gian (vũng độc, thủy triều): không tính là trúng đòn, không bị né. */
   drainHp(amount: number): void {
-    if (this.status || amount <= 0) return;
+    if (this.status || amount <= 0 || this.dao.guarding) return;
     this.hp -= amount * this.damageTakenMult;
     this.checkDeath();
   }
@@ -824,6 +840,7 @@ export class World {
     if (revive !== undefined) {
       this.hp = (this.maxHp * revive) / 100;
       this.notice = "Niết bàn: hồi sinh!";
+      this.dao.onRevive();
     }
     if (this.hp <= 0) {
       this.hp = 0;
@@ -899,6 +916,7 @@ export class World {
     this.freeMonsters[this.freeMonsterTop++] = i;
     if (!m) return;
     const minion = this.mminion[i] === 1;
+    this.dao.onKill(m, this.mx[i] ?? 0, this.my[i] ?? 0, minion);
     if (m.tier === "normal") {
       this.aliveNormal--;
       if (!minion) {
@@ -967,7 +985,7 @@ export class World {
     for (let need = this.xpToNext; this.xp >= need; need = this.xpToNext) {
       this.xp -= need;
       this.level++;
-      this.pendingLevelUps++;
+      this.pendingLevelUps += this.dao.picksAt(this.level);
     }
   }
 
