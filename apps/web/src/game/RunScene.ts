@@ -14,7 +14,15 @@ import {
 } from "./doll-anim.ts";
 import { type Gait, gaitAt, gaitOf, type Motion } from "./gaits.ts";
 import { MoveInput } from "./input.ts";
-import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim/arsenal.ts";
+import {
+  AREA_CAPACITY,
+  LINK_CAPACITY,
+  LINK_SEC,
+  Mode,
+  PROJECTILE_CAPACITY,
+  Shape,
+  SUMMON_CAPACITY,
+} from "./sim/arsenal.ts";
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
 import { LANE_FLY_SEC } from "./sim/hazards.ts";
 import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
@@ -61,17 +69,19 @@ const ATTACK_GAP_SEC = 0.45;
 const PROP_SYNC = 60;
 const PROP_POOL = 64;
 
-/** Hiệu ứng mọi trận đều nạp: hiệu ứng của mọi thần thông và tia trúng chung. */
-const COMMON_FX = [
-  ...new Set([
-    "hit-spark",
-    "poof",
-    "potion",
-    "fire-burst",
-    "level-up",
-    ...GAME_DATA.activeSkills.flatMap((s) => (s.fx ? [s.fx] : [])),
-  ]),
-];
+/**
+ * Hiệu ứng mọi trận đều nạp. Hiệu ứng của thần thông nạp khi tu sĩ có chiêu đó hoặc khi nó hiện trên
+ * bảng lên cấp, nên thêm bao nhiêu thần thông cũng không làm vào trận chậm hơn.
+ */
+const COMMON_FX = ["hit-spark", "poof", "potion", "fire-burst", "level-up", "divine-shield"];
+
+const skillFx = (id: string): string[] => {
+  const s = GAME_DATA.activeSkills.find((x) => x.id === id);
+  if (!s) return [];
+  // Chiêu dung hợp có thể ra từ rương bất cứ lúc nào, nên nạp cùng chiêu gốc.
+  const fused = GAME_DATA.fusions.filter((f) => f.skill === id).flatMap((f) => skillFx(f.result));
+  return [s.fx, s.body, s.hit, s.cast].filter((k): k is string => !!k).concat(fused);
+};
 
 const RIFT_FX = "khe-khong-gian";
 /** Hiệu ứng chỉ giới có cơ chế đó mới nạp. */
@@ -85,7 +95,11 @@ const FOG_DEPTH = 28;
 /** Kiếm trên mỗi làn và nửa chiều dài làn. */
 const LANE_SWORDS = 3;
 const LANE_REACH = 560;
-const GROUNDED = new Set(FX_MANIFEST.filter((f) => f.grounded).map((f) => f.key));
+const FX = new Map(FX_MANIFEST.map((f) => [f.key, f]));
+/** Hình linh thú và đạn vẽ bằng hiệu ứng: thu nhỏ cho vừa tầm yêu thú. */
+const BODY_SCALE = 0.7;
+const SLOW_TINT = 0x9fd8ff;
+const BURN_TINT = 0xffb27a;
 
 /** Vẽ World bằng Phaser. Mọi sprite tạo sẵn một lần; mỗi frame chỉ đổi vị trí và ẩn hiện. */
 export class RunScene extends Phaser.Scene {
@@ -128,6 +142,8 @@ export class RunScene extends Phaser.Scene {
   private numberNext = 0;
   private loops = new Set<string>();
   private fxKeys: readonly string[] = [];
+  private fxAsked = new Set<string>();
+  private fxInfo = new Map<string, FxMeta>();
   /** Điểm chạm đất của hiệu ứng, theo tỉ lệ khung. */
   private fxOrigin = new Map<string, readonly [number, number]>();
   /** Linh đăng, trụ chiêu hồn, kiếm của kiếm trận. */
@@ -191,24 +207,42 @@ export class RunScene extends Phaser.Scene {
     const kind = GAME_DATA.zones.find((z) => z.id === this.opts.zoneId)?.mechanic?.kind;
     const extra = kind && MECHANIC_FX[kind];
     this.fxKeys = extra ? [...COMMON_FX, extra] : COMMON_FX;
-    for (const key of this.fxKeys) this.load.aseprite(key, `/fx/${key}.png`, `/fx/${key}.json`);
+    for (const key of this.fxKeys) this.queueFx(key);
+  }
+
+  private queueFx(key: string): void {
+    this.fxAsked.add(key);
+    this.load.aseprite(key, `/fx/${key}.png`, `/fx/${key}.json`);
+  }
+
+  /** Nạp thêm hiệu ứng giữa trận. Chưa xong thì đòn vẫn đánh, chỉ chưa có hình. */
+  private needFx(keys: readonly string[]): void {
+    const fresh = [...new Set(keys)].filter((k) => !this.fxAsked.has(k));
+    if (fresh.length === 0) return;
+    for (const key of fresh) this.queueFx(key);
+    this.load.once("complete", () => fresh.forEach((k) => this.readyFx(k)));
+    this.load.start();
+  }
+
+  /** Dựng hoạt ảnh từ sheet đã nạp. */
+  private readyFx(key: string): void {
+    if (this.anims.exists(key) || !this.textures.exists(key)) return;
+    this.anims.createFromAseprite(key);
+    const json = this.cache.json.get(key) as { meta?: { pixelfx?: FxMeta } } | undefined;
+    const meta = json?.meta?.pixelfx;
+    if (!meta) return;
+    this.fxInfo.set(key, meta);
+    if (meta.loop) this.loops.add(key);
+    if (FX.get(key)?.grounded || meta.reach !== undefined)
+      this.fxOrigin.set(key, [
+        meta.pivot[0] / meta.frameSize[0],
+        meta.pivot[1] / meta.frameSize[1],
+      ]);
   }
 
   create(): void {
     makeDigits(this);
-    for (const key of this.fxKeys) {
-      this.anims.createFromAseprite(key);
-      const json = this.cache.json.get(key) as { meta?: { pixelfx?: FxMeta } } | undefined;
-      const meta = json?.meta?.pixelfx;
-      if (!meta) continue;
-      if (meta.loop) this.loops.add(key);
-      if (GROUNDED.has(key)) {
-        this.fxOrigin.set(key, [
-          meta.pivot[0] / meta.frameSize[0],
-          meta.pivot[1] / meta.frameSize[1],
-        ]);
-      }
-    }
+    for (const key of this.fxKeys) this.readyFx(key);
     this.cache.bitmapFont.add(
       "digits",
       Phaser.GameObjects.RetroFont.Parse(this, {
@@ -231,6 +265,7 @@ export class RunScene extends Phaser.Scene {
     this.recorder = prepared.recorder;
     const w = this.world;
     this.shownFloor = w.floorsCleared;
+    this.needFx(w.skills.actives.flatMap((s) => skillFx(s.id)));
 
     this.ground = this.add
       .tileSprite(0, 0, cam.width, cam.height, groundTexture(w.zone.id))
@@ -391,6 +426,7 @@ export class RunScene extends Phaser.Scene {
       this.bridge.emitLevelUp(null);
       return;
     }
+    this.needFx(choices.flatMap((c) => (c.kind === "active" ? skillFx(c.id) : [])));
     const view: LevelUpView = {
       rerollsLeft: w.skills.rerollsLeft,
       banishesLeft: w.skills.banishesLeft,
@@ -613,6 +649,18 @@ export class RunScene extends Phaser.Scene {
     if (!playing) this.playDoll(walking ? "walk" : "idle");
   }
 
+  /** Khung đang tới lượt của hình đạn hay linh thú vẽ bằng hiệu ứng; null là dùng hình trong atlas. */
+  private bodyFrame(key: string | undefined, offset: number): string | null {
+    const meta = key ? this.fxInfo.get(key) : undefined;
+    if (!meta) return null;
+    return String(Math.floor(this.world.t * meta.fps + offset * 3) % meta.frames);
+  }
+
+  private dressBody(s: Phaser.GameObjects.Image, key: string): void {
+    const [ox, oy] = this.fxOrigin.get(key) ?? [0.5, 0.5];
+    s.setTexture(key, "0").setOrigin(ox, oy).setScale(BODY_SCALE).setFlipY(false).setRotation(0);
+  }
+
   private dropCorpse(from: Phaser.GameObjects.Image, scale: number): void {
     const k = this.corpseNext;
     const c = this.corpses[k];
@@ -642,19 +690,21 @@ export class RunScene extends Phaser.Scene {
     }
   }
 
-  private playOnce(key: string, x: number, y: number, size: number): void {
+  private playOnce(key: string, x: number, y: number, size: number, angle?: number): void {
     if (!this.anims.exists(key)) return;
     const s = this.oneShots[this.oneShotNext];
     this.oneShotNext = (this.oneShotNext + 1) % ONE_SHOT_POOL;
     if (!s) return;
     s.setVisible(true).setPosition(x, y);
-    this.startFx(s, key, size);
+    this.startFx(s, key, size, angle);
   }
 
-  private startFx(s: Phaser.GameObjects.Sprite, key: string, radius: number): void {
+  private startFx(s: Phaser.GameObjects.Sprite, key: string, radius: number, angle?: number): void {
     const [ox, oy] = this.fxOrigin.get(key) ?? [0.5, 0.5];
-    s.play(key).setOrigin(ox, oy);
-    s.setScale(fitScale(s, radius));
+    s.play(key).setOrigin(ox, oy).setFlipY(false).setRotation(0);
+    const reach = this.fxInfo.get(key)?.reach;
+    s.setScale(reach ? Math.min(3, Math.max(0.25, radius / reach)) : fitScale(s, radius));
+    if (angle !== undefined && FX.get(key)?.directional) aim(s, angle, oy);
   }
 
   /** Đặt đạo cụ nền quanh khung nhìn, chỉ làm lại khi khung nhìn sang ô mới. */
@@ -864,7 +914,10 @@ export class RunScene extends Phaser.Scene {
           this.monsterFlash[i] = flash - dt;
           shake = flash > FLASH_SEC / 2 ? 2 : -2;
           if (flash - dt <= 0) s.clearTint();
-        }
+        } else if ((w.mburnSec[i] ?? 0) > 0)
+          s.setTint(BURN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
+        else if (w.isSlowed(i)) s.setTint(SLOW_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
+        else if (s.isTinted) s.clearTint();
         if (!s.visible) this.monsterBorn[i] = BORN_SEC;
         const born = Math.max(0, this.monsterBorn[i] ?? 0);
         if (born > 0) this.monsterBorn[i] = born - dt;
@@ -917,15 +970,24 @@ export class RunScene extends Phaser.Scene {
         if (s.visible) s.setVisible(false);
         continue;
       }
-      const tex = projectileTexture(skill);
+      const body = this.bodyFrame(skill.body, p);
+      const tex = body ? (skill.body ?? "") : projectileTexture(skill);
       if (this.projTex[p] !== tex) {
-        s.setFrame(tex);
+        if (body && skill.body) this.dressBody(s, skill.body);
+        else s.setTexture(ATLAS, tex).setOrigin(0.5).setScale(1).setFlipY(false);
         this.projTex[p] = tex;
       }
+      if (body) s.setFrame(body, false, false);
       const lift = ars.pmode[p] === Mode.Arc ? (ars.plift[p] ?? 0) : 0;
       s.setPosition(ars.px[p] ?? 0, (ars.py[p] ?? 0) - lift);
-      const facing = spriteFacing(tex);
-      s.setRotation(facing === null ? 0 : Math.atan2(ars.pvy[p] ?? 0, ars.pvx[p] ?? 0) + facing);
+      if (body) {
+        if (FX.get(tex)?.directional)
+          aim(s, Math.atan2(ars.pvy[p] ?? 0, ars.pvx[p] ?? 0), this.fxOrigin.get(tex)?.[1] ?? 0.5);
+        else s.setRotation(0);
+      } else {
+        const facing = spriteFacing(tex);
+        s.setRotation(facing === null ? 0 : Math.atan2(ars.pvy[p] ?? 0, ars.pvx[p] ?? 0) + facing);
+      }
       if (!s.visible) s.setVisible(true);
     }
 
@@ -945,20 +1007,45 @@ export class RunScene extends Phaser.Scene {
       const r = ars.ar[a] ?? 0;
       const k = Math.max(0, (ars.alife[a] ?? 0) / Math.max(0.001, ars.amax[a] ?? 1));
       const tint = ELEMENT_TINT[skill.element];
-      gfx.fillStyle(tint, 0.12 * k).fillCircle(x, y, r);
-      gfx.lineStyle(1, tint, 0.5 * k).strokeCircle(x, y, r);
+      const round = ars.ashape[a] === Shape.Circle;
+      const angle = round ? undefined : (ars.aangle[a] ?? 0);
+      if (round) {
+        gfx.fillStyle(tint, 0.12 * k).fillCircle(x, y, r);
+        gfx.lineStyle(1, tint, 0.5 * k).strokeCircle(x, y, r);
+      }
       const fresh = this.areaSerial[a] !== ars.aserial[a];
       if (fresh) this.areaSerial[a] = ars.aserial[a] ?? 0;
       if (skill.fx && this.loops.has(skill.fx)) {
         if (fresh || !sp.visible) {
           sp.setVisible(true);
-          this.startFx(sp, skill.fx, r);
+          this.startFx(sp, skill.fx, r, angle);
         }
         sp.setPosition(x, y).setAlpha(Math.min(0.6, k * 3));
       } else {
         if (sp.visible) sp.setVisible(false);
-        if (fresh && skill.fx) this.playOnce(skill.fx, x, y, r);
+        if (fresh && skill.fx) this.playOnce(skill.fx, x, y, r, angle);
       }
+    }
+
+    // Sét nhảy: đường gãy khúc giữa hai con, đổi dáng mỗi khung hình.
+    for (let l = 0; l < LINK_CAPACITY; l++) {
+      const left = ars.llife[l] ?? 0;
+      if (left <= 0) continue;
+      const x1 = ars.lx1[l] ?? 0;
+      const y1 = ars.ly1[l] ?? 0;
+      const dx = (ars.lx2[l] ?? 0) - x1;
+      const dy = (ars.ly2[l] ?? 0) - y1;
+      const d = Math.hypot(dx, dy) || 1;
+      const parts = Math.max(2, Math.round(d / 16));
+      const points = Array.from({ length: parts + 1 }, (_, n) => {
+        const off = n === 0 || n === parts ? 0 : Phaser.Math.Between(-7, 7);
+        return new Phaser.Math.Vector2(
+          x1 + (dx * n) / parts - (dy / d) * off,
+          y1 + (dy * n) / parts + (dx / d) * off,
+        );
+      });
+      gfx.lineStyle(4, 0x3f7fe0, (0.5 * left) / LINK_SEC).strokePoints(points);
+      gfx.lineStyle(2, 0xe8f6ff, left / LINK_SEC).strokePoints(points);
     }
 
     // Linh thú
@@ -972,10 +1059,18 @@ export class RunScene extends Phaser.Scene {
         continue;
       }
       if (!s.visible) s.setVisible(true);
-      const tex = summonTexture(skill);
-      if (s.frame.name !== tex) s.setFrame(tex);
+      const body = this.bodyFrame(skill.body, k);
+      if (body && skill.body) {
+        if (s.texture.key !== skill.body) this.dressBody(s, skill.body);
+        s.setFrame(body, false, false);
+      } else {
+        const tex = summonTexture(skill);
+        if (s.texture.key !== ATLAS || s.frame.name !== tex)
+          s.setTexture(ATLAS, tex).setOrigin(0.5).setScale(1);
+      }
       const sx = ars.sx[k] ?? 0;
-      if (Math.abs(sx - s.x) > 0.2) s.setFlipX(sx > s.x);
+      // Hình trong atlas quay mặt sang trái, hiệu ứng thì sang phải.
+      if (Math.abs(sx - s.x) > 0.2) s.setFlipX(body ? sx < s.x : sx > s.x);
       s.setPosition(sx, ars.sy[k] ?? 0);
     }
 
@@ -1109,6 +1204,10 @@ const RIFT_FX_RADIUS = 34;
 
 interface FxMeta {
   loop: boolean;
+  fps: number;
+  frames: number;
+  /** Chỉ có ở hiệu ứng gói gọn: từ điểm đặt tới mép hình, pixel. */
+  reach?: number;
   frameSize: [number, number];
   pivot: [number, number];
 }
@@ -1117,4 +1216,16 @@ interface FxMeta {
 function fitScale(sprite: Phaser.GameObjects.Sprite, radius: number): number {
   const size = Math.max(sprite.frame.width, sprite.frame.height) || 1;
   return Math.min(1, Math.max(0.12, (radius * 2.6) / size));
+}
+
+/** Xoay hình vốn hướng sang phải; quay sang trái thì lật dọc để phần trên vẫn ở trên. */
+function aim(
+  s: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite,
+  angle: number,
+  originY: number,
+): void {
+  const left = Math.cos(angle) < 0;
+  s.setRotation(angle)
+    .setFlipY(left)
+    .setOrigin(s.originX, left ? 1 - originY : originY);
 }

@@ -1,3 +1,4 @@
+import { ATTACK_ART_SKILLS } from "./attack-arts.ts";
 import type { ActiveSkill, PassiveSkill } from "./schema.ts";
 
 /**
@@ -279,7 +280,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "aura",
     element: "moc",
     fx: "re-cay",
-    base: { damage: 0.6, cooldown: 0.8, amount: 1, area: 64, speed: 0, duration: 0.3, pierce: 99 },
+    base: { damage: 0.8, cooldown: 0.8, amount: 1, area: 80, speed: 0, duration: 0.3, pierce: 99 },
     upgrades: [
       { area: 8 },
       { damage: 0.15 },
@@ -299,7 +300,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "homing",
     element: "thuy",
     fx: "hit-spark-bang",
-    base: { damage: 0.7, cooldown: 1.1, amount: 3, area: 8, speed: 600, duration: 1.0, pierce: 2 },
+    base: { damage: 0.85, cooldown: 1.1, amount: 3, area: 8, speed: 600, duration: 1.0, pierce: 2 },
     upgrades: [
       { amount: 1 },
       { damage: 0.15 },
@@ -339,7 +340,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "explosion",
     element: "tho",
     fx: "gai-da",
-    base: { damage: 2.2, cooldown: 3.0, amount: 1, area: 56, speed: 0, duration: 0, pierce: 99 },
+    base: { damage: 2.2, cooldown: 2.0, amount: 1, area: 64, speed: 0, duration: 0, pierce: 99 },
     upgrades: [
       { damage: 0.3 },
       { area: 8 },
@@ -352,6 +353,8 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     evolved: false,
     technique: true,
   },
+
+  ...ATTACK_ART_SKILLS,
 
   // Thần thông dung hợp: không xuất hiện trong bảng lên cấp, chỉ có qua FUSIONS.
   {

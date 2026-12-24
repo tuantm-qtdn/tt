@@ -1,0 +1,304 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 178,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 53,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 178,
+    "y": 53,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 106,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 178,
+    "y": 106,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 159,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 178,
+    "y": 159,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 212,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 178,
+    "y": 212,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 0,
+    "y": 265,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 178,
+    "y": 265,
+    "w": 178,
+    "h": 53
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 178,
+    "h": 53
+   },
+   "sourceSize": {
+    "w": 178,
+    "h": 53
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "water-jet.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 356,
+   "h": 318
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "water-jet",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "water/water-jet",
+   "name": "Water jet",
+   "fps": 12,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    178,
+    53
+   ],
+   "pivot": [
+    10,
+    16
+   ],
+   "columns": 2,
+   "reach": 168
+  }
+ }
+}

@@ -15,6 +15,10 @@ export const SkillKind = z.enum([
   "lightning", // sét đánh ngẫu nhiên
   "arc", // ném theo vòng cung, nổ khi chạm đất
   "summon", // triệu hồi đánh theo
+  "cone", // quạt trước mặt; area là tầm với, amount là số hướng, có duration thì phun liên tục
+  "beam", // dải thẳng từ người ra; area là chiều dài, xuyên hết
+  "chain", // tia nhảy từ con này sang con khác; amount là số lần nhảy, area là tầm nhảy
+  "vortex", // xoáy đọng lại, hút yêu thú vào tâm
 ]);
 export type SkillKind = z.infer<typeof SkillKind>;
 
@@ -50,6 +54,24 @@ export const SkillStatsDelta = z
   .partial();
 export type SkillStatsDelta = z.infer<typeof SkillStatsDelta>;
 
+/** Hiệu ứng kèm khi đòn trúng. Boss không bị choáng, bị chậm một nửa. */
+export const SkillRider = z.discriminatedUnion("kind", [
+  /** Chậm đi pct % trong sec giây; đòn mạnh hơn đè lên, không cộng dồn. */
+  z.object({
+    kind: z.literal("slow"),
+    pct: z.number().positive().max(80),
+    sec: z.number().positive(),
+  }),
+  z.object({
+    kind: z.literal("stun"),
+    chance: z.number().positive().max(100),
+    sec: z.number().positive(),
+  }),
+  /** Cháy hoặc trúng độc: thêm pct % sát thương của đòn, trải đều trong sec giây. */
+  z.object({ kind: z.literal("burn"), pct: z.number().positive(), sec: z.number().positive() }),
+]);
+export type SkillRider = z.infer<typeof SkillRider>;
+
 export const ActiveSkill = z
   .object({
     id: Id,
@@ -62,6 +84,13 @@ export const ActiveSkill = z
      * vùng hoặc hào quang với đòn có duration; thân linh thú với summon; tia trúng với homing.
      */
     fx: z.string().nullable(),
+    /** Hiệu ứng thay cho hình đạn hoặc hình linh thú. */
+    body: z.string().optional(),
+    /** Hiệu ứng ở yêu thú trúng đòn; homing không ghi thì dùng `fx`. */
+    hit: z.string().optional(),
+    /** Hiệu ứng quanh tu sĩ lúc ra chiêu. */
+    cast: z.string().optional(),
+    rider: SkillRider.optional(),
     base: SkillStats,
     /** Mức tăng khi lên cấp 2..8, cộng dồn vào base. Thần thông dung hợp không có. */
     upgrades: z.array(SkillStatsDelta),
@@ -631,6 +660,10 @@ export const SecretEffect = z.discriminatedUnion("kind", [
 ]);
 export type SecretEffect = z.infer<typeof SecretEffect>;
 
+/** Độ mạnh vốn có của một quyển công pháp, tách với 7 phẩm chất. */
+export const TechniqueGrade = z.enum(["yeu", "thuong", "manh", "cuc"]);
+export type TechniqueGrade = z.infer<typeof TechniqueGrade>;
+
 export const Technique = z
   .object({
     id: Id,
@@ -638,6 +671,7 @@ export const Technique = z
     desc: z.string().min(1),
     kind: TechniqueKind,
     element: ElementId,
+    grade: TechniqueGrade,
     /** Chỉ số cộng vào computeStats ở tầng 1, Phàm phẩm. */
     stats: z.partialRecord(GearStat, z.number().positive()).default({}),
     /** Tâm pháp: % tu vi nhận sau trận. */
