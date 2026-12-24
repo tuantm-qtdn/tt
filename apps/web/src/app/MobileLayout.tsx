@@ -13,13 +13,13 @@ import { useSelectedCharacter, useSelectedRow } from "./selected-character.ts";
 import { TABS } from "./tabs.ts";
 import { hasMeridianPoints, TopBar } from "./TopBar.tsx";
 
-/** Khung dọc rộng tối đa 430 px, căn giữa trên máy tính. */
+/** Khung dọc kín bề ngang điện thoại (iPhone lớn nhất rộng 440 px); màn rộng thì 430 px, căn giữa. */
 export function MobileLayout() {
   useEffect(() => audio.music("dong-phu"), []);
   const player = usePlayer();
   const { pathname } = useLocation();
   return (
-    <div className="mx-auto flex h-dvh max-w-[430px] flex-col bg-ink">
+    <div className="mx-auto flex h-dvh min-[500px]:max-w-[430px] flex-col bg-ink">
       {player && !pathname.startsWith("/dev/") ? (
         <TopBar player={player} />
       ) : (

@@ -298,7 +298,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       <div ref={host} className="absolute inset-0" />
 
       {hud ? (
-        <div className="pointer-events-none absolute inset-x-0 top-[var(--mep-tren)] flex flex-col gap-1 p-2">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-1 p-2 pt-[max(8px,var(--mep-tren))]">
           <ProgressBar value={hud.xp / hud.xpNext} label="Linh khí" color="var(--color-qi)" />
           <div className="flex items-center justify-between text-lg leading-none">
             <span className="text-gold">Cấp {hud.level}</span>

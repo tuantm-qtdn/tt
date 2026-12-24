@@ -32,10 +32,14 @@ describe("PWA", () => {
     const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
     expect(sw).toContain("Promise.race([net, late])");
   });
-  it("app mở từ màn hình chính iPhone chừa thêm 36 px dưới thanh trạng thái, tránh lớp kính mờ", () => {
+  it("app mở từ màn hình chính iPhone chừa thêm 30 px dưới thanh trạng thái, tránh lớp kính mờ", () => {
     const css = readFileSync(new URL("./styles/index.css", import.meta.url), "utf8");
     expect(css).toMatch(
-      /-webkit-touch-callout: none[\s\S]*display-mode: standalone[\s\S]*--mep-tren: calc\([\s\S]*min\(36px/,
+      /-webkit-touch-callout: none[\s\S]*display-mode: standalone[\s\S]*--mep-tren: calc\([\s\S]*min\(30px/,
     );
+  });
+  it("app mở từ màn hình chính iPhone cao kín màn, không hở dải ở đáy", () => {
+    const css = readFileSync(new URL("./styles/index.css", import.meta.url), "utf8");
+    expect(css).toContain("min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));");
   });
 });

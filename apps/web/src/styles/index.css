@@ -35,15 +35,20 @@
 }
 
 /* Khoảng chừa ở mép trên. iOS 26 trở lên phủ kính mờ lên mép trên của app mở từ màn hình chính,
-   mờ dần tới 36 px dưới thanh trạng thái (đo từ ảnh chụp); trang web không tắt được nên phải né.
-   Máy không có tai thỏ có inset 0 thì không thêm gì. */
+   nhạt dần và gần hết ở 30 px dưới thanh trạng thái (đo từ ảnh chụp); trang web không tắt được nên
+   phải né. Máy không có tai thỏ có inset 0 thì không thêm gì. */
 :root {
   --mep-tren: env(safe-area-inset-top, 0px);
 }
 @supports (-webkit-touch-callout: none) {
-  @media (display-mode: standalone) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
     :root {
-      --mep-tren: calc(env(safe-area-inset-top, 0px) + min(36px, env(safe-area-inset-top, 0px)));
+      --mep-tren: calc(env(safe-area-inset-top, 0px) + min(30px, env(safe-area-inset-top, 0px)));
+    }
+    /* Lỗi WebKit 301108: app mở lên bị tính thiếu đúng chiều cao thanh trạng thái, để hở một dải ở
+       đáy. Trang cao bằng cả màn thì iOS nới khung nhìn ra đủ, 100dvh theo đó cũng đúng. */
+    html {
+      min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
     }
   }
 }
