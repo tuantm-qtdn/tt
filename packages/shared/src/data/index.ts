@@ -385,6 +385,7 @@ export function checkGameData(data: GameData): string[] {
   return errors;
 }
 
+export * from "./boss-moves.ts";
 export * from "./bosses.ts";
 export * from "./characters.ts";
 export * from "./elements.ts";

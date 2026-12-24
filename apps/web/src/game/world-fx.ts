@@ -346,7 +346,7 @@ export class WorldFx {
   private syncWarn(): void {
     const w = this.world;
     const enc = w.encounters;
-    let on = false;
+    let on = enc.moves.warning;
     for (let k = 0; k < TELEGRAPH_CAPACITY && !on; k++) on = (enc.tleft[k] ?? 0) > 0;
     const b = enc.bossIndex;
     if (on && !this.warned && b >= 0 && w.malive[b] && w.t >= this.nextWarn) {
@@ -369,7 +369,7 @@ export class WorldFx {
   born(i: number): void {
     const w = this.world;
     const type = w.monsterTypes[w.mtype[i] ?? 0];
-    if (!type || type.tier === "normal") return;
+    if (!type || type.tier === "normal" || w.encounters.moves.isFake(i)) return;
     const x = w.mx[i] ?? 0;
     const y = (w.my[i] ?? 0) + type.radius;
     if (type.tier === "elite")
@@ -384,7 +384,7 @@ export class WorldFx {
   died(i: number, x: number, y: number): void {
     const w = this.world;
     const type = w.monsterTypes[w.mtype[i] ?? 0];
-    if (!type || type.tier === "normal") return;
+    if (!type || type.tier === "normal" || w.encounters.moves.isFake(i)) return;
     const foot = y + type.radius;
     this.stage.once("coin-drop", x, foot, 0.8);
     if (type.tier === "elite") {

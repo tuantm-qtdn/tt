@@ -341,7 +341,8 @@ export class Hazards {
           });
         }
         if (this.litLeft > 0) this.litLeft -= dt;
-        const want = this.litLeft > 0 ? m.litSight : m.sight;
+        const thick = w.encounters.moves.dim > 0 ? 0.65 : 1;
+        const want = (this.litLeft > 0 ? m.litSight : m.sight) * thick;
         this.sight += (want - this.sight) * Math.min(1, dt * 3);
         break;
       }

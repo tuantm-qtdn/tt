@@ -5,6 +5,7 @@ import { BOSS_PACK } from "./zone-pack.ts";
 export const BOSSES: readonly Boss[] = [
   {
     id: "thanh-van-lao-thu",
+    special: { move: "re-dam", ultimate: "mam-cay", damage: 28 },
     phases: [
       {
         hpBelow: 1,

@@ -90,6 +90,14 @@ function choose(w: World, skill: BotSkill): [number, number] {
           const d = Math.hypot(x - (enc.tx[k] ?? 0), y - (enc.ty[k] ?? 0)) - (enc.tr[k] ?? 0);
           if (d < 8) score -= 12 * (1 - d / Math.max(1, enc.tr[k] ?? 1));
         }
+      if (skill !== "kem")
+        for (const z of enc.moves.shapes) {
+          if (!z.on || z.wait > 0 || (z.leech > 0 && !z.fired && z.warn > 1.2)) continue;
+          // Vật bay: xét chỗ nó sẽ tới lúc đó.
+          const fly = z.fired ? s : 0;
+          const deep = enc.moves.depth(z, x - z.vx * fly, y - z.vy * fly) + 6;
+          if (deep > 0) score -= 6 + deep / 8;
+        }
       if (mech?.kind === "poisonPools" || mech?.kind === "quicksand")
         for (let k = 0; k < hz.poolCount; k++)
           if (Math.hypot(x - (hz.poolX[k] ?? 0), y - (hz.poolY[k] ?? 0)) < mech.radius + 4)
