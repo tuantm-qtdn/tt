@@ -38,6 +38,7 @@ import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
 import { GEM_CAPACITY, type World } from "./sim/world.ts";
 import { GROUNDS, groundTexture, spriteFacing, spriteScale } from "./sprite-manifest.ts";
 import { PET_CAPACITY } from "./sim/pets.ts";
+import { decorFx, EVENT_FX, markOf, WorldFx } from "./world-fx.ts";
 import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
@@ -93,7 +94,7 @@ const skillFx = (id: string): string[] => {
   if (!s) return [];
   // Chiêu dung hợp có thể ra từ rương bất cứ lúc nào, nên nạp cùng chiêu gốc.
   const fused = GAME_DATA.fusions.filter((f) => f.skill === id).flatMap((f) => skillFx(f.result));
-  return [s.fx, s.body, s.hit, s.cast].filter((k): k is string => !!k).concat(fused);
+  return [s.fx, s.body, s.hit, s.cast, markOf(s)].filter((k): k is string => !!k).concat(fused);
 };
 
 const RIFT_FX = "khe-khong-gian";
@@ -167,6 +168,7 @@ export class RunScene extends Phaser.Scene {
   private numberLife = new Float32Array(0);
   private numberNext = 0;
   private loops = new Set<string>();
+  private worldFx!: WorldFx;
   private fxKeys: readonly string[] = [];
   private fxAsked = new Set<string>();
   private fxInfo = new Map<string, FxMeta>();
@@ -301,6 +303,11 @@ export class RunScene extends Phaser.Scene {
     const w = this.world;
     this.shownFloor = w.floorsCleared;
     this.needFx([
+      ...EVENT_FX,
+      ...decorFx(w.zone.id),
+      "slowed",
+      "stunned",
+      "burning",
       ...w.skills.actives.flatMap((s) => skillFx(s.id)),
       ...(w.baseStats.procs ?? []).flatMap((p) => (p.fxEnd ? [p.fx, p.fxEnd] : [p.fx])),
       ...w.baseStats.daoSeeds.flatMap((id) => {
@@ -367,6 +374,22 @@ export class RunScene extends Phaser.Scene {
       );
 
     this.warnGfx = this.add.graphics().setDepth(4);
+    const native = (key: string, scale: number) => (this.fxInfo.get(key)?.reach ?? 0) * scale;
+    this.worldFx = new WorldFx(
+      this,
+      w,
+      {
+        frame: (key, offset) => this.bodyFrame(key, offset),
+        origin: (key) => this.fxOrigin.get(key) ?? [0.5, 0.5],
+        once: (key, x, y, scale) => this.playOnce(key, x, y, native(key, scale)),
+        onSelf: (key, scale) => {
+          const s = this.playOnce(key, w.px, w.py, native(key, scale));
+          if (s) this.selfShots.add(s);
+          return s;
+        },
+      },
+      ATLAS,
+    );
     for (let k = 0; k < w.hazards.riftCount; k++) {
       const s = this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(7);
       this.startFx(s, RIFT_FX, RIFT_FX_RADIUS);
@@ -798,7 +821,7 @@ export class RunScene extends Phaser.Scene {
     this.oneShotNext = (this.oneShotNext + 1) % ONE_SHOT_POOL;
     if (!s) return null;
     this.selfShots.delete(s);
-    s.setVisible(true).setPosition(x, y);
+    s.setVisible(true).setPosition(x, y).setAlpha(1).setData("up", 0);
     this.startFx(s, key, size, angle);
     return s;
   }
@@ -1022,7 +1045,10 @@ export class RunScene extends Phaser.Scene {
           s.setTint(BURN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
         else if (w.isSlowed(i)) s.setTint(SLOW_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
         else if (s.isTinted) s.clearTint();
-        if (!s.visible) this.monsterBorn[i] = BORN_SEC;
+        if (!s.visible) {
+          this.monsterBorn[i] = BORN_SEC;
+          this.worldFx.born(i);
+        }
         const born = Math.max(0, this.monsterBorn[i] ?? 0);
         if (born > 0) this.monsterBorn[i] = born - dt;
         const grow = 1 - born / BORN_SEC;
@@ -1050,6 +1076,7 @@ export class RunScene extends Phaser.Scene {
       } else if (s.visible) {
         this.dropCorpse(s, this.monsterScale[i] ?? 1);
         this.dropHerb(s.x, s.y);
+        this.worldFx.died(i, s.x, s.y);
         s.setVisible(false).clearTint();
         this.monsterFlash[i] = 0;
       }
@@ -1273,6 +1300,7 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(2, 0xfca5a5, 0.8).strokeCircle(0, 0, hz.tideRadius);
     }
     this.syncMechanic(warn);
+    this.worldFx.update(cam);
 
     // Hiệu ứng trúng đòn
     w.fx.drain((kind, x, y, size) => {
@@ -1285,12 +1313,13 @@ export class RunScene extends Phaser.Scene {
       if (s) this.selfShots.add(s);
     });
     for (const s of this.selfShots)
-      if (s.visible) s.setPosition(w.px, w.py);
+      if (s.visible) s.setPosition(w.px, w.py - (s.getData("up") as number));
       else this.selfShots.delete(s);
 
     // Số sát thương: bay lên rồi tắt, tối đa maxDamageNumbers cái cùng lúc.
     w.damageNumbers.drain((x, y, value, crit, matchup) => {
       audio.play(crit ? "chi-mang" : "trung");
+      if (crit) this.worldFx.crit(x, y);
       const t = this.numbers[this.numberNext];
       this.numberLife[this.numberNext] = NUMBER_LIFE;
       this.numberNext = (this.numberNext + 1) % this.numbers.length;

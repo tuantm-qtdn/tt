@@ -17,6 +17,7 @@ import { savedTempo, saveTempo } from "../app/tempo-choice.ts";
 import { audio } from "../audio/audio.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { enterWipe, EXIT_DARK_MS, EXIT_WIPE, Fx, preloadFx, Wipe } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
@@ -175,7 +176,10 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       setShowSummary(false);
       return;
     }
-    const t = setTimeout(() => setShowSummary(true), ended === "dead" ? FALL_MS : 0);
+    const t = setTimeout(
+      () => setShowSummary(true),
+      (ended === "dead" ? FALL_MS : 0) + EXIT_DARK_MS,
+    );
     return () => clearTimeout(t);
   }, [result, ended]);
 
@@ -239,6 +243,25 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     };
   }, [runKey]);
 
+  const opening = zone ? enterWipe(zone.element, run?.mode) : null;
+  useEffect(() => {
+    if (opening) preloadFx(opening, "countdown", ...Object.values(EXIT_WIPE));
+  }, [opening]);
+
+  // Khép màn ngay trước khi bảng kết quả hiện, lúc màn tối hẳn.
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (!result) {
+      setClosing(false);
+      return;
+    }
+    const t = setTimeout(() => setClosing(true), ended === "dead" ? FALL_MS : 0);
+    return () => clearTimeout(t);
+  }, [result, ended]);
+
+  // Mốc diệt yêu: mỗi trăm con lúc đầu, về sau mỗi năm trăm để khỏi hiện liên tục.
+  const kills = hud?.kills ?? 0;
+  const killMark = kills < 500 ? Math.floor(kills / 100) : 4 + Math.floor(kills / 500);
   const hintOver = hint && hud !== null && hud.t >= HINT_SEC;
   useEffect(() => {
     if (!hintOver) return;
@@ -310,9 +333,27 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         <p className="absolute inset-0 m-0 grid place-items-center text-muted">Đang mở bí cảnh…</p>
       )}
 
+      {hud && opening ? <Wipe key={runKey} name={opening} /> : null}
+      {hud && hud.t < 3 && !hud.tower && !hud.paused ? (
+        <span className="pointer-events-none absolute inset-x-0 top-1/4 flex justify-center">
+          <Fx name="countdown" />
+        </span>
+      ) : null}
+      {killMark > 0 && !hud?.status ? (
+        <span
+          key={killMark}
+          className="pointer-events-none absolute right-2 top-28 flex justify-end opacity-90"
+        >
+          <Fx name="combo-counter" />
+        </span>
+      ) : null}
+
       {hud?.tower?.resting && !hud.status && !levelUp ? (
         <p className="pointer-events-none absolute inset-x-6 top-1/3 m-0 text-center text-4xl text-gold [text-shadow:2px_2px_0_#000]">
-          Tầng {floorNo(hud.tower.floor)}
+          <span className="absolute inset-x-0 top-0 grid h-10 place-items-center overflow-visible">
+            <Fx key={hud.tower.floor} name="quest-complete" zoom={2} className="absolute" />
+          </span>
+          <span className="relative">Tầng {floorNo(hud.tower.floor)}</span>
           <span className="block text-2xl text-text">
             {hud.tower.boss === "elite"
               ? "Boss tinh anh"
@@ -376,6 +417,8 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       <Modal open={guide} title="Hướng dẫn" onClose={() => setGuide(false)}>
         <GuideSections sections={GUIDE.filter((s) => s.inRun)} />
       </Modal>
+
+      {result && closing && ended ? <Wipe name={EXIT_WIPE[ended]} /> : null}
 
       {result && showSummary ? (
         <RunSummary

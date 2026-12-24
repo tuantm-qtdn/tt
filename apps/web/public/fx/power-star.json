@@ -1,0 +1,458 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 63,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 126,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 189,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 252,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 0,
+    "y": 62,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 63,
+    "y": 62,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 126,
+    "y": 62,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 189,
+    "y": 62,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 252,
+    "y": 62,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 0,
+    "y": 124,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 63,
+    "y": 124,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "12",
+   "frame": {
+    "x": 126,
+    "y": 124,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "13",
+   "frame": {
+    "x": 189,
+    "y": 124,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "14",
+   "frame": {
+    "x": 252,
+    "y": 124,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "15",
+   "frame": {
+    "x": 0,
+    "y": 186,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "16",
+   "frame": {
+    "x": 63,
+    "y": 186,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "17",
+   "frame": {
+    "x": 126,
+    "y": 186,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "18",
+   "frame": {
+    "x": 189,
+    "y": 186,
+    "w": 63,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 62
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "power-star.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 315,
+   "h": 248
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "power-star",
+    "from": 0,
+    "to": 18,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "pickups/power-star",
+   "name": "Power star",
+   "fps": 12,
+   "loop": true,
+   "frames": 19,
+   "frameSize": [
+    63,
+    62
+   ],
+   "pivot": [
+    32,
+    55
+   ],
+   "columns": 5,
+   "reach": 32
+  }
+ }
+}
