@@ -1,6 +1,5 @@
 import {
   AFFIXES,
-  bestUpgrades,
   characterSheet,
   ENHANCE_MAIN_PER_LEVEL,
   type EnhanceResult,
@@ -18,11 +17,14 @@ import {
   QUALITIES,
   type QualityId,
   salvageYield,
+  setOf,
   type SalvageResult,
   SHEET_STATS,
+  wornSets,
 } from "@tt/shared";
 import { type ReactNode, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import { bestGear } from "../api/best-gear.ts";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
@@ -30,6 +32,7 @@ import { selectCharacter, useSelectedCharacter } from "../app/selected-character
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { GearDoll, SlotFace } from "../components/ui/GearDoll.tsx";
+import { GearSetModal, GearSetPanel, setColor, SetSteps } from "../components/ui/GearSets.tsx";
 import { ItemCell, ItemFace, WearerBadge } from "../components/ui/ItemCell.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
@@ -37,6 +40,7 @@ import { CharacterIcon, ItemIcon, SmallIcon } from "../components/ui/SheetIcon.t
 import { Shine } from "../components/ui/Shine.tsx";
 import { DanDuocList } from "./DanDuocList.tsx";
 import { DanLoList } from "./DanLoList.tsx";
+import { setSteps } from "./gear-set-text.ts";
 import { fmtSheet, SHEET_STAT_INFO } from "./sheet-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -55,6 +59,17 @@ const BAG = { items: true };
 
 type SortKey = "quality" | "power" | "level";
 
+/** Các mốc hiệu ứng bộ mà `to` đạt còn `from` thì chưa. */
+function setsReached(from: readonly ItemView[], to: readonly ItemView[]) {
+  const had = wornSets(from, GAME_DATA);
+  return wornSets(to, GAME_DATA).flatMap(({ set, count }) => {
+    const before = had.find((x) => x.set === set)?.count ?? 0;
+    return setSteps(set)
+      .filter((s) => count >= s.need && before < s.need)
+      .map((s) => ({ set, ...s }));
+  });
+}
+
 /** Màn Hành trang (mục 2.7): túi đồ lọc theo nhóm và phẩm, xem trước chỉ số khi mặc. */
 export function HanhTrangPage() {
   const player = usePlayer();
@@ -67,6 +82,7 @@ export function HanhTrangPage() {
   const [q, setQ] = useState<QualityId | "">("");
   const [sort, setSort] = useState<SortKey>("quality");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [setId, setSetId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [view, setView] = useState<"gear" | "pills" | "herbs" | "furnaces">("gear");
   const [busy, setBusy] = useState(false);
@@ -87,6 +103,12 @@ export function HanhTrangPage() {
     };
   }, [player, items, worn, characterId]);
 
+  /** Món nút Mặc nhanh sẽ mặc; món ghép bộ có thể chỉ đáng giá khi mặc cùng nhau. */
+  const picks = useMemo(
+    () => (player && items ? bestGear(player, characterId, items) : []),
+    [player, items, characterId],
+  );
+
   if (!player) return null;
   const tier = (i: ItemView) => quality(i.quality)?.tier ?? 0;
   const power = (i: ItemView) => powers?.of.get(i.id) ?? 0;
@@ -103,12 +125,12 @@ export function HanhTrangPage() {
         tier(b) - tier(a) ||
         b.itemLevel - a.itemLevel,
     );
-  const betterThanNow = (i: ItemView) => !i.equippedBy && power(i) > (powers?.now ?? Infinity);
+  const betterThanNow = (i: ItemView) =>
+    !i.equippedBy && (power(i) > (powers?.now ?? Infinity) || picks.includes(i));
   const betterSlots = new Set((items ?? []).filter(betterThanNow).map((i) => i.slot));
   const open = items?.find((i) => i.id === openId) ?? null;
 
   const equipBest = () => {
-    const picks = bestUpgrades(player, characterId, items ?? [], GAME_DATA);
     if (picks.length === 0) {
       setMsg("Đang mặc bộ tốt nhất rồi.");
       return;
@@ -127,7 +149,11 @@ export function HanhTrangPage() {
         await act(...wear(last), BAG);
         const failed = sent.find((s) => s.status === "rejected");
         if (failed) throw failed.reason;
-        setMsg(`Đã mặc ${picks.length} món tốt hơn.`);
+        const now = picks.reduce<readonly ItemView[]>(gearWith, worn);
+        const full = setsReached(worn, now).map((x) => `${x.need} món bộ ${x.set.name}`);
+        setMsg(
+          `Đã mặc ${picks.length} món tốt hơn${full.length > 0 ? `, đủ ${full.join(" và ")}` : ""}.`,
+        );
       } catch (e) {
         setMsg(errText(e));
         // Lỗi giữa chừng thì vài món đã mặc: vẫn tải lại.
@@ -195,6 +221,9 @@ export function HanhTrangPage() {
             </p>
           ) : null}
           {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
+          {items ? (
+            <GearSetPanel items={items} characterId={characterId} onOpen={setSetId} />
+          ) : null}
           {slot ? (
             <SlotBar
               slot={slot}
@@ -250,6 +279,16 @@ export function HanhTrangPage() {
         </>
       )}
 
+      {setId && !open ? (
+        <GearSetModal
+          setId={setId}
+          items={items ?? []}
+          characterId={characterId}
+          onSet={setSetId}
+          onItem={setOpenId}
+          onClose={() => setSetId(null)}
+        />
+      ) : null}
       {open ? (
         <ItemDetail
           key={open.id}
@@ -385,12 +424,12 @@ function ItemDetail({
 
   // Chỉ số cả người trước và sau: mặc món này, hoặc tháo nếu đang mặc.
   const now = characterSheet(player, characterId, worn, GAME_DATA);
-  const next = characterSheet(
-    player,
-    characterId,
-    mine ? worn.filter((g) => g.id !== item.id) : gearWith(worn, item),
-    GAME_DATA,
-  );
+  const after = mine ? worn.filter((g) => g.id !== item.id) : gearWith(worn, item);
+  const next = characterSheet(player, characterId, after, GAME_DATA);
+  const set = setOf(item.templateId, GAME_DATA);
+  const setCount = wornSets(worn, GAME_DATA).find((x) => x.set === set)?.count ?? 0;
+  const gained = setsReached(worn, after);
+  const lost = setsReached(after, worn);
   const changed = SHEET_STATS.filter((s) => now.values[s] !== next.values[s]);
 
   const run = (fn: () => Promise<string | null>) => {
@@ -454,6 +493,21 @@ function ItemDetail({
           </p>
         ) : null}
 
+        {set ? (
+          <section aria-label={`Bộ ${set.name}`} className="px-inset flex flex-col gap-1 p-2">
+            <h3
+              className="m-0 text-xl font-normal leading-none"
+              style={{ color: setColor(set.id) }}
+            >
+              Bộ {set.name}{" "}
+              <span className="text-base text-muted">
+                {mine ? "" : `${who} `}đang mặc {setCount}/4
+              </span>
+            </h3>
+            <SetSteps set={set} count={setCount} />
+          </section>
+        ) : null}
+
         {mine || otherWearer ? (
           <p className="m-0 flex items-center gap-2">
             <WearerBadge character={item.equippedBy ?? ""} />
@@ -480,6 +534,16 @@ function ItemDetail({
               {now.power.toLocaleString("vi-VN")} → {next.power.toLocaleString("vi-VN")}
             </span>
           </h3>
+          {gained.map((x) => (
+            <p key={`+${x.set.id}${x.need}`} className="m-0 leading-tight text-jade">
+              Có hiệu ứng {x.need} món bộ {x.set.name}
+            </p>
+          ))}
+          {lost.map((x) => (
+            <p key={`-${x.set.id}${x.need}`} className="m-0 leading-tight text-[#ff8f85]">
+              Mất hiệu ứng {x.need} món bộ {x.set.name}
+            </p>
+          ))}
           {changed.map((s) => {
             const up = next.values[s] > now.values[s];
             return (
@@ -596,6 +660,7 @@ function BulkSalvage({
   const targets = items.filter(
     (i) => (quality(i.quality)?.tier ?? 0) < tier && !i.locked && !i.equippedBy,
   );
+  const inSets = targets.filter((i) => setOf(i.templateId, GAME_DATA)).length;
   const gain = targets.reduce((s, i) => s + salvageYield(i.quality, i.enhanceLevel), 0);
   return (
     <Modal open={open} title="Phân giải hàng loạt" onClose={onClose}>
@@ -617,6 +682,11 @@ function BulkSalvage({
         <p className="m-0 text-muted">
           {targets.length} món (bỏ qua đồ khóa và đồ đang mặc), nhận {gain} tinh thiết.
         </p>
+        {inSets > 0 ? (
+          <p className="m-0 text-gold">
+            Trong đó có {inSets} món thuộc bộ. Món nào muốn để dành thì khóa lại trước.
+          </p>
+        ) : null}
         {msg ? <p className="m-0 text-gold">{msg}</p> : null}
         <Button
           variant="gold"

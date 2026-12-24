@@ -4,7 +4,7 @@ import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { RUN_REWARDS } from "../data/run-rewards.ts";
 import type { Zone } from "../data/schema.ts";
 import type { Chest } from "../data/shop.ts";
-import { type GeneratedItem, generateItem, qualityWeights, rollQuality } from "./itemgen.ts";
+import { type GeneratedItem, qualityWeights, rollDrop, rollQuality } from "./itemgen.ts";
 import type { Rng } from "./rng.ts";
 import { pickTechnique, scrollQuality } from "./technique-drops.ts";
 import { scrollCode } from "./techniques.ts";
@@ -53,7 +53,7 @@ export function openChests(rng: Rng, chest: Chest, zone: Zone, times: number): C
     const rolled = rollQuality(rng, 0, zone.tier);
     const quality = chest.id === "bi-tich" ? scrollQuality(zone, rolled) : rolled;
     if (chest.id === "trang-bi") {
-      items.push(generateItem(rng, { quality, itemLevel: chestItemLevel(zone) }));
+      items.push(rollDrop(rng, { quality, itemLevel: chestItemLevel(zone), zoneId: zone.id }));
       continue;
     }
     const code =

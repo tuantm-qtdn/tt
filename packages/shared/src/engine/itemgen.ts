@@ -1,4 +1,6 @@
 import { AFFIXES, GOD_TALENTS, GEAR_TEMPLATES } from "../data/equipment.ts";
+import { GEAR_SETS } from "../data/gear-sets.ts";
+import { RUN_REWARDS } from "../data/run-rewards.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import type { Affix, GearSlot, GearStat, GearTemplate, GodTalent } from "../data/schema.ts";
 import type { Rng } from "./rng.ts";
@@ -86,7 +88,8 @@ export function generateItem(
   let template: GearTemplate | undefined;
   if (opts.templateId) template = tables.templates.find((t) => t.id === opts.templateId);
   else {
-    const pool = tables.templates.filter((t) => !opts.slot || t.slot === opts.slot);
+    // Món thuộc bộ chỉ rơi ở giới của bộ (rollDrop), không lẫn vào đồ thường.
+    const pool = tables.templates.filter((t) => !t.set && (!opts.slot || t.slot === opts.slot));
     template = pool.length > 0 ? rng.pick(pool) : undefined;
   }
   if (!template) throw new RangeError("không có mẫu trang bị phù hợp");
@@ -128,4 +131,19 @@ export function generateItem(
     affixes,
     talent,
   };
+}
+
+/**
+ * Một món rơi ở giới `zoneId`: có `RUN_REWARDS.gear.setChance` là món của bộ rơi ở giới đó, còn lại
+ * là đồ thường. Dùng chung cho đồ sau trận và Rương trang bị.
+ */
+export function rollDrop(
+  rng: Rng,
+  opts: Pick<GenerateOptions, "quality" | "itemLevel"> & { readonly zoneId: string },
+): GeneratedItem {
+  const { zoneId, ...rest } = opts;
+  const set = GEAR_SETS.find((s) => s.zones.includes(zoneId));
+  if (!set || !rng.chance(RUN_REWARDS.gear.setChance)) return generateItem(rng, rest);
+  const piece = rng.pick(GEAR_TEMPLATES.filter((t) => t.set === set.id));
+  return generateItem(rng, { ...rest, templateId: piece.id });
 }

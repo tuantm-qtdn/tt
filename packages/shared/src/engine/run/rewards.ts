@@ -2,7 +2,7 @@ import { playSecOf, type RunResult } from "../../contracts/run.ts";
 import { RUN_REWARDS } from "../../data/run-rewards.ts";
 import type { Zone } from "../../data/schema.ts";
 import { SPIRIT_ROOTS } from "../../data/spirit-roots.ts";
-import { type GeneratedItem, generateItem, rollQuality } from "../itemgen.ts";
+import { type GeneratedItem, rollDrop, rollQuality } from "../itemgen.ts";
 import type { Rng } from "../rng.ts";
 import type { QualityId } from "../../data/qualities.ts";
 import { pickTechnique, scrollQuality } from "../technique-drops.ts";
@@ -89,7 +89,7 @@ export function computeRunRewards(
   const items: GeneratedItem[] = [];
   for (let i = 0; i < drops; i++) {
     const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
-    items.push(generateItem(rng, { quality, itemLevel }));
+    items.push(rollDrop(rng, { quality, itemLevel, zoneId: ctx.zone.id }));
   }
 
   // Bí tịch rút sau đồ, cùng lý do.
