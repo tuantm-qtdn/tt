@@ -187,7 +187,10 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
 
   it("bản cũ thiếu cột mới vẫn khôi phục được", async () => {
     const save = (await call("GET", "/export")).json().data;
-    for (const row of save.tables.players) delete row.alchemy_exp;
+    for (const row of save.tables.players) {
+      delete row.alchemy_exp;
+      delete row.dao_seeds;
+    }
     for (const row of save.tables.characters) delete row.dao_heart;
     expect((await call("POST", "/import", save)).statusCode).toBe(200);
     const st = (await call("GET", "/state")).json().data.player;

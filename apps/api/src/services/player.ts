@@ -73,6 +73,7 @@ export async function loadState(db: Db): Promise<GameState> {
       realmLevel: p.realmLevel,
       cultivationExp: Number(p.cultivationExp),
       spiritRoot: StoredSpiritRoot.parse(p.spiritRoot),
+      daoSeeds: p.daoSeeds,
       pillToxicity: p.pillToxicity,
       alchemyExp: p.alchemyExp,
       version: p.version,

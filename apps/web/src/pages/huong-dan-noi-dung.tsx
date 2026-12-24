@@ -192,6 +192,11 @@ function CanhGioi() {
         Thất bại thì mất đan, mất {pct(b.failExpLoss)} tu vi và bị Tâm ma: sát thương{" "}
         {b.heartDemon.damagePct}% trong {b.heartDemon.runs} trận kế tiếp.
       </P>
+      <P>
+        <B>Đạo chủng:</B> mỗi lần lên đại cảnh giới phải chọn một trong ba năng lực, thiên về Công,
+        Thủ hoặc Cơ duyên. Có tác dụng với mọi tu sĩ và không đổi lại được. Xem trước các lựa chọn ở
+        mục Đạo chủng trong Động phủ.
+      </P>
     </>
   );
 }

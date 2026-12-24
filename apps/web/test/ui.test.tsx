@@ -1,9 +1,10 @@
-import { QUALITIES } from "@tt/shared";
+import { GAME_DATA, QUALITIES } from "@tt/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SHORTCUTS } from "../src/app/menu.ts";
 import { TABS } from "../src/app/tabs.ts";
 import { QualityBadge } from "../src/components/ui/QualityBadge.tsx";
+import { Shine, starCount } from "../src/components/ui/Shine.tsx";
 import { ITEM_SHEET } from "../src/game/icon-sheets.ts";
 
 describe("QualityBadge", () => {
@@ -16,9 +17,24 @@ describe("QualityBadge", () => {
   });
 });
 
+describe("Shine", () => {
+  it("chỉ từ Địa phẩm mới lấp lánh, bậc càng cao càng nhiều sao", () => {
+    const html = QUALITIES.map((q) => renderToStaticMarkup(<Shine quality={q.id} seed="a" />));
+    expect(html.map((h) => h !== "")).toEqual([false, false, false, true, true, true, true]);
+    expect(html.map((h) => h.split("shine-star").length - 1)).toEqual(
+      QUALITIES.map((q) => (q.tier < 4 ? 0 : starCount(q.tier))),
+    );
+    expect([4, 5, 6, 7].map(starCount)).toEqual([0, 2, 3, 4]);
+  });
+});
+
 describe("hình trong khung giao diện", () => {
   it("tab và lối tắt đều có hình trong lưới vật phẩm", () => {
-    for (const key of [...TABS.flatMap((t) => t.item ?? []), ...SHORTCUTS.map((s) => s.icon)])
+    for (const key of [
+      ...TABS.flatMap((t) => t.item ?? []),
+      ...SHORTCUTS.map((s) => s.icon),
+      ...GAME_DATA.daoSeeds.map((s) => s.icon),
+    ])
       expect(ITEM_SHEET.keys).toContain(key);
   });
 });

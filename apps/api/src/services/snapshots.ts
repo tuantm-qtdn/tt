@@ -207,7 +207,8 @@ async function overwrite(tx: Tx, playerId: string, save: SaveData): Promise<void
       "Đang có trận chưa kết thúc, xong trận rồi khôi phục",
     );
   // Dòng players: cập nhật các cột có trong bản save (bản cũ thiếu cột mới thì giữ nguyên).
-  const pRow = save.tables.players[0] ?? {};
+  // Bản save trước khi có Đạo chủng: coi như chưa chọn, để người chơi chọn theo cảnh giới của bản đó.
+  const pRow = { dao_seeds: [], ...save.tables.players[0] };
   const pCols = (await columnsOf(tx, "players")).filter((c) => c !== "id" && c in pRow);
   if (pCols.length > 0) {
     const json = JSON.stringify({ ...pRow, id: playerId });

@@ -56,7 +56,7 @@ describe.skipIf(!DATABASE_URL)("Kinh mạch đồ qua server", () => {
 
   it("tu sĩ mới mở theo cảnh giới và thành tích", async () => {
     expect(code(await call("POST", "/characters/the-tu/unlock"))).toBe("UNLOCK_NOT_MET");
-    await database.db.update(players).set({ realmLevel: 9 });
+    await database.db.update(players).set({ realmLevel: 9, daoSeeds: ["dan-khi-dao-co"] });
     expect((await call("POST", "/characters/the-tu/unlock")).json().data).toEqual({
       characterId: "the-tu",
     });

@@ -101,6 +101,7 @@ export const PlayerRunStatsSchema = z.object({
   stonesPct: z.number().min(0).default(0),
   insightPct: z.number().min(0).default(0),
   extraHerbs: z.number().int().min(0).default(0),
+  daoSeeds: z.array(Id).default([]),
 });
 
 export const BuffView = z.object({
@@ -202,6 +203,10 @@ export const BreakthroughRequest = z.object({
   pillQuality: QualityIdSchema.optional(),
 });
 export type BreakthroughRequest = z.infer<typeof BreakthroughRequest>;
+
+/** POST /cultivation/dao-seed: chọn một Đạo chủng còn nợ. */
+export const ChooseDaoSeedRequest = z.object({ seedId: Id });
+export type ChooseDaoSeedRequest = z.infer<typeof ChooseDaoSeedRequest>;
 
 export const BreakthroughResult = z.object({
   success: z.boolean(),
