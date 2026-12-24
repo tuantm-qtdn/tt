@@ -362,7 +362,7 @@ export class World {
     this.hash = new SpatialHash(cap, Math.max(32, this.maxMonsterRadius * 2));
 
     this.arsenal = new Arsenal(this);
-    this.encounters = new Encounters(this);
+    this.encounters = new Encounters(this, root.fork("boss"));
     this.dao = new DaoSeeds(this, this.baseStats.daoSeeds);
     this.procs = new Procs(this, this.baseStats.procs ?? []);
     this.pets = new Pets(this, this.baseStats.pets);
@@ -564,6 +564,7 @@ export class World {
 
   /** Khiên tinh anh hút một phần sát thương; trả phần còn lại. */
   private throughShield(i: number, damage: number): number {
+    if (this.encounters.moves.hidden && i === this.encounters.bossIndex) return 0;
     const shield = this.mshield[i] ?? 0;
     if (shield <= 0) return damage;
     const absorbed = Math.min(shield, damage * 0.7);
@@ -754,7 +755,8 @@ export class World {
     // Kẹt giữa hai vật cản thì đứng yên tại chỗ cũ. Mặt băng (Hàn Băng Cốc) có quán tính.
     const obs = this.obstacles;
     const hz = this.hazards;
-    const speed = this.moveSpeed * hz.playerSpeed() * this.procs.speed;
+    const speed =
+      this.moveSpeed * hz.playerSpeed() * this.procs.speed * this.encounters.moves.playerSpeed();
     hz.velocity(ix * speed, iy * speed, dt);
     if (obs.resolve(this.px + hz.vx * dt, this.py + hz.vy * dt, this.playerRadius)) {
       this.px = obs.x;
@@ -983,7 +985,8 @@ export class World {
       this.my[i] = y;
 
       // Chạm người chơi.
-      if (this.invuln <= 0) {
+      const enc = this.encounters;
+      if (this.invuln <= 0 && !(enc.moves.hidden && i === enc.bossIndex)) {
         const cx = this.px - x;
         const cy = this.py - y;
         const r = pr + m.radius;
@@ -1128,6 +1131,7 @@ export class World {
   /** Diệt yêu thú ở ô i: rơi linh khí, giải phóng ô. */
   killMonster(i: number): void {
     if (!this.malive[i]) return;
+    if (this.encounters.moves.rises(i)) return;
     const m = this.monsterTypes[this.mtype[i] ?? 0];
     if (m) this.encounters.onKill(i);
     this.malive[i] = 0;

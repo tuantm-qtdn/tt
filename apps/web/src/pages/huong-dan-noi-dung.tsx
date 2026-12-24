@@ -4,6 +4,7 @@ import {
   CHARACTER_TIERS,
   characterElement,
   ALCHEMY_RULES,
+  BOSS_MOVES,
   FURNACE_RULES,
   FURNACES,
   RECIPE_DROP,
@@ -549,6 +550,33 @@ function LinhSung() {
   );
 }
 
+function BossRieng() {
+  return (
+    <>
+      <P>
+        Từ <B>pha 2</B> boss dùng thêm đòn riêng, <B>pha 3</B> thêm tuyệt chiêu. Vùng màu đỏ là sắp
+        nổ, ra khỏi đó trước khi nó đầy.
+      </P>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {ZONE_LADDER.map((z) => {
+          const special = GAME_DATA.bosses.find((b) => b.id === z.boss.id)?.special;
+          if (!special) return null;
+          return (
+            <li key={z.id} className="px-frame bg-panel-2 p-2 leading-tight">
+              <B>{GAME_DATA.monsters.find((m) => m.id === z.boss.id)?.name}</B>
+              {[special.move, special.ultimate].map((id) => (
+                <span key={id} className="block">
+                  {BOSS_MOVES[id].name}: <span className="text-muted">{BOSS_MOVES[id].hint}</span>
+                </span>
+              ))}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 export const GUIDE: readonly GuideSection[] = [
   { id: "bat-dau", title: "Bắt đầu từ đâu", inRun: false, body: BatDau },
   { id: "trong-tran", title: "Trong trận", inRun: true, body: TrongTran },
@@ -561,6 +589,7 @@ export const GUIDE: readonly GuideSection[] = [
   { id: "luyen-dan", title: "Luyện đan", inRun: false, body: LuyenDan },
   { id: "manh-len", title: "Mạnh lên lâu dài", inRun: false, body: ManhLen },
   { id: "cac-gioi", title: "Các giới", inRun: true, body: CacGioi },
+  { id: "boss", title: "Đòn riêng của boss", inRun: true, body: BossRieng },
   { id: "che-do", title: "Chế độ chơi", inRun: false, body: CheDo },
   { id: "mac-ket", title: "Khi bị kẹt", inRun: false, body: MacKet },
 ];

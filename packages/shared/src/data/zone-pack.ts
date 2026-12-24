@@ -1,4 +1,5 @@
 import type { Boss, ElementId, EliteTrait, Monster, Zone, ZoneMechanic } from "./schema.ts";
+import { BOSS_SPECIALS } from "./boss-moves.ts";
 import { WAVE_CURVE } from "./wave-curve.ts";
 
 /**
@@ -604,8 +605,11 @@ export const BOSS_PACK: readonly Boss[] = SPECS.map((s) => {
   const m = dmgScale(s);
   const d = (x: number) => r1(x * m);
   const [a, , c, d4, e] = s.monsters.map(([id]) => id) as [string, string, string, string, string];
+  const special = BOSS_SPECIALS[s.boss[0]];
+  if (!special) throw new RangeError(`boss ${s.boss[0]} chưa có đòn riêng`);
   return {
     id: s.boss[0],
+    special: { move: special[0], ultimate: special[1], damage: d(28) },
     phases: [
       {
         hpBelow: 1,
