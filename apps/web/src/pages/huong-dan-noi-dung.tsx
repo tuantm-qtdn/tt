@@ -349,7 +349,8 @@ function ManhLen() {
         <B>Đạo tâm:</B> mỗi tu sĩ có 5 thử thách, xong thì được Ngộ đạo và chỉ số vĩnh viễn.
       </li>
       <li>
-        <B>Chỉ số:</B> xem ở tab Tu sĩ, bấm một dòng để biết nó đến từ đâu.
+        <B>Chỉ số:</B> tab Tu sĩ, mục Sức mạnh cho biết lực chiến đến từ đâu và còn nâng được chỗ
+        nào; mục Chỉ số ghi từng dòng.
       </li>
       <li>
         <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa. Bậc càng cao càng khó mở và
@@ -422,7 +423,8 @@ function MacKet() {
         <B>Thiếu tinh thiết:</B> phân giải đồ phẩm thấp ở Hành trang.
       </li>
       <li>
-        <B>Sợ mất save:</B> game tự sao lưu mỗi ngày; vào Cài đặt để tải file save về máy.
+        <B>Sợ mất save:</B> game tự sao lưu mỗi ngày; vào Cài đặt (góc trên Động phủ) để tải file
+        save về máy.
       </li>
       <li>
         <B>Muốn chơi lại từ đầu:</B> bấm “Chơi lại từ đầu” ở cuối màn Cài đặt; đổi ý thì khôi phục

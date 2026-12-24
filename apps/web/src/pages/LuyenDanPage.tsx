@@ -14,7 +14,7 @@ import {
   type Recipe,
 } from "@tt/shared";
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
@@ -37,7 +37,11 @@ const GROUPS: readonly { kind: Recipe["effect"]["kind"]; name: string }[] = [
 export function LuyenDanPage() {
   const player = usePlayer();
   const { refresh } = useGame();
-  const [recipeId, setRecipeId] = useState(GAME_DATA.recipes[0]?.id ?? "");
+  const [params] = useSearchParams();
+  const [recipeId, setRecipeId] = useState(
+    // Các màn khác mở thẳng một đan phương bằng ?dan=<mã>.
+    (GAME_DATA.recipes.find((r) => r.id === params.get("dan")) ?? GAME_DATA.recipes[0])?.id ?? "",
+  );
   const [picked, setPicked] = useState<Record<string, QualityId>>({});
   const [furnace, setFurnace] = useState<QualityId>("pham");
   const [times, setTimes] = useState(1);

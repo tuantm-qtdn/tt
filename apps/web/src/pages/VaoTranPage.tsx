@@ -1,7 +1,7 @@
 import {
-  type ActiveRun,
   type CustomRules,
   type DailyView,
+  difficultyOf,
   difficultyUnlocked,
   GAME_DATA,
   modeRules,
@@ -9,16 +9,20 @@ import {
   type RunMode,
 } from "@tt/shared";
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
-import { useGame, usePlayer } from "../api/game.tsx";
+import { usePlayer } from "../api/game.tsx";
+import { useInventory } from "../api/inventory.ts";
+import { useSheet } from "../api/sheet.ts";
+import { useStartRun } from "../api/start-run.ts";
+import { readLastRun } from "../app/last-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
+import { LucChienBar } from "../components/ui/LucChien.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
-import { clearRunLog } from "../game/run-store.ts";
 import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
 import { MODES, rulesText } from "./mode-text.ts";
 import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
@@ -29,36 +33,43 @@ const ZONES_BY_REALM = [...GAME_DATA.zones].sort((a, b) => a.unlockRealm - b.unl
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
 export function VaoTranPage() {
   const player = usePlayer();
-  const { refresh } = useGame();
-  const navigate = useNavigate();
+  const { items } = useInventory();
+  const run = useStartRun();
+  const { busy, error, setError } = run;
+  // Mở màn là có sẵn giới, độ khó, chế độ của trận trước.
+  const [last] = useState(readLastRun);
   const [params] = useSearchParams();
   const zones = ZONES_BY_REALM;
-  const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
+  const [zoneId, setZoneId] = useState(
+    zones.find((z) => z.id === last?.zoneId)?.id ?? zones[0]?.id ?? "",
+  );
   const me = useSelectedRow(player);
   const characterId = me.id;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const summary = useSheet(player, characterId, items);
   const [mode, setMode] = useState<RunMode>(
     // Leo xong một lượt thì quay lại đúng chế độ tháp.
-    params.get("mode") === "leo-thap" ? "leo-thap" : "thuong",
+    params.get("mode") === "leo-thap"
+      ? "leo-thap"
+      : !last || difficultyOf(last.mode)
+        ? "thuong"
+        : last.mode,
   );
   // Bậc độ khó đang xem ở Lịch luyện; đổi giới thì giữ nguyên nếu giới mới đã mở bậc đó.
-  const [level, setLevel] = useState<RunMode>("thuong");
+  const [level, setLevel] = useState<RunMode>(
+    last && difficultyOf(last.mode) ? last.mode : "thuong",
+  );
   const [towerPick, setTowerPick] = useState<string | null>(null);
   const [daily, setDaily] = useState<DailyView | null>(null);
-  const [custom, setCustom] = useState<CustomRules>({
-    hpMult: 1,
-    speedMult: 1,
-    densityMult: 1,
-    durationSec: 600,
-  });
+  const [custom, setCustom] = useState<CustomRules>(
+    last?.custom ?? { hpMult: 1, speedMult: 1, densityMult: 1, durationSec: 600 },
+  );
 
   useEffect(() => {
     if (mode !== "ngay" || daily) return;
     api<DailyView>("GET", "/daily")
       .then(setDaily)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, [mode, daily]);
+  }, [mode, daily, setError]);
 
   if (!player) return null;
   const cleared = (id: string) =>
@@ -69,22 +80,13 @@ export function VaoTranPage() {
   const runMode = mode === "thuong" ? level : mode;
 
   const start = () => {
-    setBusy(true);
-    setError(null);
     const body =
       mode === "ngay" && daily
         ? { zoneId: daily.zoneId, characterId: daily.characterId, mode }
         : mode === "leo-thap"
           ? { zoneId: towerZone, characterId, mode }
           : { zoneId, characterId, mode: runMode, ...(mode === "tu-tao" ? { custom } : {}) };
-    api<ActiveRun>("POST", "/runs", body)
-      .then(async () => {
-        await clearRunLog();
-        await refresh();
-        await navigate("/run");
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-      .finally(() => setBusy(false));
+    run.start(body);
   };
 
   const pickZone = (id: string) => {
@@ -142,6 +144,7 @@ export function VaoTranPage() {
         <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
           <CharacterPicker player={player} />
           <CharacterNote id={characterId} />
+          {summary ? <LucChienBar {...summary} /> : null}
         </section>
       )}
 

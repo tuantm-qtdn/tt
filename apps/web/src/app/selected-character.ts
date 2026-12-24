@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { type CharacterRow, characterRow } from "@tt/shared";
 import type { Player } from "../api/game.tsx";
+import { forgetRun } from "./last-run.ts";
 
 const KEY = "tt.tu-si";
 const listeners = new Set<() => void>();
@@ -27,8 +28,9 @@ export function selectCharacter(id: string): void {
   listeners.forEach((f) => f());
 }
 
-/** Quên tu sĩ đang chọn khi chơi lại từ đầu. */
+/** Quên tu sĩ đang chọn và trận trước khi chơi lại từ đầu hoặc đổi tài khoản. */
 export function forgetCharacter(): void {
+  forgetRun();
   current = null;
   try {
     localStorage.removeItem(KEY);

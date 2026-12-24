@@ -49,6 +49,7 @@ describe("bảng chỉ số tu sĩ", () => {
     const gear = [item("a", { affixes: [{ stat: "hpPct", value: 12 }] })];
     for (const c of GAME_DATA.characters) {
       const s = characterSheet(player, c.id, gear, GAME_DATA);
+      expect(s.sources.reduce((sum, x) => sum + x.power, 0)).toBe(s.power);
       for (const k of SHEET_STATS)
         expect(
           s.sources.reduce((sum, x) => sum + x.values[k], 0),
