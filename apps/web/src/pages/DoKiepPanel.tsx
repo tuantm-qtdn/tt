@@ -40,6 +40,11 @@ export function bestQuality(stacks: Stacks, code: string | undefined): QualityId
 const countOf = (stacks: Stacks, code: string | undefined) =>
   stacks.reduce((n, s) => n + (s.code === code ? s.qty : 0), 0);
 
+/** Từ nút "Đột phá ngay" ở tổng kết (/#do-kiep) thì cuộn thẳng tới đây. */
+const scrollToMe = (el: HTMLElement | null) => {
+  if (el && location.hash === "#do-kiep") el.scrollIntoView({ block: "start" });
+};
+
 interface Props {
   realmLevel: number;
   cultivationExp: number;
@@ -106,7 +111,7 @@ export function DoKiepPanel({ realmLevel, cultivationExp, stacks, characterId }:
     <>
       {busy ? <LoiKiep characterId={characterId} over={message !== null} /> : null}
       {target && !busy ? (
-        <section aria-label="Độ kiếp" className="flex flex-col gap-2">
+        <section ref={scrollToMe} aria-label="Độ kiếp" className="flex flex-col gap-2">
           <p className="m-0 flex items-baseline justify-between gap-2 text-xl">
             <span>Độ kiếp lên {target.majorName}</span>
             <span className="text-3xl text-gold" data-testid="do-kiep-chance">

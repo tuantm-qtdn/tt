@@ -188,7 +188,7 @@ function NextSteps({
           disabled={busy}
           onClick={() => {
             selectCharacter(characterId);
-            void navigate("/");
+            void navigate("/#do-kiep");
           }}
         >
           Đột phá ngay
