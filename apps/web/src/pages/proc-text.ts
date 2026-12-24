@@ -40,7 +40,7 @@ function actText(a: ProcAct): string {
     case "might":
       return `sát thương +${num(a.pct)}% trong ${num(a.sec)} giây`;
     case "magnet":
-      return "hút hết linh khí trên đất";
+      return "hút linh khí quanh người";
     case "dash":
       return "lướt đi theo hướng đang chạy, thoát đòn trong chốc lát";
   }

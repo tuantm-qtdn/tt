@@ -105,7 +105,7 @@ export class DaoSeeds {
     const magnet = this.get("autoMagnet");
     if (magnet && (this.magnetLeft -= dt) <= 0) {
       this.magnetLeft += magnet.everySec;
-      w.magnetizeAll();
+      w.magnetizeNear();
     }
 
     const nova = this.get("killNova");

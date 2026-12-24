@@ -119,8 +119,8 @@ function TrongTran() {
         có nhãn vàng.
       </P>
       <P>
-        <B>Đồ trên đất:</B> đan hồi {pct(r.drops.healFraction)} sinh lực, nam châm hút hết linh khí,
-        bom quét yêu thú quanh người, rương nâng một thần thông hoặc bị động.
+        <B>Đồ trên đất:</B> đan hồi {pct(r.drops.healFraction)} sinh lực, nam châm hút linh khí
+        quanh bạn, bom quét yêu thú quanh người, rương nâng một thần thông hoặc bị động.
       </P>
       <P>
         <B>Tinh anh</B> rơi rương và mạnh hơn hẳn yêu thú thường. Có con chạy nhanh, có khiên, tách

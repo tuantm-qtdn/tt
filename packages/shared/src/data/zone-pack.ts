@@ -590,8 +590,10 @@ export const ZONE_PACK: readonly Zone[] = SPECS.map((s) => {
     waves: waves(s),
     elites: [
       { atSec: Math.round(300 * k), id: ea, count: 1, traits: s.eliteTraits[0] },
+      { atSec: Math.round(450 * k), id: ea, count: 1, traits: s.eliteTraits[2] },
       { atSec: Math.round(600 * k), id: eb, count: 1, traits: s.eliteTraits[1] },
       { atSec: Math.round(600 * k), id: ea, count: 2, traits: s.eliteTraits[2] },
+      { atSec: Math.round(750 * k), id: eb, count: 1, traits: s.eliteTraits[1] },
     ],
     boss: { atSec: s.durationSec, id: s.boss[0] },
     mechanicDesc: s.mechanicDesc,

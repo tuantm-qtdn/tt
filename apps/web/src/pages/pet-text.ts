@@ -7,7 +7,7 @@ export function petTalentText(pet: Pet, q: QualityId): string {
   const t = pet.talent;
   switch (t.kind) {
     case "magnet":
-      return `Cứ ${atQuality(t.everySec, q)} giây hút hết linh khí trên đất.`;
+      return `Cứ ${atQuality(t.everySec, q)} giây hút linh khí quanh người.`;
     case "heal":
       return `Cứ ${t.everySec} giây hồi ${vn(atQuality(t.pct, q))}% sinh lực cho tu sĩ.`;
     case "nova":

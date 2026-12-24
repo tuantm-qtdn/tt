@@ -6,8 +6,10 @@ describe("mô tả chế độ", () => {
   it("Lịch luyện không có dòng nào, Tâm ma có đủ hệ số", () => {
     expect(rulesText(modeRules("thuong"))).toEqual([]);
     expect(rulesText(modeRules("tam-ma"))).toEqual([
-      "Máu yêu thú ×1,4",
-      "Sát thương yêu thú ×1,25",
+      "Máu yêu thú ×1,5",
+      "Sát thương yêu thú ×1,3",
+      "Tốc độ yêu thú ×1,05",
+      "Mật độ ×1,2",
       "Thưởng ×1,5",
       "Tu vi ×1,6",
       "Cơ duyên khi rơi đồ +5",

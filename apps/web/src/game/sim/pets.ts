@@ -122,7 +122,7 @@ export class Pets {
   private useTalent(p: Active): void {
     const w = this.w;
     const t = p.def.talent;
-    if (t.kind === "magnet") w.magnetizeAll();
+    if (t.kind === "magnet") w.magnetizeNear();
     else if (t.kind === "heal")
       w.hp = Math.min(w.maxHp, w.hp + (w.maxHp * atQuality(t.pct, p.quality)) / 100);
     else if (t.kind === "nova") {

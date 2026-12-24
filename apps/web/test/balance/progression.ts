@@ -68,6 +68,8 @@ export class Profile {
   realm = 0;
   exp = 0;
   stones = 0;
+  /** Phần linh thạch đang dành cho nút Linh mạch kế tiếp, không đem chia cho rương và cường hóa nữa. */
+  private saved = 0;
   insight = 0;
   iron = 0;
   playedSec = 0;
@@ -387,6 +389,7 @@ export class Profile {
     this.stones += won["linh-thach"] ?? 0;
     this.insight += won["ngo-dao"] ?? 0;
     this.iron += won["tinh-thiet"] ?? 0;
+    this.stones -= this.saved;
     // Một phần năm linh thạch để dành mở rương ở Bảo Các.
     this.chestFund += this.stones * CHEST_SHARE;
     this.stones *= 1 - CHEST_SHARE;
@@ -418,7 +421,7 @@ export class Profile {
       const level = enhance(this.rng, g[1].enhanceLevel).level;
       this.gear.set(g[0], { ...g[1], enhanceLevel: level });
     }
-    this.stones += forge;
+    this.stones += forge + this.saved;
     for (;;) {
       const lv = (id: string) => this.meta.find((m) => m.nodeId === id)?.level ?? 0;
       const next = GAME_DATA.metaNodes
@@ -432,6 +435,7 @@ export class Profile {
         { nodeId: next.id, level: lv(next.id) + 1 },
       ];
     }
+    this.saved = this.stones;
     for (;;) {
       const t = [...this.techniques].sort((a, b) => a.layer - b.layer)[0];
       if (!t || t.layer >= TECHNIQUE_RULES.maxLayer) break;

@@ -65,8 +65,8 @@ describe("học và lên tầng", () => {
   });
 
   it("Ngộ đạo chỉ bù phần thành thục còn thiếu", () => {
-    expect(techniqueLayerCost(1, "pham")).toBe(20);
-    expect(techniqueLayerCost(1, "pham", 145)).toBe(6);
+    expect(techniqueLayerCost(1, "pham")).toBe(10);
+    expect(techniqueLayerCost(1, "pham", 145)).toBe(3);
     expect(techniqueLayerCost(8, "pham")).toBeGreaterThan(techniqueLayerCost(7, "pham"));
   });
 

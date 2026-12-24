@@ -1,9 +1,12 @@
+import { OLD_META_COST } from "../data/meta.ts";
 import type { GameData } from "../data/index.ts";
 import type { ElementId, GearStat, MetaNode } from "../data/schema.ts";
 
 export interface OwnedMeta {
   readonly nodeId: string;
   readonly level: number;
+  /** Linh thạch đã trả cho nút này; thiếu nghĩa là mua hết từ trước khi đổi giá. */
+  readonly spent?: number | null | undefined;
 }
 
 /** Giá linh thạch để lên cấp `level + 1`. */
@@ -34,16 +37,18 @@ export function metaBlocker(
   return null;
 }
 
-/** Linh thạch đã tiêu cho cả cây: Tẩy tủy trả lại đúng số này. */
-export function metaSpent(owned: readonly OwnedMeta[], data: Pick<GameData, "metaNodes">): number {
+/** Linh thạch đã trả cho một nút. */
+export function metaNodeSpent(o: OwnedMeta): number {
+  if (o.spent != null) return o.spent;
+  const old = OLD_META_COST.get(o.nodeId);
   let total = 0;
-  for (const o of owned) {
-    const node = data.metaNodes.find((m) => m.id === o.nodeId);
-    if (!node) continue;
-    for (let l = 0; l < Math.min(o.level, node.maxLevel); l++) total += metaCost(node, l);
-  }
+  if (old) for (let l = 0; l < o.level; l++) total += Math.round(old.base * old.growth ** l);
   return total;
 }
+
+/** Linh thạch đã tiêu cho cả cây: Tẩy tủy trả lại đúng số này. */
+export const metaSpent = (owned: readonly OwnedMeta[]): number =>
+  owned.reduce((sum, o) => sum + metaNodeSpent(o), 0);
 
 export interface MetaEffects {
   readonly stats: Partial<Record<GearStat, number>>;

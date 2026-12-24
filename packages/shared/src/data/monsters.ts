@@ -1,8 +1,9 @@
+import { boosted, bossScale, ELITE_SCALE } from "./boss-traits.ts";
 import type { Monster } from "./schema.ts";
 import { ZONE_PACK_MONSTERS } from "./zone-pack.ts";
 
 /** Yêu thú giới Thanh Vân Sơn (giới tập chơi, hệ Mộc). Tốc độ và bán kính tính bằng pixel trận. */
-export const MONSTERS: readonly Monster[] = [
+const BASE: readonly Monster[] = [
   {
     id: "moc-yeu",
     name: "Mộc yêu",
@@ -101,3 +102,11 @@ export const MONSTERS: readonly Monster[] = [
   },
   ...ZONE_PACK_MONSTERS,
 ];
+
+export const MONSTERS: readonly Monster[] = BASE.map((m) =>
+  m.tier === "boss"
+    ? boosted(m, bossScale(m.id))
+    : m.tier === "elite"
+      ? boosted(m, ELITE_SCALE)
+      : m,
+);

@@ -89,7 +89,16 @@ export const GameState = z.object({
         })
         .default({ elitesKilled: 0, wins: 0, crafts: 0, clearedZones: [], towerFloor: 0 }),
       /** Nút Linh mạch đã mua. */
-      meta: z.array(z.object({ nodeId: Id, level: z.number().int().min(1) })).default([]),
+      meta: z
+        .array(
+          z.object({
+            nodeId: Id,
+            level: z.number().int().min(1),
+            /** Linh thạch đã trả, để Tẩy tủy ghi đúng số hoàn; null là mua theo giá cũ. */
+            spent: z.number().int().min(0).nullish(),
+          }),
+        )
+        .default([]),
       /** Tiến độ và số bậc đã nhận của mọi thành tựu, theo thứ tự ACHIEVEMENTS. */
       achievements: z.array(AchievementView).default([]),
     })

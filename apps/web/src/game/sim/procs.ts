@@ -149,7 +149,7 @@ export class Procs {
         w.refreshStats();
         break;
       case "magnet":
-        w.magnetizeAll();
+        w.magnetizeNear();
         break;
       case "dash": {
         // Chưa đi bước nào thì lướt theo một hướng bất kỳ.

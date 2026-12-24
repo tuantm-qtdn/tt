@@ -877,7 +877,8 @@ export class World {
     this.floorBreak = TOWER.breakSec;
     const heal = f.boss ? TOWER.bossHealPct : TOWER.healPct;
     this.hp = Math.min(this.maxHp, this.hp + (this.maxHp * heal) / 100);
-    this.magnetizeAll();
+    // Hết tầng thì gom hết, vì tầng sau không còn yêu thú cũ để quay lại.
+    this.magnetize(Infinity);
   }
 
   /** Thêm một yêu thú bất kỳ (tinh anh, boss ở T09 cũng dùng hàm này). Trả chỉ số ô hoặc -1. */
@@ -1229,10 +1230,18 @@ export class World {
     }
   }
 
-  /** Hút toàn bộ linh khí (nam châm, T09 dùng lại). */
-  magnetizeAll(): void {
-    for (let g = 0; g < GEM_CAPACITY; g++)
-      if (this.gstate[g] === Gem.Idle) this.gstate[g] = Gem.Flying;
+  /** Hút linh khí quanh người: nam châm, linh sủng, bí thuật, Đạo chủng. */
+  magnetizeNear(): void {
+    this.magnetize(this.data.runRules.drops.magnetRadius);
+  }
+
+  magnetize(r: number): void {
+    for (let g = 0; g < GEM_CAPACITY; g++) {
+      if (this.gstate[g] !== Gem.Idle) continue;
+      const dx = this.px - (this.gx[g] ?? 0);
+      const dy = this.py - (this.gy[g] ?? 0);
+      if (dx * dx + dy * dy <= r * r) this.gstate[g] = Gem.Flying;
+    }
   }
 
   /** Diệt mọi yêu thú trong bán kính r quanh người chơi. Dùng cho thử nghiệm và bạo phá phù. */
