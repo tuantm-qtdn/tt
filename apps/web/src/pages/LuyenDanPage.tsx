@@ -4,6 +4,7 @@ import {
   alchemyExpFor,
   alchemyLevel,
   basePillQuality,
+  canPattern,
   type CraftResult,
   craftChance,
   furnaceBonus,
@@ -14,12 +15,14 @@ import {
   qualityUpChance,
   type Recipe,
 } from "@tt/shared";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useGame, usePlayer } from "../api/game.tsx";
+import { audio } from "../audio/audio.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { Fx, preloadFx } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 import { DanLoList, FurnaceElement, furnaceColor, furnaceText, pctFine } from "./DanLoList.tsx";
@@ -28,6 +31,8 @@ import { herbName, pillEffectText, recipeSource } from "./pill-text.ts";
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const q = (id: string) => QUALITIES.find((x) => x.id === id);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+/** Chạy trên lò khi mẻ vừa mở có viên đan văn. */
+const PATTERN_FX = "sunburst";
 const GROUPS: readonly { kind: Recipe["effect"]["kind"]; name: string }[] = [
   { kind: "cultivation", name: "Tu vi đan" },
   { kind: "breakthrough", name: "Đan độ kiếp" },
@@ -52,6 +57,8 @@ export function LuyenDanPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CraftResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => preloadFx(PATTERN_FX), []);
 
   const have = useMemo(() => {
     const m = new Map<string, number>();
@@ -83,6 +90,7 @@ export function LuyenDanPage() {
   const ready = recipe && herbs?.every((h) => h.quality) && maxTimes > 0;
   const n = Math.max(1, Math.min(times, maxTimes));
   const chance = recipe ? craftChance(recipe, level, bonus) : 0;
+  const patterned = result?.pills.reduce((sum, p) => sum + (p.pattern ? p.qty : 0), 0) ?? 0;
   const pillQ =
     herbs && herbs.every((h) => h.quality)
       ? basePillQuality(herbs.map((h) => h.quality as QualityId))
@@ -100,7 +108,10 @@ export function LuyenDanPage() {
     };
     // Lò cháy ít nhất 900ms cho có cảm giác luyện, kể cả khi server trả nhanh.
     act<CraftResult>("/alchemy/craft", body, { after: new Promise((r) => setTimeout(r, 900)) })
-      .then(setResult)
+      .then((r) => {
+        setResult(r);
+        if (r.pills.some((p) => p.pattern)) audio.play("len-cap");
+      })
       .catch((e: unknown) => setError(errText(e)))
       .finally(() => setBusy(false));
   };
@@ -241,15 +252,32 @@ export function LuyenDanPage() {
                 {pctFine(qualityUpChance(bonus))} cơ hội lên một bậc
               </>
             ) : null}
+            {canPattern(recipe) ? (
+              <span className="block text-base text-muted">
+                Mỗi viên có {pct(ALCHEMY_RULES.pattern.chance)} cơ hội ra đan văn, mạnh gấp{" "}
+                {ALCHEMY_RULES.pattern.power.toLocaleString("vi-VN")} lần
+              </span>
+            ) : null}
           </p>
 
           <div
-            className={`px-frame grid h-20 place-items-center bg-panel-2 text-2xl ${busy ? "lo-dan-chay text-[#f87171]" : "text-muted"}`}
+            className={`px-frame relative grid h-24 place-items-center overflow-hidden bg-panel-2 text-2xl ${busy ? "lo-dan-chay text-[#f87171]" : patterned > 0 ? "text-gold" : "text-muted"}`}
             aria-live="polite"
           >
             <span className="flex items-center gap-3">
-              <AlchemyIcon code={own.id} zoom={2} />
-              {busy ? "Đang luyện…" : furnace?.name}
+              <span className="relative grid place-items-center">
+                {patterned > 0 ? <Fx name={PATTERN_FX} className="absolute" /> : null}
+                <span className="relative">
+                  <AlchemyIcon code={patterned > 0 ? recipe.id : own.id} zoom={2} />
+                </span>
+              </span>
+              <span className="relative">
+                {busy
+                  ? "Đang luyện…"
+                  : patterned > 0
+                    ? `Đan thành có vân ×${patterned}!`
+                    : furnace?.name}
+              </span>
             </span>
           </div>
           <Button variant="gold" disabled={busy || !ready} onClick={brew}>
@@ -264,8 +292,13 @@ export function LuyenDanPage() {
                 {result.levelAfter > result.levelBefore ? ` · lên cấp ${result.levelAfter}!` : ""}
               </p>
               {result.pills.map((p) => (
-                <p key={p.quality} className="m-0" style={{ color: q(p.quality)?.color }}>
-                  {recipe.name} {q(p.quality)?.name} ×{p.qty}
+                <p
+                  key={`${p.quality}-${p.pattern}`}
+                  className="m-0"
+                  style={{ color: q(p.quality)?.color }}
+                >
+                  {recipe.name} {q(p.quality)?.name}
+                  {p.pattern ? <span className="text-gold"> đan văn</span> : null} ×{p.qty}
                 </p>
               ))}
               {result.pills.length === 0 ? (

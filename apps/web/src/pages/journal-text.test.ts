@@ -4,6 +4,29 @@ import { journalLine } from "./journal-text.ts";
 const e = (type: string, payload: unknown) => ({ id: 1, type, createdAt: "", payload });
 
 describe("Nhật ký", () => {
+  it("ghép thảo dược, luyện ra đan văn", () => {
+    expect(
+      journalLine(e("herb.fused", { code: "linh-chi", used: 6, quality: "linh", qty: 2 }))?.text,
+    ).toBe("Ghép 6 Linh Chi thành 2 cây Linh phẩm.");
+    const line = journalLine(
+      e("alchemy.crafted", {
+        req: { recipeId: "tu-khi-dan" },
+        result: {
+          succeeded: 4,
+          failed: 1,
+          pills: [
+            { quality: "pham", qty: 3, pattern: false },
+            { quality: "pham", qty: 1, pattern: true },
+          ],
+        },
+      }),
+    );
+    expect(line).toEqual({
+      text: "Luyện 5 lò Tụ Khí Đan: thành 4, có 1 viên đan văn.",
+      tone: "gold",
+    });
+  });
+
   it("đột phá, kỷ lục, đồ hiếm", () => {
     expect(journalLine(e("cultivation.breakthrough", { realmAfter: 9 }))?.text).toBe(
       "Độ kiếp thành công, lên Trúc Cơ Sơ kỳ!",

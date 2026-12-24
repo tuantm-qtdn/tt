@@ -21,19 +21,19 @@ export function supportText(code: string, quality: QualityId): string {
     : `Độ kiếp thất bại thì mất ít hơn ${pct} tu vi, không bị Tâm ma`;
 }
 
-/** Mô tả hiệu dụng một viên đan ở phẩm cho trước. */
-export function pillEffectText(recipe: Recipe, quality: QualityId): string {
+/** Mô tả hiệu dụng một viên đan ở phẩm cho trước; `power` là hệ số của đan văn. */
+export function pillEffectText(recipe: Recipe, quality: QualityId, power = 1): string {
   const e = recipe.effect;
   switch (e.kind) {
     case "cultivation":
-      return `Cộng tu vi bằng ${num(e.pct)}% tu vi cần ở bậc hiện tại (nhân theo phẩm, giảm khi đan độc cao)`;
+      return `Cộng tu vi bằng ${num(e.pct * power)}% tu vi cần ở bậc hiện tại (nhân theo phẩm, giảm khi đan độc cao)`;
     case "breakthrough":
       return "Dùng khi độ kiếp lên đại cảnh giới";
     case "tribulation":
       return supportText(recipe.id, quality);
     case "buff": {
       const info = GEAR_STAT_INFO[e.stat];
-      return `${e.runs} trận kế tiếp: ${info.name} +${num(pillBuffValue(e.value, quality))}${info.pct ? "%" : ""}`;
+      return `${e.runs} trận kế tiếp: ${info.name} +${num(pillBuffValue(e.value, quality, power))}${info.pct ? "%" : ""}`;
     }
     case "cleanse":
       return `Xóa Tâm ma (${BREAKTHROUGH_RULES.heartDemon.damagePct}% sát thương) của một tu sĩ, phẩm nào cũng như nhau`;
