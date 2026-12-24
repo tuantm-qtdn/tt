@@ -4,6 +4,7 @@ import {
   GEAR_STAT_INFO,
   type Recipe,
   pillBuffValue,
+  RECIPE_FIND,
   type QualityId,
   supportValue,
 } from "@tt/shared";
@@ -39,6 +40,14 @@ export function pillEffectText(recipe: Recipe, quality: QualityId): string {
     case "reroot":
       return "Roll lại linh căn";
   }
+}
+
+/** Chỗ tìm một đan phương chưa biết. */
+export function recipeSource(id: string): string {
+  const tier = RECIPE_FIND[id];
+  if (tier === undefined) return "Ai cũng biết sẵn.";
+  const zone = GAME_DATA.zones.find((z) => z.tier === tier)?.name ?? "";
+  return `Boss từ ${zone} trở lên có thể rơi, chắc chắn có một đan phương khi phá đảo giới lần đầu. Rương dược ở Bảo Các cũng có thể ra, sau khi phá đảo ${zone}.`;
 }
 
 export const herbName = (id: string) => GAME_DATA.herbs.find((h) => h.id === id)?.name ?? id;

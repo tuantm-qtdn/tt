@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   CHARACTERS,
   CurrencyCode,
+  knownRecipes,
   type GameState,
   ownedFurnaces,
   QualityIdSchema,
@@ -103,6 +104,7 @@ export async function loadState(db: Db): Promise<GameState> {
       spiritRoot: StoredSpiritRoot.parse(p.spiritRoot),
       pillToxicity: p.pillToxicity,
       alchemyExp: p.alchemyExp,
+      recipes: knownRecipes(p.recipes),
       furnaces: ownedFurnaces(records.clearedZones, furnaceLevels, p.furnaceId),
       version: p.version,
       currencies: wallet,

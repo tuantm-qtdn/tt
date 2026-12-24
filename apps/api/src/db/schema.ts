@@ -67,6 +67,11 @@ export const players = pgTable("players", {
     .default(sql`'[]'::jsonb`),
   pillToxicity: integer("pill_toxicity").notNull().default(0),
   alchemyExp: integer("alchemy_exp").notNull().default(0),
+  /** Đan phương đã tìm được; loại mở sẵn không ghi ở đây. */
+  recipes: jsonb("recipes")
+    .$type<string[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
   /** Đan lô đang dùng (data/alchemy.ts). */
   furnaceId: text("furnace_id").notNull().default("lo-dat-nung"),
   version: integer("version").notNull().default(0),

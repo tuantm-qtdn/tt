@@ -29,7 +29,7 @@ import {
 } from "./schema.ts";
 import { ACTIVE_SKILLS, PASSIVE_SKILLS } from "./skills.ts";
 import { TECHNIQUES } from "./techniques.ts";
-import { HERBS, RECIPES } from "./alchemy.ts";
+import { HERBS, RECIPE_FIND, RECIPES } from "./alchemy.ts";
 import { META_NODES } from "./meta.ts";
 import { MASTERY_RULES, MERIDIAN_TREES } from "./meridians.ts";
 import { DAO_TAM } from "./dao-tam.ts";
@@ -167,6 +167,11 @@ export function checkGameData(data: GameData): string[] {
     const isPill = BREAKTHROUGH_PILLS.some((p) => p.id === r.id);
     if (isPill !== (r.effect.kind === "breakthrough"))
       errors.push(`${r.id}: đan đột phá phải trùng mã trong BREAKTHROUGH_PILLS`);
+  }
+  for (const id of Object.keys(RECIPE_FIND)) {
+    const kind = data.recipes.find((r) => r.id === id)?.effect.kind;
+    if (!kind || kind === "breakthrough" || kind === "cleanse")
+      errors.push(`${id}: đan phương này không được bắt phải tìm`);
   }
   for (const p of BREAKTHROUGH_PILLS)
     if (!data.recipes.some((r) => r.id === p.id)) errors.push(`${p.id}: chưa có đan phương`);
