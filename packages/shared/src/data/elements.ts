@@ -25,7 +25,7 @@ export const ELEMENT_MULTIPLIER = { counters: 1.25, countered: 0.8 } as const;
  * `taken` nhân đòn của yêu thú đó. Tu sĩ trái hệ vẫn qua được giới, chỉ khó hơn.
  */
 export const AFFINITY = {
-  counters: { dealt: 1.2, taken: 0.8 },
+  counters: { dealt: 1.35, taken: 0.7 },
   neutral: { dealt: 1, taken: 1 },
   countered: { dealt: 0.85, taken: 1.15 },
 } as const;

@@ -1,4 +1,6 @@
 import {
+  CLEANSE_PILL,
+  stackName,
   CHARACTER_TIERS,
   characterElement,
   ALCHEMY_RULES,
@@ -24,6 +26,7 @@ import {
   SPIRIT_ROOTS,
   TECHNIQUE_KINDS,
   TECHNIQUE_RULES,
+  ZONE_LADDER,
   TRIBULATION_PILLS,
 } from "@tt/shared";
 import type { ReactNode } from "react";
@@ -128,7 +131,8 @@ function TrongTran() {
       <P>
         <B>Chết hoặc rút lui</B> vẫn giữ tu vi, linh thạch và đồ đã kiếm, chỉ mất thưởng phá đảo (
         {RUN_REWARDS.completion.spiritStones} linh thạch nhân cấp giới và{" "}
-        {RUN_REWARDS.completion.insight} Ngộ đạo). Thoát giữa chừng thì mở lại chơi tiếp được.
+        {RUN_REWARDS.completion.insight} Ngộ đạo). Sống càng lâu càng chắc có đồ: ít nhất một món
+        mỗi {RUN_REWARDS.gear.pitySec / 60} phút. Thoát giữa chừng thì mở lại chơi tiếp được.
       </P>
     </>
   );
@@ -237,7 +241,8 @@ function CanhGioi() {
       </P>
       <P>
         Thất bại thì mất đan, mất {pct(b.failExpLoss)} tu vi và bị Tâm ma: sát thương{" "}
-        {b.heartDemon.damagePct}% trong {b.heartDemon.runs} trận kế tiếp.
+        {b.heartDemon.damagePct}% trong {b.heartDemon.minutes} phút (giờ thật), chỉ với tu sĩ đó.
+        Uống {stackName(CLEANSE_PILL)} để xóa ngay.
       </P>
       <P>
         <B>Đạo chủng:</B> mỗi lần lên đại cảnh giới phải chọn một trong ba năng lực, thiên về Công,
@@ -384,20 +389,20 @@ function ManhLen() {
 function CacGioi() {
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
-      {[...GAME_DATA.zones]
-        .sort((a, b) => a.unlockRealm - b.unlockRealm)
-        .map((z) => (
-          <li key={z.id}>
-            <span className="flex items-baseline justify-between gap-2">
-              <B>{z.name}</B>
-              <ElementTag id={z.element} />
-            </span>
-            <span className="text-muted">
-              {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
-              {z.mechanicDesc}
-            </span>
-          </li>
-        ))}
+      {ZONE_LADDER.map((z) => (
+        <li key={z.id}>
+          <span className="flex items-baseline justify-between gap-2">
+            <B>
+              {z.tier}. {z.name}
+            </B>
+            <ElementTag id={z.element} />
+          </span>
+          <span className="text-muted">
+            {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
+            {z.mechanicDesc}
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }

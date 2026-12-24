@@ -255,14 +255,14 @@ describe("computeRunRewards", () => {
 
   it("tu vi theo đúng công thức mục 1.3", () => {
     const r = computeRunRewards(Rng.fromSeed(1), goodResult(), ctx);
-    // (10·15 + 50·4 + 300·1) · cấp giới 1 · Tam linh căn 1.0
-    expect(r.cultivationExp).toBe(650);
+    // (20·15 + 50·4 + 200·1) · cấp giới 1 · Tam linh căn 1.0
+    expect(r.cultivationExp).toBe(700);
     const thien = computeRunRewards(Rng.fromSeed(1), goodResult(), {
       ...ctx,
       spiritRootElements: 1,
       cultivationBonus: 0.2,
     });
-    expect(thien.cultivationExp).toBe(Math.floor(650 * 2 * 1.2));
+    expect(thien.cultivationExp).toBe(Math.floor(700 * 2 * 1.2));
   });
 
   it("cùng seed cùng kết quả ra cùng phần thưởng", () => {
@@ -278,7 +278,7 @@ describe("computeRunRewards", () => {
       goodResult({ status: "dead", bossKilled: false }),
       ctx,
     );
-    expect(dead.cultivationExp).toBe(650 - 300);
+    expect(dead.cultivationExp).toBe(700 - 200);
     expect(win.spiritStones - dead.spiritStones).toBe(200);
     expect(win.insight - dead.insight).toBe(3);
   });

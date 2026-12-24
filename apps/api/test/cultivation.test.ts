@@ -1,7 +1,7 @@
 import { BREAKTHROUGH_PILLS, REALMS, Rng, type RunResult } from "@tt/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { characters, players, stacks } from "../src/db/schema.ts";
+import { buffs, characters, players, stacks } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -81,7 +81,7 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     ]);
   });
 
-  it("thất bại: mất đúng 20% tu vi, mất đan, trận kế tiếp −20% sát thương rồi hết", async () => {
+  it("thất bại: mất đúng 20% tu vi, mất đan, −20% sát thương trong 30 phút, hết giờ thì tan", async () => {
     await toBottleneck();
     call.nextSeed(seedFor(false, 0.9));
     const res = await call("POST", "/cultivation/breakthrough", KIEM);
@@ -91,9 +91,10 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     expect(result.lostExp).toBe(Math.floor(full * 0.2));
     expect(kiem(s.player).cultivationExp).toBe(full - Math.floor(full * 0.2));
     expect(pills(s.player.stacks)).toEqual([{ code: "truc-co-dan", quality: "pham", qty: 1 }]);
-    expect(s.player.buffs).toEqual([
-      { code: "tam-ma", value: -20, runsLeft: 1, characterId: "kiem-tu" },
-    ]);
+    expect(s.player.buffs).toMatchObject([{ code: "tam-ma", value: -20, characterId: "kiem-tu" }]);
+    const left = Date.parse(s.player.buffs[0].expiresAt) - Date.now();
+    expect(left).toBeGreaterThan(29 * 60_000);
+    expect(left).toBeLessThanOrEqual(30 * 60_000);
 
     // Tâm ma chỉ ám Kiếm tu: Hỏa pháp tu vào trận không dính và không tiêu mất.
     const other = await win("hoa-phap-tu");
@@ -102,9 +103,35 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     const first = await win();
     expect(first.run.stats.damagePct).toBe(-20);
     expect(first.run.buffs).toEqual([{ code: "tam-ma", value: -20 }]);
+    // Trận thứ hai trong 30 phút vẫn còn bị.
+    expect((await win()).run.stats.damagePct).toBe(-20);
+    await database.db.update(buffs).set({ expiresAt: new Date(Date.now() - 1000) });
     expect((await state()).buffs).toEqual([]);
-    const second = await win();
-    expect(second.run.stats.damagePct).toBe(0);
+    expect((await win()).run.stats.damagePct).toBe(0);
+  });
+
+  it("thất bại lần nữa không cộng dồn; Thanh Tâm Đan xóa Tâm ma, không bị thì không mất đan", async () => {
+    const [p] = await database.db.select().from(players);
+    await database.db.insert(stacks).values([
+      { playerId: p!.id, code: "truc-co-dan", quality: "dia", qty: 2 },
+      { playerId: p!.id, code: "thanh-tam-dan", quality: "pham", qty: 2 },
+    ]);
+    for (let i = 0; i < 2; i++) {
+      await toBottleneck();
+      call.nextSeed(seedFor(false, 0.95));
+      const body = { ...KIEM, pillQuality: "dia" };
+      expect((await call("POST", "/cultivation/breakthrough", body)).statusCode).toBe(200);
+    }
+    expect((await state()).buffs).toHaveLength(1);
+
+    const use = (characterId: string) =>
+      call("POST", "/pills/use", { characterId, code: "thanh-tam-dan", quality: "pham" });
+    expect((await use("hoa-phap-tu")).json()).toMatchObject({ error: { code: "PILL_NOT_USABLE" } });
+    expect((await use("kiem-tu")).json().data).toMatchObject({ kind: "cleanse", used: 1 });
+    expect((await state()).buffs).toEqual([]);
+    expect((await use("kiem-tu")).statusCode).toBe(409);
+    const left = (await state()).stacks.find((x: { code: string }) => x.code === "thanh-tam-dan");
+    expect(left.qty).toBe(1);
   });
 
   it("đan hỗ trợ: tăng tỉ lệ, giữ tu vi khi thất bại, uống là mất; thiếu thì không mất gì", async () => {
