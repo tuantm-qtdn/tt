@@ -430,9 +430,7 @@ function TechniqueRow({
         </span>
         <span className="text-base leading-none text-muted">{role}</span>
         <span className="text-base leading-tight text-jade">
-          {main
-            ? `Có sẵn ${skillName(d?.skill)} cấp ${stage.rank}`
-            : effectLines(t, spiritRoot)[0]}
+          {main ? `Có sẵn ${skillName(d?.skill)} cấp ${stage.rank}` : effectLines(t, spiritRoot)[0]}
         </span>
       </span>
     </button>
