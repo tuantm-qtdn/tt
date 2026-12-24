@@ -112,8 +112,16 @@ export const BuffView = z.object({
   runsLeft: z.number().int().min(0),
   /** Tâm ma chỉ ám tu sĩ đột phá hỏng; null là buff dùng chung. */
   characterId: Id.nullable().default(null),
+  /** Buff tính theo giờ thật thì hết lúc này; null là tính theo số trận (`runsLeft`). */
+  expiresAt: z.iso.datetime().nullable().default(null),
 });
 export type BuffView = z.infer<typeof BuffView>;
+
+/** Buff còn hiệu lực ở thời điểm `now` (ms). */
+export const buffActive = (
+  b: { runsLeft: number; expiresAt?: string | null | undefined },
+  now: number,
+): boolean => (b.expiresAt ? Date.parse(b.expiresAt) > now : b.runsLeft > 0);
 
 export const StackView = z.object({
   code: Id,
@@ -241,7 +249,7 @@ export const BreakthroughResult = z.object({
   lostExp: z.number().int().min(0),
   pill: z.object({ code: Id, quality: QualityIdSchema }),
   supports: z.array(SupportPillSchema).default([]),
-  /** Thất bại và bị Tâm ma trong trận tới. */
+  /** Thất bại và bị Tâm ma. */
   heartDemon: z.boolean().default(false),
 });
 export type BreakthroughResult = z.infer<typeof BreakthroughResult>;

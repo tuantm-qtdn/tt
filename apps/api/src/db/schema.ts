@@ -179,7 +179,7 @@ export const runs = pgTable(
   ],
 );
 
-/** Buff đan, Tâm ma: hết theo số trận, không theo giờ (mục 2.5). */
+/** Buff đan hết theo số trận (mục 2.5); Tâm ma hết theo giờ thật, ghi ở `expiresAt`. */
 export const buffs = pgTable(
   "buffs",
   {
@@ -192,6 +192,8 @@ export const buffs = pgTable(
     code: text("code").notNull(),
     value: numeric("value", { precision: 12, scale: 4 }).notNull(),
     runsLeft: integer("runs_left").notNull(),
+    /** Có giá trị thì buff không trừ theo trận mà hết lúc này. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("buffs_player_idx").on(t.playerId)],

@@ -141,7 +141,10 @@ const bt = (id: string, name: string, level: number, herbs: Recipe["herbs"]): Re
   effect: { kind: "breakthrough" },
 });
 
-/** 19 đan phương. Mã đan đột phá trùng mã trong BREAKTHROUGH_PILLS. */
+/** Mã đan xóa Tâm ma. */
+export const CLEANSE_PILL = "thanh-tam-dan";
+
+/** 20 đan phương. Mã đan đột phá trùng mã trong BREAKTHROUGH_PILLS. */
 export const RECIPES: readonly Recipe[] = [
   // Tu vi đan
   {
@@ -249,6 +252,19 @@ export const RECIPES: readonly Recipe[] = [
       { herb: "tu-van-diep", qty: 2 },
     ],
     effect: { kind: "tribulation", stat: "chance", value: 0.1, perTier: 0.02 },
+  },
+  // Xóa Tâm ma. Chỉ cần thảo dược thường, vì người đang bị Tâm ma khó hạ boss.
+  {
+    id: CLEANSE_PILL,
+    name: "Thanh Tâm Đan",
+    desc: "Tĩnh tâm, xua tan Tâm ma sau khi độ kiếp thất bại.",
+    level: 3,
+    baseChance: 0.8,
+    herbs: [
+      { herb: "bang-tam-thao", qty: 3 },
+      { herb: "hoang-tinh", qty: 2 },
+    ],
+    effect: { kind: "cleanse" },
   },
   // Buff đan
   {
