@@ -8,6 +8,7 @@ import {
   REALMS,
   type RunMode,
   ZONE_LADDER,
+  setOfZone,
 } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
@@ -162,6 +163,7 @@ export function VaoTranPage() {
                 Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
               </p>
               <ZoneAffinity element={zone.element} characterId={characterId} />
+              <p className="m-0">Rơi trang bị bộ {setOfZone(zone.id, GAME_DATA)?.name}</p>
               {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
               {mode === "thuong" && lockOf(zone) === null ? (
                 <DoKhoPicker

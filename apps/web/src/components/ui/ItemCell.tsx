@@ -1,4 +1,5 @@
-import { GAME_DATA, type ItemView, QUALITIES } from "@tt/shared";
+import { GAME_DATA, type ItemView, QUALITIES, setOf } from "@tt/shared";
+import { SetTag } from "./GearSets.tsx";
 import { CharacterIcon, ItemIcon } from "./SheetIcon.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
 import { Shine } from "./Shine.tsx";
@@ -12,7 +13,7 @@ export interface ItemCellProps {
   large?: boolean;
 }
 
-/** Mặt món đồ: nền và viền theo phẩm, góc hiện cường hóa. */
+/** Mặt món đồ: nền và viền theo phẩm, hai góc trên hiện tên bộ và cường hóa. */
 export function ItemFace({ item, large = false }: { item: ItemView; large?: boolean }) {
   const color = QUALITIES.find((x) => x.id === item.quality)?.color;
   return (
@@ -25,6 +26,7 @@ export function ItemFace({ item, large = false }: { item: ItemView; large?: bool
     >
       <ItemIcon item={item.templateId} zoom={large ? 1.5 : 1} />
       <Shine quality={item.quality} seed={String(item.id)} />
+      <SetTag templateId={item.templateId} />
       {item.enhanceLevel > 0 ? (
         <span className="absolute right-0.5 top-0 text-lg leading-none text-gold [text-shadow:1px_1px_#000,-1px_0_#000]">
           +{item.enhanceLevel}
@@ -50,8 +52,10 @@ export function ItemCell({ item, onClick, better = false, large = false }: ItemC
   const q = QUALITIES.find((x) => x.id === item.quality);
   const name = GAME_DATA.gearTemplates.find((t) => t.id === item.templateId)?.name;
   const wearer = GAME_DATA.characters.find((c) => c.id === item.equippedBy);
+  const set = setOf(item.templateId, GAME_DATA);
   const notes = [
     q?.name,
+    set ? `bộ ${set.name}` : "",
     item.enhanceLevel ? `+${item.enhanceLevel}` : "",
     wearer ? `${wearer.name} đang mặc` : "",
     item.locked ? "đã khóa" : "",

@@ -1,9 +1,11 @@
 import type { GameState } from "../contracts/player.ts";
+import { GEAR_SETS } from "../data/gear-sets.ts";
 import { GAME_DATA, type GameData } from "../data/index.ts";
 import type { Character, GearSlot } from "../data/schema.ts";
 import { carriedPets } from "./pets.ts";
 import { characterRow } from "./characters.ts";
 import { wornTechniques } from "./techniques.ts";
+import { SET_TWO, setOf } from "./gear-sets.ts";
 import { computeStats, type EquippedGear, type PlayerRunStats, type StatsInput } from "./stats.ts";
 
 type Player = NonNullable<GameState["player"]>;
@@ -114,6 +116,9 @@ function valuesOf(s: PlayerRunStats, talent?: Character["talent"]): SheetValues 
   };
 }
 
+/** Hiệu ứng bộ 4 món đáng chừng này lực chiến, đo bằng bot so với tăng thẳng công và sinh lực. */
+const SET_FOUR_POWER = 0.08;
+
 /**
  * Lực chiến: một số để so hai bộ đồ, chỉ dùng cho giao diện, không ảnh hưởng trận.
  * Sát thương kỳ vọng ×10 cộng sinh lực quy đổi, nhân phần lợi ích phụ.
@@ -129,7 +134,8 @@ export function combatPower(v: SheetValues, s: PlayerRunStats): number {
     (v.moveSpeed + v.area + v.lifesteal * 4 + v.luck / 2) / 200 +
     (v.duration + v.growth + v.magnet) / 500 +
     (s.extraSkills.length + s.startSkills.length + s.talents.length) * 0.1;
-  return Math.round((offense * 10 + defense) * utility);
+  const sets = s.procs.filter((p) => GEAR_SETS.some((x) => x.id === p.techniqueId)).length;
+  return Math.round((offense * 10 + defense) * utility * (1 + SET_FOUR_POWER * sets));
 }
 
 function finalOf(
@@ -204,35 +210,100 @@ export const powerWith = (
   data: GameData,
 ): number => finalOf(player, characterId, gear, data).power;
 
-/** Các món nên mặc thêm để lực chiến cao nhất, xét từng nhóm; bỏ qua đồ tu sĩ khác đang mặc. */
+/** Số món mỗi ô giữ lại khi dò các bộ, ngoài món tốt nhất của từng bộ. */
+const SHORTLIST = 3;
+
+/**
+ * Cách mặc có điểm cao nhất tìm được, bắt đầu từ `worn`. Đổi từng ô thì không bao giờ thấy hiệu ứng
+ * bộ (món thứ nhất của bộ chưa cho gì), nên thử thêm: mặc sẵn 2 hoặc 4 món tốt nhất của từng bộ và
+ * từng cặp bộ rồi mới đổi từng ô. Luôn dừng vì điểm chỉ tăng; kết quả không còn chỗ nào hàm này tự
+ * tìm được cách tốt hơn, nên gọi lại trên kết quả thì trả đúng nó.
+ */
+export function bestLoadout<T extends { readonly slot: GearSlot; readonly templateId: string }>(
+  worn: readonly T[],
+  items: readonly T[],
+  score: (gear: readonly T[]) => number,
+  data: GameData,
+): T[] {
+  const bySlot = new Map<GearSlot, T[]>();
+  for (const i of items) bySlot.set(i.slot, [...(bySlot.get(i.slot) ?? []), i]);
+  const swap = (gear: readonly T[], item: T): T[] => [
+    ...gear.filter((g) => g.slot !== item.slot),
+    item,
+  ];
+
+  const climb = (start: readonly T[], pool: ReadonlyMap<GearSlot, readonly T[]>) => {
+    let gear = [...start];
+    let best = score(gear);
+    for (let better = true; better;) {
+      better = false;
+      for (const list of pool.values())
+        for (const item of list) {
+          if (gear.includes(item)) continue;
+          const next = swap(gear, item);
+          const s = score(next);
+          if (s > best) {
+            gear = next;
+            best = s;
+            better = true;
+          }
+        }
+    }
+    return { gear, best };
+  };
+
+  let top = climb(worn, bySlot);
+  for (;;) {
+    const from = top;
+    // Xếp món trong từng ô theo điểm khi mặc thử vào cách tốt nhất hiện có.
+    const short = new Map<GearSlot, T[]>();
+    const pieces = new Map<string, T[]>();
+    for (const [slot, list] of bySlot) {
+      const ranked = list
+        .map((item) => ({
+          item,
+          s: score(swap(from.gear, item)),
+          set: setOf(item.templateId, data),
+        }))
+        .sort((a, b) => b.s - a.s);
+      const seen = new Set<string>();
+      short.set(
+        slot,
+        ranked
+          .filter(({ item, set }, i) => {
+            const first = set !== null && !seen.has(set.id);
+            if (set && first) {
+              seen.add(set.id);
+              pieces.set(set.id, [...(pieces.get(set.id) ?? []), item]);
+            }
+            return first || i < SHORTLIST;
+          })
+          .map((x) => x.item),
+      );
+    }
+    const sets = [...pieces.values()].filter((p) => p.length >= SET_TWO);
+    const tries = sets.flatMap((a) => [a, ...sets.filter((b) => b !== a).map((b) => [...a, ...b])]);
+    for (const t of tries) {
+      const got = climb(t.reduce(swap, from.gear), short);
+      if (got.best > top.best) top = got;
+    }
+    if (top === from) return from.gear;
+    top = climb(top.gear, bySlot);
+  }
+}
+
+/** Các món nên mặc thêm để lực chiến cao nhất, tính cả hiệu ứng bộ; bỏ qua đồ tu sĩ khác đang mặc. */
 export function bestUpgrades<T extends SheetItem>(
   player: Player,
   characterId: string,
   items: readonly T[],
   data: GameData,
 ): T[] {
-  let worn = items.filter((i) => i.equippedBy === characterId);
-  let power = powerWith(player, characterId, worn, data);
-  const slots = new Set(items.map((i) => i.slot));
-  // Đổi một món có thể làm món ở ô khác đáng giá hơn, nên xét lại tới khi không ô nào tốt lên nữa.
-  // Lực chiến tăng sau mỗi lần đổi nên vòng này luôn dừng.
-  for (let better = true; better;) {
-    better = false;
-    for (const slot of slots) {
-      let best: T | null = null;
-      for (const item of items) {
-        if (item.slot !== slot || (item.equippedBy && item.equippedBy !== characterId)) continue;
-        const p = powerWith(player, characterId, gearWith(worn, item), data);
-        if (p > power) {
-          power = p;
-          best = item;
-        }
-      }
-      if (best) {
-        worn = gearWith(worn, best);
-        better = true;
-      }
-    }
-  }
-  return worn.filter((i) => i.equippedBy !== characterId);
+  const mine = items.filter((i) => !i.equippedBy || i.equippedBy === characterId);
+  return bestLoadout(
+    mine.filter((i) => i.equippedBy === characterId),
+    mine,
+    (gear) => powerWith(player, characterId, gear, data),
+    data,
+  ).filter((i) => i.equippedBy !== characterId);
 }

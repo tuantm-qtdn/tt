@@ -34,7 +34,10 @@ import {
   TEMPOS,
   ZONE_LADDER,
   TRIBULATION_PILLS,
+  SET_FOUR,
+  SET_TWO,
 } from "@tt/shared";
+import { setSteps, setZones } from "./gear-set-text.ts";
 import type { ReactNode } from "react";
 import { affinityText, ElementTag } from "../components/ui/Affinity.tsx";
 import { SkillIcon } from "../components/ui/SheetIcon.tsx";
@@ -301,6 +304,22 @@ function TrangBi() {
       <P>
         <B>Pháp bảo</B> cho thêm một thần thông có sẵn từ đầu trận.
       </P>
+      <P>
+        <B>Bộ trang bị</B> gồm {SET_FOUR} món, tên bộ ghi ở góc ô đồ. Mặc đủ {SET_TWO} món thì tăng
+        chỉ số, đủ {SET_FOUR} món thì có thêm hiệu ứng trong trận. Mỗi giới rơi đúng một bộ:
+      </P>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {GAME_DATA.gearSets.map((s) => (
+          <li key={s.id}>
+            <B>{s.name}</B>, rơi ở {setZones(s)}.
+            {setSteps(s).map((x) => (
+              <span key={x.need} className="block text-muted">
+                {x.need} món: {x.text}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

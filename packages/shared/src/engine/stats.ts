@@ -7,6 +7,7 @@ import { atQuality } from "./pets.ts";
 import { meridianStats } from "./meridians.ts";
 import { activeDaoSeeds } from "./dao-seeds.ts";
 import { daoStats } from "./dao-tam.ts";
+import { setEffects } from "./gear-sets.ts";
 import { metaEffects, type OwnedMeta } from "./meta.ts";
 import {
   type EquippedTechnique,
@@ -46,7 +47,7 @@ export interface PlayerRunStats {
   readonly poolSkills: readonly string[];
   /** Bí thuật đã lắp, có sẵn từ đầu trận. */
   readonly secrets: readonly ResolvedSecret[];
-  /** Công pháp tự kích hoạt trong trận. */
+  /** Công pháp và hiệu ứng bộ 4 món, tự kích hoạt trong trận. */
   readonly procs: readonly ResolvedProc[];
   /** Linh mạch: thêm lượt làm mới, cấm trong trận. */
   readonly extraRerolls: number;
@@ -204,7 +205,10 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   }
   for (const [k, cap] of Object.entries(GEAR_CAPS) as [RunStat, number][])
     if ((mods[k] ?? 0) > cap) mods[k] = cap;
-  if (sum.def) mods.armor = Math.round(sum.def * DEF_TO_ARMOR * 10) / 10;
+  // Hiệu ứng bộ nhân vào chỉ số cuối, sau mọi nguồn cộng.
+  const sets = setEffects(input.gear ?? [], data);
+  const boost = (k: keyof typeof sets.boost) => 1 + sets.boost[k] / 100;
+  if (sum.def) mods.armor = Math.round(sum.def * DEF_TO_ARMOR * boost("armor") * 10) / 10;
 
   // Đạo chủng: phần chạy trong trận thì trận tự đọc từ mã, ở đây chỉ cộng phần thuộc chỉ số.
   const seeds = activeDaoSeeds(input.daoSeeds ?? [], input.realmLevel, data);
@@ -229,12 +233,15 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   const power = 1 + (tier ? CHARACTER_TIERS[tier].power : 0) / 100;
   return {
     maxHp: Math.round(
-      (p.baseHp * realm.statMultiplier + (sum.hp ?? 0)) * (1 + (sum.hpPct ?? 0) / 100) * power,
+      (p.baseHp * realm.statMultiplier + (sum.hp ?? 0)) *
+        (1 + (sum.hpPct ?? 0) / 100) *
+        power *
+        boost("hp"),
     ),
-    atk: r1((p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)) * power),
+    atk: r1((p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)) * power * boost("atk")),
     damagePct: r1(damagePct),
     crit: r1(Math.min(100, p.baseCrit + (sum.crit ?? 0))),
-    critDmg: r1(p.baseCritDmg + (sum.critDmg ?? 0)),
+    critDmg: r1((p.baseCritDmg + (sum.critDmg ?? 0)) * boost("critDmg")),
     dodge: r1(Math.min(MAX_DODGE, sum.dodge ?? 0)),
     lifesteal: r1(sum.lifesteal ?? 0),
     mods,
@@ -249,7 +256,7 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
       meta.revivePct > 0
         ? [...tech.secrets, { kind: "revive", hpPct: meta.revivePct }]
         : tech.secrets,
-    procs: tech.procs,
+    procs: [...tech.procs, ...sets.procs],
     extraRerolls: meta.rerolls + dao.rerolls,
     extraBanishes: meta.banishes + dao.banishes,
     extraChoices: meta.choices + dao.choices,

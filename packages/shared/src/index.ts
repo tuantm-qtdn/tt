@@ -40,6 +40,7 @@ export * from "./engine/dao-tam.ts";
 export * from "./engine/dao-seeds.ts";
 export * from "./contracts/journal.ts";
 export * from "./contracts/save.ts";
+export * from "./engine/gear-sets.ts";
 export * from "./engine/character-sheet.ts";
 export * from "./engine/todo.ts";
 export * from "./data/achievements.ts";

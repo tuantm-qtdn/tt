@@ -1,5 +1,4 @@
 import {
-  bestUpgrades,
   type CharacterSheet,
   canBreakthrough,
   characterRow,
@@ -13,6 +12,7 @@ import {
   techniquesToDo,
 } from "@tt/shared";
 import { Link } from "react-router";
+import { bestGear } from "../../api/best-gear.ts";
 import type { Player } from "../../api/game.tsx";
 import { SOURCE_NAME } from "../../pages/sheet-text.ts";
 
@@ -37,7 +37,7 @@ export function upgradesFor(player: Player, id: string, items: readonly ItemView
       to: `/them/luyen-dan?dan=${pill}`,
       text: `Luyện được ${GAME_DATA.recipes.find((r) => r.id === pill)?.name ?? "đan"}`,
     });
-  const gear = bestUpgrades(player, id, items, GAME_DATA).length;
+  const gear = bestGear(player, id, items).length;
   if (gear > 0) out.push({ source: "gear", to: "/hanh-trang", text: `${gear} món tốt hơn` });
   const t = techniquesToDo(player, row, GAME_DATA);
   const learn = [
