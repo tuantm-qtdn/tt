@@ -287,6 +287,29 @@ export const achievementClaims = pgTable(
   (t) => [primaryKey({ columns: [t.playerId, t.achievementId] })],
 );
 
+/**
+ * Linh sủng đang nuôi, mỗi loại một dòng; con trùng và trứng nằm trong stacks. slot 1 là linh sủng
+ * chính, 2 chỉ theo Ngự thú sư. Con tặng sẵn chưa có dòng thì vẫn tính là có.
+ */
+export const spiritPets = pgTable(
+  "spirit_pets",
+  {
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    petId: text("pet_id").notNull(),
+    quality: text("quality").notNull(),
+    exp: integer("exp").notNull().default(0),
+    slot: integer("slot"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playerId, t.petId] }),
+    uniqueIndex("spirit_pets_slot_idx")
+      .on(t.playerId, t.slot)
+      .where(sql`${t.slot} is not null`),
+  ],
+);
+
 /** Bản sao lưu toàn bộ dữ liệu người chơi (T31): tự tạo mỗi ngày, giữ 14 bản. */
 export const snapshots = pgTable(
   "snapshots",

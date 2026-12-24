@@ -20,6 +20,7 @@ import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 import { clearRunLog } from "../game/run-store.ts";
 import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
+import { PetRow } from "./LinhSungPage.tsx";
 import { MODES, rulesText } from "./mode-text.ts";
 import { TamMa } from "./TamMa.tsx";
 import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
@@ -171,6 +172,11 @@ export function VaoTranPage() {
         </StagePicker>
       )}
       {mode === "tu-tao" ? <CustomForm value={custom} onChange={setCustom} /> : null}
+
+      <PetRow
+        pets={player.pets}
+        characterId={mode === "ngay" ? (daily?.characterId ?? "") : characterId}
+      />
 
       <div className="sticky -bottom-6 -mb-6 mt-auto flex flex-col gap-2 bg-ink pb-7 pt-2">
         <TamMa characterId={mode === "ngay" ? (daily?.characterId ?? "") : characterId} />

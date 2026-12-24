@@ -1,4 +1,5 @@
 import { HERBS } from "../data/alchemy.ts";
+import { PET_EGG } from "../data/pets.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { RUN_REWARDS } from "../data/run-rewards.ts";
 import type { Zone } from "../data/schema.ts";
@@ -54,7 +55,12 @@ export function openChests(rng: Rng, chest: Chest, zone: Zone, times: number): C
       items.push(generateItem(rng, { quality, itemLevel: chestItemLevel(zone) }));
       continue;
     }
-    const code = chest.id === "duoc" ? rng.pick(herbs).id : scrollCode(rng.pick(TECHNIQUES).id);
+    const code =
+      chest.id === "duoc"
+        ? rng.pick(herbs).id
+        : chest.id === "linh-thu"
+          ? PET_EGG
+          : scrollCode(rng.pick(TECHNIQUES).id);
     const cur = stacks.get(`${code}|${quality}`);
     if (cur) cur.qty++;
     else stacks.set(`${code}|${quality}`, { code, quality, qty: 1 });

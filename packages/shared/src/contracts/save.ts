@@ -20,6 +20,7 @@ export const SAVE_TABLES = [
   "techniques",
   "meta_upgrades",
   "achievement_claims",
+  "spirit_pets",
 ] as const;
 export type SaveTable = (typeof SAVE_TABLES)[number];
 
@@ -44,6 +45,8 @@ export const SaveData = z.object({
     meta_upgrades: z.array(Row),
     /** Bản save trước khi có thành tựu không có bảng này: coi như chưa nhận gì. */
     achievement_claims: z.array(Row).default([]),
+    /** Bản save trước khi có linh sủng: chỉ có con tặng sẵn. */
+    spirit_pets: z.array(Row).default([]),
   }),
   /** Chỉ có ở bản "before-reset", vì chơi lại xóa cả lịch sử trận và nhật ký. */
   history: z.object({ runs: z.array(Row), event_log: z.array(Row) }).optional(),

@@ -7,6 +7,7 @@ import {
   CHESTS,
   chestZone,
   GAME_DATA,
+  PET_EGG,
   type OpenChestResult,
   QUALITIES,
   type QualityId,
@@ -22,7 +23,13 @@ import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CHEST_FX, ChestOpening } from "../components/ui/ChestOpening.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
-import { AlchemyIcon, ItemIcon, SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
+import {
+  AlchemyIcon,
+  ItemIcon,
+  PetIcon,
+  SmallIcon,
+  TechniqueIcon,
+} from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
 
 const vn = (n: number) => n.toLocaleString("vi-VN");
@@ -35,6 +42,7 @@ const WHERE: Record<Chest["id"], { to: string; text: string }> = {
   duoc: { to: "/them/luyen-dan", text: "Đi luyện đan" },
   "bi-tich": { to: "/cong-phap", text: "Tới Công pháp" },
   "trang-bi": { to: "/hanh-trang", text: "Tới Hành trang" },
+  "linh-thu": { to: "/them/linh-sung", text: "Đi ấp trứng" },
 };
 
 /** Bảo Các: mua rương bằng linh thạch. Server rút đồ (POST /shop/open), màn này chỉ hiện kết quả. */
@@ -117,7 +125,13 @@ export function BaoCacPage() {
               <p className="m-0">{c.desc}</p>
               <p className="m-0 text-muted">
                 Mỗi rương ra {c.rolls}{" "}
-                {c.id === "duoc" ? "cây" : c.id === "bi-tich" ? "cuốn" : "món"}
+                {c.id === "duoc"
+                  ? "cây"
+                  : c.id === "bi-tich"
+                    ? "cuốn"
+                    : c.id === "linh-thu"
+                      ? "trứng"
+                      : "món"}
                 {c.id === "trang-bi" ? `, cấp đồ ${chestItemLevel(zone)}` : ""}
               </p>
             </div>
@@ -186,7 +200,13 @@ function lootOf(r: OpenChestResult): Loot[] {
           : stackName(s.code),
         quality: s.quality,
         qty: s.qty,
-        icon: technique ? <TechniqueIcon technique={technique} /> : <AlchemyIcon code={s.code} />,
+        icon: technique ? (
+          <TechniqueIcon technique={technique} />
+        ) : s.code === PET_EGG ? (
+          <PetIcon pet={PET_EGG} />
+        ) : (
+          <AlchemyIcon code={s.code} />
+        ),
       };
     }),
   ].sort((a, b) => tier(b.quality) - tier(a.quality));

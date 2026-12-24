@@ -12,6 +12,9 @@ import {
   ENHANCE_SAFE_BELOW,
   DIFFICULTIES,
   GAME_DATA,
+  PET_RULES,
+  PETS,
+  petUnlock,
   MAX_ENHANCE,
   QUALITIES,
   REALMS,
@@ -26,6 +29,7 @@ import {
 } from "@tt/shared";
 import type { ReactNode } from "react";
 import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { petTalentText } from "./pet-text.ts";
 import { MODES } from "./mode-text.ts";
 import { supportText } from "./pill-text.ts";
 
@@ -341,8 +345,9 @@ function ManhLen() {
         tủy để lấy lại toàn bộ linh thạch.
       </li>
       <li>
-        <B>Bảo Các:</B> mua rương bằng linh thạch để lấy thảo dược, bí tịch hoặc trang bị. Tỉ lệ ghi
-        ngay trong màn. Phá đảo giới cao hơn thì đồ trong rương tốt hơn, giá cũng tăng.
+        <B>Bảo Các:</B> mua rương bằng linh thạch để lấy thảo dược, bí tịch, trang bị hoặc trứng
+        linh thú. Tỉ lệ ghi ngay trong màn. Phá đảo giới cao hơn thì đồ trong rương tốt hơn, giá
+        cũng tăng.
       </li>
       <li>
         <B>Kinh mạch:</B> của riêng từng tu sĩ, mở ở tab Tu sĩ. Chơi tu sĩ nào thì tu sĩ đó lên cấp
@@ -435,6 +440,41 @@ function MacKet() {
   );
 }
 
+function LinhSung() {
+  const r = PET_RULES;
+  return (
+    <>
+      <P>
+        Tu sĩ nào cũng mang được <B>một linh sủng</B>, riêng <B>Ngự thú sư mang hai con</B> và làm
+        chúng mạnh thêm theo cấp trong trận. Linh sủng có mặt từ giây đầu, không chiếm ô thần thông
+        và không chết. Triệu Linh Hồ vẫn là thần thông riêng, có thể dùng cùng lúc.
+      </P>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {PETS.map((p) => (
+          <li key={p.id}>
+            <B>{p.name}</B> <Element id={p.element} />: {petTalentText(p, "pham")}{" "}
+            <span className="text-muted">({petUnlock(p, {}).text})</span>
+          </li>
+        ))}
+      </ul>
+      <P>
+        <B>Trứng linh thú</B> rơi từ tinh anh ({pct(r.eggs.eliteChance)}) và boss (
+        {pct(r.eggs.bossChance)}), cũng mua được ở Bảo Các. Nở ra một con bất kỳ cùng phẩm với
+        trứng. Giới càng cao thì trứng càng dễ có phẩm tốt.
+      </P>
+      <P>
+        <B>Con trùng</B> dùng được hai cách. Dung hợp: {r.fuseCopies} con cùng loại, cùng phẩm (tính
+        cả con đang nuôi) thành một con phẩm trên, giữ nguyên kinh nghiệm. Cho ăn: đổi con trùng
+        hoặc thảo dược lấy kinh nghiệm cho bất kỳ linh sủng nào.
+      </P>
+      <P>
+        Phẩm càng cao thì tài càng mạnh và cấp tối đa càng cao, từ {r.maxLevel[0]} ở Phàm phẩm tới{" "}
+        {r.maxLevel[6]} ở Thần phẩm.
+      </P>
+    </>
+  );
+}
+
 export const GUIDE: readonly GuideSection[] = [
   { id: "bat-dau", title: "Bắt đầu từ đâu", inRun: false, body: BatDau },
   { id: "trong-tran", title: "Trong trận", inRun: true, body: TrongTran },
@@ -443,6 +483,7 @@ export const GUIDE: readonly GuideSection[] = [
   { id: "canh-gioi", title: "Tu vi và độ kiếp", inRun: false, body: CanhGioi },
   { id: "trang-bi", title: "Trang bị", inRun: false, body: TrangBi },
   { id: "cong-phap", title: "Công pháp", inRun: false, body: CongPhap },
+  { id: "linh-sung", title: "Linh sủng", inRun: false, body: LinhSung },
   { id: "luyen-dan", title: "Luyện đan", inRun: false, body: LuyenDan },
   { id: "manh-len", title: "Mạnh lên lâu dài", inRun: false, body: ManhLen },
   { id: "cac-gioi", title: "Các giới", inRun: true, body: CacGioi },

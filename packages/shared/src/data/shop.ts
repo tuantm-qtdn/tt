@@ -1,5 +1,5 @@
 /** Rương bán ở Bảo Các, trả bằng linh thạch kiếm trong trận. */
-export const CHEST_IDS = ["duoc", "bi-tich", "trang-bi"] as const;
+export const CHEST_IDS = ["duoc", "bi-tich", "trang-bi", "linh-thu"] as const;
 export type ChestId = (typeof CHEST_IDS)[number];
 
 export interface Chest {
@@ -35,6 +35,13 @@ export const CHESTS: readonly Chest[] = [
     id: "trang-bi",
     name: "Rương trang bị",
     desc: "Trang bị ngẫu nhiên cho một trong 10 ô.",
+    pricePerTier: 800,
+    rolls: 1,
+  },
+  {
+    id: "linh-thu",
+    name: "Rương linh thú",
+    desc: "Một trứng linh thú, ấp ở màn Linh sủng.",
     pricePerTier: 800,
     rolls: 1,
   },

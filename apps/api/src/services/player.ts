@@ -25,6 +25,7 @@ import { AppError } from "../errors.ts";
 import { currentSession, ownPlayer } from "../session.ts";
 import { toActiveRun, type Tx } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
+import { listPets } from "./pets.ts";
 import { ownedMeta } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
 import { playerRecords } from "./characters.ts";
@@ -126,6 +127,7 @@ export async function loadState(db: Db): Promise<GameState> {
         expiresAt: b.expiresAt?.toISOString() ?? null,
       })),
       techniques: await listTechniques(db, p.id),
+      pets: await listPets(db, p.id),
       meta: await ownedMeta(db, p.id),
       records: await playerRecords(db, p.id),
       achievements: await listAchievements(db, p.id),
