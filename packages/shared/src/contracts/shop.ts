@@ -17,6 +17,8 @@ export const OpenChestResult = z.object({
   zoneId: Id,
   cost: z.number().int().min(0),
   items: z.array(ItemView),
+  /** Đan phương mới, đã học luôn. */
+  recipes: z.array(Id).default([]),
   stacks: z.array(z.object({ code: Id, quality: QualityIdSchema, qty: z.number().int().min(1) })),
 });
 export type OpenChestResult = z.infer<typeof OpenChestResult>;

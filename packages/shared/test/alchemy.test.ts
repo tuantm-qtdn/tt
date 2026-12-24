@@ -10,7 +10,11 @@ import {
   alchemyExpFor,
   alchemyLevel,
   basePillQuality,
+  bossRecipe,
+  chestRecipes,
   computeStats,
+  knownRecipes,
+  RECIPE_FIND,
   craft,
   craftChance,
   furnaceBonus,
@@ -94,6 +98,58 @@ describe("đan lô", () => {
     expect(qualityUpChance(max)).toBeGreaterThan(qualityUpChance(lv1));
     expect(furnaceCost(f, 2)!.linhThach).toBeGreaterThan(furnaceCost(f, 1)!.linhThach);
     expect(furnaceCost(f, FURNACE_RULES.maxLevel)).toBeNull();
+  });
+});
+
+describe("đan lô có hệ", () => {
+  it("cùng hệ với một thảo dược thì được cộng, khác hệ thì không", () => {
+    // Tụ Khí Đan: Linh Chi hệ mộc, Hoàng Tinh hệ thổ.
+    const r = recipe("tu-khi-dan");
+    expect(furnaceBonus("lo-dong-xanh", 1, r)).toEqual({ chance: 0.09, qualityUp: 0.06 });
+    expect(furnaceBonus("lo-dia-hoa", 1, r)).toEqual(furnaceBonus("lo-dia-hoa", 1));
+    expect(furnaceBonus("lo-bat-quai", 1, r)).toEqual(furnaceBonus("lo-bat-quai", 1));
+  });
+
+  it("lô cùng hệ đã nâng hết vượt lô kế tiếp chưa nâng; đủ năm hệ", () => {
+    for (const [i, f] of FURNACES.entries()) {
+      const next = FURNACES[i + 1];
+      const r = RECIPES.find((x) => furnaceBonus(f.id, 1, x).chance > f.chance);
+      if (!next || !r) continue;
+      expect(furnaceBonus(f.id, FURNACE_RULES.maxLevel, r).chance).toBeGreaterThan(next.chance);
+    }
+    expect(new Set(FURNACES.flatMap((f) => f.element ?? [])).size).toBe(5);
+  });
+});
+
+describe("tìm đan phương", () => {
+  it("đan độ kiếp và xóa Tâm ma luôn biết sẵn", () => {
+    const known = knownRecipes([]);
+    for (const p of BREAKTHROUGH_PILLS) expect(known).toContain(p.id);
+    expect(known).toContain("thanh-tam-dan");
+    expect(known).not.toContain("tay-tuy-dan");
+  });
+
+  it("phá đảo lần đầu chắc chắn ra, đúng cấp giới, không trùng, hết thì thôi", () => {
+    const rng = Rng.fromSeed("dan-phuong");
+    const found: string[] = [];
+    for (;;) {
+      const id = bossRecipe(rng, knownRecipes(found), 2, true);
+      if (!id) break;
+      expect(found).not.toContain(id);
+      expect(RECIPE_FIND[id]).toBeLessThanOrEqual(2);
+      found.push(id);
+    }
+    expect(found).toHaveLength(Object.values(RECIPE_FIND).filter((t) => t <= 2).length);
+  });
+
+  it("rương dược ra đúng tỉ lệ và không trùng trong một lần mở", () => {
+    const rng = Rng.fromSeed("ruong");
+    let n = 0;
+    for (let i = 0; i < 4000; i++) n += chestRecipes(rng, [], 15, 1).length;
+    expect(n / 4000).toBeCloseTo(0.05, 1);
+    const many = chestRecipes(rng, [], 15, 5000);
+    expect(many).toHaveLength(Object.keys(RECIPE_FIND).length);
+    expect(new Set(many).size).toBe(many.length);
   });
 });
 

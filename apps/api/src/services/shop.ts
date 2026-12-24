@@ -1,8 +1,10 @@
 import {
+  chestRecipes,
   CHESTS,
   chestPrice,
   chestZone,
   GAME_DATA,
+  knownRecipes,
   openChests,
   type OpenChestRequest,
   type OpenChestResult,
@@ -42,11 +44,20 @@ export async function openChest(
       .returning();
     if (!paid) throw new AppError("NOT_ENOUGH_CURRENCY", 409, `Cần ${cost} linh thạch`);
     const loot = openChests(Rng.fromSeed(seed), chest, zone, req.times);
+    const recipes =
+      chest.id === "duoc"
+        ? chestRecipes(
+            Rng.fromSeed(`${seed}:dan-phuong`),
+            knownRecipes(p.recipes),
+            zone.tier,
+            req.times,
+          )
+        : [];
     const items = await addItems(tx, p.id, loot.items);
     await addStacks(tx, p.id, loot.stacks);
     await tx
       .update(players)
-      .set({ version: p.version + 1 })
+      .set({ version: p.version + 1, recipes: [...p.recipes, ...recipes] })
       .where(eq(players.id, p.id));
     const result: OpenChestResult = {
       chestId: chest.id,
@@ -54,6 +65,7 @@ export async function openChest(
       zoneId: zone.id,
       cost,
       items,
+      recipes,
       stacks: [...loot.stacks],
     };
     await tx.insert(eventLog).values({

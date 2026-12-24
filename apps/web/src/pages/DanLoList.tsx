@@ -1,5 +1,8 @@
 import {
+  ELEMENTS,
+  type Furnace,
   FURNACE_RULES,
+  furnaceMatches,
   type FurnaceBonus,
   FURNACES,
   furnaceBonus,
@@ -7,6 +10,7 @@ import {
   furnaceSource,
   QUALITIES,
 } from "@tt/shared";
+import type { Recipe } from "@tt/shared";
 import { useState } from "react";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
@@ -24,8 +28,30 @@ export const furnaceText = (b: FurnaceBonus) =>
     ? "Chưa cộng gì"
     : `Thành công +${pctFine(b.chance)}, lên phẩm +${pctFine(b.qualityUp)}`;
 
-/** Mọi đan lô: lô đang có thì chọn dùng và nâng cấp, lô chưa có thì ghi chỗ rơi. */
-export function DanLoList() {
+/** Hệ của lô, và đang hợp với đan phương hay không. */
+export function FurnaceElement({
+  furnace,
+  recipe,
+}: {
+  furnace: Furnace;
+  recipe?: Recipe | undefined;
+}) {
+  const e = ELEMENTS.find((x) => x.id === furnace.element);
+  if (!e) return <span className="block text-base text-muted">Không lệch hệ nào</span>;
+  const match = recipe !== undefined && furnaceMatches(furnace, recipe);
+  return (
+    <span className="block text-base" style={{ color: e.color }}>
+      <SmallIcon icon={`he-${e.id}`} /> Hệ {e.name}
+      {match ? <span className="text-gold"> · hợp đan phương này</span> : null}
+    </span>
+  );
+}
+
+/**
+ * Mọi đan lô: lô đang có thì chọn dùng và nâng cấp, lô chưa có thì ghi chỗ rơi. Có `recipe` thì chỉ số
+ * tính cả phần cùng hệ với đan phương đó.
+ */
+export function DanLoList({ recipe }: { recipe?: Recipe | undefined }) {
   const player = usePlayer();
   const { refresh } = useGame();
   const [busy, setBusy] = useState(false);
@@ -58,6 +84,10 @@ export function DanLoList() {
       <p role="status" className="m-0 min-h-6 text-gold">
         {msg}
       </p>
+      <p className="m-0 text-base text-muted">
+        Đan phương có thảo dược cùng hệ với lô: thêm {pctFine(FURNACE_RULES.match.chance)} thành
+        công, {pctFine(FURNACE_RULES.match.qualityUp)} lên phẩm.
+      </p>
       {FURNACES.map((f) => {
         const own = player.furnaces.find((x) => x.id === f.id);
         const cost = own ? furnaceCost(f, own.level) : null;
@@ -84,12 +114,13 @@ export function DanLoList() {
                     · cấp {own.level}/{FURNACE_RULES.maxLevel}
                   </span>
                 ) : null}
+                <FurnaceElement furnace={f} recipe={recipe} />
                 <span className="block text-base">
-                  {furnaceText(furnaceBonus(f.id, own?.level ?? 1))}
+                  {furnaceText(furnaceBonus(f.id, own?.level ?? 1, recipe))}
                 </span>
                 {own && cost ? (
                   <span className="block text-base text-jade">
-                    Cấp {own.level + 1}: {furnaceText(furnaceBonus(f.id, own.level + 1))}
+                    Cấp {own.level + 1}: {furnaceText(furnaceBonus(f.id, own.level + 1, recipe))}
                   </span>
                 ) : null}
                 {own ? null : (

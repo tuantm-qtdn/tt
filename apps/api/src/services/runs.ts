@@ -9,6 +9,7 @@ import {
   type RunResult,
   StoredSpiritRoot,
   ALCHEMY_RULES,
+  bossRecipe,
   type QualityId,
   playSecOf,
   scrollCode,
@@ -16,6 +17,7 @@ import {
   computeStats,
   pendingDaoSeeds,
   furnaceOfZone,
+  knownRecipes,
   gainCultivation,
   carriedPets,
   makeCatalog,
@@ -465,12 +467,20 @@ export async function endRun(
       REALMS,
     );
     // Phá đảo giới lần đầu ở bất kỳ chế độ nào (trừ tháp): boss rơi đan lô của giới, nếu có.
-    const furnace =
-      result?.status === "victory" && run.mode !== "tu-tao" && run.mode !== "leo-thap"
-        ? furnaceOfZone(run.zoneId)
-        : undefined;
-    const hadFurnace =
-      !furnace || (await playerRecords(tx, p.id)).clearedZones.includes(run.zoneId);
+    const newZone =
+      result?.status === "victory" &&
+      run.mode !== "tu-tao" &&
+      run.mode !== "leo-thap" &&
+      !(await playerRecords(tx, p.id)).clearedZones.includes(run.zoneId);
+    const recipe =
+      result?.bossKilled && rules.rewardMult > 0
+        ? bossRecipe(
+            Rng.fromSeed(`${run.rewardSeed}:dan-phuong`),
+            knownRecipes(p.recipes),
+            baseZone.tier,
+            newZone,
+          )
+        : null;
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
     // Đan đột phá giờ luyện ở Luyện đan; trận cho bí tịch và thảo dược.
     const drops = [
@@ -501,7 +511,8 @@ export async function endRun(
       techniques: await trainTechniques(tx, p.id, loadout.data?.techniques ?? [], masteryGain),
       masteryGain,
       firstClear,
-      furnace: furnace && !hadFurnace ? furnace.id : null,
+      furnace: newZone ? (furnaceOfZone(run.zoneId)?.id ?? null) : null,
+      recipe,
       daoTam: completed.map((c) => ({ id: c.id, name: c.name, insight: c.reward.insight })),
       tower,
     };
@@ -524,6 +535,7 @@ export async function endRun(
       .set({
         // Đan độc giảm một nấc sau mỗi trận (mục 1.7).
         pillToxicity: Math.max(0, p.pillToxicity - ALCHEMY_RULES.toxicity.decayPerRun),
+        ...(recipe ? { recipes: [...p.recipes, recipe] } : {}),
         version: p.version + 1,
       })
       .where(eq(players.id, p.id));

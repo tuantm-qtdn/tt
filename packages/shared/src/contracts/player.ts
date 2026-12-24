@@ -36,6 +36,8 @@ export const GameState = z.object({
       pillToxicity: z.number().int().min(0),
       /** Kinh nghiệm Đan thuật (mục 1.7). */
       alchemyExp: z.number().int().min(0).default(0),
+      /** Mã đan phương đang biết, theo thứ tự RECIPES. */
+      recipes: z.array(Id).default([]),
       /** Đan lô đang có, theo thứ tự FURNACES. */
       furnaces: z.array(FurnaceView).default([]),
       version: z.number().int().min(0),

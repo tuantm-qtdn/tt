@@ -20,7 +20,7 @@ export const CHESTS: readonly Chest[] = [
   {
     id: "duoc",
     name: "Rương dược",
-    desc: "Thảo dược để luyện đan.",
+    desc: "Thảo dược để luyện đan, đôi khi kèm một đan phương chưa biết.",
     pricePerTier: 300,
     rolls: 3,
   },

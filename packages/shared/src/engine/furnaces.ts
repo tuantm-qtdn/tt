@@ -1,5 +1,6 @@
 import type { FurnaceView } from "../contracts/alchemy.ts";
-import { DEFAULT_FURNACE, type Furnace, FURNACE_RULES, FURNACES } from "../data/alchemy.ts";
+import { DEFAULT_FURNACE, type Furnace, FURNACE_RULES, FURNACES, HERBS } from "../data/alchemy.ts";
+import type { Recipe } from "../data/schema.ts";
 import { ZONES } from "../data/zones.ts";
 
 /** Phần đan lô cộng vào một mẻ luyện. */
@@ -10,15 +11,24 @@ export interface FurnaceBonus {
 
 export const furnaceById = (id: string): Furnace | undefined => FURNACES.find((f) => f.id === id);
 
+const NO_MATCH: FurnaceBonus = { chance: 0, qualityUp: 0 };
+
 /** Cộng dồn số thập phân lẻ rồi làm tròn để giao diện không hiện 0,07999. */
 const round = (v: number) => Math.round(v * 1000) / 1000;
 
-export function furnaceBonus(id: string, level: number): FurnaceBonus {
+/** Lô cùng hệ với ít nhất một thảo dược của đan phương. */
+export const furnaceMatches = (f: Furnace, recipe: Recipe): boolean =>
+  f.element !== null &&
+  recipe.herbs.some((h) => HERBS.find((x) => x.id === h.herb)?.element === f.element);
+
+/** Phần lô cộng cho một đan phương; bỏ trống `recipe` thì chưa tính cùng hệ. */
+export function furnaceBonus(id: string, level: number, recipe?: Recipe): FurnaceBonus {
   const f = furnaceById(id);
   if (!f) return { chance: 0, qualityUp: 0 };
+  const match = recipe && furnaceMatches(f, recipe) ? FURNACE_RULES.match : NO_MATCH;
   return {
-    chance: round(f.chance + FURNACE_RULES.chancePerLevel * (level - 1)),
-    qualityUp: round(f.qualityUp + FURNACE_RULES.qualityUpPerLevel * (level - 1)),
+    chance: round(match.chance + f.chance + FURNACE_RULES.chancePerLevel * (level - 1)),
+    qualityUp: round(match.qualityUp + f.qualityUp + FURNACE_RULES.qualityUpPerLevel * (level - 1)),
   };
 }
 
