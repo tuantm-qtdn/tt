@@ -19,4 +19,16 @@ describe("GET /health", () => {
     expect(res.statusCode).toBe(503);
     expect(res.json()).toMatchObject({ ok: false, error: { code: "DB_UNAVAILABLE" } });
   });
+
+  it("log không ghi phần sau dấu ? của địa chỉ", async () => {
+    let log = "";
+    const app = buildServer({
+      pingDb: async () => {},
+      logger: true,
+      logStream: { write: (line) => void (log += line) },
+    });
+    await app.inject({ method: "GET", url: "/health?code=bi-mat" });
+    expect(log).toContain('"url":"/health"');
+    expect(log).not.toContain("bi-mat");
+  });
 });
