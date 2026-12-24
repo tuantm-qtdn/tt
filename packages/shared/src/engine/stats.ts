@@ -1,5 +1,8 @@
+import type { RunPet } from "../contracts/pets.ts";
 import type { GameData } from "../data/index.ts";
 import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
+import { PETS } from "../data/pets.ts";
+import { atQuality } from "./pets.ts";
 import { meridianStats } from "./meridians.ts";
 import { activeDaoSeeds } from "./dao-seeds.ts";
 import { daoStats } from "./dao-tam.ts";
@@ -51,6 +54,8 @@ export interface PlayerRunStats {
   readonly extraHerbs: number;
   /** Đạo chủng có hiệu lực trong trận. */
   readonly daoSeeds: readonly string[];
+  /** Linh sủng theo vào trận. */
+  readonly pets: readonly RunPet[];
 }
 
 /** Một món đang mặc, đủ để tính chỉ số. */
@@ -79,6 +84,8 @@ export interface StatsInput {
   readonly daoTam?: { readonly characterId: string; readonly done: readonly string[] };
   /** Đạo chủng đã chọn. */
   readonly daoSeeds?: readonly string[];
+  /** Linh sủng mang theo (carriedPets). */
+  readonly pets?: readonly RunPet[];
 }
 
 /** Buff không phải đan cộng vào chỉ số nào. Buff đan tra trong đan phương. */
@@ -167,6 +174,15 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     if (e?.kind === "buff") add(e.stat, b.value);
   }
 
+  // Linh sủng: chỉ tài vận cộng vào chỉ số, các tài khác chạy trong trận.
+  let petStones = 0;
+  for (const x of input.pets ?? []) {
+    const t = PETS.find((d) => d.id === x.id)?.talent;
+    if (t?.kind !== "fortune") continue;
+    add("growth", atQuality(t.growth, x.quality));
+    petStones += atQuality(t.stones, x.quality);
+  }
+
   const mods: Partial<Record<RunStat, number>> = {};
   for (const [g, r] of Object.entries(GEAR_TO_RUN) as [GearStat, RunStat][]) {
     const v = sum[g];
@@ -222,10 +238,11 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     bossDamage: meta.bossDamage,
     healPct: meta.healPct,
     wardSec: meta.wardSec,
-    stonesPct: meta.stonesPct + dao.stonesPct,
+    stonesPct: meta.stonesPct + dao.stonesPct + petStones,
     insightPct: meta.insightPct,
     extraHerbs: meta.extraHerbs + dao.herbs,
     daoSeeds: seeds.map((s) => s.id),
+    pets: input.pets ?? [],
   };
 }
 

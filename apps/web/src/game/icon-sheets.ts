@@ -1,4 +1,13 @@
-import { ELEMENTS, FURNACE_CODE, GAME_DATA, GEAR_STAT_INFO, HERBS, RECIPES } from "@tt/shared";
+import {
+  ELEMENTS,
+  FURNACE_CODE,
+  GAME_DATA,
+  GEAR_STAT_INFO,
+  HERBS,
+  RECIPES,
+  PET_EGG,
+  PETS,
+} from "@tt/shared";
 import { ITEM_ARTS } from "./item-manifest.ts";
 import { characterSprite } from "./sprite-manifest.ts";
 
@@ -69,6 +78,14 @@ export const ALCHEMY_SHEET: IconSheet = {
   keys: [...HERBS.map((h) => h.id), ...RECIPES.map((r) => r.id), FURNACE_CODE],
 };
 
+/** Linh sủng (giống hình trong trận) và trứng; khóa là khóa trong SPRITES. */
+export const PET_SHEET: IconSheet = {
+  file: "pets.png",
+  cell: 34,
+  columns: 7,
+  keys: [...PETS.map((p) => p.sprite), PET_EGG],
+};
+
 /** Tài nguyên dùng mã tiền tệ của server; ngũ hành là `he-<mã>`, chỉ số là `stat-<mã>`. */
 export const SMALL_SHEET: IconSheet = {
   file: "small.png",
@@ -93,6 +110,7 @@ export const ICON_SHEETS: readonly IconSheet[] = [
   BOSS_SHEET,
   TECHNIQUE_SHEET,
   ALCHEMY_SHEET,
+  PET_SHEET,
   SMALL_SHEET,
 ];
 

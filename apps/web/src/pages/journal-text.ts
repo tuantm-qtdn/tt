@@ -4,6 +4,7 @@ import {
   ELEMENTS,
   GAME_DATA,
   type JournalEntry,
+  PETS,
   QUALITIES,
   REALMS,
   stackName,
@@ -36,6 +37,7 @@ const elems = (v: unknown) =>
 const zoneName = (id: unknown) => GAME_DATA.zones.find((z) => z.id === id)?.name ?? str(id);
 const charName = (id: unknown) => GAME_DATA.characters.find((c) => c.id === id)?.name ?? str(id);
 const quality = (id: unknown) => QUALITIES.find((q) => q.id === id);
+const petName = (id: unknown) => PETS.find((x) => x.id === id)?.name ?? str(id);
 /** Từ Địa phẩm trở lên tính là đồ hiếm. */
 const RARE_TIER = 4;
 
@@ -150,6 +152,28 @@ export function journalLine(e: JournalEntry): JournalLine | null {
         tone: "text",
       };
     }
+    case "pet.claimed":
+      return { text: `Kết khế ước với ${petName(p.petId)}.`, tone: "gold" };
+    case "pet.hatched": {
+      const list = arr(p.hatched).map(obj);
+      return {
+        text: `Ấp ${list.length} trứng linh thú.`,
+        tone: "jade",
+        detail: list
+          .map(
+            (h) =>
+              `${petName(h.petId)} (${quality(h.quality)?.name ?? ""})${h.isNew ? " mới" : ""}`,
+          )
+          .join(", "),
+      };
+    }
+    case "pet.fused":
+      return {
+        text: `Dung hợp ${petName(p.petId)} lên ${quality(p.to)?.name ?? ""}.`,
+        tone: "gold",
+      };
+    case "pet.levelled":
+      return { text: `${petName(p.petId)} lên cấp ${num(p.to)}.`, tone: "text" };
     case "meta.upgraded": {
       const n = GAME_DATA.metaNodes.find((m) => m.id === p.nodeId);
       return { text: `Nâng Linh mạch: ${n?.name ?? ""} cấp ${num(p.to)}.`, tone: "text" };

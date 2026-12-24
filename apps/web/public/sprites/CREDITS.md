@@ -447,6 +447,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/tu-linh.png
 - tu-ve/than-thong/van-doc-vuc.png
 - tu-ve/than-thong/van-kiem-quy-tong.png
+- tu-ve/trung-linh-thu.png
 - tu-ve/tu-linh-chau.png
 - tu-ve/vat-pham/am-duong-boi.png
 - tu-ve/vat-pham/bach-bao.png

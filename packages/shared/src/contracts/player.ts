@@ -3,6 +3,7 @@ import { ElementId, Id } from "../data/schema.ts";
 import { AchievementView } from "./achievements.ts";
 import { CurrencyCode } from "./common.ts";
 import { ActiveRun, BuffView, StackView } from "./runs.ts";
+import { PetView } from "./pets.ts";
 import { TechniqueView } from "./techniques.ts";
 
 export const LoginRequest = z.object({ password: z.string().min(1).max(200) });
@@ -66,6 +67,8 @@ export const GameState = z.object({
       buffs: z.array(BuffView),
       stacks: z.array(StackView),
       techniques: z.array(TechniqueView).default([]),
+      /** Linh sủng đang nuôi; con trùng và trứng nằm trong stacks. */
+      pets: z.array(PetView).default([]),
       /** Thành tích tích lũy (điều kiện mở khóa tu sĩ, Kỷ lục). */
       records: z
         .object({

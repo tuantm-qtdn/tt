@@ -1,6 +1,7 @@
 import type { GameState } from "../contracts/player.ts";
-import type { GameData } from "../data/index.ts";
+import { GAME_DATA, type GameData } from "../data/index.ts";
 import type { Character, GearSlot } from "../data/schema.ts";
+import { carriedPets } from "./pets.ts";
 import { computeStats, type EquippedGear, type PlayerRunStats, type StatsInput } from "./stats.ts";
 
 type Player = NonNullable<GameState["player"]>;
@@ -35,7 +36,7 @@ export type SheetStat = (typeof SHEET_STATS)[number];
 export type SheetValues = Readonly<Record<SheetStat, number>>;
 
 export type SheetSource =
-  "realm" | "gear" | "techniques" | "meridians" | "daoTam" | "meta" | "buffs" | "talent";
+  "realm" | "gear" | "techniques" | "meridians" | "daoTam" | "meta" | "buffs" | "talent" | "pets";
 
 export interface CharacterSheet {
   readonly values: SheetValues;
@@ -63,6 +64,7 @@ export function statsInputOf(
     meridians: { characterId, opened: row?.meridians ?? [] },
     daoTam: { characterId, done: row?.daoTam ?? [] },
     daoSeeds: player.daoSeeds,
+    pets: carriedPets(player.pets, characterId, GAME_DATA),
   };
 }
 
@@ -141,6 +143,7 @@ export function characterSheet(
     ["daoTam", { daoTam: full.daoTam }],
     ["meta", { meta: full.meta }],
     ["buffs", { buffs: full.buffs }],
+    ["pets", { pets: full.pets }],
   ];
   const sources: { source: SheetSource; values: SheetValues }[] = [];
   let prev: SheetValues | null = null;

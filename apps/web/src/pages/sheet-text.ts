@@ -95,6 +95,7 @@ export const SOURCE_NAME: Readonly<Record<SheetSource, string>> = {
   meta: "Linh mạch",
   buffs: "Đan dược, tâm ma",
   talent: "Thiên phú",
+  pets: "Linh sủng",
 };
 
 const num = (v: number) => (Math.round(v * 10) / 10).toLocaleString("vi-VN");

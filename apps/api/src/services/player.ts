@@ -24,6 +24,7 @@ import {
 import { AppError } from "../errors.ts";
 import { toActiveRun, type Tx } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
+import { listPets } from "./pets.ts";
 import { ownedMeta } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
 import { playerRecords } from "./characters.ts";
@@ -108,6 +109,7 @@ export async function loadState(db: Db): Promise<GameState> {
       activeRun: active ? toActiveRun(active) : null,
       buffs: buffRows.map((b) => ({ code: b.code, value: Number(b.value), runsLeft: b.runsLeft })),
       techniques: await listTechniques(db, p.id),
+      pets: await listPets(db, p.id),
       meta: await ownedMeta(db, p.id),
       records: await playerRecords(db, p.id),
       achievements: await listAchievements(db, p.id),

@@ -6,7 +6,11 @@ import {
   CreatePlayerRequest,
   ResetRequest,
   DevGrantRequest,
+  EquipPetRequest,
   EquipRequest,
+  FeedPetRequest,
+  FusePetRequest,
+  HatchRequest,
   InventoryQuery,
   LockRequest,
   UnequipRequest,
@@ -36,6 +40,7 @@ import {
 import { devGrant } from "../services/dev.ts";
 import { craftPills, usePill } from "../services/alchemy.ts";
 import { resetMeta, upgradeMeta } from "../services/meta.ts";
+import { claimPet, equipPet, feed, fusePet, hatchEggs } from "../services/pets.ts";
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
 import { claimAchievements } from "../services/achievements.ts";
@@ -262,6 +267,21 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         const body = parse(z.object({ nodeId: Id }), req.body);
         return ok(await openMeridian(deps.db, id, body.nodeId));
       });
+
+      const petId = (params: unknown) => parse(z.object({ id: Id }), params).id;
+      api.post("/pets/hatch", async (req) =>
+        ok(await hatchEggs(deps.db, parse(HatchRequest, req.body), deps.seed())),
+      );
+      api.post("/pets/:id/claim", async (req) => ok(await claimPet(deps.db, petId(req.params))));
+      api.post("/pets/:id/equip", async (req) =>
+        ok(await equipPet(deps.db, petId(req.params), parse(EquipPetRequest, req.body).slot)),
+      );
+      api.post("/pets/:id/fuse", async (req) =>
+        ok(await fusePet(deps.db, petId(req.params), parse(FusePetRequest, req.body).quality)),
+      );
+      api.post("/pets/:id/feed", async (req) =>
+        ok(await feed(deps.db, petId(req.params), parse(FeedPetRequest, req.body))),
+      );
 
       if (deps.devRoutes)
         api.post("/dev/grant", async (req) => {

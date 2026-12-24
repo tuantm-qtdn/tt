@@ -5,6 +5,7 @@ import {
   breakthroughTarget,
   type GameState,
   nextGate,
+  PET_EGG,
   QUALITIES,
   REALMS,
 } from "@tt/shared";
@@ -15,7 +16,7 @@ import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { SHORTCUTS } from "../app/menu.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
 import { HuongDanCard } from "./HuongDanPage.tsx";
@@ -54,7 +55,11 @@ export function DongPhuPage() {
               to={s.to}
               className="px-btn relative flex h-[86px] flex-col items-center justify-center gap-1 whitespace-nowrap bg-panel text-base leading-none text-text no-underline"
             >
-              <ItemIcon item={s.icon} zoom={1.5} />
+              {s.icon === PET_EGG ? (
+                <PetIcon pet={s.icon} zoom={1.5} />
+              ) : (
+                <ItemIcon item={s.icon} zoom={1.5} />
+              )}
               {s.name}
               <Badge count={s.badge?.(player) ?? 0} />
             </Link>
