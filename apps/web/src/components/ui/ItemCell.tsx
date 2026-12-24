@@ -1,5 +1,5 @@
 import { GAME_DATA, type ItemView, QUALITIES } from "@tt/shared";
-import { ItemIcon } from "./SheetIcon.tsx";
+import { CharacterIcon, ItemIcon } from "./SheetIcon.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
 import { Shine } from "./Shine.tsx";
 
@@ -8,38 +8,19 @@ export interface ItemCellProps {
   onClick: () => void;
   /** Mặc món này thì lực chiến tăng. */
   better?: boolean;
-  /** Hiện nhãn "mặc" (trong túi); ở bảng đang mặc thì thừa. */
-  showWorn?: boolean;
   /** Hình to, cho ô từ 60 px. */
   large?: boolean;
 }
 
-/** Ô trang bị vuông: nền và viền theo phẩm, góc hiện cường hóa, khóa, đang mặc, mũi tên tốt hơn. */
-export function ItemCell({
-  item,
-  onClick,
-  better = false,
-  showWorn = false,
-  large = false,
-}: ItemCellProps) {
-  const q = QUALITIES.find((x) => x.id === item.quality);
-  const name = GAME_DATA.gearTemplates.find((t) => t.id === item.templateId)?.name;
-  const notes = [
-    q?.name,
-    item.enhanceLevel ? `+${item.enhanceLevel}` : "",
-    item.equippedBy ? "đang mặc" : "",
-    item.locked ? "đã khóa" : "",
-    better ? "tốt hơn đồ đang mặc" : "",
-  ].filter(Boolean);
+/** Mặt món đồ: nền và viền theo phẩm, góc hiện cường hóa. */
+export function ItemFace({ item, large = false }: { item: ItemView; large?: boolean }) {
+  const color = QUALITIES.find((x) => x.id === item.quality)?.color;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={`${name ?? item.templateId}, ${notes.join(", ")}`}
-      className="px-frame relative grid aspect-square place-items-center"
+    <span
+      className="px-frame relative grid aspect-square w-full place-items-center"
       style={{
-        ["--px-c" as string]: q?.color,
-        backgroundColor: `color-mix(in srgb, ${q?.color} 16%, var(--color-panel-2))`,
+        ["--px-c" as string]: color,
+        backgroundColor: `color-mix(in srgb, ${color} 16%, var(--color-panel-2))`,
       }}
     >
       <ItemIcon item={item.templateId} zoom={large ? 1.5 : 1} />
@@ -49,9 +30,46 @@ export function ItemCell({
           +{item.enhanceLevel}
         </span>
       ) : null}
-      {showWorn && item.equippedBy ? (
-        <span className="absolute bottom-0 left-0 bg-jade px-1 text-base leading-[15px] text-jade-ink">
-          mặc
+    </span>
+  );
+}
+
+/** Chân dung nhỏ của tu sĩ đang mặc món đồ, cắt lấy phần đầu. */
+export const WearerBadge = ({ character }: { character: string }) => (
+  <span className="px-frame grid size-7 place-items-center overflow-hidden bg-ink [--px-c:var(--color-jade)]">
+    <span className="h-5 w-6 overflow-hidden">
+      <span className="-ml-1 block">
+        <CharacterIcon character={character} />
+      </span>
+    </span>
+  </span>
+);
+
+/** Ô trang bị vuông bấm được: thêm khóa, mũi tên tốt hơn, chân dung tu sĩ khác đang mặc. */
+export function ItemCell({ item, onClick, better = false, large = false }: ItemCellProps) {
+  const q = QUALITIES.find((x) => x.id === item.quality);
+  const name = GAME_DATA.gearTemplates.find((t) => t.id === item.templateId)?.name;
+  const wearer = GAME_DATA.characters.find((c) => c.id === item.equippedBy);
+  const notes = [
+    q?.name,
+    item.enhanceLevel ? `+${item.enhanceLevel}` : "",
+    wearer ? `${wearer.name} đang mặc` : "",
+    item.locked ? "đã khóa" : "",
+    better ? "tốt hơn đồ đang mặc" : "",
+  ].filter(Boolean);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${name ?? item.templateId}, ${notes.join(", ")}`}
+      className="relative"
+    >
+      <span className={wearer ? "block brightness-[.55]" : "block"}>
+        <ItemFace item={item} large={large} />
+      </span>
+      {wearer ? (
+        <span className="absolute bottom-0 left-0">
+          <WearerBadge character={wearer.id} />
         </span>
       ) : item.locked ? (
         <span className="absolute bottom-0.5 left-0.5 text-gold">

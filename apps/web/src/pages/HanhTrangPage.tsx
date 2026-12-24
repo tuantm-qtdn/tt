@@ -29,10 +29,11 @@ import { useInventory } from "../api/inventory.ts";
 import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { ItemCell } from "../components/ui/ItemCell.tsx";
+import { GearDoll, SlotFace } from "../components/ui/GearDoll.tsx";
+import { ItemCell, ItemFace, WearerBadge } from "../components/ui/ItemCell.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
-import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { CharacterIcon, ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
 import { DanDuocList } from "./DanDuocList.tsx";
 import { fmtSheet, SHEET_STAT_INFO } from "./sheet-text.ts";
@@ -91,14 +92,20 @@ export function HanhTrangPage() {
   const tier = (i: ItemView) => quality(i.quality)?.tier ?? 0;
   const power = (i: ItemView) => powers?.of.get(i.id) ?? 0;
   const bag = (items ?? [])
-    .filter((i) => (!slot || i.slot === slot) && (!q || i.quality === q))
+    // Đồ tu sĩ này đang mặc đã nằm ở hình nhân, nên túi chỉ còn đồ chưa mặc; đồ của tu sĩ khác xếp cuối.
+    .filter(
+      (i) => i.equippedBy !== characterId && (!slot || i.slot === slot) && (!q || i.quality === q),
+    )
     .sort(
       (a, b) =>
+        Number(a.equippedBy !== null) - Number(b.equippedBy !== null) ||
         (sort === "power" ? power(b) - power(a) : 0) ||
         (sort === "level" ? b.itemLevel - a.itemLevel : 0) ||
         tier(b) - tier(a) ||
         b.itemLevel - a.itemLevel,
     );
+  const betterThanNow = (i: ItemView) => !i.equippedBy && power(i) > (powers?.now ?? Infinity);
+  const betterSlots = new Set((items ?? []).filter(betterThanNow).map((i) => i.slot));
   const open = items?.find((i) => i.id === openId) ?? null;
 
   const equipBest = () => {
@@ -140,32 +147,53 @@ export function HanhTrangPage() {
         <DanDuocList show={view} />
       ) : (
         <>
-          <div role="group" aria-label="Lọc theo nhóm" className="grid grid-cols-6 gap-1.5">
-            <SlotButton label="Mọi nhóm" active={!slot} onClick={() => setSlot("")}>
-              Tất
-            </SlotButton>
-            {GEAR_SLOTS.map((s) => (
-              <SlotButton
-                key={s.id}
-                label={s.name}
-                active={slot === s.id}
-                onClick={() => setSlot(s.id)}
+          <CharacterTabs player={player} selected={characterId} />
+          <GearDoll
+            worn={worn}
+            selected={slot}
+            better={betterSlots}
+            onPick={(s) => setSlot(slot === s ? "" : s)}
+          >
+            <div>
+              <h2 className="m-0 text-2xl font-normal leading-none text-gold">
+                {GAME_DATA.characters.find((c) => c.id === characterId)?.name}
+              </h2>
+              <p className="m-0 mt-1 text-base leading-none text-muted">
+                Đang mặc {worn.length}/{GEAR_SLOTS.length}
+              </p>
+            </div>
+            <CharacterIcon character={characterId} zoom={3} />
+            <div className="flex w-full flex-col gap-1.5">
+              <p className="m-0 text-lg leading-none text-gold">
+                Lực chiến
+                <br />
+                {powers ? powers.now.toLocaleString("vi-VN") : "…"}
+              </p>
+              <Button
+                variant="primary"
+                className="whitespace-nowrap px-0! text-lg leading-none"
+                disabled={busy || !items?.length}
+                onClick={equipBest}
               >
-                <ItemIcon item={GAME_DATA.gearTemplates.find((t) => t.slot === s.id)?.id ?? ""} />
-              </SlotButton>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-3 gap-1.5">
-            <Select label="Tu sĩ" value={characterId} onChange={selectCharacter}>
-              {player.characters
-                .filter((c) => c.unlocked)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {GAME_DATA.characters.find((d) => d.id === c.id)?.name ?? c.id}
-                  </option>
-                ))}
-            </Select>
+                Mặc nhanh
+              </Button>
+            </div>
+          </GearDoll>
+          {msg ? (
+            <p role="status" className="m-0 text-lg text-gold">
+              {msg}
+            </p>
+          ) : null}
+          {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
+          {slot ? (
+            <SlotBar
+              slot={slot}
+              item={worn.find((i) => i.slot === slot)}
+              onOpen={setOpenId}
+              onAll={() => setSlot("")}
+            />
+          ) : null}
+          <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-1.5">
             <Select label="Lọc theo phẩm" value={q} onChange={(v) => setQ(v as QualityId | "")}>
               <option value="">Mọi phẩm</option>
               {QUALITIES.map((x) => (
@@ -179,20 +207,13 @@ export function HanhTrangPage() {
               <option value="power">Lực chiến</option>
               <option value="level">Cấp đồ</option>
             </Select>
-          </div>
-
-          <div className="grid grid-cols-[3fr_2fr] gap-2">
-            <Button variant="primary" disabled={busy || !items?.length} onClick={equipBest}>
-              Mặc đồ tốt nhất
+            <Button className="whitespace-nowrap px-0! text-lg" onClick={() => setBulkOpen(true)}>
+              Phân giải
             </Button>
-            <Button onClick={() => setBulkOpen(true)}>Phân giải</Button>
           </div>
-          {msg ? (
-            <p role="status" className="m-0 text-lg text-gold">
-              {msg}
-            </p>
-          ) : null}
-          {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
+          <h2 className="m-0 text-lg font-normal leading-none text-muted">
+            Trong túi{slot ? ` · ${slotName(slot)}` : ""}: {bag.length} món
+          </h2>
           {items === null ? (
             error ? null : (
               <p className="m-0 text-muted">Đang mở túi…</p>
@@ -209,9 +230,8 @@ export function HanhTrangPage() {
                 <ItemCell
                   key={it.id}
                   item={it}
-                  showWorn
                   large
-                  better={!it.equippedBy && power(it) > (powers?.now ?? Infinity)}
+                  better={betterThanNow(it)}
                   onClick={() => setOpenId(it.id)}
                 />
               ))}
@@ -241,24 +261,69 @@ export function HanhTrangPage() {
   );
 }
 
-function SlotButton(props: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
+/** Hàng chân dung để đổi tu sĩ: kho chung, nhưng mỗi tu sĩ mặc bộ riêng. */
+function CharacterTabs({ player, selected }: { player: Player; selected: string }) {
+  const list = player.characters.filter((c) => c.unlocked);
+  if (list.length < 2) return null;
+  return (
+    <div role="group" aria-label="Xem đồ của tu sĩ" className="flex gap-1.5 overflow-x-auto">
+      {list.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          aria-label={GAME_DATA.characters.find((d) => d.id === c.id)?.name ?? c.id}
+          aria-pressed={c.id === selected}
+          onClick={() => selectCharacter(c.id)}
+          className={`px-frame grid h-11 min-w-12 flex-1 place-items-center ${
+            c.id === selected ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
+          }`}
+        >
+          <CharacterIcon character={c.id} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Ô đang chọn ở hình nhân: món đang mặc và nút mở chi tiết, hoặc báo trống. */
+function SlotBar({
+  slot,
+  item,
+  onOpen,
+  onAll,
+}: {
+  slot: GearSlot;
+  item: ItemView | undefined;
+  onOpen: (id: string) => void;
+  onAll: () => void;
 }) {
   return (
-    <button
-      type="button"
-      aria-label={props.label}
-      aria-pressed={props.active}
-      onClick={props.onClick}
-      className={`px-frame grid h-11 place-items-center text-xl ${
-        props.active ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel"
-      }`}
+    <section
+      aria-label={`Ô ${slotName(slot)}`}
+      className="px-frame flex items-center gap-2 bg-panel p-2 [--px-c:var(--color-gold)]"
     >
-      {props.children}
-    </button>
+      <span className="w-12 shrink-0">
+        <SlotFace slot={slot} item={item} />
+      </span>
+      <p className="m-0 min-w-0 flex-1 text-lg leading-tight">
+        <span className="block text-base leading-none text-muted">
+          {item ? "Đang mặc" : slotName(slot)}
+        </span>
+        <span style={{ color: item ? quality(item.quality)?.color : undefined }}>
+          {item
+            ? `${template(item.templateId)?.name ?? item.templateId}${item.enhanceLevel ? ` +${item.enhanceLevel}` : ""}`
+            : "Chưa mặc gì, chọn một món dưới đây"}
+        </span>
+      </p>
+      {item ? (
+        <Button className="px-2 text-lg" onClick={() => onOpen(item.id)}>
+          Chi tiết
+        </Button>
+      ) : null}
+      <Button className="px-2 text-lg" onClick={onAll}>
+        Tất cả
+      </Button>
+    </section>
   );
 }
 
@@ -307,6 +372,7 @@ function ItemDetail({
     item.equippedBy && !mine
       ? GAME_DATA.characters.find((c) => c.id === item.equippedBy)?.name
       : null;
+  const current = worn.find((g) => g.slot === item.slot);
   const cost = enhanceCost(item.enhanceLevel, item.quality);
   const fail = enhanceFailChance(item.enhanceLevel);
   const canPay =
@@ -386,6 +452,25 @@ function ItemDetail({
           </p>
         ) : null}
 
+        {mine || otherWearer ? (
+          <p className="m-0 flex items-center gap-2">
+            <WearerBadge character={item.equippedBy ?? ""} />
+            {mine ? who : otherWearer} đang mặc món này.
+          </p>
+        ) : (
+          <div className="flex items-center justify-center gap-3 text-base leading-none text-muted">
+            <span>{current ? "Đang mặc" : "Ô trống"}</span>
+            <span className="w-12">
+              <SlotFace slot={item.slot} item={current} />
+            </span>
+            <span className="text-2xl text-gold">→</span>
+            <span className="w-12">
+              <ItemFace item={item} />
+            </span>
+            <span>Món này</span>
+          </div>
+        )}
+
         <section className="px-inset p-2">
           <h3 className="m-0 flex justify-between text-xl font-normal text-gold">
             <span>{mine ? "Lực chiến nếu tháo" : `Lực chiến ${who} nếu mặc`}</span>
@@ -410,7 +495,6 @@ function ItemDetail({
           })}
         </section>
 
-        {otherWearer ? <p className="m-0 text-muted">{otherWearer} đang mặc món này.</p> : null}
         {msg ? (
           <p role="status" className="m-0 text-gold">
             {msg}
@@ -437,7 +521,7 @@ function ItemDetail({
         <div className="grid grid-cols-3 gap-2">
           <Button
             variant="gold"
-            className="whitespace-nowrap px-0 text-lg"
+            className="whitespace-nowrap px-0! text-lg"
             disabled={busy || item.locked || maxed || !canPay}
             onClick={() =>
               run(async () => {
@@ -451,7 +535,7 @@ function ItemDetail({
             Cường hóa
           </Button>
           <Button
-            className="whitespace-nowrap px-0 text-lg"
+            className="whitespace-nowrap px-0! text-lg"
             disabled={busy}
             onClick={() =>
               run(async () => {
@@ -463,7 +547,7 @@ function ItemDetail({
             {item.locked ? "Mở khóa" : "Khóa"}
           </Button>
           <Button
-            className="whitespace-nowrap px-0 text-lg"
+            className="whitespace-nowrap px-0! text-lg"
             variant={confirmSalvage ? "danger" : "secondary"}
             disabled={busy || item.locked || item.equippedBy !== null}
             onClick={() => {
