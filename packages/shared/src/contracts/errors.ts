@@ -1,3 +1,5 @@
+import type { ItemView } from "./items.ts";
+import type { GameState } from "./player.ts";
 /** Mã lỗi dùng chung giữa engine, API và giao diện (mục 2.4). Không trả chuỗi lỗi tự do. */
 export const ERROR_CODES = [
   "DB_UNAVAILABLE",
@@ -68,5 +70,13 @@ export interface ApiError {
   readonly message: string;
 }
 
-/** Mọi response của API (mục 2.4). */
-export type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: ApiError };
+/**
+ * Lệnh POST gửi kèm header này thì response có luôn dữ liệu mới, client khỏi gọi thêm một vòng tới
+ * máy chủ. Giá trị: "state" (GET /state) hoặc "state,items" (thêm GET /inventory).
+ */
+export const FRESH_HEADER = "x-tt-fresh";
+export type Fresh = "state" | "state,items";
+
+/** Mọi response của API (mục 2.4). `state`, `items` chỉ có khi gửi FRESH_HEADER. */
+export type ApiResponse<T> =
+  { ok: true; data: T; state?: GameState; items?: ItemView[] } | { ok: false; error: ApiError };

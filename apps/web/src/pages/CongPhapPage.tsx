@@ -28,7 +28,6 @@ import {
   TECHNIQUES_BY_ZONE,
 } from "@tt/shared";
 import { useState } from "react";
-import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
@@ -145,7 +144,7 @@ function Grade({ grade }: { grade: TechniqueGrade | undefined }) {
 export function CongPhapPage() {
   const player = usePlayer();
   const me = useSelectedRow(player);
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [openId, setOpenId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("lap");
   const [kind, setKind] = useState<TechniqueKind | "">("");
@@ -176,9 +175,8 @@ export function CongPhapPage() {
   const learn = (techniqueId: string, quality: QualityId) => {
     setBusy(true);
     setMsg(null);
-    api<TechniqueResult>("POST", "/techniques/learn", { techniqueId, quality })
-      .then(async (r) => {
-        await refresh();
+    act<TechniqueResult>("/techniques/learn", { techniqueId, quality })
+      .then((r) => {
         setMsg(`Đã học ${def(r.technique.techniqueId)?.name}.`);
       })
       .catch((e: unknown) => setMsg(errText(e)))
@@ -392,7 +390,6 @@ export function CongPhapPage() {
           spiritRoot={root}
           insight={player.currencies["ngo-dao"] ?? 0}
           onClose={() => setOpenId(null)}
-          onChanged={refresh}
         />
       ) : null}
     </div>
@@ -572,7 +569,6 @@ function TechniqueDetail({
   spiritRoot,
   insight,
   onClose,
-  onChanged,
 }: {
   t: TechniqueView;
   characterId: string;
@@ -581,8 +577,8 @@ function TechniqueDetail({
   spiritRoot: readonly ElementId[];
   insight: number;
   onClose: () => void;
-  onChanged: () => Promise<void>;
 }) {
+  const { act } = useGame();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const d = def(t.techniqueId);
@@ -598,9 +594,8 @@ function TechniqueDetail({
   const run = (path: string, done: (r: TechniqueResult) => string) => {
     setBusy(true);
     setMsg(null);
-    api<TechniqueResult>("POST", path, { characterId })
-      .then(async (r) => {
-        await onChanged();
+    act<TechniqueResult>(path, { characterId })
+      .then((r) => {
         setMsg(done(r));
       })
       .catch((e: unknown) => setMsg(errText(e)))

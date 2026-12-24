@@ -13,6 +13,7 @@ import {
   TECHNIQUE_SHEET,
 } from "../../game/icon-sheets.ts";
 import { characterSprite } from "../../game/sprite-manifest.ts";
+import { assetUrl } from "../../asset.ts";
 
 /** Bội số nguyên để pixel đều; 1.5 vẫn đều trên màn 2x, chỉ dùng cho ô lớn. */
 type Zoom = 1 | 1.5 | 2 | 3 | 4;
@@ -35,7 +36,7 @@ function SheetIcon({ sheet, id, label, zoom = 1 }: IconProps & { sheet: IconShee
       style={{
         width: size,
         height: size,
-        backgroundImage: `url(/sprites/${sheet.file})`,
+        backgroundImage: `url(${assetUrl(`sprites/${sheet.file}`)})`,
         backgroundPosition: `-${x * zoom}px -${y * zoom}px`,
         backgroundSize: `${sheet.columns * size}px ${sheetRows(sheet) * size}px`,
         imageRendering: "pixelated",

@@ -7,7 +7,6 @@ import {
 } from "@tt/shared";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
@@ -25,7 +24,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function KinhMachPage() {
   const { id = "" } = useParams();
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [sel, setSel] = useState<string | null>("dan-dien");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,9 +60,8 @@ export function KinhMachPage() {
   const openNode = (n: MeridianNode) => {
     setBusy(true);
     setMsg(null);
-    api("POST", `/characters/${id}/meridians`, { nodeId: n.id })
-      .then(async () => {
-        await refresh();
+    act(`/characters/${id}/meridians`, { nodeId: n.id })
+      .then(() => {
         setMsg(`Đã đả thông ${n.name}.`);
       })
       .catch((e: unknown) => setMsg(errText(e)))

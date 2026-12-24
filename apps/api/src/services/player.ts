@@ -3,6 +3,7 @@ import {
   CHARACTERS,
   CurrencyCode,
   type GameState,
+  ownedFurnaces,
   QualityIdSchema,
   Rng,
   SPIRIT_ROOT_REROLLS,
@@ -25,7 +26,7 @@ import { AppError } from "../errors.ts";
 import { currentSession, ownPlayer } from "../session.ts";
 import { toActiveRun, type Tx } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
-import { listFurnaces } from "./furnaces.ts";
+import { furnaceLevelsOf } from "./furnaces.ts";
 import { listPets } from "./pets.ts";
 import { ownedMeta } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
@@ -42,7 +43,21 @@ export async function loadState(db: Db): Promise<GameState> {
   const [p] = await db.select().from(players).where(ownPlayer());
   if (!p) return { player: null };
 
-  const [cur, chars, zones, [active], buffRows, stackRows] = await Promise.all([
+  // Gọi cùng lúc: mỗi câu là một vòng tới database, xếp hàng thì mọi thao tác đều chậm theo.
+  const [
+    cur,
+    chars,
+    zones,
+    [active],
+    buffRows,
+    stackRows,
+    records,
+    techniques,
+    pets,
+    meta,
+    achievements,
+    furnaceLevels,
+  ] = await Promise.all([
     db.select().from(currencies).where(eq(currencies.playerId, p.id)),
     db.select().from(characters).where(eq(characters.playerId, p.id)),
     db.select().from(zoneProgress).where(eq(zoneProgress.playerId, p.id)),
@@ -64,6 +79,12 @@ export async function loadState(db: Db): Promise<GameState> {
       .select()
       .from(stacks)
       .where(and(eq(stacks.playerId, p.id), gt(stacks.qty, 0))),
+    playerRecords(db, p.id),
+    listTechniques(db, p.id),
+    listPets(db, p.id),
+    ownedMeta(db, p.id),
+    listAchievements(db, p.id),
+    furnaceLevelsOf(db, p.id),
   ]);
 
   const wallet = Object.fromEntries(CurrencyCode.options.map((c) => [c, 0])) as Record<
@@ -74,7 +95,6 @@ export async function loadState(db: Db): Promise<GameState> {
     const code = CurrencyCode.safeParse(c.code);
     if (code.success) wallet[code.data] = Number(c.amount);
   }
-  const records = await playerRecords(db, p.id);
   const order = new Map(CHARACTERS.map((c, i) => [c.id, i]));
 
   return {
@@ -83,7 +103,7 @@ export async function loadState(db: Db): Promise<GameState> {
       spiritRoot: StoredSpiritRoot.parse(p.spiritRoot),
       pillToxicity: p.pillToxicity,
       alchemyExp: p.alchemyExp,
-      furnaces: await listFurnaces(db, p, records.clearedZones),
+      furnaces: ownedFurnaces(records.clearedZones, furnaceLevels, p.furnaceId),
       version: p.version,
       currencies: wallet,
       // Tu sĩ thêm vào sau khi tạo hồ sơ chưa có dòng: coi là chưa mở khóa.
@@ -129,11 +149,11 @@ export async function loadState(db: Db): Promise<GameState> {
         characterId: b.characterId,
         expiresAt: b.expiresAt?.toISOString() ?? null,
       })),
-      techniques: await listTechniques(db, p.id),
-      pets: await listPets(db, p.id),
-      meta: await ownedMeta(db, p.id),
+      techniques,
+      pets,
+      meta,
       records,
-      achievements: await listAchievements(db, p.id),
+      achievements,
       stacks: stackRows
         .map((x) => ({ code: x.code, quality: QualityIdSchema.parse(x.quality), qty: x.qty }))
         .sort((a, b) => a.code.localeCompare(b.code) || a.quality.localeCompare(b.quality)),

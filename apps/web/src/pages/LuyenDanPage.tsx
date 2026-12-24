@@ -16,7 +16,6 @@ import {
 } from "@tt/shared";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
@@ -41,7 +40,7 @@ const GROUPS: readonly { kind: Recipe["effect"]["kind"]; name: string }[] = [
 /** Màn Luyện đan (mục 1.7): chọn đan phương, chọn phẩm thảo dược, xem tỉ lệ rồi luyện. */
 export function LuyenDanPage() {
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [params] = useSearchParams();
   const [recipeId, setRecipeId] = useState(
     // Các màn khác mở thẳng một đan phương bằng ?dan=<mã>.
@@ -100,14 +99,8 @@ export function LuyenDanPage() {
       times: n,
     };
     // Lò cháy ít nhất 900ms cho có cảm giác luyện, kể cả khi server trả nhanh.
-    Promise.all([
-      api<CraftResult>("POST", "/alchemy/craft", body),
-      new Promise((r) => setTimeout(r, 900)),
-    ])
-      .then(async ([r]) => {
-        setResult(r);
-        await refresh();
-      })
+    act<CraftResult>("/alchemy/craft", body, { after: new Promise((r) => setTimeout(r, 900)) })
+      .then(setResult)
       .catch((e: unknown) => setError(errText(e)))
       .finally(() => setBusy(false));
   };

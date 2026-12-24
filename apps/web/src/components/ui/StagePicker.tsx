@@ -4,6 +4,7 @@ import { groundTexture } from "../../game/sprite-manifest.ts";
 import { Weather, ZONE_WEATHER } from "./Fx.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
 import { BossIcon, SmallIcon } from "./SheetIcon.tsx";
+import { assetUrl } from "../../asset.ts";
 
 export interface Stage {
   /** Mã giới, cũng là khóa ảnh nền. */
@@ -27,7 +28,7 @@ export interface StagePickerProps {
   children?: ReactNode;
 }
 
-const ground = (zoneId: string) => `url(/sprites/${groundTexture(zoneId)}.png)`;
+const ground = (zoneId: string) => `url(${assetUrl(`sprites/${groundTexture(zoneId)}.png`)})`;
 
 /** Chọn màn: thẻ lớn của màn đang chọn (nền và boss thật), dưới là lưới ô nhỏ mọi màn. */
 export function StagePicker({ label, stages, value, onChange, children }: StagePickerProps) {

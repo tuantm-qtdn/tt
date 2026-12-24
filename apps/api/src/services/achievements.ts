@@ -80,11 +80,10 @@ async function achievementStats(db: Db | Tx, playerId: string): Promise<Achievem
 
 /** Tiến độ và số bậc đã nhận của mọi thành tựu, cho GET /state. */
 export async function listAchievements(db: Db | Tx, playerId: string): Promise<AchievementView[]> {
-  const stats = await achievementStats(db, playerId);
-  const rows = await db
-    .select()
-    .from(achievementClaims)
-    .where(eq(achievementClaims.playerId, playerId));
+  const [stats, rows] = await Promise.all([
+    achievementStats(db, playerId),
+    db.select().from(achievementClaims).where(eq(achievementClaims.playerId, playerId)),
+  ]);
   const claimed = new Map(rows.map((r) => [r.achievementId, r.tier]));
   return ACHIEVEMENTS.map((a) => ({
     id: a.id,

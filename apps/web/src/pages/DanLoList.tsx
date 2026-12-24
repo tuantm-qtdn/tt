@@ -8,7 +8,6 @@ import {
   QUALITIES,
 } from "@tt/shared";
 import { useState } from "react";
-import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { AlchemyIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -27,7 +26,7 @@ export const furnaceText = (b: FurnaceBonus) =>
 /** Mọi đan lô: lô đang có thì chọn dùng và nâng cấp, lô chưa có thì ghi chỗ rơi. */
 export function DanLoList() {
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   if (!player) return null;
@@ -36,9 +35,8 @@ export function DanLoList() {
   const run = (path: string, done: string) => {
     setBusy(true);
     setMsg(null);
-    api("POST", path)
-      .then(async () => {
-        await refresh();
+    act(path)
+      .then(() => {
         setMsg(done);
       })
       .catch((e: unknown) => setMsg(errText(e)))

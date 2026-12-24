@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { MUSIC, type MusicKey, SFX, type SfxKey } from "./tracks.ts";
+import { assetUrl } from "../asset.ts";
 
 export interface AudioSettings {
   music: boolean;
@@ -109,7 +110,7 @@ class GameAudio {
     this.context = ctx;
     void ctx.resume();
     for (const key of Object.keys(SFX) as SfxKey[]) {
-      void fetch(`/audio/${SFX[key].file}`)
+      void fetch(assetUrl(`audio/${SFX[key].file}`))
         .then((r) => r.arrayBuffer())
         .then((b) => ctx.decodeAudioData(b))
         .then((b) => this.buffers.set(key, b))
@@ -118,7 +119,7 @@ class GameAudio {
   }
 
   private load(el: HTMLAudioElement, key: MusicKey): void {
-    el.src = `/audio/${MUSIC[key].file}`;
+    el.src = assetUrl(`audio/${MUSIC[key].file}`);
     el.loop = MUSIC[key].loop;
   }
 

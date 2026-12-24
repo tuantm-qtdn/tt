@@ -3,6 +3,7 @@ import {
   ClaimAchievementsRequest,
   BreakthroughRequest,
   EquipTechniqueRequest,
+  FRESH_HEADER,
   ChooseDaoSeedRequest,
   CreatePlayerRequest,
   ResetRequest,
@@ -201,6 +202,26 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         else done();
       });
 
+      // Lệnh xong thì trả luôn dữ liệu mới nếu client xin, để mỗi lần bấm chỉ chờ một vòng mạng.
+      api.addHook("preSerialization", async (req, _reply, payload) => {
+        const want = req.headers[FRESH_HEADER];
+        const done = (payload as { ok?: boolean } | null)?.ok === true;
+        if (req.method !== "POST" || !req.player || !done || typeof want !== "string")
+          return payload;
+        const parts = want.split(",");
+        try {
+          return await runAs(req.player, async () => ({
+            ...(payload as object),
+            ...(parts.includes("items") ? { items: await listInventory(deps.db, {}) } : {}),
+            ...(parts.includes("state") ? { state: await loadState(deps.db) } : {}),
+          }));
+        } catch (e) {
+          // Lệnh đã ghi xong: vẫn báo thành công, client sẽ tự tải lại.
+          req.log.error(e, "không kèm được dữ liệu mới");
+          return payload;
+        }
+      });
+
       api.setErrorHandler((err, req, reply) => {
         if (err instanceof AppError)
           return reply.code(err.status).send({
@@ -302,8 +323,11 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
 
       api.get("/state", async (req) => {
         // Tự sao lưu mỗi ngày (T31); lỗi chỉ ghi log, không làm hỏng /state.
-        await autoSnapshot(deps.db, deps.now(), (e) => req.log.error(e, "tự sao lưu lỗi"));
-        return ok(await loadState(deps.db));
+        const [state] = await Promise.all([
+          loadState(deps.db),
+          autoSnapshot(deps.db, deps.now(), (e) => req.log.error(e, "tự sao lưu lỗi")),
+        ]);
+        return ok(state);
       });
 
       api.get("/snapshots", async () => ok(await listSnapshots(deps.db)));

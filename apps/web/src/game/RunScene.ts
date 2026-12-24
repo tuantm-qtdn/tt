@@ -41,6 +41,7 @@ import { GROUNDS, groundTexture, spriteFacing, spriteScale } from "./sprite-mani
 import { PET_CAPACITY } from "./sim/pets.ts";
 import { decorFx, EVENT_FX, markOf, WorldFx } from "./world-fx.ts";
 import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
+import { assetUrl } from "../asset.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
 /** Máy chậm thì bỏ bớt, không cố đuổi kịp (tránh vòng xoáy càng chậm càng nhiều bước). */
@@ -228,18 +229,18 @@ export class RunScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.atlas(ATLAS, "/sprites/atlas.png", "/sprites/atlas.json");
-    this.load.spritesheet(HERB_TEXTURE, `/sprites/${ALCHEMY_SHEET.file}`, {
+    this.load.atlas(ATLAS, assetUrl("sprites/atlas.png"), assetUrl("sprites/atlas.json"));
+    this.load.spritesheet(HERB_TEXTURE, assetUrl(`sprites/${ALCHEMY_SHEET.file}`), {
       frameWidth: ALCHEMY_SHEET.cell,
       frameHeight: ALCHEMY_SHEET.cell,
     });
     const doll = dollSheet(this.opts.characterId);
-    this.load.spritesheet(doll, `/sprites/${doll}.png`, {
+    this.load.spritesheet(doll, assetUrl(`sprites/${doll}.png`), {
       frameWidth: DOLL_FRAME.w,
       frameHeight: DOLL_FRAME.h,
     });
     const ground = groundTexture(this.opts.zoneId);
-    this.load.image(ground, `/sprites/${ground}.png`);
+    this.load.image(ground, assetUrl(`sprites/${ground}.png`));
     const kind = GAME_DATA.zones.find((z) => z.id === this.opts.zoneId)?.mechanic?.kind;
     const extra = kind && MECHANIC_FX[kind];
     this.fxKeys = extra ? [...COMMON_FX, extra] : COMMON_FX;
@@ -248,7 +249,7 @@ export class RunScene extends Phaser.Scene {
 
   private queueFx(key: string): void {
     this.fxAsked.add(key);
-    this.load.aseprite(key, `/fx/${key}.png`, `/fx/${key}.json`);
+    this.load.aseprite(key, assetUrl(`fx/${key}.png`), assetUrl(`fx/${key}.json`));
   }
 
   /** Nạp thêm hiệu ứng giữa trận. Chưa xong thì đòn vẫn đánh, chỉ chưa có hình. */

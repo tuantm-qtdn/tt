@@ -17,7 +17,6 @@ import {
 } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { audio } from "../audio/audio.ts";
 import { Button } from "../components/ui/Button.tsx";
@@ -51,7 +50,7 @@ const WHERE: Record<Chest["id"], { to: string; text: string }> = {
 /** Bảo Các: mua rương bằng linh thạch. Server rút đồ (POST /shop/open), màn này chỉ hiện kết quả. */
 export function BaoCacPage() {
   const player = usePlayer();
-  const { refresh } = useGame();
+  const { act } = useGame();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** `no` đổi mỗi lần mở để hiệu ứng chạy lại từ đầu. */
@@ -69,10 +68,9 @@ export function BaoCacPage() {
   const buy = (chest: Chest, times: number) => {
     setBusy(true);
     setError(null);
-    api<OpenChestResult>("POST", "/shop/open", { chestId: chest.id, times })
-      .then(async (result) => {
+    act<OpenChestResult>("/shop/open", { chestId: chest.id, times }, { items: true })
+      .then((result) => {
         setOpened((o) => ({ no: (o?.no ?? 0) + 1, result }));
-        await refresh();
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setBusy(false));
