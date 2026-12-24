@@ -60,13 +60,10 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     ).toBeUndefined();
   });
 
-  it("chưa đủ cảnh giới thì không học được", async () => {
-    await scroll("canh-kim-quyet", "thien");
-    expect(code(await learn("canh-kim-quyet", "thien"))).toBe("REALM_TOO_LOW");
-    // Bí tịch vẫn còn.
-    expect(
-      (await state()).stacks.some((x: { code: string }) => x.code === scrollCode("canh-kim-quyet")),
-    ).toBe(true);
+  it("phẩm cao học được ngay, không đòi cảnh giới", async () => {
+    await scroll("ly-hoa-chan-kinh", "thien");
+    const res = (await learn("ly-hoa-chan-kinh", "thien")).json().data;
+    expect(res.technique).toMatchObject({ quality: "thien", layer: 1 });
   });
 
   it("học lại phẩm cao hơn thì nâng phẩm, phẩm thấp hơn thì báo đã học", async () => {

@@ -10,9 +10,31 @@ const REHIT_SEC = 0.35;
 /** Đòn xoay: `area` là bán kính quỹ đạo, bản thân chiếc lá chỉ rộng ngần này phần của nó. */
 const ORBIT_HIT_FRACTION = 0.5;
 const LINGER_TICK_SEC = 0.5;
+/** Hào quang lâu từ chừng này thì đánh theo nhịp LINGER_TICK_SEC. */
+const AURA_LINGER_SEC = 1;
 const TARGET_RANGE = 340;
 const SUMMON_RANGE = 220;
 const TAU = Math.PI * 2;
+/** Đạn nổ của thần thông công pháp bay tối đa bấy nhiêu giây nếu không chạm gì. */
+const FLY_SEC = 1.2;
+/** Và chỉ nổ khi thân đạn chạm yêu thú, không nổ ngay khi yêu thú lọt vào vùng nổ. */
+const FLY_RADIUS = 10;
+/** Nửa góc của đòn quạt. */
+const CONE_HALF = 0.75;
+/** Nửa bề ngang của đòn tia, theo chiều dài. */
+const BEAM_HALF = 0.14;
+/** Tầm chọn mục tiêu của đòn quạt và tia: hơi quá tầm với một chút. */
+const REACH_RANGE = 1.15;
+/** Đoạn sét nối hai lần nhảy, để vẽ. */
+export const LINK_CAPACITY = 48;
+export const LINK_SEC = 0.18;
+/** Tốc độ xoáy kéo yêu thú vào tâm, pixel mỗi giây; tinh anh bị kéo chậm hơn, boss đứng yên. */
+const VORTEX_PULL = 90;
+const VORTEX_ELITE = 0.4;
+/** Tối đa bấy nhiêu tia trúng đòn mỗi bước, để hàng đợi hiệu ứng không tràn. */
+const HIT_FX_PER_STEP = 4;
+
+export const Shape = { Circle: 0, Cone: 1, Beam: 2 } as const;
 
 /** Cách đạn di chuyển. */
 export const Mode = { Free: 0, Homing: 1, FlyExplode: 2, Arc: 3, Orbit: 4 } as const;
@@ -64,9 +86,22 @@ export class Arsenal {
   readonly aslot = new Int8Array(AREA_CAPACITY).fill(-1);
   private readonly afollow = new Uint8Array(AREA_CAPACITY);
   private readonly alinger = new Uint8Array(AREA_CAPACITY);
+  readonly ashape = new Uint8Array(AREA_CAPACITY);
+  /** Hướng của quạt và tia. */
+  readonly aangle = new Float32Array(AREA_CAPACITY);
+  private readonly apull = new Uint8Array(AREA_CAPACITY);
   /** Tăng mỗi lần ô được dùng lại, để Phaser biết là vùng mới. */
   readonly aserial = new Uint32Array(AREA_CAPACITY);
   areas = 0;
+
+  // Đoạn sét nhảy, chỉ để vẽ
+  readonly lx1 = new Float32Array(LINK_CAPACITY);
+  readonly ly1 = new Float32Array(LINK_CAPACITY);
+  readonly lx2 = new Float32Array(LINK_CAPACITY);
+  readonly ly2 = new Float32Array(LINK_CAPACITY);
+  readonly llife = new Float32Array(LINK_CAPACITY);
+  private lnext = 0;
+  private hitFx = 0;
 
   // Linh thú
   readonly sx = new Float32Array(SUMMON_CAPACITY);
@@ -78,6 +113,7 @@ export class Arsenal {
   private readonly nearIdx = new Int32Array(16);
   private readonly nearD = new Float32Array(16);
   private readonly scratch = new Int32Array(128);
+  private readonly chained: number[] = [];
 
   constructor(private readonly w: World) {
     this.prehit = new Float32Array(PROJECTILE_CAPACITY * w.capacity);
@@ -100,6 +136,9 @@ export class Arsenal {
   }
 
   update(dt: number): void {
+    this.hitFx = 0;
+    for (let k = 0; k < LINK_CAPACITY; k++)
+      if ((this.llife[k] ?? 0) > 0) this.llife[k] = (this.llife[k] ?? 0) - dt;
     for (let s = 0; s < MAX_SLOTS; s++) {
       const skill = this.slotSkill[s];
       const st = this.slotStats[s];
@@ -109,11 +148,17 @@ export class Arsenal {
       if ((this.slotCd[s] ?? 0) <= 0 && this.fire(s, skill, st)) {
         this.slotCd[s] = st.cooldown;
         this.casts++;
+        if (skill.cast) this.w.fx.push(this.w.fxIndex(skill.cast), this.w.px, this.w.py, 34);
       }
     }
     this.updateProjectiles(dt);
     this.updateAreas(dt);
     this.updateSummons(dt);
+  }
+
+  /** Được vẽ thêm một tia trúng đòn ở bước này không. */
+  takeHitFx(): boolean {
+    return this.hitFx++ < HIT_FX_PER_STEP;
   }
 
   /** Ra chiêu. Trả false nếu chưa có mục tiêu (giữ hồi chiêu sẵn sàng). */
@@ -162,6 +207,8 @@ export class Arsenal {
               t,
             );
             if (p >= 0) {
+              // Hỏa Cầu Thuật vẫn nổ sau 0,2 giây, đúng như lúc cân bằng 15 giới; chiêu công pháp bay tới nơi.
+              if (skill.technique) this.plife[p] = FLY_SEC;
               this.ptx[p] = w.mx[t] ?? w.px;
               this.pty[p] = w.my[t] ?? w.py;
             }
@@ -204,7 +251,16 @@ export class Arsenal {
           return true;
         }
         if (w.alive === 0) return false;
-        this.spawnArea(s, w.px, w.py, st.area, Math.max(st.duration, 0.15), true, false);
+        // Hào quang kéo dài thì đánh theo nhịp, ngắn thì chỉ một đòn.
+        this.spawnArea(
+          s,
+          w.px,
+          w.py,
+          st.area,
+          Math.max(st.duration, 0.15),
+          true,
+          st.duration >= AURA_LINGER_SEC,
+        );
         return true;
       }
       case "lightning": {
@@ -237,9 +293,98 @@ export class Arsenal {
         }
         return true;
       }
+      case "cone":
+      case "beam": {
+        if (this.nearest(w.px, w.py, st.area * REACH_RANGE + w.maxMonsterRadius, 1) === 0)
+          return false;
+        const a = this.aimAngle(this.nearIdx[0] ?? -1);
+        const shape = skill.kind === "cone" ? Shape.Cone : Shape.Beam;
+        // Trước, sau, rồi hai bên.
+        for (let k = 0; k < st.amount; k++) {
+          const turn = k < 2 ? k * Math.PI : ((k % 2 ? -1 : 1) * Math.PI) / 2;
+          const area = this.spawnArea(
+            s,
+            w.px,
+            w.py,
+            st.area,
+            st.duration,
+            st.duration > 0,
+            st.duration > 0,
+          );
+          if (area < 0) break;
+          this.ashape[area] = shape;
+          this.aangle[area] = a + turn;
+        }
+        return true;
+      }
+      case "chain": {
+        if (this.nearest(w.px, w.py, TARGET_RANGE, 1) === 0) return false;
+        this.chain(s, st, this.nearIdx[0] ?? -1);
+        return true;
+      }
+      case "vortex": {
+        const n = this.nearest(
+          w.px,
+          w.py,
+          TARGET_RANGE,
+          Math.min(st.amount * 3, this.nearIdx.length),
+        );
+        if (n === 0) return false;
+        for (let k = 0; k < st.amount; k++) {
+          // Mỗi xoáy mở ở một chỗ cách nhau trong đám gần nhất.
+          const t = this.nearIdx[Math.min(n - 1, k * 3)] ?? -1;
+          const area = this.spawnArea(
+            s,
+            w.mx[t] ?? 0,
+            w.my[t] ?? 0,
+            st.area,
+            st.duration,
+            false,
+            true,
+          );
+          if (area >= 0) this.apull[area] = 1;
+        }
+        return true;
+      }
       case "summon":
         // Linh thú tự đánh theo hồi chiêu riêng trong updateSummons.
         return true;
+    }
+  }
+
+  /** Sét nhảy từ `first` qua tối đa `amount` con, mỗi con một lần, mỗi bước nhảy trong tầm `area`. */
+  private chain(s: number, st: SkillStats, first: number): void {
+    const w = this.w;
+    const skill = this.slotSkill[s];
+    const done = this.chained;
+    done.length = 0;
+    let x = w.px;
+    let y = w.py;
+    let t = first;
+    while (t >= 0 && done.length < st.amount) {
+      done.push(t);
+      const tx = w.mx[t] ?? 0;
+      const ty = w.my[t] ?? 0;
+      const l = this.lnext;
+      this.lnext = (l + 1) % LINK_CAPACITY;
+      this.lx1[l] = x;
+      this.ly1[l] = y;
+      this.lx2[l] = tx;
+      this.ly2[l] = ty;
+      this.llife[l] = LINK_SEC;
+      if (skill?.fx) w.fx.push(w.fxIndex(skill.fx), tx, ty, 24);
+      w.hitMonster(t, s, 0);
+      x = tx;
+      y = ty;
+      t = -1;
+      let best = st.area * st.area;
+      for (let i = 0; i < w.capacity; i++) {
+        if (!w.malive[i] || done.includes(i)) continue;
+        const dx = (w.mx[i] ?? 0) - x;
+        const dy = (w.my[i] ?? 0) - y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < best) [best, t] = [d2, i];
+      }
     }
   }
 
@@ -423,7 +568,12 @@ export class Arsenal {
       // Va chạm.
       const x = this.px[p] ?? 0;
       const y = this.py[p] ?? 0;
-      const reach = mode === Mode.Orbit ? st.area * ORBIT_HIT_FRACTION : st.area;
+      const reach =
+        mode === Mode.Orbit
+          ? st.area * ORBIT_HIT_FRACTION
+          : mode === Mode.FlyExplode && this.slotSkill[s]?.technique
+            ? FLY_RADIUS
+            : st.area;
       const n = w.queryMonsters(x, y, reach + w.maxMonsterRadius, this.scratch);
       for (let k = 0; k < n; k++) {
         const i = this.scratch[k] ?? -1;
@@ -458,7 +608,7 @@ export class Arsenal {
     life: number,
     follow: boolean,
     linger: boolean,
-  ): void {
+  ): number {
     let a = -1;
     for (let k = 0; k < AREA_CAPACITY; k++) {
       if (this.aslot[k] === -1) {
@@ -466,8 +616,10 @@ export class Arsenal {
         break;
       }
     }
-    if (a < 0) return;
+    if (a < 0) return -1;
     this.aslot[a] = s;
+    this.ashape[a] = Shape.Circle;
+    this.apull[a] = 0;
     this.ax[a] = x;
     this.ay[a] = y;
     this.ar[a] = r;
@@ -479,6 +631,7 @@ export class Arsenal {
     this.atick[a] = 0;
     this.aserial[a] = (this.aserial[a] ?? 0) + 1;
     this.areas++;
+    return a;
   }
 
   private updateAreas(dt: number): void {
@@ -494,14 +647,18 @@ export class Arsenal {
       if ((this.atick[a] ?? 0) <= 0) {
         // Vùng một lần chỉ đánh ở bước đầu; vùng đọng lại đánh mỗi LINGER_TICK_SEC.
         this.atick[a] = this.alinger[a] ? LINGER_TICK_SEC : Infinity;
+        const shape = this.ashape[a] ?? Shape.Circle;
         this.damageArea(
           s,
           this.ax[a] ?? 0,
           this.ay[a] ?? 0,
           this.ar[a] ?? 0,
-          this.afollow[a] === 1,
+          this.afollow[a] === 1 && !this.alinger[a],
+          shape,
+          this.aangle[a] ?? 0,
         );
       }
+      if (this.apull[a]) this.pull(this.ax[a] ?? 0, this.ay[a] ?? 0, this.ar[a] ?? 0, dt);
       this.alife[a] = (this.alife[a] ?? 0) - dt;
       if ((this.alife[a] ?? 0) <= 0) {
         this.aslot[a] = -1;
@@ -510,7 +667,32 @@ export class Arsenal {
     }
   }
 
-  private damageArea(s: number, x: number, y: number, r: number, knockback: boolean): void {
+  /** Kéo yêu thú trong vòng về tâm, nhưng không dồn hết vào một điểm. */
+  private pull(x: number, y: number, r: number, dt: number): void {
+    const w = this.w;
+    const n = w.queryMonsters(x, y, r, this.scratch);
+    for (let k = 0; k < n; k++) {
+      const i = this.scratch[k] ?? -1;
+      if (i < 0 || !w.malive[i] || w.isBoss(i)) continue;
+      const dx = x - (w.mx[i] ?? 0);
+      const dy = y - (w.my[i] ?? 0);
+      const d = Math.hypot(dx, dy);
+      if (d < 12 || d > r) continue;
+      const step = Math.min(d - 12, VORTEX_PULL * (w.isElite(i) ? VORTEX_ELITE : 1) * dt);
+      w.mx[i] = (w.mx[i] ?? 0) + (dx / d) * step;
+      w.my[i] = (w.my[i] ?? 0) + (dy / d) * step;
+    }
+  }
+
+  private damageArea(
+    s: number,
+    x: number,
+    y: number,
+    r: number,
+    knockback: boolean,
+    shape: number = Shape.Circle,
+    angle = 0,
+  ): void {
     const w = this.w;
     const n = w.queryMonsters(x, y, r + w.maxMonsterRadius, this.scratch);
     for (let k = 0; k < n; k++) {
@@ -520,6 +702,7 @@ export class Arsenal {
       const dx = (w.mx[i] ?? 0) - x;
       const dy = (w.my[i] ?? 0) - y;
       if (dx * dx + dy * dy > rr * rr) continue;
+      if (shape !== Shape.Circle && !inShape(shape, dx, dy, r, angle, w.monsterRadius(i))) continue;
       w.hitMonster(i, s, knockback ? 16 : 0);
     }
   }
@@ -579,4 +762,24 @@ export class Arsenal {
       }
     }
   }
+}
+
+/** Yêu thú lệch (dx, dy) so với gốc có chạm quạt hoặc tia hướng `angle` không. Tầm xa đã xét trước. */
+function inShape(
+  shape: number,
+  dx: number,
+  dy: number,
+  r: number,
+  angle: number,
+  radius: number,
+): boolean {
+  const along = dx * Math.cos(angle) + dy * Math.sin(angle);
+  const across = Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle));
+  if (shape === Shape.Beam) return along > -radius && across < r * BEAM_HALF + radius;
+  // Sát người thì trúng hết; xa hơn thì nới góc theo bán kính yêu thú.
+  const d = Math.hypot(dx, dy);
+  if (d < radius + 14) return true;
+  return (
+    Math.acos(Math.max(-1, Math.min(1, along / d))) < CONE_HALF + Math.asin(Math.min(1, radius / d))
+  );
 }

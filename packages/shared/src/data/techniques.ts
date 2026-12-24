@@ -1,4 +1,5 @@
-import type { ElementId, Technique, TechniqueKind } from "./schema.ts";
+import { ATTACK_ART_TECHNIQUES } from "./attack-arts.ts";
+import type { ElementId, Technique, TechniqueGrade, TechniqueKind } from "./schema.ts";
 
 /** Luật công pháp (mục 1.6). */
 export const TECHNIQUE_RULES = {
@@ -14,8 +15,6 @@ export const TECHNIQUE_RULES = {
     "ho-the": 1,
     "bi-thuat": 2,
   } satisfies Record<TechniqueKind, number>,
-  /** Cảnh giới tối thiểu để học, theo bậc phẩm 1..7 (Luyện Khí 1, tầng 5, Trúc Cơ, Kết Đan...). */
-  minRealmByTier: [0, 4, 9, 13, 17, 21, 25],
   /**
    * Bốn mốc thành thục. Công pháp chủ tu (công kích lắp đầu tiên) cho sẵn thần thông của nó ở cấp
    * bằng số thứ tự mốc.
@@ -59,13 +58,42 @@ export const TECHNIQUE_KINDS: readonly { id: TechniqueKind; name: string; desc: 
   { id: "bi-thuat", name: "Bí thuật", desc: "Bị động có sẵn từ đầu mỗi trận." },
 ];
 
+/**
+ * Bốn mức mạnh vốn có của công pháp, khác với bảy phẩm của bí tịch. `weight` quyết định bí tịch rơi
+ * dễ hay khó; mở khóa ở giới nào thì xem TECHNIQUES_BY_ZONE.
+ */
+export const TECHNIQUE_GRADES: readonly {
+  id: TechniqueGrade;
+  name: string;
+  color: string;
+  weight: number;
+}[] = [
+  { id: "yeu", name: "Yếu", color: "#9CA3AF", weight: 10 },
+  { id: "thuong", name: "Bình thường", color: "#4ADE80", weight: 10 },
+  { id: "manh", name: "Mạnh", color: "#FB923C", weight: 5 },
+  { id: "cuc", name: "Rất mạnh", color: "#F87171", weight: 2 },
+];
+
+/** Bí tịch mở ở chính giới đang đi dễ rơi gấp ngần này so với quyển của giới trước. */
+export const SCROLL_LOCAL_WEIGHT = 3;
+
 const tam = (
   id: string,
   element: ElementId,
   name: string,
   desc: string,
   stats: Technique["stats"],
-) => ({ id, kind: "tam-phap", element, name, desc, stats, expPct: 5 }) satisfies Technique;
+) =>
+  ({
+    id,
+    grade: "thuong",
+    kind: "tam-phap",
+    element,
+    name,
+    desc,
+    stats,
+    expPct: 5,
+  }) satisfies Technique;
 const cong = (
   id: string,
   element: ElementId,
@@ -73,9 +101,11 @@ const cong = (
   desc: string,
   skill: string,
   stats: Technique["stats"] = {},
+  grade: TechniqueGrade = "thuong",
 ) =>
   ({
     id,
+    grade,
     kind: "cong-kich",
     element,
     name,
@@ -90,23 +120,33 @@ const than = (
   name: string,
   desc: string,
   stats: Technique["stats"],
-) => ({ id, kind: "than-phap", element, name, desc, stats }) satisfies Technique;
+) => ({ id, grade: "thuong", kind: "than-phap", element, name, desc, stats }) satisfies Technique;
 const ho = (
   id: string,
   element: ElementId,
   name: string,
   desc: string,
   stats: Technique["stats"],
-) => ({ id, kind: "ho-the", element, name, desc, stats }) satisfies Technique;
+) => ({ id, grade: "thuong", kind: "ho-the", element, name, desc, stats }) satisfies Technique;
 const bi = (
   id: string,
   element: ElementId,
   name: string,
   desc: string,
   secret: NonNullable<Technique["secret"]>,
-) => ({ id, kind: "bi-thuat", element, name, desc, stats: {}, secret }) satisfies Technique;
+) =>
+  ({
+    id,
+    grade: "thuong",
+    kind: "bi-thuat",
+    element,
+    name,
+    desc,
+    stats: {},
+    secret,
+  }) satisfies Technique;
 
-/** 25 công pháp: 5 loại × 5 hệ. Số liệu là mức tầng 1, Phàm phẩm. */
+/** Số liệu là mức tầng 1, Phàm phẩm. */
 export const TECHNIQUES: readonly Technique[] = [
   // Tâm pháp
   tam("canh-kim-quyet", "kim", "Canh Kim Quyết", "Luyện khí như rèn kim, khí sắc mà bền.", {
@@ -136,6 +176,7 @@ export const TECHNIQUES: readonly Technique[] = [
     "Kiếm ý như gió thu, cắt kim đoạn ngọc.",
     "canh-kim-kiem-khi",
     { crit: 1 },
+    "cuc",
   ),
   cong(
     "van-moc-sinh-sat",
@@ -143,6 +184,8 @@ export const TECHNIQUES: readonly Technique[] = [
     "Vạn Mộc Sinh Sát",
     "Cây cỏ đều là binh khí.",
     "thanh-moc-truong-xuan",
+    {},
+    "yeu",
   ),
   cong(
     "huyen-thuy-chan-quyet",
@@ -163,6 +206,7 @@ export const TECHNIQUES: readonly Technique[] = [
     {
       atk: 1,
     },
+    "manh",
   ),
   cong(
     "tran-son-an-phap",
@@ -245,4 +289,6 @@ export const TECHNIQUES: readonly Technique[] = [
     kind: "passive",
     passive: "tu-linh",
   }),
+
+  ...ATTACK_ART_TECHNIQUES,
 ];

@@ -1,0 +1,304 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 106,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 212,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 0,
+    "y": 66,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 106,
+    "y": 66,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 212,
+    "y": 66,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 132,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 106,
+    "y": 132,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 212,
+    "y": 132,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 0,
+    "y": 198,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 106,
+    "y": 198,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 212,
+    "y": 198,
+    "w": 106,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 106,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 106,
+    "h": 66
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "zap-hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 318,
+   "h": 264
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "zap-hit",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "lightning/zap-hit",
+   "name": "Zap hit",
+   "fps": 12,
+   "loop": false,
+   "frames": 12,
+   "frameSize": [
+    106,
+    66
+   ],
+   "pivot": [
+    73,
+    33
+   ],
+   "columns": 3,
+   "reach": 73
+  }
+ }
+}

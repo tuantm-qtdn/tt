@@ -8,6 +8,8 @@ export interface ServerDeps {
   /** Ném lỗi nếu không kết nối được database. */
   pingDb: () => Promise<void>;
   logger?: boolean;
+  /** Nơi nhận log; test dùng để đọc lại. */
+  logStream?: { write: (line: string) => void };
   /** Thư mục bản build của web (đường dẫn tuyệt đối). Bỏ trống thì chỉ chạy API. */
   webRoot?: string | undefined;
   /** Bỏ trống thì không có /api/v1 (dùng trong test chỉ cần /health hoặc web). */
@@ -15,7 +17,22 @@ export interface ServerDeps {
 }
 
 export function buildServer(deps: ServerDeps): FastifyInstance {
-  const app = Fastify({ logger: deps.logger ?? false });
+  const app = Fastify({
+    logger: deps.logger
+      ? {
+          ...(deps.logStream ? { stream: deps.logStream } : {}),
+          serializers: {
+            // Bỏ phần sau dấu ?: địa chỉ Google trả về chứa mã đăng nhập.
+            req: (req) => ({
+              method: req.method,
+              url: req.url.split("?")[0] ?? "",
+              host: req.host,
+              remoteAddress: req.ip,
+            }),
+          },
+        }
+      : false,
+  });
 
   app.get("/health", async (_req, reply) => {
     try {
