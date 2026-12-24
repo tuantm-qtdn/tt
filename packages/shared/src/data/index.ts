@@ -33,6 +33,7 @@ import { HERBS, RECIPES } from "./alchemy.ts";
 import { META_NODES } from "./meta.ts";
 import { MASTERY_RULES, MERIDIAN_TREES } from "./meridians.ts";
 import { DAO_TAM } from "./dao-tam.ts";
+import { DAO_PATHS, DAO_SEEDS, DaoSeed } from "./dao-seeds.ts";
 import { ZONES } from "./zones.ts";
 import { skillStatsAt } from "../engine/skill-stats.ts";
 import { FX_MANIFEST } from "./fx-manifest.ts";
@@ -56,6 +57,7 @@ export const GameData = z.object({
   metaNodes: z.array(MetaNode),
   meridianTrees: z.array(MeridianTree),
   daoTam: z.array(DaoChallenge),
+  daoSeeds: z.array(DaoSeed),
   masteryRules: MasteryRules,
   runRules: RunRules,
 });
@@ -80,6 +82,7 @@ export const GAME_DATA: GameData = {
   metaNodes: [...META_NODES],
   meridianTrees: [...MERIDIAN_TREES],
   daoTam: [...DAO_TAM],
+  daoSeeds: [...DAO_SEEDS],
   masteryRules: MASTERY_RULES,
   runRules: RUN_RULES,
 };
@@ -131,6 +134,18 @@ export function checkGameData(data: GameData): string[] {
     "fusions",
     data.fusions.map((f) => f.id),
   );
+
+  unique(
+    "daoSeeds",
+    data.daoSeeds.map((s) => s.id),
+  );
+  const gates = data.realms.filter((r) => r.breakthrough).map((r) => r.major);
+  for (const s of data.daoSeeds)
+    if (!gates.includes(s.major)) errors.push(`daoSeed ${s.id}: không có đột phá "${s.major}"`);
+  for (const major of gates)
+    for (const p of DAO_PATHS)
+      if (data.daoSeeds.filter((s) => s.major === major && s.path === p.id).length !== 1)
+        errors.push(`daoSeeds ${major}: cần đúng một lựa chọn ${p.name}`);
 
   unique(
     "techniques",
@@ -380,5 +395,6 @@ export * from "./alchemy.ts";
 export * from "./meta.ts";
 export * from "./meridians.ts";
 export * from "./dao-tam.ts";
+export * from "./dao-seeds.ts";
 export * from "./skills.ts";
 export * from "./zones.ts";

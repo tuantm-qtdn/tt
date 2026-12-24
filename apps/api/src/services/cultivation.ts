@@ -1,11 +1,13 @@
 import {
   type BreakthroughResult,
+  GAME_DATA,
   QUALITIES,
   type QualityId,
   REALMS,
   Rng,
   breakthrough,
   breakthroughTarget,
+  pendingDaoSeeds,
 } from "@tt/shared";
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
@@ -77,5 +79,26 @@ export async function doBreakthrough(
       payload: { ...result, seed },
     });
     return result;
+  });
+}
+
+/** POST /cultivation/dao-seed: chọn một Đạo chủng của đại cảnh giới đã tới mà chưa chọn. */
+export async function chooseDaoSeed(db: Db, seedId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const gate = pendingDaoSeeds(p.daoSeeds, p.realmLevel, GAME_DATA).find((g) =>
+      g.seeds.some((s) => s.id === seedId),
+    );
+    if (!gate)
+      throw new AppError("DAO_SEED_NOT_OFFERED", 409, "Không chọn được Đạo chủng này lúc này");
+    await tx
+      .update(players)
+      .set({ daoSeeds: [...p.daoSeeds, seedId], version: p.version + 1 })
+      .where(eq(players.id, p.id));
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: "cultivation.dao_seed",
+      payload: { seedId, major: gate.realm.major },
+    });
   });
 }

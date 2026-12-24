@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { audio } from "../audio/audio.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
+import { ChonDaoChung, nextDaoChoice } from "../pages/DaoChungPage.tsx";
 import { CreatePlayerScreen, LoginScreen, OfflineScreen } from "../pages/GateScreens.tsx";
 import { useSelectedCharacter } from "./selected-character.ts";
 import { TABS } from "./tabs.ts";
@@ -80,5 +81,9 @@ function Gate() {
   if (status.kind === "login") return <LoginScreen />;
   if (status.kind === "offline") return <OfflineScreen message={status.message} />;
   if (!status.player) return <CreatePlayerScreen />;
+  // Lên đại cảnh giới thì phải chọn Đạo chủng trước; Cài đặt vẫn mở để sao lưu, khôi phục.
+  const gate = nextDaoChoice(status.player);
+  if (gate && pathname !== "/them/cai-dat")
+    return <ChonDaoChung player={status.player} gate={gate} />;
   return <Outlet />;
 }

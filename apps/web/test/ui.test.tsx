@@ -1,4 +1,4 @@
-import { QUALITIES } from "@tt/shared";
+import { GAME_DATA, QUALITIES } from "@tt/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SHORTCUTS } from "../src/app/menu.ts";
@@ -18,7 +18,11 @@ describe("QualityBadge", () => {
 
 describe("hình trong khung giao diện", () => {
   it("tab và lối tắt đều có hình trong lưới vật phẩm", () => {
-    for (const key of [...TABS.flatMap((t) => t.item ?? []), ...SHORTCUTS.map((s) => s.icon)])
+    for (const key of [
+      ...TABS.flatMap((t) => t.item ?? []),
+      ...SHORTCUTS.map((s) => s.icon),
+      ...GAME_DATA.daoSeeds.map((s) => s.icon),
+    ])
       expect(ITEM_SHEET.keys).toContain(key);
   });
 });

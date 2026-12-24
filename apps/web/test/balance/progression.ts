@@ -51,6 +51,8 @@ export class Profile {
   meta: OwnedMeta[] = [];
   opened: string[] = [];
   heartDemon = false;
+  /** Đạo chủng mang theo; mặc định không có để đo riêng phần còn lại của game. */
+  daoSeeds: readonly string[] = [];
   readonly rng: Rng;
 
   constructor(
@@ -70,6 +72,7 @@ export class Profile {
         spiritRoot: ["kim", "moc", "thuy"],
         meta: this.meta,
         meridians: { characterId: this.characterId, opened: this.opened },
+        daoSeeds: this.daoSeeds,
       },
       GAME_DATA,
     );

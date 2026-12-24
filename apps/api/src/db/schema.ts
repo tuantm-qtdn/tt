@@ -23,6 +23,11 @@ export const players = pgTable("players", {
   spiritRoot: jsonb("spirit_root").notNull(),
   realmLevel: integer("realm_level").notNull().default(0),
   cultivationExp: bigAmount("cultivation_exp").notNull().default("0"),
+  /** Mã Đạo chủng đã chọn khi lên đại cảnh giới. */
+  daoSeeds: jsonb("dao_seeds")
+    .$type<string[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
   pillToxicity: integer("pill_toxicity").notNull().default(0),
   alchemyExp: integer("alchemy_exp").notNull().default(0),
   version: integer("version").notNull().default(0),

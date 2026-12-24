@@ -33,6 +33,8 @@ export const GameState = z.object({
       realmLevel: z.number().int().min(0),
       cultivationExp: z.number().min(0),
       spiritRoot: StoredSpiritRoot,
+      /** Mã Đạo chủng đã chọn, mỗi đại cảnh giới một cái. */
+      daoSeeds: z.array(Id).default([]),
       pillToxicity: z.number().int().min(0),
       /** Kinh nghiệm Đan thuật (mục 1.7). */
       alchemyExp: z.number().int().min(0).default(0),

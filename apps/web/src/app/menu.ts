@@ -14,6 +14,7 @@ export interface Shortcut {
 export const SHORTCUTS: readonly Shortcut[] = [
   { to: "/them/luyen-dan", name: "Luyện đan", icon: "tu-kim-lo" },
   { to: "/them/linh-mach", name: "Linh mạch", icon: "linh-thach-trung" },
+  { to: "/them/dao-chung", name: "Đạo chủng", icon: "am-duong-boi" },
   {
     to: "/them/thanh-tuu",
     name: "Thành tựu",

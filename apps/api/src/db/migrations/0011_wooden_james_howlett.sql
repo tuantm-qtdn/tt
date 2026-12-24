@@ -1,0 +1,1 @@
+ALTER TABLE "players" ADD COLUMN "dao_seeds" jsonb DEFAULT '[]'::jsonb NOT NULL;
