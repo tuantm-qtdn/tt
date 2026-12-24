@@ -53,10 +53,13 @@ describe("vừa đủ cảnh giới vào giới mới", () => {
   it.each(NAMED)(
     "%s: đã cày vài trận thì boss không chết ngay cũng không lê thê",
     (_, zoneId) => {
-      const p = profileEntering("the-tu", zoneId, "a");
-      for (let k = 0; k < 10; k++) p.grind(zoneId);
-      const won = ["1", "2", "3"]
-        .map((seed) => p.attempt(zoneId, "thuong", "thuong", seed))
+      // Ba hồ sơ khác nhau thay vì một, để một bộ công pháp hiếm hoi không quyết định kết quả.
+      const won = ["a", "b", "c"]
+        .map((seed) => {
+          const p = profileEntering("the-tu", zoneId, seed);
+          for (let k = 0; k < 10; k++) p.grind(zoneId);
+          return p.attempt(zoneId, "thuong", "thuong", seed);
+        })
         .filter((r) => r.result.status === "victory");
       expect(won.length).toBeGreaterThanOrEqual(1);
       for (const r of won) {
