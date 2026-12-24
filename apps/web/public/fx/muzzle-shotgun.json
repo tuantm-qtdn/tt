@@ -1,0 +1,194 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 62,
+    "w": 128,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 128,
+    "y": 62,
+    "w": 128,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 124,
+    "w": 128,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 128,
+    "y": 124,
+    "w": 128,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 62
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 186,
+    "w": 128,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 62
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "muzzle-shotgun.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 256,
+   "h": 248
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "muzzle-shotgun",
+    "from": 0,
+    "to": 6,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/muzzle-shotgun",
+   "name": "Shotgun blast",
+   "fps": 12,
+   "loop": false,
+   "frames": 7,
+   "frameSize": [
+    128,
+    62
+   ],
+   "pivot": [
+    22,
+    30
+   ],
+   "columns": 2,
+   "reach": 106
+  }
+ }
+}

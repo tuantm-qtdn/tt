@@ -52,7 +52,12 @@ export type SheetSource =
 export interface CharacterSheet {
   readonly values: SheetValues;
   /** Phần mỗi nguồn góp vào, cộng lại đúng bằng `values`. */
-  readonly sources: readonly { readonly source: SheetSource; readonly values: SheetValues }[];
+  readonly sources: readonly {
+    readonly source: SheetSource;
+    readonly values: SheetValues;
+    /** Lực chiến tăng thêm nhờ nguồn này. */
+    readonly power: number;
+  }[];
   readonly power: number;
 }
 
@@ -160,24 +165,29 @@ export function characterSheet(
     ["pets", { pets: full.pets }],
     ["tier", { characterId }],
   ];
-  const sources: { source: SheetSource; values: SheetValues }[] = [];
+  const sources: { source: SheetSource; values: SheetValues; power: number }[] = [];
   let prev: SheetValues | null = null;
-  const push = (source: SheetSource, next: SheetValues) => {
+  let prevPower = 0;
+  const push = (source: SheetSource, next: SheetValues, nextPower: number) => {
     const before = prev;
     sources.push({
       source,
       values: Object.fromEntries(
         SHEET_STATS.map((k) => [k, r1(next[k] - (before?.[k] ?? 0))]),
       ) as Record<SheetStat, number>,
+      power: nextPower - prevPower,
     });
     prev = next;
+    prevPower = nextPower;
   };
   for (const [source, part] of steps) {
     input = { ...input, ...part };
-    push(source, valuesOf(computeStats(input, data)));
+    const stats = computeStats(input, data);
+    const now = valuesOf(stats);
+    push(source, now, combatPower(now, stats));
   }
   const { values, power } = finalOf(player, characterId, gear, data);
-  if (talent) push("talent", values);
+  if (talent) push("talent", values, power);
   return { values, sources, power };
 }
 

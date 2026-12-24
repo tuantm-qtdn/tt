@@ -1,0 +1,128 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 146,
+    "h": 127
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 146,
+    "h": 127
+   },
+   "sourceSize": {
+    "w": 146,
+    "h": 127
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 146,
+    "y": 0,
+    "w": 146,
+    "h": 127
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 146,
+    "h": 127
+   },
+   "sourceSize": {
+    "w": 146,
+    "h": 127
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 127,
+    "w": 146,
+    "h": 127
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 146,
+    "h": 127
+   },
+   "sourceSize": {
+    "w": 146,
+    "h": 127
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 146,
+    "y": 127,
+    "w": 146,
+    "h": 127
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 146,
+    "h": 127
+   },
+   "sourceSize": {
+    "w": 146,
+    "h": 127
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "cartoon-pow.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 292,
+   "h": 254
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "cartoon-pow",
+    "from": 0,
+    "to": 3,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "explosions/cartoon-pow",
+   "name": "Cartoon POW",
+   "fps": 12,
+   "loop": false,
+   "frames": 4,
+   "frameSize": [
+    146,
+    127
+   ],
+   "pivot": [
+    74,
+    64
+   ],
+   "columns": 2,
+   "reach": 74
+  }
+ }
+}

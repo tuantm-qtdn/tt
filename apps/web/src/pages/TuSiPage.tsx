@@ -1,7 +1,6 @@
 import {
   type Character,
   type CharacterSheet,
-  characterSheet,
   CHARACTER_TIERS,
   characterRow,
   characterUnlock,
@@ -15,19 +14,24 @@ import {
   meridianPoints,
   SHEET_STATS,
   type SheetStat,
+  characterElement,
+  ELEMENT_COUNTERS,
 } from "@tt/shared";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
+import { useSheet } from "../api/sheet.ts";
 import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
+import { counterOf, ElementTag } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { ItemCell } from "../components/ui/ItemCell.tsx";
+import { SlotFace } from "../components/ui/GearDoll.tsx";
+import { LucChienTable } from "../components/ui/LucChien.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
-import { CharacterIcon, ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { CharacterIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { fmtPart, fmtSheet, SHEET_STAT_INFO, SOURCE_NAME } from "./sheet-text.ts";
 
@@ -51,7 +55,7 @@ export function masteryView(
   };
 }
 
-type View = "stats" | "talent" | "dao";
+type View = "power" | "stats" | "talent" | "dao";
 
 /** Màn Tu sĩ (mục 1.8b, 2.7): chọn tu sĩ, đồ đang mặc, chỉ số, thiên phú, đạo tâm, kinh mạch. */
 export function TuSiPage() {
@@ -147,43 +151,26 @@ function Unlocked({
   items: ItemView[] | null;
 }) {
   const navigate = useNavigate();
-  const [view, setView] = useState<View>("stats");
+  const [view, setView] = useState<View>("power");
   const row = characterRow(player, c.id);
   const m = masteryView(c.id, row.masteryExp, row.meridians);
-  const sheet = useMemo(
-    () =>
-      items &&
-      characterSheet(
-        player,
-        c.id,
-        items.filter((i) => i.equippedBy === c.id),
-        GAME_DATA,
-      ),
-    [player, c.id, items],
-  );
+  const summary = useSheet(player, c.id, items);
+  const sheet = summary?.sheet;
 
   const column = (slots: typeof GEAR_SLOTS) => (
     <div className="flex flex-col gap-1.5">
       {slots.map((s) => {
         const it = items?.find((i) => i.equippedBy === c.id && i.slot === s.id);
-        const go = () => void navigate(`/hanh-trang?slot=${s.id}`);
         return (
-          <div key={s.id} className="grid w-12">
-            {it ? (
-              <ItemCell item={it} onClick={go} />
-            ) : (
-              <button
-                type="button"
-                onClick={go}
-                aria-label={`${s.name}: trống, mở túi đồ`}
-                className="px-frame grid aspect-square place-items-center bg-panel-2"
-              >
-                <span className="opacity-20 brightness-0 invert">
-                  <ItemIcon item={GAME_DATA.gearTemplates.find((t) => t.slot === s.id)?.id ?? ""} />
-                </span>
-              </button>
-            )}
-          </div>
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => void navigate(`/hanh-trang?slot=${s.id}`)}
+            aria-label={`${s.name}: ${it ? "đang mặc" : "trống"}, mở túi đồ`}
+            className="w-12"
+          >
+            <SlotFace slot={s.id} item={it} />
+          </button>
         );
       })}
     </div>
@@ -212,6 +199,7 @@ function Unlocked({
       <Segmented
         label="Thông tin tu sĩ"
         options={[
+          ["power", "Sức mạnh"],
           ["stats", "Chỉ số"],
           ["talent", "Thiên phú"],
           ["dao", "Đạo tâm"],
@@ -219,11 +207,13 @@ function Unlocked({
         value={view}
         onChange={setView}
       />
-      {view === "stats" ? (
-        sheet ? (
-          <Stats sheet={sheet} />
-        ) : (
+      {view === "power" || view === "stats" ? (
+        !summary ? (
           <p className="m-0 text-lg text-muted">Đang xem mạch…</p>
+        ) : view === "power" ? (
+          <LucChienTable {...summary} characterId={c.id} />
+        ) : (
+          <Stats sheet={summary.sheet} />
         )
       ) : view === "talent" ? (
         <Card className="flex flex-col gap-2 text-lg">
@@ -303,6 +293,7 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
 
 function Intro({ c }: { c: Character }) {
   const skill = GAME_DATA.activeSkills.find((s) => s.id === c.startSkill);
+  const el = characterElement(c);
   return (
     <>
       <p className="m-0 text-muted">{c.desc}</p>
@@ -313,6 +304,12 @@ function Intro({ c }: { c: Character }) {
           {skill?.name ?? c.startSkill}
         </span>
       </div>
+      <p className="m-0">
+        <span className="text-muted">Hệ: </span>
+        <ElementTag id={el} /> <span className="text-muted">khắc</span>{" "}
+        <ElementTag id={ELEMENT_COUNTERS[el]} />
+        <span className="text-muted">, sợ</span> <ElementTag id={counterOf(el)} />
+      </p>
       <p className="m-0">
         <span className="text-muted">Thiên phú: </span>
         {c.talentDesc}

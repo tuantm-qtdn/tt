@@ -22,6 +22,11 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "kim-dan-duong-khi",
     "phi-vu-bo",
     "kim-chung-trao",
+    "dot-kich-quyet",
+    "thanh-moc-dan-quyet",
+    "huyen-linh-tien-quyet",
+    "tin-hoa-quyet",
+    "thang-long-quyen-quyet",
   ],
   "van-doc-trach": [
     "bao-tu-quyet",
@@ -33,6 +38,10 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "van-vat-hoi-sinh",
     "trien-dang-giap",
     "thanh-phong-chu",
+    "dich-thu-quyet",
+    "thiem-thu-quyet",
+    "co-doc-chu-quyet",
+    "van-chu-quyet",
   ],
   "hoa-diem-son": [
     "hoa-tien-quyet",
@@ -43,6 +52,9 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "tam-duong-chan-kinh",
     "dang-hoa-thuat",
     "cuong-huyet-thuat",
+    "liet-diem-dan-quyet",
+    "xich-quang-quyet",
+    "hoa-than-phao-quyet",
   ],
   "han-bang-coc": [
     "bang-truy-quyet",
@@ -53,6 +65,9 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "huyen-bang-tam-kinh",
     "dap-tuyet-vo-ngan",
     "huyen-bang-thuan",
+    "thuy-van-quyet",
+    "bang-phach-thuong-quyet",
+    "linh-ngu-tran-quyet",
   ],
   "co-chien-truong": [
     "xuyen-van-quyet",
@@ -63,6 +78,10 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "loi-anh-bo",
     "bao-viem-giap",
     "thien-phat-chu",
+    "tien-vu-quyet",
+    "lien-hoan-kiem-quyet",
+    "ba-vuong-quyen-quyet",
+    "diem-tinh-chi-quyet",
   ],
   "huyet-hai": [
     "thuy-cau-quyet",
@@ -71,6 +90,10 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "hap-tinh-dai-phap",
     "nhiep-hon-dai-phap",
     "thien-thuy-bich",
+    "vu-sat-quyet",
+    "thuy-mau-quyet",
+    "thuy-lao-quyet",
+    "cau-hon-liem-quyet",
   ],
   "van-kiem-trung": [
     "truy-tinh-quyet",
@@ -79,6 +102,9 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "thuan-quang-thiem",
     "ngung-thoi-quyet",
     "thai-bach-tinh-kinh",
+    "phi-luan-quyet",
+    "tu-vi-tinh-tien-quyet",
+    "da-than-tien-quyet",
   ],
   "loi-vuc": [
     "lien-chau-quyet",
@@ -88,6 +114,9 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "dai-dia-tu-linh",
     "thien-loi-ho-giap",
     "van-vu-loi-chu",
+    "cuong-loi-quyet",
+    "loi-thap-quyet",
+    "loi-toa-lien-quyet",
   ],
   "cuu-u-minh-phu": [
     "hu-cot-quyet",
@@ -96,6 +125,9 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "tham-uyen-quyet",
     "hoang-tuyen-quy-dien",
     "van-linh-te",
+    "dan-hon-quyet",
+    "ta-nhan-quyet",
+    "hac-viem-quyet",
   ],
   "hu-khong-loan-luu": [
     "cu-thach-quyet",
@@ -105,6 +137,8 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "suc-dia-thanh-thon",
     "tu-linh-phap-tran",
     "kim-dau-ho-the",
+    "hu-khong-chau-quyet",
+    "huyen-linh-chau-quyet",
   ],
   "thai-hu-me-lam": [
     "thanh-dang-quyet",
@@ -114,6 +148,10 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "du-long-than-phap",
     "bach-thao-hoi-xuan",
     "thanh-de-truong-sinh",
+    "thanh-long-thuong-quyet",
+    "me-vu-quyet",
+    "hoa-buc-quyet",
+    "hap-nguyen-quyet",
   ],
   "phan-thien-co-tran": [
     "diem-xa-quyet",
@@ -121,6 +159,11 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "cuu-duong-quyet",
     "liet-hoa-phong-luan",
     "nhat-thuc-ho-than",
+    "tan-hoa-quyet",
+    "lien-hoa-thuat-quyet",
+    "luu-tinh-hoa-vu-quyet",
+    "phi-hoa-tien-quyet",
+    "hoi-hoan-hoa-tien-quyet",
   ],
   "thien-kiep-dai": [
     "chan-son-quyet",
@@ -128,6 +171,8 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "thien-thach-quyet",
     "hon-nguyen-nhat-khi",
     "diet-the-thien-hoa",
+    "tu-tieu-than-quang-quyet",
+    "cuu-tieu-loi-kiep-quyet",
   ],
   "thai-co-sa-mac": [
     "tho-bao-quyet",
@@ -137,6 +182,8 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "thai-son-bo",
     "bat-dong-nhu-son",
     "phuong-hoang-niet-ban",
+    "dap-dia-quyet",
+    "bang-son-quyet",
   ],
   "hon-don-hai": [
     "hai-khieu-quyet",
@@ -145,5 +192,7 @@ export const TECHNIQUES_BY_ZONE: Readonly<Record<string, readonly string[]>> = {
     "thuy-kinh-phan-than",
     "thai-am-luyen-than",
     "bao-tuyet-thien-lai",
+    "thien-ha-quyet",
+    "quy-khu-quyet",
   ],
 };

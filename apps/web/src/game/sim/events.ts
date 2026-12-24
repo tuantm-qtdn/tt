@@ -1,3 +1,8 @@
+import type { Matchup } from "@tt/shared";
+
+/** Khắc chế của đòn trúng, để tô màu số sát thương. */
+const MATCHUPS: readonly Matchup[] = ["neutral", "counters", "countered"];
+
 /**
  * Hàng đợi vòng cho sự kiện vẽ (hiệu ứng, số sát thương). Mô phỏng ghi, Phaser đọc rồi xả mỗi frame.
  * Kích thước cố định; đầy thì ghi đè cái cũ nhất, không cấp phát thêm.
@@ -44,6 +49,7 @@ export class DamageQueue {
   readonly y: Float32Array;
   readonly value: Float32Array;
   readonly crit: Uint8Array;
+  readonly matchup: Uint8Array;
   private head = 0;
   count = 0;
 
@@ -52,22 +58,30 @@ export class DamageQueue {
     this.y = new Float32Array(capacity);
     this.value = new Float32Array(capacity);
     this.crit = new Uint8Array(capacity);
+    this.matchup = new Uint8Array(capacity);
   }
 
-  push(x: number, y: number, value: number, crit: boolean): void {
+  push(x: number, y: number, value: number, crit: boolean, matchup: Matchup): void {
     const i = (this.head + this.count) % this.capacity;
     this.x[i] = x;
     this.y[i] = y;
     this.value[i] = value;
     this.crit[i] = crit ? 1 : 0;
+    this.matchup[i] = MATCHUPS.indexOf(matchup);
     if (this.count < this.capacity) this.count++;
     else this.head = (this.head + 1) % this.capacity;
   }
 
-  drain(fn: (x: number, y: number, value: number, crit: boolean) => void): void {
+  drain(fn: (x: number, y: number, value: number, crit: boolean, matchup: Matchup) => void): void {
     for (let k = 0; k < this.count; k++) {
       const i = (this.head + k) % this.capacity;
-      fn(this.x[i] ?? 0, this.y[i] ?? 0, this.value[i] ?? 0, this.crit[i] === 1);
+      fn(
+        this.x[i] ?? 0,
+        this.y[i] ?? 0,
+        this.value[i] ?? 0,
+        this.crit[i] === 1,
+        MATCHUPS[this.matchup[i] ?? 0] ?? "neutral",
+      );
     }
     this.head = 0;
     this.count = 0;

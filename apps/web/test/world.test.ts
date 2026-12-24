@@ -1,4 +1,7 @@
 import {
+  AFFINITY,
+  ELEMENT_MULTIPLIER,
+  type ElementId,
   GAME_DATA,
   computeStats,
   levelUpCandidates,
@@ -293,6 +296,44 @@ describe("trang bị trong trận", () => {
     expect(w.hp).toBeCloseTo(w.maxHp / 2);
     w.hurtPlayer(10_000, true);
     expect(w.status).toBe("dead");
+  });
+});
+
+describe("khắc chế theo hệ tu sĩ", () => {
+  /** Máu mất khi trúng đòn 10 và máu yêu thú mất sau một đòn thần thông, theo hệ yêu thú. */
+  const duel = (element: ElementId | null) => {
+    const w = new World({
+      ...START,
+      stats: { ...computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA), crit: 0 },
+    });
+    w.hurtPlayer(10, true, element);
+    const type = w.monsterTypes.find((m) => m.element === element && m.def === 0);
+    let dealt = 0;
+    if (type) {
+      const i = w.addMonster(type, w.px + 50, w.py, 1000);
+      const before = w.mhp[i] ?? 0;
+      w.hitMonster(i, 0, 0);
+      dealt = before - (w.mhp[i] ?? 0);
+    }
+    return { taken: w.maxHp - w.hp, dealt };
+  };
+
+  it("Kiếm tu (Kim) nhận ít đòn hơn từ hệ Mộc, nhiều hơn từ hệ Hỏa, cơ chế giới thì như cũ", () => {
+    const plain = duel(null).taken;
+    expect(duel("tho").taken).toBeCloseTo(plain);
+    expect(duel("moc").taken).toBeCloseTo(plain * AFFINITY.counters.taken);
+    expect(duel("hoa").taken).toBeCloseTo(plain * AFFINITY.countered.taken);
+  });
+
+  it("đòn đánh ra nhân cả hệ thần thông lẫn hệ tu sĩ", () => {
+    const base = duel("thuy").dealt;
+    expect(base).toBeGreaterThan(0);
+    expect(duel("moc").dealt / base).toBeCloseTo(
+      ELEMENT_MULTIPLIER.counters * AFFINITY.counters.dealt,
+    );
+    expect(duel("hoa").dealt / base).toBeCloseTo(
+      ELEMENT_MULTIPLIER.countered * AFFINITY.countered.dealt,
+    );
   });
 });
 

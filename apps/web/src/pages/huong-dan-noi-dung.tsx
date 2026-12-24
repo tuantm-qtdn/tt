@@ -2,6 +2,7 @@ import {
   CLEANSE_PILL,
   stackName,
   CHARACTER_TIERS,
+  characterElement,
   ALCHEMY_RULES,
   BREAKTHROUGH_RULES,
   ELEMENT_COUNTERS,
@@ -31,7 +32,8 @@ import {
   TRIBULATION_PILLS,
 } from "@tt/shared";
 import type { ReactNode } from "react";
-import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { affinityText, ElementTag } from "../components/ui/Affinity.tsx";
+import { SkillIcon } from "../components/ui/SheetIcon.tsx";
 import { petTalentText } from "./pet-text.ts";
 import { MODES } from "./mode-text.ts";
 import { supportText } from "./pill-text.ts";
@@ -62,15 +64,6 @@ const List = ({ children, ordered }: { children: ReactNode; ordered?: boolean })
   return <Tag className="m-0 flex flex-col gap-2 pl-6">{children}</Tag>;
 };
 
-function Element({ id }: { id: string }) {
-  const el = ELEMENTS.find((e) => e.id === id);
-  return (
-    <span className="whitespace-nowrap" style={{ color: el?.color }}>
-      <SmallIcon icon={`he-${id}`} /> {el?.name}
-    </span>
-  );
-}
-
 function BatDau() {
   return (
     <List ordered>
@@ -83,7 +76,7 @@ function BatDau() {
       </li>
       <li>Sống hết giờ, hạ boss rồi nhặt rương boss để phá đảo. Chưa thắng vẫn có thưởng.</li>
       <li>
-        Mặc đồ vừa nhặt ở <B>Hành trang</B>, học bí tịch ở <B>Công pháp</B>.
+        Mặc đồ vừa nhặt ở <B>Hành trang</B> (nút Mặc nhanh), học bí tịch ở <B>Công pháp</B>.
       </li>
       <li>
         Tiêu linh thạch ở <B>Linh mạch</B>: mạnh lên vĩnh viễn, dùng chung cho mọi tu sĩ.
@@ -188,17 +181,37 @@ function NguHanh() {
   return (
     <>
       <P>
-        Đánh yêu thú bằng hệ khắc nó thì sát thương ×{num(ELEMENT_MULTIPLIER.counters)}. Dùng hệ bị
-        nó khắc thì chỉ còn ×{num(ELEMENT_MULTIPLIER.countered)}.
+        <B>Thần thông:</B> đánh yêu thú bằng hệ khắc nó thì sát thương ×
+        {num(ELEMENT_MULTIPLIER.counters)} (số màu cam). Dùng hệ bị nó khắc thì chỉ còn ×
+        {num(ELEMENT_MULTIPLIER.countered)} (số màu xám).
+      </P>
+      <P>
+        <B>Tu sĩ:</B> hệ của tu sĩ là hệ của thần thông khởi đầu. Khắc yêu thú thì{" "}
+        {affinityText("counters")}; bị khắc thì {affinityText("countered")}. Hai phần này nhân với
+        nhau.
       </P>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {ELEMENTS.map((e) => (
           <li key={e.id}>
-            <Element id={e.id} /> khắc <Element id={ELEMENT_COUNTERS[e.id]} />
+            <ElementTag id={e.id} /> khắc <ElementTag id={ELEMENT_COUNTERS[e.id]} />
           </li>
         ))}
       </ul>
-      <P>Hệ chính của từng giới ghi ở mục “Các giới” bên dưới.</P>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {ELEMENTS.map((e) => (
+          <li key={e.id}>
+            <ElementTag id={e.id} />:{" "}
+            {GAME_DATA.characters
+              .filter((c) => characterElement(c) === e.id)
+              .map((c) => c.name)
+              .join(", ")}
+          </li>
+        ))}
+      </ul>
+      <P>
+        Màn Vào trận ghi hệ của từng giới và đánh dấu ▲ tu sĩ hợp, ▼ tu sĩ bị khắc. Bị khắc vẫn qua
+        được: lấy thần thông, công pháp và linh sủng hệ khắc giới đó để bù.
+      </P>
     </>
   );
 }
@@ -395,7 +408,8 @@ function ManhLen() {
         <B>Đạo tâm:</B> mỗi tu sĩ có 5 thử thách, xong thì được Ngộ đạo và chỉ số vĩnh viễn.
       </li>
       <li>
-        <B>Chỉ số:</B> xem ở tab Tu sĩ, bấm một dòng để biết nó đến từ đâu.
+        <B>Chỉ số:</B> tab Tu sĩ, mục Sức mạnh cho biết lực chiến đến từ đâu và còn nâng được chỗ
+        nào; mục Chỉ số ghi từng dòng.
       </li>
       <li>
         <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa. Bậc càng cao càng khó mở và
@@ -418,7 +432,7 @@ function CacGioi() {
             <B>
               {z.tier}. {z.name}
             </B>
-            <Element id={z.element} />
+            <ElementTag id={z.element} />
           </span>
           <span className="text-muted">
             {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
@@ -468,7 +482,8 @@ function MacKet() {
         <B>Thiếu tinh thiết:</B> phân giải đồ phẩm thấp ở Hành trang.
       </li>
       <li>
-        <B>Sợ mất save:</B> game tự sao lưu mỗi ngày; vào Cài đặt để tải file save về máy.
+        <B>Sợ mất save:</B> game tự sao lưu mỗi ngày; vào Cài đặt (góc trên Động phủ) để tải file
+        save về máy.
       </li>
       <li>
         <B>Muốn chơi lại từ đầu:</B> bấm “Chơi lại từ đầu” ở cuối màn Cài đặt; đổi ý thì khôi phục
@@ -490,7 +505,7 @@ function LinhSung() {
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {PETS.map((p) => (
           <li key={p.id}>
-            <B>{p.name}</B> <Element id={p.element} />: {petTalentText(p, "pham")}{" "}
+            <B>{p.name}</B> <ElementTag id={p.element} />: {petTalentText(p, "pham")}{" "}
             <span className="text-muted">({petUnlock(p, {}).text})</span>
           </li>
         ))}

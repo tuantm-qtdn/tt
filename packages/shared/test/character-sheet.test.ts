@@ -49,6 +49,7 @@ describe("bảng chỉ số tu sĩ", () => {
     const gear = [item("a", { affixes: [{ stat: "hpPct", value: 12 }] })];
     for (const c of GAME_DATA.characters) {
       const s = characterSheet(player, c.id, gear, GAME_DATA);
+      expect(s.sources.reduce((sum, x) => sum + x.power, 0)).toBe(s.power);
       for (const k of SHEET_STATS)
         expect(
           s.sources.reduce((sum, x) => sum + x.values[k], 0),
@@ -57,11 +58,11 @@ describe("bảng chỉ số tu sĩ", () => {
     }
   });
 
-  it("tính cả thiên phú: Thể tu nhiều sinh lực hơn 30%, Tâm ma trừ sát thương", () => {
+  it("tính cả thiên phú: Thể tu nhiều sinh lực hơn 15%, Tâm ma trừ sát thương", () => {
     const kiem = characterSheet(player, "kiem-tu", [], GAME_DATA).values;
     const the = characterSheet(player, "the-tu", [], GAME_DATA).values;
-    // Bậc Linh +10% rồi tới thiên phú +30%.
-    expect(the.hp).toBe(Math.round(Math.round(kiem.hp * 1.1) * 1.3));
+    // Bậc Linh +10% rồi tới thiên phú +15%.
+    expect(the.hp).toBe(Math.round(Math.round(kiem.hp * 1.1) * 1.15));
     expect(kiem.might).toBe(-20);
   });
 

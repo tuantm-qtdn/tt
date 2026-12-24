@@ -1,0 +1,172 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 81,
+    "y": 0,
+    "w": 81,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 45,
+    "w": 81,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 81,
+    "y": 45,
+    "w": 81,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 81,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 45
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 81,
+    "y": 90,
+    "w": 81,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 81,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 81,
+    "h": 45
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "energy-disc.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 162,
+   "h": 135
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "energy-disc",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/energy-disc",
+   "name": "Energy disc",
+   "fps": 12,
+   "loop": true,
+   "frames": 6,
+   "frameSize": [
+    81,
+    45
+   ],
+   "pivot": [
+    66,
+    23
+   ],
+   "columns": 2,
+   "reach": 15
+  }
+ }
+}

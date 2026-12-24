@@ -1,6 +1,7 @@
 import {
   type CustomRules,
   type DailyView,
+  difficultyOf,
   difficultyUnlocked,
   GAME_DATA,
   modeRules,
@@ -12,11 +13,16 @@ import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { usePlayer } from "../api/game.tsx";
+import { useInventory } from "../api/inventory.ts";
+import { useSheet } from "../api/sheet.ts";
 import { useStartRun } from "../api/start-run.ts";
+import { readLastRun } from "../app/last-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
+import { ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
+import { LucChienBar } from "../components/ui/LucChien.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
@@ -28,28 +34,37 @@ import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
 export function VaoTranPage() {
   const player = usePlayer();
+  const { items } = useInventory();
+  // Mở màn là có sẵn giới, độ khó, chế độ của trận trước.
+  const [last] = useState(readLastRun);
   const [params] = useSearchParams();
   const zones = ZONE_LADDER;
-  const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
+  const [zoneId, setZoneId] = useState(
+    zones.find((z) => z.id === last?.zoneId)?.id ?? zones[0]?.id ?? "",
+  );
   const me = useSelectedRow(player);
   const characterId = me.id;
+  const summary = useSheet(player, characterId, items);
   const { start: startRun, busy, error: startError } = useStartRun();
   const [dailyError, setDailyError] = useState<string | null>(null);
   const error = startError ?? dailyError;
   const [mode, setMode] = useState<RunMode>(
     // Leo xong một lượt thì quay lại đúng chế độ tháp.
-    params.get("mode") === "leo-thap" ? "leo-thap" : "thuong",
+    params.get("mode") === "leo-thap"
+      ? "leo-thap"
+      : !last || difficultyOf(last.mode)
+        ? "thuong"
+        : last.mode,
   );
   // Bậc độ khó đang xem ở Lịch luyện; đổi giới thì giữ nguyên nếu giới mới đã mở bậc đó.
-  const [level, setLevel] = useState<RunMode>("thuong");
+  const [level, setLevel] = useState<RunMode>(
+    last && difficultyOf(last.mode) ? last.mode : "thuong",
+  );
   const [towerPick, setTowerPick] = useState<string | null>(null);
   const [daily, setDaily] = useState<DailyView | null>(null);
-  const [custom, setCustom] = useState<CustomRules>({
-    hpMult: 1,
-    speedMult: 1,
-    densityMult: 1,
-    durationSec: 600,
-  });
+  const [custom, setCustom] = useState<CustomRules>(
+    last?.custom ?? { hpMult: 1, speedMult: 1, densityMult: 1, durationSec: 600 },
+  );
 
   useEffect(() => {
     if (mode !== "ngay" || daily) return;
@@ -81,11 +96,14 @@ export function VaoTranPage() {
     setLevel(playableLevel(level, id, player.zones));
   };
   const zone = zones.find((z) => z.id === zoneId);
+  /** Giới sẽ vào, để so hệ với tu sĩ. */
+  const target = mode === "leo-thap" ? zones.find((z) => z.id === towerZone) : zone;
   const lockOf = (z: (typeof zones)[number]): string | null =>
     me.realmLevel < z.unlockRealm ? `Mở ở ${REALMS[z.unlockRealm]?.name}` : null;
   const stages = zones.map((z) => ({
     zoneId: z.id,
     boss: z.boss.id,
+    element: z.element,
     name: z.name,
     note: `Bậc ${z.tier}/${ZONE_LADDER.length} · ${mode === "vo-tan" ? "Không giới hạn giờ" : `${Math.round((mode === "tu-tao" ? custom.durationSec : z.durationSec) / 60)} phút`}${cleared(z.id) ? " · đã phá đảo" : ""}`,
     done: cleared(z.id),
@@ -129,15 +147,21 @@ export function VaoTranPage() {
 
       {mode === "ngay" ? null : (
         <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
-          <CharacterPicker player={player} />
+          <CharacterPicker player={player} against={target?.element} />
           <CharacterNote id={characterId} />
+          {summary ? <LucChienBar {...summary} /> : null}
         </section>
       )}
 
       {mode === "ngay" ? (
         <DailyCard daily={daily} />
       ) : mode === "leo-thap" ? (
-        <ThapPanel zones={player.zones} value={towerZone} onChange={setTowerPick} />
+        <ThapPanel
+          zones={player.zones}
+          characterId={characterId}
+          value={towerZone}
+          onChange={setTowerPick}
+        />
       ) : (
         <StagePicker label="Giới" stages={stages} value={zoneId} onChange={pickZone}>
           {zone ? (
@@ -145,6 +169,7 @@ export function VaoTranPage() {
               <p className="m-0 text-muted">
                 Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
               </p>
+              <ZoneAffinity element={zone.element} characterId={characterId} />
               {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
               {mode === "thuong" && lockOf(zone) === null ? (
                 <DoKhoPicker
@@ -214,6 +239,7 @@ function DailyCard({ daily }: { daily: DailyView | null }) {
       <p className="m-0">
         {rulesText(daily.completed ? { ...daily.rules, rewardMult: 1 } : daily.rules).join(" · ")}
       </p>
+      {zone ? <ZoneAffinity element={zone.element} characterId={daily.characterId} /> : null}
       {daily.completed ? (
         <p className="m-0 text-jade">
           Hôm nay đã hoàn thành. Chơi lại vẫn được, thưởng như thường.
