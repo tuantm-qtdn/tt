@@ -44,6 +44,39 @@ const fingerprint = (w: World) => [
 ];
 
 describe("World", () => {
+  it("đòn xoay giữa bầy đông không đánh lại cùng một con trước 0,35 giây", () => {
+    const w = new World({
+      ...START,
+      stats: {
+        ...computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA),
+        extraSkills: ["lac-diep"],
+      },
+    });
+    const type = w.monsterTypes[0];
+    if (!type) throw new Error("thiếu yêu thú");
+    // Vòng yêu thú trâu nằm ngay trên quỹ đạo lá, đông hơn nhiều so với 4 con.
+    const crowd = Array.from({ length: 40 }, (_, k) =>
+      w.addMonster(type, w.px + Math.cos(k) * 80, w.py + Math.sin(k) * 80, 1e6),
+    );
+    const last = new Map<string, number>();
+    const hit = w.hitMonster.bind(w);
+    let hits = 0;
+    w.hitMonster = (i, s, ...rest) => {
+      if (w.skills.actives[s]?.id === "lac-diep" && crowd.includes(i)) {
+        hits++;
+        last.set(`${i}`, (last.get(`${i}`) ?? 0) + 1);
+      }
+      return hit(i, s, ...rest);
+    };
+    for (let k = 0; k < 120; k++) {
+      w.step(DT, 0, 0);
+      w.hp = w.maxHp;
+    }
+    expect(hits).toBeGreaterThan(0);
+    // Hai chiếc lá, 2 giây: mỗi con ăn nhiều nhất 2 × (2 / 0,35 + 1) đòn.
+    expect(Math.max(...last.values())).toBeLessThanOrEqual(14);
+  });
+
   it("cùng seed, cùng input thì ra đúng cùng trạng thái", () => {
     const a = new World(START);
     const b = new World(START);
@@ -543,7 +576,7 @@ describe("cơ chế riêng của giới (T28)", () => {
 });
 
 describe("chế độ chơi trong trận (T29)", () => {
-  it("Tâm ma: yêu thú máu gấp đôi; Vô tận: hạ boss không kết thúc trận", async () => {
+  it("Tâm ma: yêu thú máu nhân theo hệ số; Vô tận: hạ boss không kết thúc trận", async () => {
     const { modeRules } = await import("@tt/shared");
     const normal = new World(START);
     const tamMa = new World({ ...START, rules: modeRules("tam-ma") });
@@ -551,7 +584,8 @@ describe("chế độ chơi trong trận (T29)", () => {
     if (!m) throw new Error("thiếu yêu thú");
     const a = normal.addMonster(m, 100, 0);
     const b = tamMa.addMonster(m, 100, 0);
-    expect(tamMa.mhp[b]).toBe(2 * (normal.mhp[a] ?? 0));
+    expect(modeRules("tam-ma").hpMult).toBeGreaterThan(1);
+    expect(tamMa.mhp[b]).toBeCloseTo(modeRules("tam-ma").hpMult * (normal.mhp[a] ?? 0), 3);
     const endless = new World({ ...START, rules: modeRules("vo-tan") });
     expect(endless.zone.durationSec).toBe(3600);
     endless.collectChest(true);

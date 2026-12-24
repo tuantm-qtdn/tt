@@ -3,17 +3,17 @@ import { describe, expect, it } from "vitest";
 import { modeName, rulesText } from "./mode-text.ts";
 
 describe("mô tả chế độ", () => {
-  it("Lịch luyện không có dòng nào, Tâm ma gấp đôi", () => {
+  it("Lịch luyện không có dòng nào, Tâm ma có đủ hệ số", () => {
     expect(rulesText(modeRules("thuong"))).toEqual([]);
     expect(rulesText(modeRules("tam-ma"))).toEqual([
-      "Máu yêu thú ×2",
-      "Sát thương yêu thú ×2",
-      "Thưởng ×2",
+      "Máu yêu thú ×1,4",
+      "Sát thương yêu thú ×1,25",
+      "Thưởng ×1,5",
       "Cơ duyên khi rơi đồ +5",
       "Đồ rơi cao hơn 1 cấp",
     ]);
     expect(rulesText(modeRules("hon-don"))).toEqual(
-      expect.arrayContaining(["Mỗi đợt thêm 2 tinh anh", "Boss ra đòn nhanh hơn 54%"]),
+      expect.arrayContaining(["Mỗi đợt thêm 2 tinh anh", "Boss ra đòn nhanh hơn 43%"]),
     );
     expect(modeName("hon-don")).toBe("Hỗn Độn");
     expect(modeName("vo-tan")).toBe("Vô tận");

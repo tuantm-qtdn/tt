@@ -1,4 +1,4 @@
-import { GAME_DATA, type RunResult, TOWER } from "@tt/shared";
+import { GAME_DATA, modeRules, type RunResult, TOWER } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { players, zoneProgress } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
@@ -50,7 +50,7 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
       bestKills: 0,
     });
     const { run, out } = await play(req);
-    expect(run.rules).toMatchObject({ hpMult: 2, damageMult: 2, rewardMult: 2 });
+    expect(run.rules).toEqual(modeRules("tam-ma"));
     expect(out.rewards.spiritStones).toBeGreaterThan(0);
   });
 

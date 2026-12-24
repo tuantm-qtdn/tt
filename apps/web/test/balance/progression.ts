@@ -25,6 +25,7 @@ import {
   metaBlocker,
   metaCost,
   modeRules,
+  pendingDaoSeeds,
   modeZone,
   NORMAL_RULES,
   type RunMode,
@@ -51,7 +52,7 @@ export class Profile {
   meta: OwnedMeta[] = [];
   opened: string[] = [];
   heartDemon = false;
-  /** Đạo chủng mang theo; mặc định không có để đo riêng phần còn lại của game. */
+  /** Đạo chủng mang theo, tự chọn mỗi khi lên đại cảnh giới. */
   daoSeeds: readonly string[] = [];
   readonly rng: Rng;
 
@@ -182,6 +183,11 @@ export class Profile {
       this.exp = b.cultivationExp;
       this.heartDemon = !b.success;
     }
+    // Người chơi thật luôn chọn Đạo chủng; bot xoay vòng Công, Thủ, Cơ duyên cho công bằng.
+    for (const gate of pendingDaoSeeds(this.daoSeeds, this.realm, GAME_DATA)) {
+      const pick = gate.seeds[this.daoSeeds.length % gate.seeds.length];
+      if (pick) this.daoSeeds = [...this.daoSeeds, pick.id];
+    }
     for (const it of r.items) {
       const cur = this.gear.get(it.slot);
       const next: Gear = { ...it, enhanceLevel: 0 };
@@ -280,8 +286,14 @@ export function profileEntering(characterId: string, zoneId: string, seed: strin
   return p;
 }
 
+/** Số trận đánh thật (thua vẫn nhận thưởng và nâng cấp) tới lần phá đảo đầu; quá `max` thì Infinity. */
+export function runsToClear(p: Profile, zoneId: string, max: number): number {
+  for (let n = 1; n <= max; n++) if (p.play(zoneId).result.status === "victory") return n;
+  return Infinity;
+}
+
 /**
- * Leo bốn bậc độ khó của một giới như người chơi thật: thắng thì lên bậc kế, thua thì cày thêm hai
+ * Leo bốn bậc độ khó của một giới như người chơi thật: thắng thì lên bậc kế, thua thì cày thêm ba
  * trận ở bậc cao nhất đã qua rồi thử lại. Trả số lần thử của từng bậc; hết lượt thì là Infinity.
  */
 export function climb(p: Profile, zoneId: string, maxTries: number): number[] {
@@ -290,10 +302,9 @@ export function climb(p: Profile, zoneId: string, maxTries: number): number[] {
   p.grind(zoneId);
   for (const d of DIFFICULTIES) {
     let tries = 1;
-    while (p.attempt(zoneId, d.mode).result.status !== "victory") {
+    while (p.attempt(zoneId, d.mode, "thuong", `leo-${tries}`).result.status !== "victory") {
       if (++tries > maxTries) return [...out, Infinity];
-      p.grind(zoneId, modeRules(best));
-      p.grind(zoneId, modeRules(best));
+      for (let k = 0; k < 3; k++) p.grind(zoneId, modeRules(best));
     }
     out.push(tries);
     best = d.mode;

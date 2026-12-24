@@ -24,7 +24,7 @@ export const WAVE_CURVE: readonly [
   { from: 60, to: 180, perSec: 2.4, hp: 1.2, dmg: 1 },
   { from: 180, to: 300, perSec: 3.5, hp: 2, dmg: 1.1 },
   { from: 300, to: 480, perSec: 4.5, hp: 4, dmg: 1.2 },
-  { from: 480, to: 660, perSec: 5.5, hp: 8, dmg: 1.4 },
-  { from: 660, to: 840, perSec: 6.5, hp: 14, dmg: 1.6 },
-  { from: 840, to: 900, perSec: 8, hp: 20, dmg: 1.8 },
+  { from: 480, to: 660, perSec: 6, hp: 8, dmg: 1.4 },
+  { from: 660, to: 840, perSec: 7.5, hp: 14, dmg: 1.6 },
+  { from: 840, to: 900, perSec: 10, hp: 20, dmg: 1.8 },
 ];

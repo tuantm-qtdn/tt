@@ -14,6 +14,8 @@ import {
   REALMS,
   RUN_REWARDS,
   RUN_RULES,
+  SPEED_PER_TIER,
+  WAVE_CURVE,
   SPIRIT_ROOTS,
   TECHNIQUE_KINDS,
   TECHNIQUE_RULES,
@@ -82,6 +84,9 @@ function BatDau() {
 }
 const FIRST_GATE = REALMS.find((r) => r.breakthrough);
 
+const LAST_WAVE = WAVE_CURVE[WAVE_CURVE.length - 1] ?? WAVE_CURVE[0];
+const vn = (v: number) => (Math.round(v * 10) / 10).toLocaleString("vi-VN");
+
 function TrongTran() {
   const r = RUN_RULES;
   return (
@@ -102,6 +107,13 @@ function TrongTran() {
       <P>
         <B>Tinh anh</B> rơi rương và mạnh hơn hẳn yêu thú thường. Có con chạy nhanh, có khiên, tách
         thành {r.eliteTraits.splitCount} con hoặc nổ khi chết.
+      </P>
+      <P>
+        <B>Yêu thú mạnh dần theo phút:</B> so với phút đầu, tới cuối trận chúng ra dày gấp{" "}
+        {vn(LAST_WAVE.perSec / WAVE_CURVE[0].perSec)}, máu gấp {vn(LAST_WAVE.hp)} và đánh đau gấp{" "}
+        {vn(LAST_WAVE.dmg)}. Giới càng cao thì gốc càng mạnh và mỗi cấp giới nhanh thêm{" "}
+        {pct(SPEED_PER_TIER)}. Vào giới mới thua vài trận đầu là bình thường: đồ rơi ở đó tốt hơn
+        hẳn, mặc vào rồi đánh lại.
       </P>
       <P>
         <B>Linh đàn:</B> hiện lần đầu ở giây {r.shrines.firstAtSec}. Bước vào sẽ nhận thử thách:

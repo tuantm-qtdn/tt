@@ -1,13 +1,14 @@
-import { GAME_DATA } from "@tt/shared";
+import { GAME_DATA, MAIN_ZONES } from "@tt/shared";
 import { describe, expect, it } from "vitest";
-import { Profile, profileEntering } from "./progression.ts";
+import { Profile, profileEntering, runsToClear } from "./progression.ts";
 
 /*
- * Cân bằng ở Lịch luyện, đo bằng bot chơi trọn trận trên World thật. Ngưỡng để rộng: test này bắt
- * lỗi lớn (giới không thắng nổi, boss chết trong vài giây), không bắt từng phần trăm.
+ * Cân bằng ở Lịch luyện, đo bằng bot chơi trọn trận trên World thật. Mục tiêu: vào giới mới thường
+ * thua lần đầu, mạnh lên nhờ đồ rơi ở đó rồi mới phá đảo. Ngưỡng để rộng nên chỉ bắt lệch lớn.
  */
 const FIRST = GAME_DATA.zones[0]!.id;
 const LATER = GAME_DATA.zones.slice(1);
+const NAMED = LATER.map((z) => [z.name, z.id] as const);
 
 describe("người mới ở giới đầu", () => {
   it("tay trắng thì chưa thắng, nhưng sống qua mấy phút đầu", () => {
@@ -17,38 +18,61 @@ describe("người mới ở giới đầu", () => {
   });
 
   it.each(["kiem-tu", "the-tu"])(
-    "%s thắng lần đầu sau 2 tới 10 trận",
+    "%s thắng lần đầu sau 2 tới 12 trận",
     (id) => {
-      const p = new Profile(id, "moi");
-      let runs = 1;
-      while (p.play(FIRST).result.status !== "victory" && runs <= 10) runs++;
+      const runs = runsToClear(new Profile(id, "moi"), FIRST, 12);
       expect(runs).toBeGreaterThanOrEqual(2);
-      expect(runs).toBeLessThanOrEqual(10);
+      expect(runs).toBeLessThanOrEqual(12);
     },
     60_000,
   );
 });
 
 describe("vừa đủ cảnh giới vào giới mới", () => {
-  it.each(LATER.map((z) => [z.name, z.id]))(
-    "%s: thắng được, boss không chết ngay cũng không lê thê",
+  it("lần đầu vào thì phần lớn là thua", () => {
+    const wins = LATER.flatMap((z) =>
+      ["kiem-tu", "hoa-phap-tu"].filter(
+        (id) => profileEntering(id, z.id, "a").attempt(z.id, "thuong").result.status === "victory",
+      ),
+    );
+    expect(wins.length).toBeLessThanOrEqual(LATER.length * 2 * 0.45);
+  }, 90_000);
+
+  it.each(NAMED)(
+    "%s: thua rồi mạnh lên thì phá đảo được, không cần cày lại giới cũ",
     (_, zoneId) => {
-      for (const id of ["kiem-tu", "the-tu"]) {
-        const r = profileEntering(id, zoneId, "a").attempt(zoneId, "thuong");
-        expect(r.result.status, id).toBe("victory");
-        expect(r.bossSec, id).toBeGreaterThan(8);
-        expect(r.bossSec, id).toBeLessThan(420);
-      }
+      expect(runsToClear(profileEntering("kiem-tu", zoneId, "a"), zoneId, 20)).toBeLessThanOrEqual(
+        20,
+      );
     },
     60_000,
   );
 
-  it("người chơi vụng vẫn thắng phần lớn các giới", () => {
-    const wins = LATER.filter(
-      (z) =>
-        profileEntering("kiem-tu", z.id, "a").attempt(z.id, "thuong", "kem").result.status ===
-        "victory",
-    );
-    expect(wins.length).toBeGreaterThanOrEqual(LATER.length * 0.6);
-  }, 60_000);
+  it.each(NAMED)(
+    "%s: đã cày vài trận thì boss không chết ngay cũng không lê thê",
+    (_, zoneId) => {
+      const p = profileEntering("the-tu", zoneId, "a");
+      for (let k = 0; k < 10; k++) p.grind(zoneId);
+      const won = ["1", "2", "3"]
+        .map((seed) => p.attempt(zoneId, "thuong", "thuong", seed))
+        .filter((r) => r.result.status === "victory");
+      expect(won.length).toBeGreaterThanOrEqual(1);
+      for (const r of won) {
+        expect(r.bossSec).toBeGreaterThan(8);
+        expect(r.bossSec).toBeLessThan(420);
+      }
+    },
+    60_000,
+  );
+});
+
+describe("số trận cày", () => {
+  it("cảnh giới sau luôn cày lâu hơn cảnh giới trước, Đại Thừa lên Độ Kiếp ít nhất 85 trận", () => {
+    const entering = MAIN_ZONES.map((z) => profileEntering("kiem-tu", z.id, "a").runs);
+    const spent = entering.slice(1).map((runs, i) => runs - (entering[i] ?? 0));
+    // Luyện Khí có 9 tầng nên không so với Trúc Cơ.
+    for (let i = 2; i < spent.length; i++)
+      expect(spent[i], MAIN_ZONES[i]?.name).toBeGreaterThan(spent[i - 1] ?? 0);
+    expect(spent.at(-1)).toBeGreaterThanOrEqual(85);
+  });
 });

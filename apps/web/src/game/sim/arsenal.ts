@@ -5,9 +5,10 @@ export const PROJECTILE_CAPACITY = 300;
 export const AREA_CAPACITY = 96;
 export const SUMMON_CAPACITY = 16;
 export const MAX_SLOTS = 6;
-const HIT_MEMORY = 4;
 /** Đòn xoay quanh người và vùng đọng lại đánh một yêu thú tối đa mỗi khoảng này. */
 const REHIT_SEC = 0.35;
+/** Đòn xoay: `area` là bán kính quỹ đạo, bản thân chiếc lá chỉ rộng ngần này phần của nó. */
+const ORBIT_HIT_FRACTION = 0.5;
 const LINGER_TICK_SEC = 0.5;
 const TARGET_RANGE = 340;
 const SUMMON_RANGE = 220;
@@ -46,9 +47,11 @@ export class Arsenal {
   private readonly pangle = new Float32Array(PROJECTILE_CAPACITY);
   /** Độ cao giả của đạn ném vòng cung, để vẽ. */
   readonly plift = new Float32Array(PROJECTILE_CAPACITY);
-  private readonly phit = new Int32Array(PROJECTILE_CAPACITY * HIT_MEMORY).fill(-1);
-  private readonly phitAt = new Float32Array(PROJECTILE_CAPACITY * HIT_MEMORY);
-  private readonly phitHead = new Uint8Array(PROJECTILE_CAPACITY);
+  /**
+   * Lúc đạn p được đánh lại yêu thú i: ô p × sức chứa yêu thú + i. Nhớ đủ mọi con, vì nhớ vài con thì
+   * đạn xuyên giữa bầy đông sẽ đánh lại cùng một con gần như mỗi khung hình.
+   */
+  private readonly prehit: Float32Array;
   projectiles = 0;
 
   // Vùng (nổ, trận pháp, vũng độc, hào quang)
@@ -76,7 +79,9 @@ export class Arsenal {
   private readonly nearD = new Float32Array(16);
   private readonly scratch = new Int32Array(128);
 
-  constructor(private readonly w: World) {}
+  constructor(private readonly w: World) {
+    this.prehit = new Float32Array(PROJECTILE_CAPACITY * w.capacity);
+  }
 
   setSlots(skills: readonly (ActiveSkill | null)[], stats: readonly (SkillStats | null)[]): void {
     for (let s = 0; s < MAX_SLOTS; s++) {
@@ -314,8 +319,7 @@ export class Arsenal {
     this.ptarget[p] = target;
     this.ppierce[p] = st.pierce;
     this.plift[p] = 0;
-    this.phitHead[p] = 0;
-    this.phit.fill(-1, p * HIT_MEMORY, p * HIT_MEMORY + HIT_MEMORY);
+    this.prehit.fill(0, p * this.w.capacity, (p + 1) * this.w.capacity);
     this.projectiles++;
     return p;
   }
@@ -328,19 +332,11 @@ export class Arsenal {
 
   /** true nếu đạn p vừa đánh yêu thú i gần đây. */
   private recentlyHit(p: number, i: number): boolean {
-    const base = p * HIT_MEMORY;
-    for (let k = 0; k < HIT_MEMORY; k++) {
-      if (this.phit[base + k] === i && this.w.t - (this.phitAt[base + k] ?? 0) < REHIT_SEC)
-        return true;
-    }
-    return false;
+    return this.w.t < (this.prehit[p * this.w.capacity + i] ?? 0);
   }
 
   private rememberHit(p: number, i: number): void {
-    const h = this.phitHead[p] ?? 0;
-    this.phit[p * HIT_MEMORY + h] = i;
-    this.phitAt[p * HIT_MEMORY + h] = this.w.t;
-    this.phitHead[p] = (h + 1) % HIT_MEMORY;
+    this.prehit[p * this.w.capacity + i] = this.w.t + REHIT_SEC;
   }
 
   private updateProjectiles(dt: number): void {
@@ -427,11 +423,12 @@ export class Arsenal {
       // Va chạm.
       const x = this.px[p] ?? 0;
       const y = this.py[p] ?? 0;
-      const n = w.queryMonsters(x, y, st.area + w.maxMonsterRadius, this.scratch);
+      const reach = mode === Mode.Orbit ? st.area * ORBIT_HIT_FRACTION : st.area;
+      const n = w.queryMonsters(x, y, reach + w.maxMonsterRadius, this.scratch);
       for (let k = 0; k < n; k++) {
         const i = this.scratch[k] ?? -1;
         if (i < 0 || !w.malive[i] || this.recentlyHit(p, i)) continue;
-        const r = st.area + w.monsterRadius(i);
+        const r = reach + w.monsterRadius(i);
         const dx = (w.mx[i] ?? 0) - x;
         const dy = (w.my[i] ?? 0) - y;
         if (dx * dx + dy * dy > r * r) continue;

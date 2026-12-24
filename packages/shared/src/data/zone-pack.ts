@@ -372,7 +372,7 @@ const SPECS: Spec[] = [
     element: "hoa",
     tier: 8,
     unlockRealm: 35,
-    power: 1.4,
+    power: 1.35,
     durationSec: 900,
     branch: true,
     mechanicDesc: "Đại trận thiêu trời theo chu kỳ. Chạy vào trận nhãn trước khi lửa giáng.",
@@ -446,7 +446,7 @@ const SPECS: Spec[] = [
     element: "thuy",
     tier: 9,
     unlockRealm: 39,
-    power: 1.4,
+    power: 1.65,
     durationSec: 1200,
     branch: true,
     mechanicDesc: "Hố đen hút cả người lẫn yêu thú. Dụ bầy vào lõi để nghiền nát.",
@@ -483,12 +483,14 @@ const SPECS: Spec[] = [
 ];
 
 /**
- * Máu và sát thương theo cấp giới, khớp với sức một tu sĩ vừa mở giới (cảnh giới, đồ giới trước, Linh
- * mạch): đồ mỗi giới mạnh hơn 1.12^5 lần nên yêu thú phải tăng theo cấp số nhân, không theo cảnh giới.
+ * Máu và sát thương theo cấp giới. Tu sĩ vừa mở giới (cảnh giới, đồ giới trước, Linh mạch, Đạo chủng)
+ * thường thua lần đầu, gom vài món đồ giới mới rồi mới phá đảo: đồ mỗi giới mạnh hơn 1.12^5 lần nên yêu thú phải tăng theo cấp số nhân, không theo cảnh giới.
  * Đo bằng bot ở apps/web/test/balance.
  */
-const HP_BY_TIER = [1, 7, 13, 34, 85, 320, 1500, 4000, 13000] as const;
-const DAMAGE_BY_TIER = [1, 3.2, 6.4, 14, 38, 75, 210, 520, 1500] as const;
+const HP_BY_TIER = [1, 12.5, 40, 118, 380, 1750, 7500, 21500, 53000] as const;
+const DAMAGE_BY_TIER = [1, 9.5, 23, 52, 180, 410, 1120, 2700, 6100] as const;
+/** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 3% mỗi cấp giới. */
+export const SPEED_PER_TIER = 0.03;
 const hpScale = (s: Spec) => (HP_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
 const dmgScale = (s: Spec) => (DAMAGE_BY_TIER[s.tier - 1] ?? 1) * (s.power ?? 1);
 const r1 = (v: number) => Math.round(v);
@@ -502,7 +504,7 @@ function scaled(
     hp: r1(base.hp * hpScale(s)),
     damage: r1(base.damage * dmgScale(s)),
     def: r1(base.def * 1.08 ** s.unlockRealm),
-    speed: base.speed,
+    speed: r1(base.speed * (1 + SPEED_PER_TIER * (s.tier - 1))),
   };
 }
 

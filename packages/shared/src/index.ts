@@ -16,6 +16,8 @@ export * from "./engine/stats.ts";
 export * from "./engine/itemgen.ts";
 export * from "./engine/enhance.ts";
 export * from "./data/run-rewards.ts";
+export * from "./data/wave-curve.ts";
+export { SPEED_PER_TIER } from "./data/zone-pack.ts";
 export * from "./data/difficulties.ts";
 export * from "./data/tower.ts";
 export * from "./data/spirit-roots.ts";
