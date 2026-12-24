@@ -92,7 +92,7 @@ describe("đủ 10 tu sĩ và các giới (T28)", () => {
       luck: 0,
     };
     const theTu = CHARACTERS.find((x) => x.id === "the-tu");
-    expect(runModifiers(state, cat, theTu).maxHp).toBe(30);
+    expect(runModifiers(state, cat, theTu).maxHp).toBe(15);
     const ngu = CHARACTERS.find((x) => x.id === "ngu-thu-su");
     const ho = cat.actives.get("trieu-linh-ho");
     if (!ho || !ngu) throw new Error("thiếu dữ liệu");

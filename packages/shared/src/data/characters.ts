@@ -38,8 +38,8 @@ export const CHARACTERS: readonly Character[] = [
     tier: "linh",
     desc: "Rèn thân như thép, quyền phong quét sạch yêu thú quanh người.",
     startSkill: "ba-the-quyen",
-    talent: { kind: "tank", hpPct: 30, damageTakenPct: 10 },
-    talentDesc: "Sinh lực +30%, giảm 10% sát thương nhận.",
+    talent: { kind: "tank", hpPct: 15, damageTakenPct: 5 },
+    talentDesc: "Sinh lực +15%, giảm 5% sát thương nhận.",
     unlock: { kind: "realm", level: 9 },
   },
   {
@@ -68,8 +68,8 @@ export const CHARACTERS: readonly Character[] = [
     tier: "dia",
     desc: "Bày trận dưới chân, yêu thú bước vào là bị vây giết.",
     startSkill: "khon-sat-tran",
-    talent: { kind: "stat", stat: "duration", value: 30 },
-    talentDesc: "Thời lượng +30%.",
+    talent: { kind: "stat", stat: "duration", value: 60 },
+    talentDesc: "Thời lượng +60%.",
     unlock: { kind: "realm", level: 21 },
   },
   {

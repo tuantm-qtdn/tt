@@ -1,9 +1,11 @@
-import { type GameState, REALMS } from "@tt/shared";
+import { GAME_DATA, type GameState, REALMS } from "@tt/shared";
 import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
-import { SHORTCUTS } from "../app/menu.ts";
+import { useStartRun } from "../api/start-run.ts";
+import { nextRun } from "../app/last-run.ts";
+import { SHORTCUT_GROUPS, SHORTCUTS } from "../app/menu.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
@@ -14,6 +16,7 @@ import { abandonRun } from "./abandon.ts";
 import { DoKiepPanel } from "./DoKiepPanel.tsx";
 import { AccountBanner } from "./TaiKhoan.tsx";
 import { HuongDanCard } from "./HuongDanPage.tsx";
+import { modeName } from "./mode-text.ts";
 import { RootView } from "./GateScreens.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -34,6 +37,19 @@ export function DongPhuPage() {
           imageRendering: "pixelated",
         }}
       >
+        <nav aria-label="Hệ thống" className="absolute right-3 top-3 flex gap-2">
+          {SHORTCUTS.filter((x) => x.group === "goc").map((x) => (
+            <Link
+              key={x.to}
+              to={x.to}
+              aria-label={x.name}
+              title={x.name}
+              className="px-btn grid size-11 place-items-center bg-panel"
+            >
+              <ItemIcon item={x.icon} />
+            </Link>
+          ))}
+        </nav>
         <p className="absolute inset-x-0 bottom-0 m-0 bg-[#0a0d14cc] px-3 py-1.5 text-base">
           <RootView elements={player.spiritRoot.elements} />
         </p>
@@ -43,21 +59,73 @@ export function DongPhuPage() {
         <RerollRoot player={player} />
         <HuongDanCard />
         <Cultivation player={player} />
-        <nav aria-label="Lối tắt" className="grid grid-cols-3 gap-2">
-          {SHORTCUTS.map((s) => (
+        <QuickRun player={player} />
+        {SHORTCUT_GROUPS.map((g) => (
+          <ShortcutGroup key={g.id} group={g} player={player} />
+        ))}
+        <RunEntry player={player} />
+      </div>
+    </div>
+  );
+}
+
+function ShortcutGroup({
+  group,
+  player,
+}: {
+  group: (typeof SHORTCUT_GROUPS)[number];
+  player: Player;
+}) {
+  const list = SHORTCUTS.filter((s) => s.group === group.id);
+  return (
+    <nav aria-label={group.name} className="flex flex-col gap-1.5">
+      <h2 className="m-0 text-lg font-normal leading-none text-muted">{group.name}</h2>
+      <div
+        className="grid gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${Math.min(5, list.length)}, minmax(0, 1fr))` }}
+      >
+        {list.map((s) => {
+          const count = s.badge?.(player) ?? 0;
+          return (
             <Link
               key={s.to}
               to={s.to}
-              className="px-btn relative flex h-[86px] flex-col items-center justify-center gap-1 whitespace-nowrap bg-panel text-base leading-none text-text no-underline"
+              aria-label={count > 0 ? `${s.name}, ${count} việc làm được` : s.name}
+              className="px-btn relative flex min-h-[82px] flex-col items-center justify-center gap-1 bg-panel px-0.5 py-1.5 text-center text-base leading-none text-text no-underline"
             >
               <ItemIcon item={s.icon} zoom={1.5} />
               {s.name}
-              <Badge count={s.badge?.(player) ?? 0} />
+              <Badge count={count} />
             </Link>
-          ))}
-        </nav>
-        <RunEntry player={player} />
+          );
+        })}
       </div>
+    </nav>
+  );
+}
+
+/** Một chạm là vào lại giới, độ khó của trận trước bằng tu sĩ đang chọn. */
+function QuickRun({ player }: { player: Player }) {
+  const me = useSelectedRow(player);
+  const { start, busy, error } = useStartRun();
+  const next = nextRun(player, me.id);
+  if (!next || player.activeRun) return null;
+  const zone = GAME_DATA.zones.find((z) => z.id === next.zoneId)?.name;
+  return (
+    <div className="flex flex-col gap-1">
+      <Button
+        variant="danger"
+        className="min-h-13"
+        disabled={busy}
+        onClick={() => void start(next)}
+      >
+        Đánh tiếp: {next.mode === "leo-thap" ? "Leo tháp" : `${zone} · ${modeName(next.mode)}`}
+      </Button>
+      {error ? (
+        <p role="alert" className="m-0 text-lg text-[#ff8f85]">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
