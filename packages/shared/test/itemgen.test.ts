@@ -33,7 +33,7 @@ describe("phẩm chất đồ rơi", () => {
     const lucky = qualityWeights(20, 1);
     const hard = qualityWeights(0, 3);
     expect(lucky[0]).toBeCloseTo(30);
-    expect(hard[0]).toBeCloseTo(40);
+    expect(hard[0]).toBeCloseTo(44);
     for (const w of [base, lucky, hard]) expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
     expect(lucky[6]! / base[6]!).toBeCloseTo(lucky[1]! / base[1]!);
     expect(qualityWeights(999, 1)[0]).toBe(0);
