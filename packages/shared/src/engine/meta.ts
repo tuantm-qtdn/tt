@@ -16,7 +16,7 @@ export const metaCost = (node: MetaNode, level: number): number =>
 export type MetaBlock = "MAX" | "LOCKED" | "EXCLUSIVE";
 
 /**
- * Lý do không mua được (null là mua được). Chưa mở nút trước thì không mua; nút cùng nhóm
+ * Lý do không mua được (null là mua được). Chưa mở nút trước (hoặc nút ở đầu kia đường tắt) thì không mua; nút cùng nhóm
  * `exclusive` đã mở thì phải Tẩy tủy mới đổi được.
  */
 export function metaBlocker(
@@ -26,7 +26,8 @@ export function metaBlocker(
 ): MetaBlock | null {
   const level = (id: string) => owned.find((o) => o.nodeId === id)?.level ?? 0;
   if (level(node.id) >= node.maxLevel) return "MAX";
-  for (const r of node.requires) if (level(r) < 1) return "LOCKED";
+  const opened = (id: string) => level(id) > 0;
+  if (!node.requires.every(opened) && !node.anyOf?.some(opened)) return "LOCKED";
   if (
     node.exclusive &&
     data.metaNodes.some(

@@ -17,8 +17,8 @@ const node = (id: string) => {
 };
 
 describe("Linh mạch", () => {
-  it("ít nhất 20 nút, dữ liệu hợp lệ", () => {
-    expect(META_NODES.length).toBeGreaterThanOrEqual(20);
+  it("52 nút, dữ liệu hợp lệ", () => {
+    expect(META_NODES).toHaveLength(52);
     expect(checkGameData(GAME_DATA)).toEqual([]);
   });
 
@@ -35,7 +35,7 @@ describe("Linh mạch", () => {
 
   it("Đạo Quả chỉ chọn được một; tẩy tủy tính đủ linh thạch đã tiêu", () => {
     const fruits = META_NODES.filter((n) => n.exclusive);
-    expect(fruits).toHaveLength(3);
+    expect(fruits).toHaveLength(4);
     const [a, b] = fruits;
     if (!a || !b) throw new Error("thiếu Đạo Quả");
     const roots = [...a.requires, ...b.requires].map((nodeId) => ({ nodeId, level: 1 }));
@@ -45,6 +45,32 @@ describe("Linh mạch", () => {
     // Mua từ trước khi tăng giá thì hoàn theo giá cũ, không lời.
     expect(metaSpent([{ nodeId: "linh-mach-goc", level: 2, spent: null }])).toBe(100 + 160);
     expect(metaSpent([])).toBe(0);
+  });
+
+  it("đường tắt: mở một đầu là mở được đầu kia, không cần nút trước", () => {
+    const at = (...ids: string[]) => ids.map((nodeId) => ({ nodeId, level: 1 }));
+    expect(metaBlocker(node("moc-linh"), at("thuy-linh"), GAME_DATA)).toBeNull();
+    expect(metaBlocker(node("moc-linh"), at("hoa-linh"), GAME_DATA)).toBeNull();
+    expect(metaBlocker(node("moc-linh"), at("kim-linh"), GAME_DATA)).toBe("LOCKED");
+    expect(metaBlocker(node("quang-vuc"), at("truong-loi"), GAME_DATA)).toBeNull();
+  });
+
+  it("Đạo Quả cần đi hết cả hình; mọi nút đều mở tới được", () => {
+    const at = (...ids: string[]) => ids.map((nodeId) => ({ nodeId, level: 1 }));
+    expect(metaBlocker(node("ho-dao"), at("cuong-khi"), GAME_DATA)).toBe("LOCKED");
+    expect(metaBlocker(node("ho-dao"), at("cuong-khi", "truong-sinh-the"), GAME_DATA)).toBeNull();
+    const owned: { nodeId: string; level: number }[] = [];
+    const next = () =>
+      META_NODES.find(
+        (n) =>
+          !n.exclusive &&
+          !owned.some((o) => o.nodeId === n.id) &&
+          metaBlocker(n, owned, GAME_DATA) === null,
+      );
+    for (let n = next(); n; n = next()) owned.push({ nodeId: n.id, level: 1 });
+    const fruits = META_NODES.filter((n) => n.exclusive);
+    expect(owned).toHaveLength(META_NODES.length - fruits.length);
+    for (const n of fruits) expect(metaBlocker(n, owned, GAME_DATA)).toBeNull();
   });
 
   it("giá tăng theo cấp", () => {
