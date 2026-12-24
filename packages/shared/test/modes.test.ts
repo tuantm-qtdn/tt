@@ -29,14 +29,14 @@ describe("chế độ chơi (T29)", () => {
   it("Thử thách ngày: cùng ngày luôn ra cùng seed và cùng thử thách", () => {
     const zones = ZONES.map((z) => z.id);
     const chars = GAME_DATA.characters.map((c) => c.id);
-    const a = dailyChallenge("2026-12-24", zones, chars);
-    expect(dailyChallenge("2026-12-24", zones, chars)).toEqual(a);
+    const a = dailyChallenge("2026-12-24", chars, () => zones);
+    expect(dailyChallenge("2026-12-24", chars, () => zones)).toEqual(a);
     expect(a.seed).toBe("daily-2026-12-24");
     expect(zones).toContain(a.zoneId);
     const days = new Set(
       Array.from(
         { length: 10 },
-        (_, i) => dailyChallenge(`2027-01-${10 + i}`, zones, chars).zoneId,
+        (_, i) => dailyChallenge(`2027-01-${10 + i}`, chars, () => zones).zoneId,
       ),
     );
     expect(days.size).toBeGreaterThan(1);

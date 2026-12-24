@@ -396,9 +396,14 @@ export const CharacterTalent = z.discriminatedUnion("kind", [
 ]);
 export type CharacterTalent = z.infer<typeof CharacterTalent>;
 
+/** Bậc tu sĩ: bậc cao khó mở khóa hơn và mạnh hơn. */
+export const CharacterTierId = z.enum(["pham", "linh", "dia", "thien"]);
+export type CharacterTierId = z.infer<typeof CharacterTierId>;
+
 export const Character = z.object({
   id: Id,
   name: z.string().min(1),
+  tier: CharacterTierId,
   desc: z.string().min(1),
   startSkill: Id,
   talent: CharacterTalent,
@@ -414,6 +419,8 @@ export const Character = z.object({
     z.object({ kind: z.literal("wins"), count: z.number().int().min(1) }),
     /** Đã phá đảo một giới. */
     z.object({ kind: z.literal("zoneCleared"), zoneId: Id }),
+    /** Đã vượt tầng này của Tháp Cửu Trọng, đếm từ chân tháp. */
+    z.object({ kind: z.literal("tower"), floor: z.number().int().min(1) }),
   ]),
 });
 export type Character = z.infer<typeof Character>;

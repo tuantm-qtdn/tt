@@ -7,13 +7,16 @@ export const TechniqueView = z.object({
   techniqueId: Id,
   quality: QualityIdSchema,
   layer: z.number().int().min(1).max(9),
-  equipped: z.boolean(),
 });
 export type TechniqueView = z.infer<typeof TechniqueView>;
 
 /** POST /techniques/learn: dùng một bí tịch trong kho. */
 export const LearnTechniqueRequest = z.object({ techniqueId: Id, quality: QualityIdSchema });
 export type LearnTechniqueRequest = z.infer<typeof LearnTechniqueRequest>;
+
+/** POST /techniques/:id/equip và /unequip: mỗi tu sĩ lắp riêng. */
+export const EquipTechniqueRequest = z.object({ characterId: Id });
+export type EquipTechniqueRequest = z.infer<typeof EquipTechniqueRequest>;
 
 /** Kết quả học, lắp, tháo, lên tầng: công pháp sau thay đổi. */
 export const TechniqueResult = z.object({

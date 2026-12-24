@@ -1,4 +1,5 @@
 import {
+  CHARACTER_TIERS,
   ALCHEMY_RULES,
   BREAKTHROUGH_RULES,
   ELEMENT_COUNTERS,
@@ -180,11 +181,21 @@ function NguHanh() {
   );
 }
 
+const TIERS = Object.entries(CHARACTER_TIERS).map(([id, t]) => ({
+  ...t,
+  names: GAME_DATA.characters.filter((c) => c.tier === id).map((c) => c.name),
+}));
+
 function CanhGioi() {
   const b = BREAKTHROUGH_RULES;
   const gates = REALMS.filter((r) => r.breakthrough);
   return (
     <>
+      <P>
+        <B>Mỗi tu sĩ tu luyện riêng:</B> cảnh giới, tu vi, Đạo chủng, công pháp đang lắp và giới vào
+        được đều của riêng từng người. Tu sĩ mới bắt đầu từ {REALMS[0]?.name}. Linh căn, linh mạch,
+        linh thạch, kho đồ, đan và công pháp đã học thì dùng chung.
+      </P>
       <P>
         <B>Tu vi</B> nhận sau mỗi trận theo thời gian sống, số tinh anh, boss và cấp giới. Đủ tu vi
         thì tự lên bậc nhỏ, chỉ số gốc tăng theo.
@@ -213,8 +224,8 @@ function CanhGioi() {
       </P>
       <P>
         <B>Đạo chủng:</B> mỗi lần lên đại cảnh giới phải chọn một trong ba năng lực, thiên về Công,
-        Thủ hoặc Cơ duyên. Có tác dụng với mọi tu sĩ và không đổi lại được. Xem trước các lựa chọn ở
-        mục Đạo chủng trong Động phủ.
+        Thủ hoặc Cơ duyên. Chỉ có tác dụng với tu sĩ đã chọn và không đổi lại được. Xem trước các
+        lựa chọn ở mục Đạo chủng trong Động phủ.
       </P>
     </>
   );
@@ -328,7 +339,12 @@ function ManhLen() {
         <B>Chỉ số:</B> xem ở tab Tu sĩ, bấm một dòng để biết nó đến từ đâu.
       </li>
       <li>
-        <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa.
+        <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa. Bậc càng cao càng khó mở và
+        càng mạnh:{" "}
+        {TIERS.map(
+          (t) => `${t.name} (${t.names.join(", ")}${t.power > 0 ? `, +${t.power}%` : ""})`,
+        ).join("; ")}
+        . Phần trăm cộng vào sinh lực và công.
       </li>
     </List>
   );

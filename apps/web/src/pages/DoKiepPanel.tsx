@@ -44,17 +44,11 @@ interface Props {
   cultivationExp: number;
   buffs: Player["buffs"];
   stacks: Stacks;
-  characterId?: string;
+  characterId: string;
 }
 
 /** Độ kiếp lên đại cảnh giới (mục 1.3): chọn đan hỗ trợ, xem tỉ lệ và mất mát, rồi chịu lôi. */
-export function DoKiepPanel({
-  realmLevel,
-  cultivationExp,
-  buffs,
-  stacks,
-  characterId = "kiem-tu",
-}: Props) {
+export function DoKiepPanel({ realmLevel, cultivationExp, buffs, stacks, characterId }: Props) {
   const { setState } = useGame();
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -78,6 +72,7 @@ export function DoKiepPanel({
     // Kết quả chỉ hiện sau khi lôi đánh xong.
     Promise.all([
       api<{ result: BreakthroughResult; state: GameState }>("POST", "/cultivation/breakthrough", {
+        characterId,
         pillQuality: best,
         supports,
       }),

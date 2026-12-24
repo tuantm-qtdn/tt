@@ -2,7 +2,11 @@ import {
   type Character,
   type CharacterSheet,
   characterSheet,
+  CHARACTER_TIERS,
+  characterRow,
   characterUnlock,
+  highestRealm,
+  REALMS,
   GAME_DATA,
   GEAR_SLOTS,
   type ItemView,
@@ -113,6 +117,23 @@ const Portrait = ({ c, dim = false }: { c: Character; dim?: boolean }) => (
   </div>
 );
 
+const TIER_COLOR = {
+  pham: "text-muted",
+  linh: "text-jade",
+  dia: "text-qi",
+  thien: "text-gold",
+} as const;
+
+function TierBadge({ c }: { c: Character }) {
+  const t = CHARACTER_TIERS[c.tier];
+  return (
+    <p className={`m-0 mt-1 text-center text-lg leading-none ${TIER_COLOR[c.tier]}`}>
+      Bậc {t.name}
+      {t.power > 0 ? ` · mạnh hơn ${t.power}%` : ""}
+    </p>
+  );
+}
+
 const LEFT = GEAR_SLOTS.slice(0, 5);
 const RIGHT = GEAR_SLOTS.slice(5);
 
@@ -127,8 +148,8 @@ function Unlocked({
 }) {
   const navigate = useNavigate();
   const [view, setView] = useState<View>("stats");
-  const row = player.characters.find((x) => x.id === c.id);
-  const m = masteryView(c.id, row?.masteryExp ?? 0, row?.meridians ?? []);
+  const row = characterRow(player, c.id);
+  const m = masteryView(c.id, row.masteryExp, row.meridians);
   const sheet = useMemo(
     () =>
       items &&
@@ -175,7 +196,10 @@ function Unlocked({
         <div className="flex min-w-0 flex-1 flex-col items-center justify-between text-center">
           <div>
             <h1 className="m-0 text-[28px] font-normal leading-none text-gold">{c.name}</h1>
-            <p className="m-0 mt-1 text-lg leading-none text-muted">Thông thạo cấp {m.level}</p>
+            <p className="m-0 mt-1 text-lg leading-none text-muted">
+              {REALMS[row.realmLevel]?.name}
+            </p>
+            <TierBadge c={c} />
           </div>
           <Portrait c={c} />
           <p className="px-frame m-0 bg-gold px-3 pb-1 text-2xl text-[#2b1d05] [--px-c:var(--color-gold)]">
@@ -213,7 +237,7 @@ function Unlocked({
           <ProgressBar value={m.progress} label={`Thông thạo ${c.name}`} />
         </Card>
       ) : (
-        <DaoTamList characterId={c.id} done={row?.daoTam ?? []} />
+        <DaoTamList characterId={c.id} done={row.daoTam} />
       )}
       <Link
         to={`/tu-si/${c.id}/kinh-mach`}
@@ -309,7 +333,7 @@ function Locked({
   const { refresh } = useGame();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const cond = characterUnlock(c, { realmLevel: player.realmLevel, ...player.records });
+  const cond = characterUnlock(c, { realmLevel: highestRealm(player), ...player.records });
   const unlock = () => {
     setBusy(true);
     setMsg(null);
@@ -326,6 +350,7 @@ function Locked({
   return (
     <Card className="flex flex-col gap-3 text-lg">
       <h1 className="m-0 text-center text-[28px] font-normal leading-none text-gold">{c.name}</h1>
+      <TierBadge c={c} />
       <Portrait c={c} dim />
       <Intro c={c} />
       <p className="m-0">

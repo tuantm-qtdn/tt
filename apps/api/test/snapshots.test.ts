@@ -196,4 +196,35 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     const st = (await call("GET", "/state")).json().data.player;
     expect(st.characters.length).toBe(10);
   });
+
+  it("bản save từ khi mọi tu sĩ dùng chung cảnh giới: chép sang từng tu sĩ đã mở", async () => {
+    const save = (await call("GET", "/export")).json().data;
+    Object.assign(save.tables.players[0], {
+      realm_level: 9,
+      cultivation_exp: "123",
+      dao_seeds: ["dan-khi-dao-co"],
+    });
+    const { player_id } = save.tables.currencies[0];
+    save.tables.techniques = [
+      { player_id, technique_id: "hau-tho-quyet", quality: "pham", layer: 2, equipped: true },
+      { player_id, technique_id: "canh-kim-quyet", quality: "pham", layer: 1, equipped: false },
+    ].map((t) => ({ ...t, learned_at: "2026-12-24T00:00:00Z" }));
+    const added = ["realm_level", "cultivation_exp", "dao_seeds", "techniques"];
+    save.tables.characters = save.tables.characters.map((row: object) =>
+      Object.fromEntries(Object.entries(row).filter(([k]) => !added.includes(k))),
+    );
+    expect((await call("POST", "/import", save)).statusCode).toBe(200);
+    const { characters } = (await call("GET", "/state")).json().data.player;
+    for (const c of characters)
+      expect(c).toMatchObject(
+        c.unlocked
+          ? {
+              realmLevel: 9,
+              cultivationExp: 123,
+              daoSeeds: ["dan-khi-dao-co"],
+              techniques: ["hau-tho-quyet"],
+            }
+          : { realmLevel: 0, cultivationExp: 0, daoSeeds: [], techniques: [] },
+      );
+  });
 });

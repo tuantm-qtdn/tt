@@ -4,7 +4,9 @@ import { Link } from "react-router";
 import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { SHORTCUTS } from "../app/menu.ts";
+import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
@@ -95,27 +97,30 @@ function RerollRoot({ player }: { player: Player }) {
 }
 
 function Cultivation({ player }: { player: Player }) {
-  const realm = REALMS[player.realmLevel];
+  const me = useSelectedRow(player);
+  const realm = REALMS[me.realmLevel];
   if (!realm) return null;
   const last = realm.expToNext === 0;
-  const full = !last && player.cultivationExp >= realm.expToNext;
+  const full = !last && me.cultivationExp >= realm.expToNext;
   return (
     <Card className="flex flex-col gap-2">
-      <p className="m-0 text-2xl text-gold">{realm.name}</p>
+      <CharacterPicker player={player} />
       <ProgressBar
-        value={last ? 1 : player.cultivationExp / realm.expToNext}
+        value={last ? 1 : me.cultivationExp / realm.expToNext}
         label="Tu vi"
         color="var(--color-qi)"
       />
       <p className="m-0 text-lg text-muted">
-        <SmallIcon icon="tu-vi" /> Tu vi {fmt(player.cultivationExp)}
+        <SmallIcon icon="tu-vi" /> Tu vi {fmt(me.cultivationExp)}
         {last ? "" : ` / ${fmt(realm.expToNext)}`}
         {full ? " · đã tới bình cảnh" : ""}
       </p>
       <DoKiepPanel
-        realmLevel={player.realmLevel}
-        cultivationExp={player.cultivationExp}
-        buffs={player.buffs}
+        key={me.id}
+        characterId={me.id}
+        realmLevel={me.realmLevel}
+        cultivationExp={me.cultivationExp}
+        buffs={player.buffs.filter((b) => (b.characterId ?? me.id) === me.id)}
         stacks={player.stacks}
       />
     </Card>

@@ -2,6 +2,7 @@ import { GAME_DATA, QUALITIES, type QualityId, type UsePillResult } from "@tt/sh
 import { useState } from "react";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
+import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
@@ -21,11 +22,13 @@ function resultText(r: UsePillResult): string {
 /** Hai mục Đan dược (dùng đan) và Thảo dược trong Hành trang. */
 export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
   const player = usePlayer();
+  const me = useSelectedRow(player);
   const { refresh } = useGame();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   if (!player) return null;
 
+  const buffs = player.buffs.filter((b) => (b.characterId ?? me.id) === me.id);
   const pills = player.stacks.filter((s) => recipeOf(s.code) && s.qty > 0);
   const herbs = player.stacks.filter(
     (s) => GAME_DATA.herbs.some((h) => h.id === s.code) && s.qty > 0,
@@ -34,7 +37,7 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
   const use = (code: string, quality: QualityId) => {
     setBusy(true);
     setMsg(null);
-    api<UsePillResult>("POST", "/pills/use", { code, quality })
+    api<UsePillResult>("POST", "/pills/use", { characterId: me.id, code, quality })
       .then(async (r) => {
         await refresh();
         setMsg(resultText(r));
@@ -67,12 +70,17 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
   return (
     <div className="flex flex-col gap-2">
       {msg ? <Card className="text-lg text-gold">{msg}</Card> : null}
-      {player.buffs.length > 0 ? (
+      {buffs.length > 0 ? (
         <p className="m-0 text-lg text-jade">
           Buff cho trận sau:{" "}
-          {player.buffs
+          {buffs
             .map((b) => `${recipeOf(b.code)?.name ?? "Tâm ma"} (${b.runsLeft} trận)`)
             .join(", ")}
+        </p>
+      ) : null}
+      {pills.length > 0 ? (
+        <p className="m-0 text-lg text-muted">
+          Tu vi đan cộng cho {GAME_DATA.characters.find((c) => c.id === me.id)?.name}.
         </p>
       ) : null}
       {pills.length === 0 ? (
