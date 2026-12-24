@@ -1,9 +1,9 @@
 import type { FxEntry } from "./fx-manifest.ts";
 
-type Extra = Partial<Omit<FxEntry, "key" | "id" | "use" | "compact">>;
+export type CompactExtra = Partial<Omit<FxEntry, "key" | "id" | "use" | "compact">>;
 
 /** Khóa trùng tên hiệu ứng trong pixelfx, trừ khi cùng hình đổi màu. */
-const fx = (id: string, use: string, extra: Extra = {}): FxEntry => ({
+export const compactFx = (id: string, use: string, extra: CompactExtra = {}): FxEntry => ({
   key: id.slice(id.indexOf("/") + 1),
   id,
   use,
@@ -11,6 +11,7 @@ const fx = (id: string, use: string, extra: Extra = {}): FxEntry => ({
   compact: true,
   ...extra,
 });
+const fx = compactFx;
 const ground = { grounded: true } as const;
 const facing = { directional: true } as const;
 

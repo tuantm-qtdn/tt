@@ -8,7 +8,12 @@ import { meridianStats } from "./meridians.ts";
 import { activeDaoSeeds } from "./dao-seeds.ts";
 import { daoStats } from "./dao-tam.ts";
 import { metaEffects, type OwnedMeta } from "./meta.ts";
-import { type EquippedTechnique, type ResolvedSecret, techniqueEffects } from "./techniques.ts";
+import {
+  type EquippedTechnique,
+  type ResolvedProc,
+  type ResolvedSecret,
+  techniqueEffects,
+} from "./techniques.ts";
 
 /** Chỉ số gốc đưa vào trận (POST /runs). Client không tự tính, chỉ dùng số này (mục 2.8). */
 export interface PlayerRunStats {
@@ -41,6 +46,8 @@ export interface PlayerRunStats {
   readonly poolSkills: readonly string[];
   /** Bí thuật đã lắp, có sẵn từ đầu trận. */
   readonly secrets: readonly ResolvedSecret[];
+  /** Công pháp tự kích hoạt trong trận. */
+  readonly procs: readonly ResolvedProc[];
   /** Linh mạch: thêm lượt làm mới, cấm trong trận. */
   readonly extraRerolls: number;
   readonly extraBanishes: number;
@@ -242,6 +249,7 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
       meta.revivePct > 0
         ? [...tech.secrets, { kind: "revive", hpPct: meta.revivePct }]
         : tech.secrets,
+    procs: tech.procs,
     extraRerolls: meta.rerolls + dao.rerolls,
     extraBanishes: meta.banishes + dao.banishes,
     extraChoices: meta.choices + dao.choices,

@@ -160,6 +160,8 @@ export class RunScene extends Phaser.Scene {
   private summonSprites: Phaser.GameObjects.Image[] = [];
   private petSprites: Phaser.GameObjects.Image[] = [];
   private oneShots: Phaser.GameObjects.Sprite[] = [];
+  /** Hiệu ứng trong oneShots đang đi theo tu sĩ. */
+  private readonly selfShots = new Set<Phaser.GameObjects.Sprite>();
   private oneShotNext = 0;
   private numbers: Phaser.GameObjects.BitmapText[] = [];
   private numberLife = new Float32Array(0);
@@ -300,6 +302,7 @@ export class RunScene extends Phaser.Scene {
     this.shownFloor = w.floorsCleared;
     this.needFx([
       ...w.skills.actives.flatMap((s) => skillFx(s.id)),
+      ...(w.baseStats.procs ?? []).flatMap((p) => (p.fxEnd ? [p.fx, p.fxEnd] : [p.fx])),
       ...w.baseStats.daoSeeds.flatMap((id) => {
         const kind = w.data.daoSeeds.find((x) => x.id === id)?.effect.kind;
         return (kind && SEED_FX[kind]) || [];
@@ -782,13 +785,22 @@ export class RunScene extends Phaser.Scene {
     }
   }
 
-  private playOnce(key: string, x: number, y: number, size: number, angle?: number): void {
-    if (!this.anims.exists(key)) return;
+  /** Trả sprite đang phát, null nếu hiệu ứng chưa nạp xong. */
+  private playOnce(
+    key: string,
+    x: number,
+    y: number,
+    size: number,
+    angle?: number,
+  ): Phaser.GameObjects.Sprite | null {
+    if (!this.anims.exists(key)) return null;
     const s = this.oneShots[this.oneShotNext];
     this.oneShotNext = (this.oneShotNext + 1) % ONE_SHOT_POOL;
-    if (!s) return;
+    if (!s) return null;
+    this.selfShots.delete(s);
     s.setVisible(true).setPosition(x, y);
     this.startFx(s, key, size, angle);
+    return s;
   }
 
   private startFx(s: Phaser.GameObjects.Sprite, key: string, radius: number, angle?: number): void {
@@ -1267,6 +1279,14 @@ export class RunScene extends Phaser.Scene {
       const key = this.fxKeyByIndex[kind];
       if (key) this.playOnce(key, x, y, Math.max(12, size));
     });
+    w.selfFx.drain((kind, x, y, size) => {
+      const key = this.fxKeyByIndex[kind];
+      const s = key ? this.playOnce(key, x, y, size) : null;
+      if (s) this.selfShots.add(s);
+    });
+    for (const s of this.selfShots)
+      if (s.visible) s.setPosition(w.px, w.py);
+      else this.selfShots.delete(s);
 
     // Số sát thương: bay lên rồi tắt, tối đa maxDamageNumbers cái cùng lúc.
     w.damageNumbers.drain((x, y, value, crit) => {

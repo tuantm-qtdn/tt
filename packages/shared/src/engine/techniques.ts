@@ -3,7 +3,9 @@ import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import type {
   ElementId,
   GearStat,
+  ProcAct,
   SecretEffect,
+  TechniqueProc,
   Technique,
   TechniqueKind,
 } from "../data/schema.ts";
@@ -22,6 +24,12 @@ export type ResolvedSecret =
   | Exclude<SecretEffect, { kind: "passive" }>
   | { readonly kind: "passive"; readonly passive: string; readonly level: number };
 
+/** Proc đã nhân theo phẩm và tầng. */
+export type ResolvedProc = TechniqueProc & {
+  readonly techniqueId: string;
+  readonly element: ElementId;
+};
+
 export interface TechniqueEffects {
   readonly stats: Partial<Record<GearStat, number>>;
   /** % tu vi nhận sau trận. */
@@ -35,6 +43,7 @@ export interface TechniqueEffects {
   /** Thần thông của công pháp phụ tu, vào bảng lên cấp. */
   readonly poolSkills: readonly string[];
   readonly secrets: readonly ResolvedSecret[];
+  readonly procs: readonly ResolvedProc[];
 }
 
 /** Bí tịch nằm trong kho chồng (stacks) với mã `bi-tich-<mã công pháp>`. */
@@ -144,6 +153,21 @@ function resolveSecret(s: SecretEffect, mult: number, layer: number): ResolvedSe
   }
 }
 
+/**
+ * Phẩm và tầng nhân thẳng vào chỉ số tới 11 lần, quá tay với khiên, hồi máu và tốc độ, nên proc chỉ
+ * hưởng một phần tư mức tăng đó.
+ */
+const PROC_SHARE = 0.25;
+
+function resolveProc(t: Technique, proc: TechniqueProc, mult: number): ResolvedProc {
+  const k = 1 + (mult - 1) * PROC_SHARE;
+  const acts = proc.acts.map((a): ProcAct => {
+    if ("damage" in a) return { ...a, damage: r2(a.damage * k) };
+    return "pct" in a ? { ...a, pct: r2(a.pct * k) } : a;
+  });
+  return { ...proc, acts, techniqueId: t.id, element: t.element };
+}
+
 /** Tổng hiệu ứng các công pháp đang lắp (mục 1.6). Công kích đứng đầu danh sách là chủ tu. */
 export function techniqueEffects(
   equipped: readonly EquippedTechnique[],
@@ -156,6 +180,7 @@ export function techniqueEffects(
   let favoredElement: ElementId | null = null;
   const poolSkills: string[] = [];
   const secrets: ResolvedSecret[] = [];
+  const procs: ResolvedProc[] = [];
   let expPct = 0;
   for (const e of equipped) {
     const t: Technique | undefined = data.techniques.find((x) => x.id === e.techniqueId);
@@ -174,6 +199,7 @@ export function techniqueEffects(
       else poolSkills.push(t.skill);
     }
     if (t.secret) secrets.push(resolveSecret(t.secret, mult, e.layer));
+    if (t.proc) procs.push(resolveProc(t, t.proc, mult));
   }
-  return { stats, expPct, elementDamage, startSkills, favoredElement, poolSkills, secrets };
+  return { stats, expPct, elementDamage, startSkills, favoredElement, poolSkills, secrets, procs };
 }
