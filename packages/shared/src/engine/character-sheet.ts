@@ -5,7 +5,7 @@ import type { Character, GearSlot } from "../data/schema.ts";
 import { carriedPets } from "./pets.ts";
 import { characterRow } from "./characters.ts";
 import { wornTechniques } from "./techniques.ts";
-import { SET_TWO, setOf } from "./gear-sets.ts";
+import { SET_FOUR, SET_TWO, setOf } from "./gear-sets.ts";
 import { computeStats, type EquippedGear, type PlayerRunStats, type StatsInput } from "./stats.ts";
 
 type Player = NonNullable<GameState["player"]>;
@@ -211,13 +211,15 @@ export const powerWith = (
 ): number => finalOf(player, characterId, gear, data).power;
 
 /** Số món mỗi ô giữ lại khi dò các bộ, ngoài món tốt nhất của từng bộ. */
-const SHORTLIST = 3;
+const SHORTLIST = 2;
+/** Số cách ghép bộ hứa hẹn nhất được dò tiếp từng ô. */
+const TRIES = 2;
 
 /**
  * Cách mặc có điểm cao nhất tìm được, bắt đầu từ `worn`. Đổi từng ô thì không bao giờ thấy hiệu ứng
  * bộ (món thứ nhất của bộ chưa cho gì), nên thử thêm: mặc sẵn 2 hoặc 4 món tốt nhất của từng bộ và
- * từng cặp bộ rồi mới đổi từng ô. Luôn dừng vì điểm chỉ tăng; kết quả không còn chỗ nào hàm này tự
- * tìm được cách tốt hơn, nên gọi lại trên kết quả thì trả đúng nó.
+ * từng cặp bộ, rồi đổi từng ô ở vài cách điểm cao nhất. Luôn dừng vì điểm chỉ tăng; gọi lại trên kết
+ * quả thì trả đúng nó.
  */
 export function bestLoadout<T extends { readonly slot: GearSlot; readonly templateId: string }>(
   worn: readonly T[],
@@ -257,7 +259,7 @@ export function bestLoadout<T extends { readonly slot: GearSlot; readonly templa
     const from = top;
     // Xếp món trong từng ô theo điểm khi mặc thử vào cách tốt nhất hiện có.
     const short = new Map<GearSlot, T[]>();
-    const pieces = new Map<string, T[]>();
+    const pieces = new Map<string, { item: T; s: number }[]>();
     for (const [slot, list] of bySlot) {
       const ranked = list
         .map((item) => ({
@@ -267,24 +269,35 @@ export function bestLoadout<T extends { readonly slot: GearSlot; readonly templa
         }))
         .sort((a, b) => b.s - a.s);
       const seen = new Set<string>();
-      short.set(
-        slot,
-        ranked
-          .filter(({ item, set }, i) => {
-            const first = set !== null && !seen.has(set.id);
-            if (set && first) {
-              seen.add(set.id);
-              pieces.set(set.id, [...(pieces.get(set.id) ?? []), item]);
-            }
-            return first || i < SHORTLIST;
-          })
-          .map((x) => x.item),
-      );
+      const kept: T[] = [];
+      ranked.forEach(({ item, s, set }, i) => {
+        const first = set !== null && !seen.has(set.id);
+        if (set && first) {
+          seen.add(set.id);
+          pieces.set(set.id, [...(pieces.get(set.id) ?? []), { item, s }]);
+        }
+        if (first || i < SHORTLIST) kept.push(item);
+      });
+      short.set(slot, kept);
     }
-    const sets = [...pieces.values()].filter((p) => p.length >= SET_TWO);
-    const tries = sets.flatMap((a) => [a, ...sets.filter((b) => b !== a).map((b) => [...a, ...b])]);
-    for (const t of tries) {
-      const got = climb(t.reduce(swap, from.gear), short);
+    const groups = [...pieces].flatMap(([id, list]) => {
+      const best = list.sort((a, b) => b.s - a.s).map((x) => x.item);
+      return [SET_TWO, SET_FOUR]
+        .filter((n) => best.length >= n)
+        .map((n) => ({ id, items: best.slice(0, n) }));
+    });
+    const starts = groups
+      .flatMap((a) => [
+        a.items,
+        ...groups.filter((b) => b.id !== a.id).map((b) => [...a.items, ...b.items]),
+      ])
+      .map((list) => {
+        const gear = list.reduce<T[]>((g, item) => swap(g, item), from.gear);
+        return { gear, s: score(gear) };
+      })
+      .sort((a, b) => b.s - a.s);
+    for (const t of starts.slice(0, TRIES)) {
+      const got = climb(t.gear, short);
       if (got.best > top.best) top = got;
     }
     if (top === from) return from.gear;

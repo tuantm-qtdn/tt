@@ -24,7 +24,7 @@ function actText(a: ProcAct): string {
     case "blast":
     case "strike": {
       const parts = [
-        a.damage > 0 ? `gây ${Math.round(a.damage * 100)}% công` : "",
+        a.damage > 0 ? `gây ${num(a.damage * 100)}% công` : "",
         a.slowPct > 0 ? `làm chậm ${a.slowPct}%` : "",
         a.do === "blast" && a.stunSec > 0 ? `choáng ${num(a.stunSec)} giây` : "",
       ].filter(Boolean);

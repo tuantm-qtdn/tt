@@ -59,6 +59,7 @@ type Gear = EquippedGear & {
 
 /** Món của bộ kém đồ mới quá ngần này cấp thì không giữ nữa (hai giới). */
 const SPARE_LEVELS = 11;
+const SPARE_COPIES = 2;
 const tierOf = (g: Gear): number => QUALITIES.find((q) => q.id === g.quality)?.tier ?? 0;
 
 /** Hồ sơ người chơi rút gọn: đủ để đi hết vòng trận → thưởng → nâng cấp mà không cần server. */
@@ -325,7 +326,13 @@ export class Profile {
     const score = (gear: readonly Gear[]) =>
       power(this.stats({ gear: gear.map((g) => ({ ...g, enhanceLevel: 0 })) }));
     let best: readonly Gear[] = [...worn.filter((g) => g.slot !== it.slot), next];
-    if (setOf(it.templateId, GAME_DATA))
+    // Kém hẳn món cùng mẫu đang có thì khỏi dò.
+    const beaten = [...worn, ...this.spare].some(
+      (g) =>
+        g.templateId === it.templateId && tierOf(g) > tierOf(next) && g.itemLevel >= it.itemLevel,
+    );
+    if (beaten) best = worn;
+    else if (setOf(it.templateId, GAME_DATA))
       best = bestLoadout(worn, [...worn, ...this.spare, next], score, GAME_DATA);
     else if (score(best) <= score(worn)) best = worn;
 
@@ -333,17 +340,13 @@ export class Profile {
     this.gear.clear();
     for (const g of best) this.gear.set(g.slot, g);
     this.spare = [];
+    // Mỗi món của bộ chỉ giữ hai cái tốt nhất, như người chơi dọn túi.
+    rest.sort((a, b) => tierOf(b) - tierOf(a) || b.itemLevel - a.itemLevel);
     for (const g of rest) {
       const keep =
         setOf(g.templateId, GAME_DATA) !== null &&
         g.itemLevel > it.itemLevel - SPARE_LEVELS &&
-        !rest.some(
-          (o) =>
-            o !== g &&
-            o.templateId === g.templateId &&
-            tierOf(o) >= tierOf(g) &&
-            o.itemLevel > g.itemLevel,
-        );
+        this.spare.filter((o) => o.templateId === g.templateId).length < SPARE_COPIES;
       if (keep) this.spare.push(g);
       else this.iron += salvageYield(g.quality, g.enhanceLevel);
     }
