@@ -146,7 +146,8 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     expect(run.stats.expPct).toBeGreaterThan(0);
     expect(run.stats.elementDamage.hoa).toBeGreaterThan(0);
 
-    const root = (await state()).spiritRoot.elements.length;
+    const root = (await state()).characters.find((c: { id: string }) => c.id === "kiem-tu")
+      .spiritRoot.elements.length;
     const zone = GAME_DATA.zones.find((z) => z.id === "thanh-van-son")!;
     const [row] = await database.db.select().from(runs).where(eq(runs.id, run.id));
     const plain = computeRunRewards(Rng.fromSeed(row!.rewardSeed), victory, {

@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  CHARACTERS,
   REALMS,
   Rng,
   SPIRIT_ROOT_WEIGHTS,
   gainCultivation,
+  CHARACTERS,
+  characterElement,
+  ELEMENTS,
+  inheritSpiritRoot,
   rollSpiritRoot,
+  rootDamagePct,
   spiritRootInfo,
 } from "../src/index.ts";
 
@@ -34,6 +38,31 @@ describe("cảnh giới", () => {
 });
 
 describe("linh căn", () => {
+  it("hợp hay xung với hệ tu sĩ: cùng hệ +10, sinh ra +5, khắc -5, ngũ linh căn luôn +10", () => {
+    const own = (e: string) => rootDamagePct([e as never], "kim");
+    expect(["kim", "moc", "thuy", "hoa", "tho"].map(own)).toEqual([10, 0, 0, -5, 5]);
+    expect(rootDamagePct(["kim", "hoa"], "kim")).toBe(5);
+    const all = ELEMENTS.map((e) => e.id);
+    for (const e of all) expect(rootDamagePct(all, e)).toBe(10);
+  });
+
+  it("chuyển từ linh căn chung: giữ số hệ, có hệ của tu sĩ, không ai bị trừ thêm", () => {
+    const rng = Rng.fromSeed("chuyen");
+    for (let i = 0; i < 200; i++) {
+      const shared = rollSpiritRoot(rng);
+      for (const c of CHARACTERS) {
+        const own = characterElement(c);
+        const mine = inheritSpiritRoot(shared, own).elements;
+        expect(mine).toHaveLength(shared.elements.length);
+        expect(mine).toContain(own);
+        expect(rootDamagePct(mine, own)).toBeGreaterThanOrEqual(
+          rootDamagePct(shared.elements, own),
+        );
+      }
+    }
+    expect(inheritSpiritRoot({ elements: ["kim"] }, "hoa").elements).toEqual(["hoa"]);
+  });
+
   it("cùng seed ra cùng linh căn", () => {
     expect(rollSpiritRoot(Rng.fromSeed("a"))).toEqual(rollSpiritRoot(Rng.fromSeed("a")));
   });

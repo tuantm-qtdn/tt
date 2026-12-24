@@ -5,7 +5,6 @@ import { nextRun } from "./last-run.ts";
 const { player } = GameState.parse({
   player: {
     name: "Vân Tiêu",
-    spiritRoot: { elements: ["kim"], rerollsLeft: 0 },
     pillToxicity: 0,
     version: 1,
     currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },

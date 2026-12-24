@@ -1,4 +1,11 @@
-import { GAME_DATA, QUALITIES, type QualityId, type UsePillResult } from "@tt/shared";
+import {
+  ELEMENTS,
+  GAME_DATA,
+  QUALITIES,
+  type QualityId,
+  spiritRootInfo,
+  type UsePillResult,
+} from "@tt/shared";
 import { useState } from "react";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { useSelectedRow } from "../app/selected-character.ts";
@@ -17,7 +24,7 @@ function resultText(r: UsePillResult): string {
     return `Tu vi +${r.cultivationExp.toLocaleString("vi-VN")}${r.atBottleneck ? " (đã chạm bình cảnh)" : ""}. Đan độc ${r.toxicity}.`;
   if (r.kind === "buff") return `Buff có hiệu lực ${r.buff?.runsLeft ?? 0} trận kế tiếp.`;
   if (r.kind === "cleanse") return "Tâm ma đã tan.";
-  return "Linh căn đã đổi.";
+  return `Linh căn mới: ${spiritRootInfo({ elements: r.spiritRoot ?? [] }).name} (${(r.spiritRoot ?? []).map((id) => ELEMENTS.find((e) => e.id === id)?.name).join(", ")}).`;
 }
 
 /** Hai mục Đan dược (dùng đan) và Thảo dược trong Hành trang. */
@@ -80,7 +87,8 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
       ) : null}
       {pills.length > 0 ? (
         <p className="m-0 text-lg text-muted">
-          Tu vi đan cộng cho {GAME_DATA.characters.find((c) => c.id === me.id)?.name}.
+          Tu vi đan và Tẩy Tủy Đan dùng cho {GAME_DATA.characters.find((c) => c.id === me.id)?.name}
+          .
         </p>
       ) : null}
       {pills.length === 0 ? (

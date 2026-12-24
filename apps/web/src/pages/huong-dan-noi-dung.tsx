@@ -27,6 +27,7 @@ import {
   RUN_RULES,
   SPEED_PER_TIER,
   WAVE_CURVE,
+  ROOT_AFFINITY,
   SPIRIT_ROOTS,
   TECHNIQUE_GRADES,
   TECHNIQUE_KINDS,
@@ -72,8 +73,8 @@ function BatDau() {
   return (
     <List ordered>
       <li>
-        Xem linh căn ở <B>Động phủ</B>. Càng ít hệ thì tu vi càng nhanh. Chưa ưng thì roll lại, chỉ
-        được trước trận đầu tiên.
+        Xem linh căn của tu sĩ ở <B>Động phủ</B>. Càng ít hệ thì tu vi càng nhanh, trùng hệ tu sĩ
+        thì đánh đau hơn. Chưa ưng thì roll lại, chỉ được trước trận đầu của tu sĩ đó.
       </li>
       <li>
         Bấm <B>Vào trận</B>, chọn {GAME_DATA.zones[0]?.name} và một tu sĩ.
@@ -231,9 +232,9 @@ function CanhGioi() {
   return (
     <>
       <P>
-        <B>Mỗi tu sĩ tu luyện riêng:</B> cảnh giới, tu vi, Đạo chủng, công pháp đang lắp và giới vào
-        được đều của riêng từng người. Tu sĩ mới bắt đầu từ {REALMS[0]?.name}. Linh căn, linh mạch,
-        linh thạch, kho đồ, đan và công pháp đã học thì dùng chung.
+        <B>Mỗi tu sĩ tu luyện riêng:</B> cảnh giới, tu vi, linh căn, Đạo chủng, công pháp đang lắp
+        và giới vào được đều của riêng từng người. Tu sĩ mới bắt đầu từ {REALMS[0]?.name}. Linh
+        mạch, linh thạch, kho đồ, đan và công pháp đã học thì dùng chung.
       </P>
       <P>
         <B>Tu vi</B> nhận sau mỗi trận theo thời gian sống, số tinh anh, boss và cấp giới. Đủ tu vi
@@ -242,6 +243,13 @@ function CanhGioi() {
       <P>
         <B>Linh căn</B> nhân tu vi nhận được:{" "}
         {SPIRIT_ROOTS.map((r) => `${r.name} ×${num(r.cultivationMultiplier)}`).join(", ")}.
+      </P>
+      <P>
+        <B>Linh căn hợp hệ:</B> mỗi hệ trong linh căn cùng hệ với tu sĩ thì cộng hưởng, sát thương +
+        {ROOT_AFFINITY.same.damagePct}%; sinh ra hệ tu sĩ (tương sinh) thì +
+        {ROOT_AFFINITY.generates.damagePct}%; khắc hệ tu sĩ (xung đột) thì −
+        {-ROOT_AFFINITY.counters.damagePct}%. Nhiều hệ thì cộng dồn. Kim sinh Thủy, Thủy sinh Mộc,
+        Mộc sinh Hỏa, Hỏa sinh Thổ, Thổ sinh Kim.
       </P>
       <P>
         <B>Độ kiếp</B> cần khi sang đại cảnh giới mới. Lúc tu vi đầy, phần dư sẽ mất, nên hãy luyện
@@ -352,7 +360,8 @@ function CongPhap() {
         thành thục dừng, vẫn nâng phẩm được bằng bí tịch phẩm cao hơn.
       </P>
       <P>
-        Công pháp cùng hệ với linh căn mạnh thêm {pct(t.sameElementBonus)}, nên ưu tiên học trước.
+        Công pháp cùng hệ với linh căn của tu sĩ mạnh thêm {pct(t.sameElementBonus)}, nên ưu tiên
+        học trước.
       </P>
     </>
   );
@@ -381,7 +390,7 @@ function LuyenDan() {
           <B>Buff đan:</B> tăng sức cho một hai trận kế tiếp. Uống trước khi đánh giới khó.
         </li>
         <li>
-          <B>Tẩy Tủy Đan:</B> roll lại linh căn.
+          <B>Tẩy Tủy Đan:</B> roll lại linh căn của tu sĩ uống.
         </li>
       </List>
       <P>

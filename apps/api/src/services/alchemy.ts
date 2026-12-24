@@ -16,8 +16,6 @@ import {
   type QualityId,
   REALMS,
   Rng,
-  rollSpiritRoot,
-  StoredSpiritRoot,
   type UsePillRequest,
   type UsePillResult,
 } from "@tt/shared";
@@ -27,6 +25,7 @@ import { buffs, eventLog, players, stacks } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { listFurnaces } from "./furnaces.ts";
+import { newSpiritRoot, spiritRootOf } from "./spirit-root.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
@@ -223,13 +222,14 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
         .where(eq(players.id, p.id));
       result = { ...base, kind: "cleanse" };
     } else {
-      const root = StoredSpiritRoot.parse(p.spiritRoot);
-      const rolled = rollSpiritRoot(Rng.fromSeed(seed));
+      const root = spiritRootOf(c, p);
+      const { elements } = newSpiritRoot(seed, req.characterId);
+      await updateCharacter(tx, p.id, req.characterId, { spiritRoot: { ...root, elements } });
       await tx
         .update(players)
-        .set({ spiritRoot: { ...root, elements: rolled.elements }, version: p.version + 1 })
+        .set({ version: p.version + 1 })
         .where(eq(players.id, p.id));
-      result = { ...base, kind: "reroot", spiritRoot: [...rolled.elements] };
+      result = { ...base, kind: "reroot", spiritRoot: elements };
     }
     await tx.insert(eventLog).values({
       playerId: p.id,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bestUpgrades,
   characterSheet,
+  type ElementId,
   GAME_DATA,
   GameState,
   gearWith,
@@ -14,7 +15,6 @@ import {
 const player = GameState.parse({
   player: {
     name: "Vân Tiêu",
-    spiritRoot: { elements: ["kim"], rerollsLeft: 0 },
     pillToxicity: 0,
     version: 1,
     currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
@@ -25,6 +25,7 @@ const player = GameState.parse({
       cultivationExp: 0,
       techniques: ["canh-kim-quyet"],
       masteryExp: 0,
+      spiritRoot: { elements: ["kim"], rerollsLeft: 0 },
     })),
     zones: [],
     activeRun: null,
@@ -58,6 +59,23 @@ describe("bảng chỉ số tu sĩ", () => {
           `${c.id} ${k}`,
         ).toBeCloseTo(s.values[k], 5);
     }
+  });
+
+  it("linh căn có dòng riêng: cùng hệ thêm đúng 10% công, bị khắc thì trừ", () => {
+    const atk = (id: string, elements: ElementId[]) => {
+      const characters = player.characters.map((c) => ({
+        ...c,
+        techniques: [],
+        spiritRoot: { elements, rerollsLeft: 0 },
+      }));
+      const s = characterSheet({ ...player, characters }, id, [item("a")], GAME_DATA);
+      return { all: s.values.atk, root: s.sources.find((x) => x.source === "root")!.values.atk };
+    };
+    const plain = atk("kiem-tu", ["moc"]);
+    expect(plain.root).toBe(0);
+    expect(atk("kiem-tu", ["kim"]).all / plain.all).toBeCloseTo(1.1, 2);
+    expect(atk("kiem-tu", ["hoa"]).all / plain.all).toBeCloseTo(0.95, 2);
+    expect(atk("kiem-tu", ["hoa"]).root).toBeLessThan(0);
   });
 
   it("tính cả thiên phú: Thể tu nhiều sinh lực hơn 15%, Tâm ma trừ sát thương", () => {

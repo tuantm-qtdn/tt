@@ -17,7 +17,7 @@ export type CreatePlayerRequest = z.infer<typeof CreatePlayerRequest>;
 export const ResetRequest = CreatePlayerRequest;
 export type ResetRequest = z.infer<typeof ResetRequest>;
 
-/** Linh căn lưu trong players.spirit_root. */
+/** Linh căn của một tu sĩ, lưu trong characters.spirit_root. */
 export const StoredSpiritRoot = z.object({
   elements: z.array(ElementId).min(1).max(5),
   rerollsLeft: z.number().int().min(0),
@@ -32,7 +32,6 @@ export const GameState = z.object({
   player: z
     .object({
       name: z.string(),
-      spiritRoot: StoredSpiritRoot,
       pillToxicity: z.number().int().min(0),
       /** Kinh nghiệm Đan thuật (mục 1.7). */
       alchemyExp: z.number().int().min(0).default(0),
@@ -53,6 +52,8 @@ export const GameState = z.object({
           daoSeeds: z.array(Id).default([]),
           techniques: z.array(Id).default([]),
           masteryExp: z.number().min(0),
+          /** Null khi chưa mở khóa. Đã đánh trận thì rerollsLeft là 0. */
+          spiritRoot: StoredSpiritRoot.nullable().default(null),
           /** Huyệt đã mở trong Kinh mạch đồ. */
           meridians: z.array(Id).default([]),
           /** Thử thách Đạo tâm đã hoàn thành. */

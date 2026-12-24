@@ -38,7 +38,7 @@ export function pillEffectText(recipe: Recipe, quality: QualityId): string {
     case "cleanse":
       return `Xóa Tâm ma (${BREAKTHROUGH_RULES.heartDemon.damagePct}% sát thương) của một tu sĩ, phẩm nào cũng như nhau`;
     case "reroot":
-      return "Roll lại linh căn";
+      return "Roll lại linh căn của tu sĩ uống";
   }
 }
 

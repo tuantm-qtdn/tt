@@ -58,11 +58,14 @@ export function journalLine(e: JournalEntry): JournalLine | null {
   switch (e.type) {
     case "player.created":
       return {
-        text: `Nhập đạo với đạo hiệu ${str(p.name)}, linh căn ${elems(obj(p.spiritRoot).elements)}.`,
+        text: `Nhập đạo với đạo hiệu ${str(p.name)}${p.spiritRoot ? `, linh căn ${elems(obj(p.spiritRoot).elements)}` : ""}.`,
         tone: "gold",
       };
     case "player.spirit_root_rerolled":
-      return { text: `Tẩy linh căn: ${elems(p.from)} thành ${elems(p.to)}.`, tone: "text" };
+      return {
+        text: withName(p.characterId, `Tẩy linh căn: ${elems(p.from)} thành ${elems(p.to)}.`),
+        tone: "text",
+      };
     case "cultivation.breakthrough":
       return {
         text: withName(p.characterId, `Độ kiếp thành công, lên ${realm(p.realmAfter)}!`),
@@ -242,7 +245,10 @@ export function journalLine(e: JournalEntry): JournalLine | null {
     case "save.imported":
       return { text: "Đã nhập file save.", tone: "gold" };
     case "character.unlocked":
-      return { text: `${charName(p.characterId)} nhập môn.`, tone: "gold" };
+      return {
+        text: `${charName(p.characterId)} nhập môn${p.spiritRoot ? `, linh căn ${elems(p.spiritRoot)}` : ""}.`,
+        tone: "gold",
+      };
     default:
       return null;
   }

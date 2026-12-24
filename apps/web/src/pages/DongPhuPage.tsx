@@ -1,7 +1,6 @@
-import { GAME_DATA, type GameState, REALMS } from "@tt/shared";
+import { GAME_DATA, REALMS } from "@tt/shared";
 import { useState } from "react";
 import { Link } from "react-router";
-import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useStartRun } from "../api/start-run.ts";
 import { nextRun } from "../app/last-run.ts";
@@ -18,7 +17,7 @@ import { DoKiepPanel } from "./DoKiepPanel.tsx";
 import { AccountBanner } from "./TaiKhoan.tsx";
 import { HuongDanCard } from "./HuongDanPage.tsx";
 import { modeName } from "./mode-text.ts";
-import { RootView } from "./GateScreens.tsx";
+import { RerollRoot, RootView } from "../components/ui/SpiritRoot.tsx";
 import { assetUrl } from "../asset.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -27,6 +26,7 @@ const fmt = (n: number) => n.toLocaleString("vi-VN");
 /** Màn chính (mục 2.7): động phủ, tu vi và độ kiếp, lối tắt sang màn phụ, trận đang dở. */
 export function DongPhuPage() {
   const player = usePlayer();
+  const me = useSelectedRow(player);
   if (!player) return null;
   return (
     <div className="flex flex-col">
@@ -53,13 +53,13 @@ export function DongPhuPage() {
             </Link>
           ))}
         </nav>
-        <p className="absolute inset-x-0 bottom-0 m-0 bg-[#0a0d14cc] px-3 py-1.5 text-base">
-          <RootView elements={player.spiritRoot.elements} />
-        </p>
+        <div className="absolute inset-x-0 bottom-0 bg-[#0a0d14cc] px-3 py-1.5 text-base">
+          <RootView row={me} />
+        </div>
       </div>
       <div className="flex flex-col gap-3 p-3">
         <AccountBanner />
-        <RerollRoot player={player} />
+        <RerollRoot key={me.id} row={me} />
         <HuongDanCard />
         <Cultivation player={player} />
         <QuickRun player={player} />
@@ -139,33 +139,6 @@ function Badge({ count }: { count: number }) {
     <span className="absolute -right-1 -top-1 min-w-5 bg-cinnabar px-1 text-center text-lg leading-5 text-[#fff4d6]">
       {count}
     </span>
-  );
-}
-
-function RerollRoot({ player }: { player: Player }) {
-  const { setState } = useGame();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // Chỉ roll lại được trước trận đầu tiên.
-  if (player.spiritRoot.rerollsLeft <= 0 || player.zones.length > 0 || player.activeRun)
-    return null;
-  return (
-    <div className="mt-1 flex items-center gap-2">
-      <Button
-        disabled={busy}
-        onClick={() => {
-          setBusy(true);
-          setError(null);
-          api<GameState>("POST", "/player/spirit-root/reroll")
-            .then(setState)
-            .catch((e: unknown) => setError(errText(e)))
-            .finally(() => setBusy(false));
-        }}
-      >
-        Roll lại linh căn ({player.spiritRoot.rerollsLeft})
-      </Button>
-      {error ? <span className="text-lg text-[#f87171]">{error}</span> : null}
-    </div>
   );
 }
 

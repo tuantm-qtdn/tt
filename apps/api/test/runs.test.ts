@@ -93,7 +93,8 @@ describe.skipIf(!DATABASE_URL)("trận qua server", () => {
     const [row] = await database.db.select().from(runs).where(eq(runs.id, run.id));
     const expected = computeRunRewards(Rng.fromSeed(row!.rewardSeed), dead, {
       zone: GAME_DATA.zones[0]!,
-      spiritRootElements: before.spiritRoot.elements.length,
+      spiritRootElements: before.characters.find((c: { id: string }) => c.id === "kiem-tu")
+        .spiritRoot.elements.length,
       cultivationBonus: 0,
     });
     const first = await call("POST", `/runs/${run.id}/finish`, { result: dead });
@@ -133,8 +134,15 @@ describe.skipIf(!DATABASE_URL)("trận qua server", () => {
     ]);
   });
 
-  it("đã vào trận thì không roll lại linh căn được", async () => {
-    const res = await call("POST", "/player/spirit-root/reroll");
+  it("đã vào trận thì không roll lại linh căn được, tu sĩ chưa đánh thì vẫn được", async () => {
+    const left = (p: { characters: { id: string; spiritRoot: { rerollsLeft: number } }[] }) =>
+      ["kiem-tu", "hoa-phap-tu"].map(
+        (id) => p.characters.find((c) => c.id === id)?.spiritRoot.rerollsLeft,
+      );
+    expect(left(await state())).toEqual([0, 3]);
+    expect((await call("POST", "/characters/hoa-phap-tu/spirit-root/reroll")).statusCode).toBe(200);
+    expect(left(await state())).toEqual([0, 2]);
+    const res = await call("POST", "/characters/kiem-tu/spirit-root/reroll");
     expect(res.json()).toMatchObject({ error: { code: "SPIRIT_ROOT_LOCKED" } });
   });
 
