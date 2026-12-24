@@ -58,11 +58,11 @@ describe("bảng chỉ số tu sĩ", () => {
     }
   });
 
-  it("tính cả thiên phú: Thể tu nhiều sinh lực hơn 30%, Tâm ma trừ sát thương", () => {
+  it("tính cả thiên phú: Thể tu nhiều sinh lực hơn 15%, Tâm ma trừ sát thương", () => {
     const kiem = characterSheet(player, "kiem-tu", [], GAME_DATA).values;
     const the = characterSheet(player, "the-tu", [], GAME_DATA).values;
-    // Bậc Linh +10% rồi tới thiên phú +30%.
-    expect(the.hp).toBe(Math.round(Math.round(kiem.hp * 1.1) * 1.3));
+    // Bậc Linh +10% rồi tới thiên phú +15%.
+    expect(the.hp).toBe(Math.round(Math.round(kiem.hp * 1.1) * 1.15));
     expect(kiem.might).toBe(-20);
   });
 

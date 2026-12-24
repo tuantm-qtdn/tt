@@ -34,8 +34,6 @@ import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
 export function VaoTranPage() {
   const player = usePlayer();
   const { items } = useInventory();
-  const run = useStartRun();
-  const { busy, error, setError } = run;
   // Mở màn là có sẵn giới, độ khó, chế độ của trận trước.
   const [last] = useState(readLastRun);
   const [params] = useSearchParams();
@@ -46,6 +44,9 @@ export function VaoTranPage() {
   const me = useSelectedRow(player);
   const characterId = me.id;
   const summary = useSheet(player, characterId, items);
+  const { start: startRun, busy, error: startError } = useStartRun();
+  const [dailyError, setDailyError] = useState<string | null>(null);
+  const error = startError ?? dailyError;
   const [mode, setMode] = useState<RunMode>(
     // Leo xong một lượt thì quay lại đúng chế độ tháp.
     params.get("mode") === "leo-thap"
@@ -68,8 +69,8 @@ export function VaoTranPage() {
     if (mode !== "ngay" || daily) return;
     api<DailyView>("GET", "/daily")
       .then(setDaily)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, [mode, daily, setError]);
+      .catch((e: unknown) => setDailyError(e instanceof Error ? e.message : String(e)));
+  }, [mode, daily]);
 
   if (!player) return null;
   const cleared = (id: string) =>
@@ -86,7 +87,7 @@ export function VaoTranPage() {
         : mode === "leo-thap"
           ? { zoneId: towerZone, characterId, mode }
           : { zoneId, characterId, mode: runMode, ...(mode === "tu-tao" ? { custom } : {}) };
-    run.start(body);
+    void startRun(body);
   };
 
   const pickZone = (id: string) => {

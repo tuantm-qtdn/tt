@@ -3,6 +3,7 @@ import {
   GAME_DATA,
   type RunOutcome,
   type RunResult,
+  TEMPOS,
   towerFloorNo,
   towerStage,
 } from "@tt/shared";
@@ -10,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame } from "../api/game.tsx";
+import { savedTempo, saveTempo } from "../app/tempo-choice.ts";
 import { audio } from "../audio/audio.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
@@ -20,10 +22,12 @@ import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
 import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
 import type { RunSceneOptions } from "../game/RunScene.ts";
-import { newLog, Recorder, replay } from "../game/sim/replay.ts";
+import { Cmd, newLog, Recorder, replay } from "../game/sim/replay.ts";
 import { World } from "../game/sim/world.ts";
 import { GUIDE, GuideSections } from "./huong-dan-noi-dung.tsx";
 import { LevelUpPanel } from "./LevelUpPanel.tsx";
+import { tempoText } from "./mode-text.ts";
+import { PauseLoadout } from "./PauseLoadout.tsx";
 import { RunSummary, type ServerSubmit } from "./RunSummary.tsx";
 
 const fmtTime = (sec: number) => {
@@ -72,7 +76,13 @@ export function RunPage() {
   // Chốt trận lúc mở màn: hết trận thì server xóa activeRun, nhưng màn tổng kết phải ở lại.
   const [run, setRun] = useState<ActiveRun | null | undefined>(undefined);
   useEffect(() => {
-    if (run !== undefined || status.kind === "loading") return;
+    if (status.kind === "loading") return;
+    if (run !== undefined) {
+      // "Chơi lại ngay" tạo trận mới khi vẫn ở màn này.
+      const next = status.kind === "ready" ? status.player?.activeRun : null;
+      if (run && next && next.id !== run.id) setRun(next);
+      return;
+    }
     setRun(
       status.kind === "ready" && !query().has("practice")
         ? (status.player?.activeRun ?? null)
@@ -80,7 +90,7 @@ export function RunPage() {
     );
   }, [run, status]);
   if (run === undefined) return <Loading />;
-  return <RunScreen run={run} />;
+  return <RunScreen key={run?.id} run={run} />;
 }
 
 const FALL_MS = 900;
@@ -187,10 +197,11 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
               viewH,
               ...(run ? { stats: run.stats, rules: run.rules } : {}),
             };
-            return {
-              world: new World(start),
-              recorder: run ? new Recorder(newLog(run.id, start)) : null,
-            };
+            const world = new World(start);
+            const recorder = run ? new Recorder(newLog(run.id, start)) : null;
+            const tempo = savedTempo();
+            if (world.setTempo(tempo)) recorder?.cmd(0, Cmd.Tempo, tempo);
+            return { world, recorder };
           },
           ...(run ? { persist: (log) => void saveRunLog(log) } : {}),
           herbDrops: run !== null && (run.rules?.rewardMult ?? 1) > 0,
@@ -217,6 +228,13 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   }, [hintOver]);
 
   const cmd = () => bridgeRef.current.commands;
+  const pickTempo = (i: number) => {
+    const t = TEMPOS[i];
+    if (!t) return;
+    cmd()?.setTempo(i);
+    saveTempo(i);
+    setNotice(tempoText(t));
+  };
 
   return (
     <div className="relative h-full w-full select-none overflow-hidden touch-none">
@@ -292,7 +310,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : null}
 
       {hint && hud && !hud.status && !hud.paused && !levelUp ? (
-        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-28 m-0 bg-panel/90 p-2 text-center text-xl">
+        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-40 m-0 bg-panel/90 p-2 text-center text-xl">
           Chạm giữ và kéo để di chuyển.
           <span className="block text-muted">Thần thông tự đánh. Nhặt linh khí để lên cấp.</span>
         </p>
@@ -308,14 +326,18 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : null}
 
       {hud && !hud.status && !hud.paused && !levelUp ? (
-        <button
-          type="button"
-          aria-label="Tạm dừng"
-          onClick={() => cmd()?.pause()}
-          className="px-frame absolute right-2 top-14 grid h-11 w-11 place-items-center bg-panel/80"
-        >
-          <PixelIcon name="pause" />
-        </button>
+        // Góc dưới bên phải: vừa tầm ngón cái khi cầm máy dọc.
+        <div className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] right-2 flex flex-col gap-2">
+          <TempoButton hud={hud} onPick={pickTempo} />
+          <button
+            type="button"
+            aria-label="Tạm dừng"
+            onClick={() => cmd()?.pause()}
+            className="px-frame grid size-14 place-items-center bg-panel/80"
+          >
+            <PixelIcon name="pause" />
+          </button>
+        </div>
       ) : null}
 
       {hud?.paused && !hud.status ? (
@@ -323,6 +345,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <Button variant="primary" onClick={() => cmd()?.resume()}>
             Tiếp tục
           </Button>
+          <PauseLoadout own={hud} />
           <AudioToggles />
           <Button onClick={() => setGuide(true)}>Hướng dẫn</Button>
           <Button onClick={() => cmd()?.retreat()}>Rút lui</Button>
@@ -350,7 +373,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         />
       ) : null}
 
-      {hud && !hud.status && !levelUp ? <OwnedSkills hud={hud} /> : null}
+      {hud && !hud.status && !hud.paused && !levelUp ? <OwnedSkills hud={hud} /> : null}
 
       {showDev && hud && !hud.status && !hud.paused && !levelUp ? (
         <div className="absolute inset-x-2 bottom-24 flex flex-wrap gap-1 text-base">
@@ -371,6 +394,24 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Bấm để đổi vòng ×1, ×1,5, ×2. Tới boss thì tốc độ về ×1 nên nút mờ đi. */
+function TempoButton({ hud, onPick }: { hud: HudSnapshot; onPick: (i: number) => void }) {
+  const label = `×${(TEMPOS[hud.tempo]?.rate ?? 1).toLocaleString("vi-VN")}`;
+  return (
+    <button
+      type="button"
+      aria-label={hud.tempoHeld ? "Tốc độ ×1 khi đánh boss" : `Tốc độ ${label}`}
+      disabled={hud.tempoHeld}
+      onClick={() => onPick((hud.tempo + 1) % TEMPOS.length)}
+      className={`px-frame grid size-14 place-items-center bg-panel/80 text-2xl leading-none disabled:opacity-50 ${
+        hud.tempo > 0 && !hud.tempoHeld ? "text-gold [--px-c:var(--color-gold)]" : "text-text"
+      }`}
+    >
+      {hud.tempoHeld ? "×1" : label}
+    </button>
   );
 }
 
@@ -398,7 +439,7 @@ function OwnedSkills({ hud }: { hud: HudSnapshot }) {
 
 function Overlay({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="absolute inset-0 grid place-items-center bg-black/60 p-6">
+    <div className="absolute inset-0 grid place-items-center-safe overflow-y-auto bg-black/60 p-4">
       <div className="px-frame flex w-full max-w-xs flex-col gap-3 bg-panel p-4">
         <h2 className="m-0 text-3xl text-gold">{title}</h2>
         {children}

@@ -113,7 +113,12 @@ function QuickRun({ player }: { player: Player }) {
   const zone = GAME_DATA.zones.find((z) => z.id === next.zoneId)?.name;
   return (
     <div className="flex flex-col gap-1">
-      <Button variant="danger" className="min-h-13" disabled={busy} onClick={() => start(next)}>
+      <Button
+        variant="danger"
+        className="min-h-13"
+        disabled={busy}
+        onClick={() => void start(next)}
+      >
         Đánh tiếp: {next.mode === "leo-thap" ? "Leo tháp" : `${zone} · ${modeName(next.mode)}`}
       </Button>
       {error ? (

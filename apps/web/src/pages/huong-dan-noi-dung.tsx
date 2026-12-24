@@ -25,6 +25,7 @@ import {
   SPIRIT_ROOTS,
   TECHNIQUE_KINDS,
   TECHNIQUE_RULES,
+  TEMPOS,
   ZONE_LADDER,
   TRIBULATION_PILLS,
 } from "@tt/shared";
@@ -33,6 +34,7 @@ import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { petTalentText } from "./pet-text.ts";
 import { MODES } from "./mode-text.ts";
 import { supportText } from "./pill-text.ts";
+import { tempoText } from "./mode-text.ts";
 
 /**
  * Nội dung hướng dẫn chơi. Số liệu, tên giới, chế độ và công thức lấy thẳng từ dữ liệu game, nên
@@ -108,7 +110,8 @@ function TrongTran() {
       <P>
         <B>Lên cấp:</B> nhặt linh khí yêu thú rơi ra. Mỗi cấp chọn 1 trong {r.levelUpChoices}. Mang
         tối đa {r.maxActiveSkills} thần thông và {r.maxPassiveSkills} bị động. “Làm mới” đổi cả
-        bảng, “Cấm” loại hẳn một thứ khỏi trận này.
+        bảng, “Cấm” loại hẳn một thứ khỏi trận này. Lựa chọn nào hợp kích được với thứ đang cầm thì
+        có nhãn vàng.
       </P>
       <P>
         <B>Đồ trên đất:</B> đan hồi {pct(r.drops.healFraction)} sinh lực, nam châm hút hết linh khí,
@@ -134,6 +137,16 @@ function TrongTran() {
       <P>
         <B>Boss</B> ra khi hết giờ. Bạn có {r.bossFightMaxSec / 60} phút để hạ, quá giờ tính là rút
         lui. Hạ xong nhớ nhặt rương thì trận mới thắng.
+      </P>
+      <P>
+        <B>Tốc độ:</B> nút ở góc dưới bên phải đổi giữa{" "}
+        {TEMPOS.map((t) => `×${num(t.rate)}`).join(", ")}. Yêu thú ra dày hơn và đi nhanh hơn nên
+        trận ngắn lại, còn chỉ số của bạn giữ nguyên.{" "}
+        {TEMPOS.slice(1)
+          .map((t) => tempoText(t))
+          .join(" ")}{" "}
+        Phần bù chỉ gỡ lại một phần nên vẫn khó hơn. Tới boss thì tốc độ về ×1. Thưởng theo yêu thú,
+        tinh anh, boss giữ nguyên; thưởng theo phút tính bằng phút thật.
       </P>
       <P>
         <B>Chết hoặc rút lui</B> vẫn giữ tu vi, linh thạch và đồ đã kiếm, chỉ mất thưởng phá đảo (
@@ -423,7 +436,7 @@ function MacKet() {
         nút sinh lực ở Linh mạch.
       </li>
       <li>
-        <B>Đánh không đau:</B> dồn vài thần thông lên cấp tối đa để dung hợp, thay vì cái nào cũng
+        <B>Đánh không đau:</B> dồn vài thần thông lên cấp tối đa để hợp kích, thay vì cái nào cũng
         nâng một ít. Để ý hệ khắc.
       </li>
       <li>
@@ -482,7 +495,7 @@ function LinhSung() {
 export const GUIDE: readonly GuideSection[] = [
   { id: "bat-dau", title: "Bắt đầu từ đâu", inRun: false, body: BatDau },
   { id: "trong-tran", title: "Trong trận", inRun: true, body: TrongTran },
-  { id: "dung-hop", title: "Dung hợp thần thông", inRun: true, body: DungHop },
+  { id: "dung-hop", title: "Hợp kích thần thông", inRun: true, body: DungHop },
   { id: "ngu-hanh", title: "Ngũ hành tương khắc", inRun: true, body: NguHanh },
   { id: "canh-gioi", title: "Tu vi và độ kiếp", inRun: false, body: CanhGioi },
   { id: "trang-bi", title: "Trang bị", inRun: false, body: TrangBi },
