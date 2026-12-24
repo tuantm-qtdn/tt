@@ -3,6 +3,7 @@ import { useState } from "react";
 import { MATCHUP_CLASS } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
+import { SkillLines } from "../components/ui/SkillLines.tsx";
 import { ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import type { LevelUpView } from "../game/bridge.ts";
 
@@ -55,7 +56,7 @@ export function LevelUpPanel({
               } else onChoose(i);
             }}
             disabled={banishing && c.kind === "fallback"}
-            className={`px-frame flex min-h-16 items-center gap-3 bg-panel p-2 text-left disabled:opacity-40 ${
+            className={`px-frame flex min-h-16 shrink-0 items-center gap-3 bg-panel p-2 text-left disabled:opacity-40 ${
               banishing ? "[--px-c:#f87171]" : c.level === 1 ? "[--px-c:var(--color-jade)]" : ""
             }`}
           >
@@ -77,7 +78,7 @@ export function LevelUpPanel({
               </span>
               <span className="flex flex-wrap items-center gap-x-1 text-base text-muted">
                 {el ? <SmallIcon icon={`he-${el.id}`} /> : null}
-                {KIND_LABEL[c.kind]}
+                {c.effect?.style ?? KIND_LABEL[c.kind]}
                 {el ? <span style={{ color: el.color }}>{el.name}</span> : null}
                 {m === "neutral" ? null : (
                   <span className={MATCHUP_CLASS[m]}>
@@ -87,6 +88,7 @@ export function LevelUpPanel({
                 {c.origin ? <span className="text-gold">◆ {c.origin}</span> : null}
               </span>
               <span className="text-lg leading-tight">{c.desc}</span>
+              {c.effect ? <SkillLines effect={c.effect} /> : null}
               {c.fusesWith ? (
                 <span className="flex items-center gap-1 text-lg leading-tight text-gold">
                   <SkillIcon skill={c.fusesWith} /> Hợp kích với {nameOf(c.fusesWith)}

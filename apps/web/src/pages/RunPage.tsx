@@ -21,7 +21,7 @@ import { enterWipe, EXIT_DARK_MS, EXIT_WIPE, Fx, preloadFx, Wipe } from "../comp
 import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
 import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
 import type { RunSceneOptions } from "../game/RunScene.ts";
@@ -30,6 +30,7 @@ import { World } from "../game/sim/world.ts";
 import { GUIDE, GuideSections } from "./huong-dan-noi-dung.tsx";
 import { LevelUpPanel } from "./LevelUpPanel.tsx";
 import { tempoText } from "./mode-text.ts";
+import { OwnedSkills, overSkill, useSkillPointer } from "./OwnedSkills.tsx";
 import { PauseLoadout } from "./PauseLoadout.tsx";
 import { RunSummary, type ServerSubmit } from "./RunSummary.tsx";
 
@@ -79,9 +80,6 @@ const markHintSeen = () => {
     // Trình duyệt chặn lưu trữ thì thôi, trận vẫn chơi được.
   }
 };
-
-const skillName = (id: string) =>
-  [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
 
 const query = () => new URLSearchParams(location.search);
 
@@ -278,8 +276,23 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     setNotice(tempoText(t));
   };
 
+  // Chạm một ô thần thông thì trận dừng để đọc; rê chuột chỉ hiện thông tin, trận vẫn chạy.
+  const [inspect, setInspect] = useState<string | null>(null);
+  const playing = hud !== null && !hud.status && !hud.paused && !levelUp;
+  const { hover, handlers } = useSkillPointer((id) => {
+    if (inspect !== null) setInspect(id);
+    else if (playing) {
+      cmd()?.pause();
+      setInspect(id);
+    }
+  });
+  const closeInspect = () => {
+    setInspect(null);
+    cmd()?.resume();
+  };
+
   return (
-    <div className="relative h-full w-full select-none overflow-hidden touch-none">
+    <div className="relative h-full w-full select-none overflow-hidden touch-none" {...handlers}>
       <div ref={host} className="absolute inset-0" />
 
       {hud ? (
@@ -402,7 +415,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         </div>
       ) : null}
 
-      {hud?.paused && !hud.status ? (
+      {hud?.paused && !hud.status && inspect === null ? (
         <Overlay title="Tạm dừng">
           <Button variant="primary" onClick={() => cmd()?.resume()}>
             Tiếp tục
@@ -410,7 +423,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <PauseLoadout own={hud} />
           <AudioToggles />
           <Button onClick={() => setGuide(true)}>Hướng dẫn</Button>
-          <Button onClick={() => cmd()?.retreat()}>Rút lui</Button>
+          <RetreatButton onRetreat={() => cmd()?.retreat()} saved={run !== null} />
         </Overlay>
       ) : null}
 
@@ -437,7 +450,26 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         />
       ) : null}
 
-      {hud && !hud.status && !hud.paused && !levelUp ? <OwnedSkills hud={hud} /> : null}
+      {inspect !== null ? (
+        <button
+          type="button"
+          aria-label="Đánh tiếp"
+          onClick={(e) => {
+            // Chạm sang ô khác thì đổi thông tin, chỗ còn lại thì đánh tiếp.
+            if (!overSkill(e)) closeInspect();
+          }}
+          className="absolute inset-0 flex justify-center border-0 bg-black/50 pt-40 text-xl text-text"
+        >
+          Chạm để đánh tiếp
+        </button>
+      ) : null}
+      {hud && (playing || inspect !== null) ? (
+        <OwnedSkills
+          hud={hud}
+          shown={inspect ?? hover}
+          effectOf={(id, level) => cmd()?.effectOf(id, level)}
+        />
+      ) : null}
 
       {showDev && hud && !hud.status && !hud.paused && !levelUp ? (
         <div className="absolute inset-x-2 bottom-24 flex flex-wrap gap-1 text-base">
@@ -479,24 +511,29 @@ function TempoButton({ hud, onPick }: { hud: HudSnapshot; onPick: (i: number) =>
   );
 }
 
-/** Hai hàng ở đáy màn: thần thông rồi bị động, kèm cấp. */
-function OwnedSkills({ hud }: { hud: HudSnapshot }) {
+/** Rút lui là hết trận, nên hỏi lại một lần. Đóng bảng tạm dừng thì câu hỏi tự mất. */
+function RetreatButton({ onRetreat, saved }: { onRetreat: () => void; saved: boolean }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <Button onClick={() => setAsking(true)}>Rút lui</Button>;
   return (
-    <div className="pointer-events-none absolute bottom-2 left-2 flex flex-col gap-1 opacity-85">
-      {[hud.actives, hud.passives].map((row, i) =>
-        row.length > 0 ? (
-          <div key={i} className="flex gap-1">
-            {row.map((s) => (
-              <span key={s.id} className="relative h-8 w-8">
-                <SkillIcon skill={s.id} label={`${skillName(s.id)} cấp ${s.level}`} />
-                <span className="absolute -bottom-0.5 right-0 bg-black/80 px-0.5 text-sm leading-none">
-                  {s.level}
-                </span>
-              </span>
-            ))}
-          </div>
-        ) : null,
-      )}
+    <div
+      ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+      role="alertdialog"
+      aria-label="Rút lui khỏi trận?"
+      className="flex flex-col gap-2"
+    >
+      <p className="m-0 text-lg leading-tight">
+        Rút lui là hết trận này, không chơi tiếp được.
+        {saved ? " Phần thưởng tính theo những gì đã đánh." : ""}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button autoFocus onClick={() => setAsking(false)}>
+          Ở lại
+        </Button>
+        <Button variant="danger" onClick={onRetreat}>
+          Rút lui
+        </Button>
+      </div>
     </div>
   );
 }

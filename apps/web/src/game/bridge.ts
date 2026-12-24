@@ -1,4 +1,5 @@
 import type { RunResult, RunSkillState } from "@tt/shared";
+import type { SkillEffect } from "./skill-info.ts";
 
 /** Kênh giữa Phaser và React (mục 2.8): React chỉ đọc ảnh chụp HUD và gửi lệnh, không đụng mô phỏng. */
 export interface HudSnapshot {
@@ -37,6 +38,8 @@ export interface LevelUpCard {
   id: string;
   name: string;
   desc: string;
+  /** Trị số sẽ nhận hoặc sẽ thay đổi khi chọn; null với lựa chọn dự phòng. */
+  effect: SkillEffect | null;
   /** Cấp sau khi chọn; 1 là thần thông mới. */
   level: number;
   maxLevel: number;
@@ -61,6 +64,8 @@ export interface RunCommands {
   retreat(): void;
   /** Kết quả trận để hiện màn tổng kết (chưa lưu ở giai đoạn 1). */
   result(): RunResult | null;
+  /** Tác dụng hiện tại của một thần thông hoặc bị động đang có. */
+  effectOf(id: string, level: number): SkillEffect;
   reroll(): void;
   banish(index: number): void;
   /** Chỉ để thử nghiệm. */

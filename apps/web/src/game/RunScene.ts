@@ -10,6 +10,7 @@ import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
 import { Ambience } from "./ambience.ts";
 import { DIGIT_CELL, drawFog, drawVignette, FOG_HOLE, makeDigits } from "./art.ts";
+import { skillEffect } from "./skill-info.ts";
 import { skillOrigin } from "./skill-origin.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import {
@@ -424,6 +425,7 @@ export class RunScene extends Phaser.Scene {
         this.setPaused(false);
       },
       result: () => (w.ended ? w.toResult() : null),
+      effectOf: (id, level) => skillEffect(w, id, level, false),
       choose: (i) => {
         const at = w.steps;
         if (w.chooseLevelUp(i)) {
@@ -484,7 +486,10 @@ export class RunScene extends Phaser.Scene {
   }
 
   private setPaused(on: boolean): void {
-    if (on) this.persist();
+    if (on) {
+      this.persist();
+      this.input2.release();
+    }
     this.hud.paused = on;
     if (on) this.scene.pause();
     else this.scene.resume();
@@ -512,6 +517,7 @@ export class RunScene extends Phaser.Scene {
                 id: c.id,
                 name: "Hồi phục",
                 desc: "Hồi 30% sinh lực.",
+                effect: null,
                 fusesWith: null,
                 level: 0,
                 maxLevel: 0,
@@ -523,6 +529,7 @@ export class RunScene extends Phaser.Scene {
                 id: c.id,
                 name: "Linh thạch",
                 desc: "Nhận 10 linh thạch.",
+                effect: null,
                 fusesWith: null,
                 level: 0,
                 maxLevel: 0,
@@ -537,6 +544,7 @@ export class RunScene extends Phaser.Scene {
           id: c.id,
           name: def?.name ?? c.id,
           desc: def?.desc ?? "",
+          effect: skillEffect(w, c.id, c.level, true),
           level: c.level,
           maxLevel: def ? maxLevelOf(def) : 1,
           element: c.kind === "active" ? (w.cat.actives.get(c.id)?.element ?? null) : null,

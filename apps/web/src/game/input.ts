@@ -57,13 +57,17 @@ export class MoveInput {
       this.jy = dy / RADIUS;
     });
     const release = (p: Phaser.Input.Pointer) => {
-      if (p.id !== this.pointerId) return;
-      this.pointerId = -1;
-      this.jx = 0;
-      this.jy = 0;
+      if (p.id === this.pointerId) this.release();
     };
     scene.input.on("pointerup", release);
     scene.input.on("pointerupoutside", release);
+  }
+
+  /** Buông joystick. Màn đang dừng không nhận được lúc nhấc tay, nên phải buông khi dừng. */
+  release(): void {
+    this.pointerId = -1;
+    this.jx = 0;
+    this.jy = 0;
   }
 
   update(): void {

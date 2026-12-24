@@ -9,9 +9,9 @@ export const MAX_SLOTS = 6;
 const REHIT_SEC = 0.35;
 /** Đòn xoay: `area` là bán kính quỹ đạo, bản thân chiếc lá chỉ rộng ngần này phần của nó. */
 const ORBIT_HIT_FRACTION = 0.5;
-const LINGER_TICK_SEC = 0.5;
+export const LINGER_TICK_SEC = 0.5;
 /** Hào quang lâu từ chừng này thì đánh theo nhịp LINGER_TICK_SEC. */
-const AURA_LINGER_SEC = 1;
+export const AURA_LINGER_SEC = 1;
 const TARGET_RANGE = 340;
 const SUMMON_RANGE = 220;
 const TAU = Math.PI * 2;
