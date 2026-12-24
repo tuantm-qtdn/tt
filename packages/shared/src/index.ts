@@ -22,6 +22,7 @@ export { SPEED_PER_TIER } from "./data/zone-pack.ts";
 export * from "./data/difficulties.ts";
 export * from "./data/tower.ts";
 export * from "./data/tempo.ts";
+export * from "./data/fortunes.ts";
 export * from "./data/spirit-roots.ts";
 export * from "./contracts/dev.ts";
 export * from "./engine/techniques.ts";

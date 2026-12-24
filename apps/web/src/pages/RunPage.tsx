@@ -23,12 +23,13 @@ import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { Waiting } from "../components/ui/Waiting.tsx";
-import { type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
+import { type FortuneView, type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
 import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
 import type { RunSceneOptions } from "../game/RunScene.ts";
 import { Cmd, newLog, Recorder, replay } from "../game/sim/replay.ts";
 import { World } from "../game/sim/world.ts";
 import { GUIDE, GuideSections } from "./huong-dan-noi-dung.tsx";
+import { FortunePanel } from "./FortunePanel.tsx";
 import { LevelUpPanel } from "./LevelUpPanel.tsx";
 import { tempoText } from "./mode-text.ts";
 import { OwnedSkills, overSkill, useSkillPointer } from "./OwnedSkills.tsx";
@@ -131,6 +132,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const [runKey, setRunKey] = useState(0);
   const [god, setGod] = useState(false);
   const [levelUp, setLevelUp] = useState<LevelUpView | null>(null);
+  const [fortune, setFortune] = useState<FortuneView | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -192,6 +194,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         if (s.status) setResult((r) => r ?? bridge.commands?.result() ?? null);
       }),
       bridge.onLevelUp(setLevelUp),
+      bridge.onFortune(setFortune),
       bridge.onNotice(setNotice),
     ];
     const off = () => offs.forEach((f) => f());
@@ -234,6 +237,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       destroy?.();
       setHud(null);
       setLevelUp(null);
+      setFortune(null);
       setResult(null);
     };
   }, [runKey]);
@@ -275,7 +279,8 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
 
   // Chạm một ô thần thông thì trận dừng để đọc; rê chuột chỉ hiện thông tin, trận vẫn chạy.
   const [inspect, setInspect] = useState<string | null>(null);
-  const playing = hud !== null && !hud.status && !hud.paused && !levelUp;
+  const choosing = levelUp !== null || fortune !== null;
+  const playing = hud !== null && !hud.status && !hud.paused && !choosing;
   const { hover, handlers } = useSkillPointer((id) => {
     if (inspect !== null) setInspect(id);
     else if (playing) {
@@ -332,6 +337,14 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
               {hud.shrine.timeLeft !== null ? ` · còn ${Math.ceil(hud.shrine.timeLeft)}s` : ""}
             </span>
           ) : null}
+          {hud.duel ? (
+            <div>
+              <span className="block pr-14 text-lg leading-tight text-[#f87171]">
+                So tài · còn {Math.ceil(hud.duel.timeLeft)}s
+              </span>
+              <ProgressBar value={hud.duel.hp} label="Máu đối thủ" color="#f87171" />
+            </div>
+          ) : null}
           {!run ? <span className="text-base text-muted">Chơi thử, không lưu</span> : null}
           {showDev || query().has("dev") ? (
             <span className="text-base text-muted">
@@ -358,7 +371,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         </span>
       ) : null}
 
-      {hud?.tower?.resting && !hud.status && !levelUp ? (
+      {hud?.tower?.resting && !hud.status && !choosing ? (
         <p className="pointer-events-none absolute inset-x-6 top-1/3 m-0 text-center text-4xl text-gold [text-shadow:2px_2px_0_#000]">
           <span className="absolute inset-x-0 top-0 grid h-10 place-items-center overflow-visible">
             <Fx key={hud.tower.floor} name="quest-complete" zoom={2} className="absolute" />
@@ -380,7 +393,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         </p>
       ) : null}
 
-      {hint && hud && !hud.status && !hud.paused && !levelUp ? (
+      {hint && hud && !hud.status && !hud.paused && !choosing ? (
         <p className="px-frame pointer-events-none absolute inset-x-6 bottom-40 m-0 bg-panel/90 p-2 text-center text-xl">
           Chạm giữ và kéo để di chuyển.
           <span className="block text-muted">Thần thông tự đánh. Nhặt linh khí để lên cấp.</span>
@@ -397,7 +410,11 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         />
       ) : null}
 
-      {hud && !hud.status && !hud.paused && !levelUp ? (
+      {fortune && !levelUp && !hud?.status ? (
+        <FortunePanel view={fortune} onChoose={(i) => cmd()?.chooseFortune(i)} />
+      ) : null}
+
+      {hud && !hud.status && !hud.paused && !choosing ? (
         // Góc dưới bên phải: vừa tầm ngón cái khi cầm máy dọc.
         <div className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] right-2 flex flex-col gap-2">
           <TempoButton hud={hud} onPick={pickTempo} />
@@ -468,7 +485,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         />
       ) : null}
 
-      {showDev && hud && !hud.status && !hud.paused && !levelUp ? (
+      {showDev && hud && !hud.status && !hud.paused && !choosing ? (
         <div className="absolute inset-x-2 bottom-24 flex flex-wrap gap-1 text-base">
           <DevButton onClick={() => cmd()?.dev.fill(400)}>400 yêu thú</DevButton>
           <DevButton onClick={() => cmd()?.dev.killAround(160)}>Diệt quanh</DevButton>
@@ -482,6 +499,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           </DevButton>
           <DevButton onClick={() => cmd()?.dev.levelUp(5)}>Lên 5 cấp</DevButton>
           <DevButton onClick={() => cmd()?.dev.chest()}>Mở rương</DevButton>
+          <DevButton onClick={() => cmd()?.dev.fortune()}>Kỳ ngộ</DevButton>
           <DevButton onClick={() => cmd()?.dev.setSpeed(10)}>×10</DevButton>
           <DevButton onClick={() => cmd()?.dev.setSpeed(1)}>×1</DevButton>
         </div>
