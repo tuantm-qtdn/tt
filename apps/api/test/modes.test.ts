@@ -89,8 +89,10 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
     expect((await call("GET", "/daily")).json().data.completed).toBe(true);
     const again = await play({ zoneId: "thanh-van-son", characterId: "kiem-tu", mode: "ngay" });
     expect(again.run.rules.rewardMult).toBe(1);
-    // Cùng seed nên thưởng gốc như nhau: lần đầu gấp rưỡi.
-    expect(first.out.rewards.spiritStones).toBe(Math.round(again.out.rewards.spiritStones * 1.5));
+    // Tu vi không có phần ngẫu nhiên nên so được: lần đầu gấp rưỡi. Linh thạch mỗi trận rút khác nhau.
+    expect(first.out.rewards.cultivationExp).toBe(
+      Math.round(again.out.rewards.cultivationExp * 1.5),
+    );
   });
 
   it("Tự tạo không thưởng, không ghi kỷ lục", async () => {
@@ -121,6 +123,25 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
       result: { ...dead, status: "victory", survivedSec: 1000, bossKilled: true },
     });
     expect(code(bad)).toBe("RUN_RESULT_INVALID");
+  });
+
+  it("Leo tháp: báo phá trọng trong 1 giây thì bị từ chối", async () => {
+    const open = (await call("GET", "/state")).json().data.player.activeRun;
+    if (open) await call("POST", `/runs/${open.id}/abandon`, {});
+    const req = { zoneId: "thanh-van-son", characterId: "kiem-tu", mode: "leo-thap" };
+    const run = (await call("POST", "/runs", req)).json().data;
+    const result = {
+      ...dead,
+      status: "victory",
+      survivedSec: 1,
+      kills: 0,
+      level: 1,
+      bossKilled: true,
+      floorsCleared: 10,
+    };
+    expect(code(await call("POST", `/runs/${run.id}/finish`, { result }))).toBe(
+      "RUN_RESULT_INVALID",
+    );
   });
 
   it("Leo tháp: trọng mở dần, thưởng tầng mới một lần, giữ tầng cao nhất", async () => {

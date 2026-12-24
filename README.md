@@ -77,7 +77,9 @@ Game chỉ xin quyền `openid email`. Trang quyền riêng tư để khai với
 
 ### Bảng xếp hạng
 
-Ba bảng: cảnh giới, tầng tháp, thời gian sống ở Vô tận. Trận chạy trên máy người chơi, server chỉ kiểm kết quả có hợp lý không (`validateRunResult`) và không dài hơn thời gian thật từ lúc vào trận. Trận có nút tăng tốc nên kết quả gửi hai số: `survivedSec` là đồng hồ trận (mốc đợt yêu thú), `playSec` là giây thật; server chặn `playSec` theo giờ thật và đồng hồ trận không quá 2 lần `playSec` (`packages/shared/src/data/tempo.ts`). Cách này chặn số bịa rõ ràng, không chặn được người cố tình gian lận tinh vi. File save có chữ ký theo tài khoản nên không sửa tay để tăng hạng được.
+Ba bảng: cảnh giới, tầng tháp, thời gian sống ở Vô tận. Trận chạy trên máy người chơi, server chỉ kiểm kết quả có hợp lý không (`validateRunResult`) và không dài hơn thời gian thật từ lúc vào trận. Trận có nút tăng tốc nên kết quả gửi hai số: `survivedSec` là đồng hồ trận (mốc đợt yêu thú), `playSec` là giây thật; server chặn `playSec` theo giờ thật và đồng hồ trận không quá 2 lần `playSec` (`packages/shared/src/data/tempo.ts`). Leo tháp còn phải tốn ít nhất bằng thời gian yêu thú ra hết (`towerMinSec`). Cách này chặn số bịa rõ ràng, không chặn được người cố tình gian lận tinh vi. File save có chữ ký theo tài khoản nên không sửa tay để tăng hạng được.
+
+Phần thưởng rút bằng `runs.reward_seed`, chỉ server biết; không gửi cột này cho client dưới bất kỳ dạng nào. Số yêu cầu mỗi phút bị giới hạn theo địa chỉ và theo tài khoản (`apps/api/src/rate-limit.ts`), đếm trong bộ nhớ nên chỉ đúng khi chạy một máy chủ.
 
 ## Cấu trúc
 

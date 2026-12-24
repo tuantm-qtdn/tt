@@ -1,0 +1,1 @@
+ALTER TABLE "runs" ADD COLUMN "reward_seed" uuid DEFAULT gen_random_uuid() NOT NULL;
