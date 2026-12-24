@@ -27,11 +27,11 @@ import { selectCharacter, useSelectedCharacter } from "../app/selected-character
 import { counterOf, ElementTag } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { ItemCell } from "../components/ui/ItemCell.tsx";
+import { SlotFace } from "../components/ui/GearDoll.tsx";
 import { LucChienTable } from "../components/ui/LucChien.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
-import { CharacterIcon, ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { CharacterIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { fmtPart, fmtSheet, SHEET_STAT_INFO, SOURCE_NAME } from "./sheet-text.ts";
 
@@ -161,24 +161,16 @@ function Unlocked({
     <div className="flex flex-col gap-1.5">
       {slots.map((s) => {
         const it = items?.find((i) => i.equippedBy === c.id && i.slot === s.id);
-        const go = () => void navigate(`/hanh-trang?slot=${s.id}`);
         return (
-          <div key={s.id} className="grid w-12">
-            {it ? (
-              <ItemCell item={it} onClick={go} />
-            ) : (
-              <button
-                type="button"
-                onClick={go}
-                aria-label={`${s.name}: trống, mở túi đồ`}
-                className="px-frame grid aspect-square place-items-center bg-panel-2"
-              >
-                <span className="opacity-20 brightness-0 invert">
-                  <ItemIcon item={GAME_DATA.gearTemplates.find((t) => t.slot === s.id)?.id ?? ""} />
-                </span>
-              </button>
-            )}
-          </div>
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => void navigate(`/hanh-trang?slot=${s.id}`)}
+            aria-label={`${s.name}: ${it ? "đang mặc" : "trống"}, mở túi đồ`}
+            className="w-12"
+          >
+            <SlotFace slot={s.id} item={it} />
+          </button>
         );
       })}
     </div>
