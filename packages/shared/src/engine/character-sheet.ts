@@ -2,6 +2,7 @@ import type { GameState } from "../contracts/player.ts";
 import type { GameData } from "../data/index.ts";
 import type { Character, GearSlot } from "../data/schema.ts";
 import { characterRow } from "./characters.ts";
+import { wornTechniques } from "./techniques.ts";
 import { computeStats, type EquippedGear, type PlayerRunStats, type StatsInput } from "./stats.ts";
 
 type Player = NonNullable<GameState["player"]>;
@@ -60,7 +61,7 @@ export function statsInputOf(
       (b) => b.runsLeft > 0 && (b.characterId ?? characterId) === characterId,
     ),
     gear,
-    techniques: player.techniques.filter((t) => row.techniques.includes(t.techniqueId)),
+    techniques: wornTechniques(player.techniques, row.techniques),
     spiritRoot: player.spiritRoot.elements,
     meta: player.meta,
     meridians: { characterId, opened: row.meridians },
@@ -111,7 +112,7 @@ export function combatPower(v: SheetValues, s: PlayerRunStats): number {
     1 +
     (v.moveSpeed + v.area + v.lifesteal * 4 + v.luck / 2) / 200 +
     (v.duration + v.growth + v.magnet) / 500 +
-    (s.extraSkills.length + s.talents.length) * 0.1;
+    (s.extraSkills.length + s.startSkills.length + s.talents.length) * 0.1;
   return Math.round((offense * 10 + defense) * utility);
 }
 

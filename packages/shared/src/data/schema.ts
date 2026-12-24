@@ -678,7 +678,7 @@ export const Technique = z
     expPct: z.number().positive().optional(),
     /** Công kích: % sát thương cho thần thông cùng hệ. */
     elementDamage: z.number().positive().optional(),
-    /** Công kích: thần thông riêng, từ Thiên phẩm thì vào bảng lên cấp trong trận. */
+    /** Công kích: thần thông riêng, chủ tu thì có sẵn từ đầu trận, phụ tu thì vào bảng lên cấp. */
     skill: Id.optional(),
     /** Bí thuật. */
     secret: SecretEffect.optional(),
