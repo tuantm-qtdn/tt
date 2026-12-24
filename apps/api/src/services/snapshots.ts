@@ -13,10 +13,15 @@ import type { Db } from "../db/client.ts";
 import { splitCultivation } from "../db/split-cultivation.ts";
 import { eventLog, players, runs, snapshots } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { ownPlayer } from "../session.ts";
+import { checkSaveSignature, signSave } from "./accounts.ts";
 import { insertStarterRows, newSpiritRoot } from "./player.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 type Reason = SnapshotView["reason"];
+
+/** Chủ hồ sơ không thuộc bản save: khôi phục hay nhập file không được đổi chủ. */
+const OWNER_COLUMN = "account_id";
 
 /** Khóa của bảng theo người chơi: players dùng id, các bảng khác dùng player_id. */
 const keyOf = (t: SaveTable) => (t === "players" ? "id" : "player_id");
@@ -43,11 +48,13 @@ async function dump(tx: Tx, playerId: string, now: number): Promise<SaveData> {
           where table_schema = 'public' and table_name = ${t} order by ordinal_position`,
     );
     const select = sql.join(
-      columns.map(({ c, t: type }) =>
-        type === "numeric" || type === "bigint"
-          ? sql`x.${sql.identifier(c)}::text as ${sql.identifier(c)}`
-          : sql`x.${sql.identifier(c)}`,
-      ),
+      columns
+        .filter(({ c }) => t !== "players" || c !== OWNER_COLUMN)
+        .map(({ c, t: type }) =>
+          type === "numeric" || type === "bigint"
+            ? sql`x.${sql.identifier(c)}::text as ${sql.identifier(c)}`
+            : sql`x.${sql.identifier(c)}`,
+        ),
       sql`, `,
     );
     const r = await tx.execute<{ rows: Record<string, unknown>[] }>(
@@ -152,6 +159,8 @@ export async function listSnapshots(db: Db): Promise<SnapshotView[]> {
       bytes: sql<number>`octet_length(${snapshots.data}::text)`,
     })
     .from(snapshots)
+    .innerJoin(players, eq(players.id, snapshots.playerId))
+    .where(ownPlayer())
     .orderBy(desc(snapshots.createdAt));
   return rows.map((r) => view({ ...r, bytes: Number(r.bytes) }));
 }
@@ -175,11 +184,17 @@ export async function autoSnapshot(db: Db, now: number, log?: (e: unknown) => vo
     const [latest] = await db
       .select({ at: snapshots.createdAt })
       .from(snapshots)
+      .innerJoin(players, eq(players.id, snapshots.playerId))
+      .where(ownPlayer())
       .orderBy(desc(snapshots.createdAt))
       .limit(1);
     if (latest && now - latest.at.getTime() < SNAPSHOT_EVERY_MS) return;
     await db.transaction(async (tx) => {
-      const [p] = await tx.select().from(players).limit(1).for("update", { skipLocked: true });
+      const [p] = await tx
+        .select()
+        .from(players)
+        .where(ownPlayer())
+        .for("update", { skipLocked: true });
       if (!p) return;
       const [again] = await tx
         .select({ at: snapshots.createdAt })
@@ -210,7 +225,9 @@ async function overwrite(tx: Tx, playerId: string, save: SaveData): Promise<void
   // Dòng players: cập nhật các cột có trong bản save (bản cũ thiếu cột mới thì giữ nguyên).
   // Bản save trước khi có Đạo chủng: coi như chưa chọn, để người chơi chọn theo cảnh giới của bản đó.
   const pRow = { dao_seeds: [], ...save.tables.players[0] };
-  const pCols = (await columnsOf(tx, "players")).filter((c) => c !== "id" && c in pRow);
+  const pCols = (await columnsOf(tx, "players")).filter(
+    (c) => c !== "id" && c !== OWNER_COLUMN && c in pRow,
+  );
   if (pCols.length > 0) {
     const json = JSON.stringify({ ...pRow, id: playerId });
     await tx.execute(sql`
@@ -272,7 +289,7 @@ export async function resetGame(db: Db, name: string, seed: string, now: number)
     }
     // Mọi cột khác của players về mặc định, kể cả cột thêm sau này.
     const spiritRoot = newSpiritRoot(seed);
-    const keep = new Set(["id", "name", "spirit_root", "version"]);
+    const keep = new Set(["id", OWNER_COLUMN, "name", "spirit_root", "version"]);
     const defaults = (await columnsOf(tx, "players"))
       .filter((c) => !keep.has(c))
       .map((c) => sql`${sql.identifier(c)} = default`);
@@ -285,11 +302,13 @@ export async function resetGame(db: Db, name: string, seed: string, now: number)
   });
 }
 
-/** GET /export: bản save hiện tại để tải về máy. */
-export async function exportSave(db: Db, now: number): Promise<SaveData> {
+/** GET /export: bản save hiện tại để tải về máy, ký bằng khóa của tài khoản. */
+export async function exportSave(db: Db, now: number): Promise<SaveData & { sig?: string }> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
-    return dump(tx, p.id, now);
+    const save = await dump(tx, p.id, now);
+    const sig = await signSave(tx, save);
+    return sig ? { ...save, sig } : save;
   });
 }
 
@@ -299,6 +318,7 @@ export async function importSave(db: Db, body: unknown, now: number): Promise<{ 
   if (!save.success) throw new AppError("BAD_REQUEST", 400, "File save không hợp lệ");
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
+    await checkSaveSignature(tx, body);
     await insertSnapshot(tx, p.id, "before-import", now);
     await overwrite(tx, p.id, save.data);
     await tx.insert(eventLog).values({
