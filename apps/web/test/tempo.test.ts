@@ -1,4 +1,11 @@
-import { computeStats, GAME_DATA, makeCatalog, NORMAL_RULES, TEMPOS, validateRunResult } from "@tt/shared";
+import {
+  computeStats,
+  GAME_DATA,
+  makeCatalog,
+  NORMAL_RULES,
+  TEMPOS,
+  validateRunResult,
+} from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import { recipeStatus } from "../src/pages/PauseLoadout.tsx";
 import { Cmd, newLog, Recorder, replay } from "../src/game/sim/replay.ts";
