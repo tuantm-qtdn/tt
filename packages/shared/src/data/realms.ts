@@ -67,5 +67,5 @@ export const BREAKTHROUGH_RULES = {
   pillQualityBonus: 0.05,
   maxChance: 0.95,
   failExpLoss: 0.2,
-  heartDemon: { code: "tam-ma", damagePct: -20, runs: 1 },
+  heartDemon: { code: "tam-ma", damagePct: -20, minutes: 30 },
 } as const;

@@ -48,7 +48,7 @@ describe("đột phá", () => {
     expect(out).toMatchObject({ success: true, realmLevel: 9, cultivationExp: 0, buffs: [] });
   });
 
-  it("thất bại với seed cố định: mất đúng 20% tu vi, bị Tâm ma −20% sát thương 1 trận", () => {
+  it("thất bại với seed cố định: mất đúng 20% tu vi, bị Tâm ma −20% sát thương 30 phút", () => {
     const out = breakthrough(
       Rng.fromSeed(seedFor(false, 0.9)),
       { realmLevel: 8, cultivationExp: full, pillQuality: "pham" },
@@ -58,7 +58,7 @@ describe("đột phá", () => {
     expect(out.realmLevel).toBe(8);
     expect(out.lostExp).toBe(Math.floor(full * 0.2));
     expect(out.cultivationExp).toBe(full - Math.floor(full * 0.2));
-    expect(out.buffs).toEqual([{ code: "tam-ma", value: -20, runs: 1 }]);
+    expect(out.buffs).toEqual([{ code: "tam-ma", value: -20, minutes: 30 }]);
   });
 
   it("đan hỗ trợ cộng tỉ lệ theo phẩm, vẫn tối đa 95%", () => {
