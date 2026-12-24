@@ -1,8 +1,9 @@
-import { RunResult } from "../../contracts/run.ts";
+import { playSecOf, RunResult } from "../../contracts/run.ts";
 import type { Zone } from "../../data/schema.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
 import { elitesSpawnedBy, spawnBudget } from "./spawn.ts";
 import { modeZone } from "./modes.ts";
+import { MAX_TEMPO_RATE } from "../../data/tempo.ts";
 import { towerIssues, towerLimits } from "./tower.ts";
 import type { ModeRules } from "../../contracts/runs.ts";
 import { levelForXp } from "./xp.ts";
@@ -46,6 +47,11 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   const maxSec = zone.durationSec + rules.bossFightMaxSec;
   if (r.survivedSec > maxSec)
     issues.push(`sống ${r.survivedSec}s, vượt thời lượng tối đa ${maxSec}s`);
+
+  // Nới 1 giây cho số làm tròn.
+  const playSec = playSecOf(r);
+  if (playSec > r.survivedSec + 1 || r.survivedSec > playSec * MAX_TEMPO_RATE + 1)
+    issues.push(`chơi ${playSec}s mà đồng hồ trận là ${r.survivedSec}s`);
 
   const tower = config.rules?.tower ? towerLimits(baseZone, r.floorsCleared ?? 0) : null;
   if (tower) issues.push(...towerIssues(r));

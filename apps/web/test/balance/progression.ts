@@ -83,7 +83,7 @@ export class Profile {
   }
 
   /** Đánh thử một trận mà không nhận thưởng: hồ sơ giữ nguyên. */
-  attempt(zoneId: string, mode: RunMode, skill: BotSkill = "thuong", seed = "can-bang"): BotRun {
+  attempt(zoneId: string, mode: RunMode, skill: BotSkill = "thuong", seed = "can-bang", tempo = 0): BotRun {
     return playRun(
       {
         seed,
@@ -95,6 +95,8 @@ export class Profile {
         rules: modeRules(mode),
       },
       skill,
+      2400,
+      tempo,
     );
   }
 

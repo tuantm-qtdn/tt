@@ -10,6 +10,7 @@ import {
   StoredSpiritRoot,
   ALCHEMY_RULES,
   type QualityId,
+  playSecOf,
   scrollCode,
   computeRunRewards,
   computeStats,
@@ -134,14 +135,14 @@ export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
 }
 
 /**
- * Một phút trong trận tốn ít nhất một phút ngoài đời, nên kết quả báo sống lâu hơn thời gian từ lúc
- * vào trận là bịa. Nới 5% và 15 giây cho đồng hồ lệch.
+ * Một phút chơi tốn ít nhất một phút ngoài đời, nên kết quả báo chơi lâu hơn thời gian từ lúc vào
+ * trận là bịa. Đồng hồ trận khi tăng tốc bị chặn theo số phút chơi ở validateRunResult. Nới 5% và 15 giây cho đồng hồ lệch.
  */
-async function assertPlayable(tx: Tx, runId: string, survivedSec: number): Promise<void> {
+async function assertPlayable(tx: Tx, runId: string, playSec: number): Promise<void> {
   const [r] = await tx.execute<{ sec: number }>(
     sql`select extract(epoch from clock_timestamp() - started_at)::float as sec from runs where id = ${runId}`,
   );
-  if (survivedSec > (r?.sec ?? 0) * 1.05 + 15)
+  if (playSec > (r?.sec ?? 0) * 1.05 + 15)
     throw new AppError(
       "RUN_RESULT_INVALID",
       422,
@@ -348,7 +349,7 @@ export async function endRun(
       if (!check.ok)
         throw new AppError("RUN_RESULT_INVALID", 422, `Kết quả không hợp lệ: ${check.issues[0]}`);
       result = check.result;
-      if (opts.checkClock) await assertPlayable(tx, run.id, result.survivedSec);
+      if (opts.checkClock) await assertPlayable(tx, run.id, playSecOf(result));
     }
 
     const baseZone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
@@ -453,7 +454,7 @@ export async function endRun(
     const drops = [...mergeScrolls(rewards.scrolls), ...mergeHerbs(rewards.herbs)];
     const masteryGain =
       result && run.mode !== "tu-tao"
-        ? techniqueMasteryGain(result.survivedSec, result.status === "victory")
+        ? techniqueMasteryGain(playSecOf(result), result.status === "victory")
         : 0;
     const outcome: RunOutcome = {
       runId: run.id,
@@ -513,7 +514,7 @@ export async function endRun(
       // Thông thạo tu sĩ tăng theo số giây đã chơi (mục 1.8b).
       await tx
         .update(characters)
-        .set({ masteryExp: sql`${characters.masteryExp} + ${Math.floor(result.survivedSec)}` })
+        .set({ masteryExp: sql`${characters.masteryExp} + ${Math.floor(playSecOf(result))}` })
         .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
       const won = result.status === "victory";
       // Vô tận: kỷ lục là sống lâu nhất; các chế độ khác là phá đảo nhanh nhất.

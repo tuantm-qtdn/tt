@@ -1,4 +1,4 @@
-import type { RunResult } from "../../contracts/run.ts";
+import { playSecOf, type RunResult } from "../../contracts/run.ts";
 import { RUN_REWARDS } from "../../data/run-rewards.ts";
 import type { Zone } from "../../data/schema.ts";
 import { SPIRIT_ROOTS } from "../../data/spirit-roots.ts";
@@ -48,7 +48,8 @@ export function computeRunRewards(
   const root = SPIRIT_ROOTS.find((r) => r.elements === ctx.spiritRootElements);
   if (!root) throw new RangeError(`linh căn ${ctx.spiritRootElements} hệ không có trong dữ liệu`);
 
-  const minutes = Math.min(result.survivedSec, ctx.zone.durationSec) / 60;
+  // Phút thật: tăng tốc thì phần thưởng theo thời gian giảm theo, phần theo yêu thú giữ nguyên.
+  const minutes = Math.min(playSecOf(result), ctx.zone.durationSec) / 60;
   const victory = result.status === "victory";
   const c = rules.cultivation;
   const cultivationBase =
