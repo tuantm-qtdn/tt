@@ -124,3 +124,89 @@ canvas {
     box-shadow: 0 0 14px 3px #f87171aa;
   }
 }
+
+/* Khung vật phẩm phẩm cao lấp lánh (Shine.tsx). Chỉ chạy transform và opacity để GPU tự lo,
+   mọi animation cùng dài 4,8 s (lý do ở Shine.tsx); ô ngoài màn hình thì content-visibility cho ngừng hẳn; steps() giữ nhịp giật kiểu pixel. */
+.shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  content-visibility: auto;
+}
+.shine-band {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    var(--shine-c) 38% 50%,
+    transparent 50% 55%,
+    var(--shine-c) 55% 59%,
+    transparent 59%
+  );
+  opacity: 0.4;
+  transform: translateX(-100%);
+  animation: shine-band 4.8s infinite;
+}
+.shine-star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #fff;
+  box-shadow:
+    0 -2px var(--shine-c),
+    0 2px var(--shine-c),
+    -2px 0 var(--shine-c),
+    2px 0 var(--shine-c),
+    0 -4px var(--shine-c),
+    0 4px var(--shine-c),
+    -4px 0 var(--shine-c),
+    4px 0 var(--shine-c);
+  opacity: 0;
+  animation: shine-star 4.8s step-end infinite;
+}
+@keyframes shine-band {
+  0% {
+    transform: translateX(-100%);
+    animation-timing-function: steps(14);
+  }
+  22%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+/* Lóe hai lần mỗi vòng, cách không đều để các ô lệch nửa vòng không trùng nhau. */
+@keyframes shine-star {
+  0%,
+  42% {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  3%,
+  45% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  9%,
+  51% {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  12%,
+  54%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shine-band {
+    animation: none;
+    opacity: 0;
+  }
+  .shine-star {
+    animation: none;
+    opacity: 1;
+  }
+}
