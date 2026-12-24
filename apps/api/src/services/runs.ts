@@ -50,6 +50,7 @@ import {
   zoneProgress,
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { ownPlayer } from "../session.ts";
 import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques, trainTechniques } from "./techniques.ts";
@@ -61,7 +62,7 @@ const catalog = makeCatalog(GAME_DATA);
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export async function lockPlayer(tx: Tx) {
-  const [p] = await tx.select().from(players).limit(1).for("update");
+  const [p] = await tx.select().from(players).where(ownPlayer()).for("update");
   if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
   return p;
 }
@@ -108,7 +109,7 @@ export async function dailyFor(tx: Db | Tx, p: { id: string }, now: number): Pro
 }
 
 export async function getDaily(db: Db, now: number): Promise<DailyView> {
-  const [p] = await db.select().from(players).limit(1);
+  const [p] = await db.select().from(players).where(ownPlayer());
   if (!p) throw new AppError("PLAYER_NOT_FOUND", 404, "Chưa có hồ sơ");
   return dailyFor(db, p, now);
 }
@@ -130,6 +131,22 @@ export function toActiveRun(r: typeof runs.$inferSelect): ActiveRun {
     seed: r.seed,
     startedAt: r.startedAt.toISOString(),
   };
+}
+
+/**
+ * Một phút trong trận tốn ít nhất một phút ngoài đời, nên kết quả báo sống lâu hơn thời gian từ lúc
+ * vào trận là bịa. Nới 5% và 15 giây cho đồng hồ lệch.
+ */
+async function assertPlayable(tx: Tx, runId: string, survivedSec: number): Promise<void> {
+  const [r] = await tx.execute<{ sec: number }>(
+    sql`select extract(epoch from clock_timestamp() - started_at)::float as sec from runs where id = ${runId}`,
+  );
+  if (survivedSec > (r?.sec ?? 0) * 1.05 + 15)
+    throw new AppError(
+      "RUN_RESULT_INVALID",
+      422,
+      "Kết quả không hợp lệ: trận dài hơn thời gian thật đã trôi qua",
+    );
 }
 
 /** POST /runs: kiểm tra giới đã mở, tu sĩ đã mở, chưa có trận đang chơi. */
@@ -298,6 +315,7 @@ export async function endRun(
   db: Db,
   runId: string,
   input: { kind: "finish"; result: unknown } | { kind: "abandon"; result: RunResult | undefined },
+  opts: { checkClock: boolean } = { checkClock: true },
 ): Promise<RunOutcome> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
@@ -330,6 +348,7 @@ export async function endRun(
       if (!check.ok)
         throw new AppError("RUN_RESULT_INVALID", 422, `Kết quả không hợp lệ: ${check.issues[0]}`);
       result = check.result;
+      if (opts.checkClock) await assertPlayable(tx, run.id, result.survivedSec);
     }
 
     const baseZone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
