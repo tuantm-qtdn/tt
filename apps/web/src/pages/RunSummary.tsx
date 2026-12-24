@@ -99,7 +99,7 @@ export function RunSummary({
           <dd className="m-0 text-right">{fmtTime(result.survivedSec)}</dd>
           {result.survivedSec - playSecOf(result) >= 1 ? (
             <>
-              <dt className="text-muted">Giờ thật (tăng tốc)</dt>
+              <dt className="text-muted">Giờ thật</dt>
               <dd className="m-0 text-right">{fmtTime(playSecOf(result))}</dd>
             </>
           ) : null}

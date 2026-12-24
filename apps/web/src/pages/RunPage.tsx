@@ -310,7 +310,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : null}
 
       {hint && hud && !hud.status && !hud.paused && !levelUp ? (
-        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-28 m-0 bg-panel/90 p-2 text-center text-xl">
+        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-40 m-0 bg-panel/90 p-2 text-center text-xl">
           Chạm giữ và kéo để di chuyển.
           <span className="block text-muted">Thần thông tự đánh. Nhặt linh khí để lên cấp.</span>
         </p>
@@ -373,7 +373,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         />
       ) : null}
 
-      {hud && !hud.status && !levelUp ? <OwnedSkills hud={hud} /> : null}
+      {hud && !hud.status && !hud.paused && !levelUp ? <OwnedSkills hud={hud} /> : null}
 
       {showDev && hud && !hud.status && !hud.paused && !levelUp ? (
         <div className="absolute inset-x-2 bottom-24 flex flex-wrap gap-1 text-base">
