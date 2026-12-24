@@ -1,12 +1,13 @@
 import { HERBS } from "../data/alchemy.ts";
-import { PET_EGG } from "../data/pets.ts";
+import { GEAR_TEMPLATES } from "../data/equipment.ts";
+import { PET_EGG, PETS } from "../data/pets.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { RUN_REWARDS } from "../data/run-rewards.ts";
 import type { Zone } from "../data/schema.ts";
 import type { Chest } from "../data/shop.ts";
 import { type GeneratedItem, generateItem, qualityWeights, rollQuality } from "./itemgen.ts";
 import type { Rng } from "./rng.ts";
-import { pickTechnique, scrollQuality } from "./technique-drops.ts";
+import { pickTechnique, scrollQuality, techniquesIn } from "./technique-drops.ts";
 import { scrollCode } from "./techniques.ts";
 
 /** Giới quyết định giá và đồ trong rương: giới cấp cao nhất đã phá đảo ở Lịch luyện, chưa có thì giới đầu. */
@@ -25,11 +26,22 @@ export function chestZone(
 export const chestPrice = (chest: Chest, zone: Zone, times = 1): number =>
   chest.pricePerTier * zone.tier * times;
 
+/** Phẩm một thứ trong rương từ phẩm rút được; bí tịch bị chặn theo giới. */
+const chestQuality = (chest: Chest, zone: Zone, rolled: QualityId): QualityId =>
+  chest.id === "bi-tich" ? scrollQuality(zone, rolled) : rolled;
+
 /** Tỉ lệ từng phẩm, bằng đúng đồ rơi ở Lịch luyện của giới đó khi chưa có Cơ duyên. */
-export function chestOdds(zone: Zone): { quality: QualityId; chance: number }[] {
+export function chestOdds(chest: Chest, zone: Zone): { quality: QualityId; chance: number }[] {
   const weights = qualityWeights(0, zone.tier);
   const total = weights.reduce((a, b) => a + b, 0);
-  return QUALITIES.map((q, i) => ({ quality: q.id, chance: (weights[i] ?? 0) / total }));
+  const sums = new Map<QualityId, number>();
+  QUALITIES.forEach((q, i) => {
+    const got = chestQuality(chest, zone, q.id);
+    sums.set(got, (sums.get(got) ?? 0) + (weights[i] ?? 0) / total);
+  });
+  return QUALITIES.map((q) => ({ quality: q.id, chance: sums.get(q.id) ?? 0 })).filter(
+    (o) => o.chance > 0,
+  );
 }
 
 export const chestItemLevel = (zone: Zone): number => zone.tier * RUN_REWARDS.gear.itemLevelPerTier;
@@ -37,6 +49,34 @@ export const chestItemLevel = (zone: Zone): number => zone.tier * RUN_REWARDS.ge
 /** Thảo dược có trong rương. Loại chỉ boss và tinh anh rơi (`source`) thì phải đi map mới có. */
 export const chestHerbs = (zone: Zone) =>
   HERBS.filter((h) => h.zoneTier <= zone.tier && h.source !== "boss");
+
+export interface ChestEntry {
+  /** Mã thảo dược, công pháp, mẫu trang bị hoặc linh thú. */
+  readonly id: string;
+  /** Loại công pháp hoặc ô trang bị; hai rương còn lại không chia nhóm. */
+  readonly group: string | null;
+  readonly chance: number;
+}
+
+/**
+ * Xác suất ra từng loại cho mỗi thứ rút từ rương, cho bảng tỉ lệ ở Bảo Các. Phải khớp `openChests`;
+ * shop.test.ts mở thử ở mọi giới để so. Rương linh thú ra trứng, ở đây là con nở từ trứng.
+ */
+export function chestEntries(chest: Chest, zone: Zone): ChestEntry[] {
+  const list = {
+    duoc: () => chestHerbs(zone).map((h) => ({ id: h.id, group: null, weight: 1 })),
+    "bi-tich": () =>
+      techniquesIn(zone).map((x) => ({
+        id: x.technique.id,
+        group: x.technique.kind,
+        weight: x.weight,
+      })),
+    "trang-bi": () => GEAR_TEMPLATES.map((t) => ({ id: t.id, group: t.slot, weight: 1 })),
+    "linh-thu": () => PETS.map((p) => ({ id: p.id, group: null, weight: p.eggWeight })),
+  }[chest.id]();
+  const total = list.reduce((s, x) => s + x.weight, 0);
+  return list.map(({ id, group, weight }) => ({ id, group, chance: weight / total }));
+}
 
 export interface ChestLoot {
   readonly items: readonly GeneratedItem[];
@@ -51,7 +91,7 @@ export function openChests(rng: Rng, chest: Chest, zone: Zone, times: number): C
   const herbs = chestHerbs(zone);
   for (let i = 0; i < chest.rolls * times; i++) {
     const rolled = rollQuality(rng, 0, zone.tier);
-    const quality = chest.id === "bi-tich" ? scrollQuality(zone, rolled) : rolled;
+    const quality = chestQuality(chest, zone, rolled);
     if (chest.id === "trang-bi") {
       items.push(generateItem(rng, { quality, itemLevel: chestItemLevel(zone) }));
       continue;

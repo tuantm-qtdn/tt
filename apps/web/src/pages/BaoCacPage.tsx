@@ -2,7 +2,6 @@ import {
   type Chest,
   CHEST_TIMES,
   chestItemLevel,
-  chestOdds,
   chestPrice,
   CHESTS,
   chestZone,
@@ -11,7 +10,6 @@ import {
   type OpenChestResult,
   QUALITIES,
   type QualityId,
-  scrollQuality,
   scrollTechnique,
   stackName,
 } from "@tt/shared";
@@ -33,13 +31,10 @@ import {
   TechniqueIcon,
 } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
+import { ChestOddsTable } from "./ChestOddsTable.tsx";
 
 const vn = (n: number) => n.toLocaleString("vi-VN");
 const quality = (id: QualityId) => QUALITIES.find((q) => q.id === id);
-/** Phẩm cao nhất chỉ 0,1% nên cần hai số lẻ. */
-export const oddsText = (chance: number): string =>
-  `${(chance * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;
-
 const WHERE: Record<Chest["id"], { to: string; text: string }> = {
   duoc: { to: "/them/luyen-dan", text: "Đi luyện đan" },
   "bi-tich": { to: "/cong-phap", text: "Tới Công pháp" },
@@ -55,6 +50,8 @@ export function BaoCacPage() {
   const [error, setError] = useState<string | null>(null);
   /** `no` đổi mỗi lần mở để hiệu ứng chạy lại từ đầu. */
   const [opened, setOpened] = useState<{ no: number; result: OpenChestResult } | null>(null);
+
+  const [oddsOf, setOddsOf] = useState<Chest | null>(null);
 
   // Tải sẵn hiệu ứng để bấm mở là chạy ngay.
   useEffect(() => {
@@ -115,12 +112,17 @@ export function BaoCacPage() {
 
       {CHESTS.map((c) => (
         <Card key={c.id} className="flex flex-col gap-2">
-          <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setOddsOf(c)}
+            className="flex w-full items-center gap-3 border-0 bg-transparent p-0 text-left text-text"
+          >
             <ItemIcon item={`ruong-${c.id}`} zoom={2} />
-            <div className="min-w-0 flex-1 text-lg">
-              <h2 className="m-0 text-2xl font-normal text-gold">{c.name}</h2>
-              <p className="m-0">{c.desc}</p>
-              <p className="m-0 text-muted">
+            <span className="block min-w-0 flex-1 text-lg">
+              <span className="block text-2xl text-gold">{c.name}</span>
+              <span className="block">{c.desc}</span>
+              <span className="block text-muted">
                 Mỗi rương ra {c.rolls}{" "}
                 {c.id === "duoc"
                   ? "cây"
@@ -130,30 +132,19 @@ export function BaoCacPage() {
                       ? "trứng"
                       : "món"}
                 {c.id === "trang-bi" ? `, cấp đồ ${chestItemLevel(zone)}` : ""}
-              </p>
-            </div>
-          </div>
+              </span>
+              <span className="block text-jade underline">Xem tỉ lệ ra đồ</span>
+            </span>
+          </button>
           {buttons(c)}
         </Card>
       ))}
 
-      <Card className="flex flex-col gap-1 text-lg">
-        <h2 className="m-0 text-2xl font-normal text-gold">Tỉ lệ ra phẩm</h2>
-        <ul className="m-0 flex list-none flex-col p-0">
-          {chestOdds(zone).map((o) => (
-            <li key={o.quality} className="flex justify-between">
-              <span style={{ color: quality(o.quality)?.color }}>{quality(o.quality)?.name}</span>
-              <span>{oddsText(o.chance)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="m-0 text-muted">
-          Tính riêng cho từng thứ trong rương, bằng tỉ lệ đồ rơi ở Lịch luyện {zone.name}. Cơ duyên
-          không ảnh hưởng. Bí tịch ở giới này cao nhất là{" "}
-          {quality(scrollQuality(zone, "than"))?.name}, phẩm cao hơn tính về phẩm này; quyển mạnh
-          khó ra hơn quyển yếu.
-        </p>
-      </Card>
+      {oddsOf ? (
+        <Modal open title={oddsOf.name} onClose={() => setOddsOf(null)}>
+          <ChestOddsTable chest={oddsOf} zone={zone} recipes={player.recipes} />
+        </Modal>
+      ) : null}
 
       {opened && openedChest ? (
         <Modal open title={openedChest.name} onClose={() => setOpened(null)}>
