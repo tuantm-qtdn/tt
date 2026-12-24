@@ -1,4 +1,6 @@
 import {
+  CLEANSE_PILL,
+  stackName,
   CHARACTER_TIERS,
   ALCHEMY_RULES,
   BREAKTHROUGH_RULES,
@@ -237,7 +239,8 @@ function CanhGioi() {
       </P>
       <P>
         Thất bại thì mất đan, mất {pct(b.failExpLoss)} tu vi và bị Tâm ma: sát thương{" "}
-        {b.heartDemon.damagePct}% trong {b.heartDemon.runs} trận kế tiếp.
+        {b.heartDemon.damagePct}% trong {b.heartDemon.minutes} phút (giờ thật), chỉ với tu sĩ đó.
+        Uống {stackName(CLEANSE_PILL)} để xóa ngay.
       </P>
       <P>
         <B>Đạo chủng:</B> mỗi lần lên đại cảnh giới phải chọn một trong ba năng lực, thiên về Công,

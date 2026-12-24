@@ -222,10 +222,12 @@ export async function startRun(
     if (playing) throw new AppError("RUN_ALREADY_ACTIVE", 409, "Đang có một trận chưa kết thúc");
 
     // Buff (đan, Tâm ma) dùng cho trận này: chụp vào loadout rồi trừ một lượt.
+    // Buff tính theo giờ thì không trừ, chỉ dọn khi đã hết hạn.
     const mine = and(
       eq(buffs.playerId, p.id),
       or(isNull(buffs.characterId), eq(buffs.characterId, req.characterId)),
     );
+    await tx.delete(buffs).where(and(mine, lte(buffs.expiresAt, new Date())));
     const active = await tx
       .select()
       .from(buffs)
@@ -252,7 +254,7 @@ export async function startRun(
       await tx
         .update(buffs)
         .set({ runsLeft: sql`${buffs.runsLeft} - 1` })
-        .where(mine);
+        .where(and(mine, isNull(buffs.expiresAt)));
       await tx.delete(buffs).where(and(mine, lte(buffs.runsLeft, 0)));
     }
 

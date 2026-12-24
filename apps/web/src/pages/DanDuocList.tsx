@@ -7,6 +7,7 @@ import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
+import { TamMa } from "./TamMa.tsx";
 import { herbName, pillEffectText, recipeOf } from "./pill-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -16,6 +17,7 @@ function resultText(r: UsePillResult): string {
   if (r.kind === "cultivation")
     return `Tu vi +${r.cultivationExp.toLocaleString("vi-VN")}${r.atBottleneck ? " (đã chạm bình cảnh)" : ""}. Đan độc ${r.toxicity}.`;
   if (r.kind === "buff") return `Buff có hiệu lực ${r.buff?.runsLeft ?? 0} trận kế tiếp.`;
+  if (r.kind === "cleanse") return "Tâm ma đã tan.";
   return "Linh căn đã đổi.";
 }
 
@@ -28,7 +30,8 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
   const [msg, setMsg] = useState<string | null>(null);
   if (!player) return null;
 
-  const buffs = player.buffs.filter((b) => (b.characterId ?? me.id) === me.id);
+  // Tâm ma có dòng riêng kèm đếm ngược và nút xóa.
+  const buffs = player.buffs.filter((b) => b.code !== "tam-ma");
   const pills = player.stacks.filter((s) => recipeOf(s.code) && s.qty > 0);
   const herbs = player.stacks.filter(
     (s) => GAME_DATA.herbs.some((h) => h.id === s.code) && s.qty > 0,
@@ -70,12 +73,11 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
   return (
     <div className="flex flex-col gap-2">
       {msg ? <Card className="text-lg text-gold">{msg}</Card> : null}
+      <TamMa characterId={me.id} />
       {buffs.length > 0 ? (
         <p className="m-0 text-lg text-jade">
           Buff cho trận sau:{" "}
-          {buffs
-            .map((b) => `${recipeOf(b.code)?.name ?? "Tâm ma"} (${b.runsLeft} trận)`)
-            .join(", ")}
+          {buffs.map((b) => `${recipeOf(b.code)?.name ?? b.code} (${b.runsLeft} trận)`).join(", ")}
         </p>
       ) : null}
       {pills.length > 0 ? (
