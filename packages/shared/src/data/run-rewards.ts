@@ -9,7 +9,7 @@ export const RUN_REWARDS = {
     perMinute: 20,
     perElite: 50,
     perBoss: 200,
-    byTier: [1, 2, 4.2, 8.1, 14, 15, 20, 26, 36, 46, 47, 48, 52, 58, 65],
+    byTier: [0.8, 0.9, 1.6, 3, 4.7, 5, 6.3, 8.5, 11, 13.4, 13.5, 13.6, 14.2, 16.2, 19],
   },
   /** Linh thạch theo số yêu thú, dao động ±spread. */
   spiritStones: { perKill: 0.2, spread: 0.1 },
