@@ -27,7 +27,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-[430px] overflow-y-auto border-0 bg-panel p-0 text-text shadow-[0_-3px_var(--color-gold)] backdrop:bg-black/70"
+      className="mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-none min-[500px]:max-w-[430px] overflow-y-auto border-0 bg-panel p-0 text-text shadow-[0_-3px_var(--color-gold)] backdrop:bg-black/70"
     >
       <div className="p-4 pb-[max(20px,env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center justify-between gap-3">

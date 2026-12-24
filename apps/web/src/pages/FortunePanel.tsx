@@ -9,7 +9,7 @@ export function FortunePanel({
   onChoose: (i: number) => void;
 }) {
   return (
-    <div className="absolute inset-0 flex flex-col justify-center-safe gap-2 overflow-y-auto bg-black/70 p-4">
+    <div className="absolute inset-0 flex flex-col justify-center-safe gap-2 overflow-y-auto bg-black/70 p-4 pt-[calc(1rem+var(--mep-tren))]">
       <h2 className="m-0 text-center text-3xl text-gold">{view.name}</h2>
       <p className="m-0 text-center text-lg leading-tight text-muted">{view.desc}</p>
       {view.options.map((o, i) => (
