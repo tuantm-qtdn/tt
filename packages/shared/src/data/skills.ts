@@ -475,7 +475,7 @@ export const PASSIVE_SKILLS: readonly PassiveSkill[] = [
     name: "Phân Ảnh",
     desc: "Thêm đạn, tia sét, linh thú cho thần thông. Đòn đánh quanh người không được thêm.",
     stat: "amount",
-    values: [0, 1, 1, 1, 2, 2, 2, 3],
+    values: [1, 1, 1, 1, 2, 2, 2, 3],
   },
   {
     id: "truong-sinh",

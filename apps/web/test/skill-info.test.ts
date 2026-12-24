@@ -45,7 +45,7 @@ describe("tác dụng trên thẻ lên cấp", () => {
     expect(text("ngo-tinh", 1)).toEqual(["Linh khí nhận +8%"]);
     expect(text("ngo-tinh", 2)).toEqual(["Linh khí nhận +8% → +16%"]);
     expect(text("ngung-than", 2)).toEqual(["Thời gian chờ −4% → −8%"]);
-    expect(text("phan-anh", 1)).toEqual(["Số lượng vẫn +0, cấp 2 lên +1"]);
+    expect(text("phan-anh", 1)).toEqual(["Số lượng +1"]);
     expect(text("phan-anh", 3)).toEqual(["Số lượng vẫn +1, cấp 5 lên +2"]);
   });
 
