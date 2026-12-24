@@ -310,18 +310,20 @@ function ManhLen() {
 function CacGioi() {
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
-      {GAME_DATA.zones.map((z) => (
-        <li key={z.id}>
-          <span className="flex items-baseline justify-between gap-2">
-            <B>{z.name}</B>
-            <Element id={z.element} />
-          </span>
-          <span className="text-muted">
-            {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
-            {z.mechanicDesc}
-          </span>
-        </li>
-      ))}
+      {[...GAME_DATA.zones]
+        .sort((a, b) => a.unlockRealm - b.unlockRealm)
+        .map((z) => (
+          <li key={z.id}>
+            <span className="flex items-baseline justify-between gap-2">
+              <B>{z.name}</B>
+              <Element id={z.element} />
+            </span>
+            <span className="text-muted">
+              {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
+              {z.mechanicDesc}
+            </span>
+          </li>
+        ))}
     </ul>
   );
 }

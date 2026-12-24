@@ -34,6 +34,9 @@ const fmtTime = (sec: number) => {
 /** Chơi thử (không lưu) vào thẳng giới đầu bằng tu sĩ đầu. */
 const PRACTICE_ZONE = "thanh-van-son";
 const PRACTICE_CHARACTER = "kiem-tu";
+/** Chơi thử giới khác bằng ?practice&gioi=<mã giới>. */
+const practiceZone = (): string =>
+  GAME_DATA.zones.find((z) => z.id === query().get("gioi"))?.id ?? PRACTICE_ZONE;
 const DT = GAME_DATA.runRules.fixedStep;
 
 /** Gợi ý điều khiển hiện mấy giây đầu của trận đầu tiên trên máy này. */
@@ -91,7 +94,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const navigate = useNavigate();
   // Bảng thử nghiệm chỉ có khi chơi thử, vì lệnh dev làm trận không chạy lại được từ nhật ký.
   const showDev = !run && (import.meta.env.DEV || query().has("dev"));
-  const zoneId = run?.zoneId ?? PRACTICE_ZONE;
+  const zoneId = run?.zoneId ?? practiceZone();
   const characterId = run?.characterId ?? PRACTICE_CHARACTER;
   const bossId = GAME_DATA.zones.find((z) => z.id === zoneId)?.boss.id;
   const bossName = GAME_DATA.monsters.find((m) => m.id === bossId)?.name ?? "Boss";

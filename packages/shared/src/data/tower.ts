@@ -10,7 +10,7 @@ interface TowerBossSpec {
 }
 
 /**
- * Tháp Cửu Trọng: 9 trọng ứng với 9 giới, mỗi trọng 10 tầng. Diệt hết yêu thú mới lên tầng;
+ * Tháp Cửu Trọng: 9 trọng ứng với 9 giới chính, mỗi trọng 10 tầng. Diệt hết yêu thú mới lên tầng;
  * tầng 5 có boss, tầng 10 có boss tinh anh. Mọi số ở đây là hệ số nhân lên yêu thú của giới.
  */
 export const TOWER = {

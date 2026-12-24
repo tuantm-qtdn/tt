@@ -569,7 +569,8 @@ export class World {
     // Kẹt giữa hai vật cản thì đứng yên tại chỗ cũ. Mặt băng (Hàn Băng Cốc) có quán tính.
     const obs = this.obstacles;
     const hz = this.hazards;
-    hz.velocity(ix * this.moveSpeed, iy * this.moveSpeed, dt);
+    const speed = this.moveSpeed * hz.playerSpeed();
+    hz.velocity(ix * speed, iy * speed, dt);
     if (obs.resolve(this.px + hz.vx * dt, this.py + hz.vy * dt, this.playerRadius)) {
       this.px = obs.x;
       this.py = obs.y;
@@ -746,7 +747,8 @@ export class World {
       const stunned = (this.mstun[i] ?? 0) > 0;
       if (stunned) this.mstun[i] = (this.mstun[i] ?? 0) - dt;
       if (d > 0.001 && !stunned) {
-        const sp = m.speed * (this.mspeed[i] ?? 1) * this.rules.speedMult;
+        const sp =
+          m.speed * (this.mspeed[i] ?? 1) * this.rules.speedMult * this.hazards.monsterSpeed(x, y);
         x += (dx / d) * sp * dt;
         y += (dy / d) * sp * dt;
         this.mflip[i] = dx < 0 ? 1 : 0;
@@ -857,6 +859,34 @@ export class World {
       this.mhp[i] = (this.mhp[i] ?? 0) - dmg;
       if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
     }
+  }
+
+  /** Duyệt mọi yêu thú đang sống cho cơ chế giới: ô, vị trí, bán kính. `f` được phép làm nó chết. */
+  eachMonster(f: (i: number, x: number, y: number, r: number) => void): void {
+    for (let i = 0; i < this.capacity; i++)
+      if (this.malive[i]) f(i, this.mx[i] ?? 0, this.my[i] ?? 0, this.monsterRadius(i));
+  }
+
+  isBoss(i: number): boolean {
+    return this.monsterTypes[this.mtype[i] ?? 0]?.tier === "boss";
+  }
+
+  /** Cơ chế giới làm choáng yêu thú; boss không bị. */
+  stunMonster(i: number, sec: number): void {
+    if (!this.isBoss(i)) this.mstun[i] = Math.max(this.mstun[i] ?? 0, sec);
+  }
+
+  /**
+   * Cơ chế giới bào máu yêu thú: yêu thú thường mất `fraction` máu đang có (ít nhất tính theo máu gốc,
+   * nên yếu thì chết hẳn), để vẫn có ích khi máu tăng theo đợt. Tinh anh và boss chỉ mất 2% máu gốc
+   * nhân fraction, không bỏ qua được trận boss.
+   */
+  chipMonster(i: number, fraction: number): void {
+    const m = this.monsterTypes[this.mtype[i] ?? 0];
+    if (!m || !this.malive[i]) return;
+    const hp = this.mhp[i] ?? 0;
+    this.mhp[i] = hp - (m.tier === "normal" ? Math.max(m.hp, hp) : m.hp * 0.02) * fraction;
+    if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
   }
 
   /** Diệt yêu thú ở ô i: rơi linh khí, giải phóng ô. */

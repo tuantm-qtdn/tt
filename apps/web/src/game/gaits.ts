@@ -7,7 +7,16 @@ export type Gait = "walk" | "hop" | "fly" | "slither" | "stomp";
 
 /** Con nào không ghi thì đi bộ. */
 const GAITS: Readonly<Record<Exclude<Gait, "walk">, readonly string[]>> = {
-  hop: ["doc-thiem", "thiem-vuong", "nam-doc", "nam-mau", "cuong-thi", "hoa-linh"],
+  hop: [
+    "khieu-chu",
+    "nga-quy",
+    "doc-thiem",
+    "thiem-vuong",
+    "nam-doc",
+    "nam-mau",
+    "cuong-thi",
+    "hoa-linh",
+  ],
   fly: [
     "muoi-yeu",
     "hoa-buc",
@@ -24,6 +33,23 @@ const GAITS: Readonly<Record<Exclude<Gait, "walk">, readonly string[]>> = {
     "phe-hon-vuong",
     "thien-nhan-ma",
     "u-minh-quy-hau",
+    "doan-kiem-linh",
+    "phi-kiem-linh",
+    "phu-linh",
+    "du-hon",
+    "quy-dau",
+    "cau-hon-su",
+    "vu-nga",
+    "vu-giao",
+    "hoa-chau",
+    "hoa-toan",
+    "viem-ma",
+    "phuong-hoang",
+    "tinh-nhuc",
+    "ta-tinh",
+    "vo-hinh-ma",
+    "bach-nhan",
+    "gioi-phoc-gia",
   ],
   slither: [
     "dang-xa",
@@ -33,6 +59,8 @@ const GAITS: Readonly<Record<Exclude<Gait, "walk">, readonly string[]>> = {
     "huyet-dia",
     "huyet-trung",
     "huyet-dia-vuong",
+    "sa-tich",
+    "hoa-xa-su",
   ],
   stomp: [
     "moc-yeu",
@@ -54,6 +82,17 @@ const GAITS: Readonly<Record<Exclude<Gait, "walk">, readonly string[]>> = {
     "tinh-the-ve",
     "kim-giap-ve",
     "kim-long",
+    "thiet-khoi",
+    "cu-thiet-khoi",
+    "thiet-long",
+    "thi-khoi",
+    "cot-long",
+    "moc-khoi",
+    "dung-nham-quy",
+    "hoa-cu-nhan",
+    "thach-dung",
+    "nhan-su",
+    "hon-don-ma-than",
   ],
 };
 

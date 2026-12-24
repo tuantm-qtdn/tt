@@ -37,6 +37,25 @@ export function makeDigits(scene: Phaser.Scene): void {
 }
 
 /** Vẽ lại màn tối dần ra mép theo kích thước khung nhìn. */
+/** Bán kính phần nhìn rõ trong ảnh sương, pixel. */
+export const FOG_HOLE = 64;
+
+/** Màn sương có lỗ tròn ở giữa; ảnh rộng gấp 16 lần lỗ nên phủ kín màn hình khi tầm nhìn nhỏ. */
+export function drawFog(scene: Phaser.Scene): void {
+  if (scene.textures.exists("fog")) return;
+  const size = FOG_HOLE * 16;
+  const tex = scene.textures.createCanvas("fog", size, size);
+  if (!tex) return;
+  const ctx = tex.context;
+  const c = size / 2;
+  const g = ctx.createRadialGradient(c, c, FOG_HOLE * 0.6, c, c, FOG_HOLE * 1.35);
+  g.addColorStop(0, "rgba(20, 30, 32, 0)");
+  g.addColorStop(1, "rgba(20, 30, 32, 0.94)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  tex.refresh();
+}
+
 export function drawVignette(scene: Phaser.Scene, w: number, h: number): void {
   const old = scene.textures.exists("vignette")
     ? (scene.textures.get("vignette") as Phaser.Textures.CanvasTexture)

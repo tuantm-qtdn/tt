@@ -222,6 +222,77 @@ export const ZoneMechanic = z.discriminatedUnion("kind", [
     /** Sát thương tăng thêm mỗi đợt, phần. */
     growth: z.number().min(0),
   }),
+  /** Kiếm trận: mỗi everySec một loạt làn song song có báo trước, rồi kiếm bay dọc làn, trúng cả yêu thú. */
+  z.object({
+    kind: z.literal("swordLanes"),
+    everySec: z.number().positive(),
+    lanes: z.number().int().min(1).max(9),
+    /** Khoảng cách giữa tâm hai làn. */
+    spacing: z.number().positive(),
+    width: z.number().positive(),
+    delay: z.number().positive(),
+    damage: z.number().positive(),
+    monsterHpFraction: z.number().positive().max(1),
+  }),
+  /** Trụ chiêu hồn: còn trụ thì yêu thú nhanh hơn; đứng cạnh đủ breakSec thì phá được, nổ vào bầy và hồi máu. */
+  z.object({
+    kind: z.literal("soulPillar"),
+    everySec: z.number().positive(),
+    distance: z.number().positive(),
+    radius: z.number().positive(),
+    breakSec: z.number().positive(),
+    speedMult: z.number().min(1),
+    blastRadius: z.number().positive(),
+    monsterHpFraction: z.number().positive().max(1),
+    healFraction: z.number().min(0).max(1),
+  }),
+  /** Sương mù: chỉ thấy trong bán kính sight; chạm linh đăng thì sáng rộng litSec giây và choáng yêu thú gần đó. */
+  z.object({
+    kind: z.literal("fog"),
+    sight: z.number().positive(),
+    litSight: z.number().positive(),
+    litSec: z.number().positive(),
+    lamps: z.number().int().min(1),
+    lampRadius: z.number().positive(),
+    lampLifeSec: z.number().positive(),
+    stunRadius: z.number().positive(),
+    stunSec: z.number().positive(),
+  }),
+  /** Đại trận thiêu trời: hiện một trận nhãn; hết warnSec ai đứng ngoài đều cháy, kể cả yêu thú. */
+  z.object({
+    kind: z.literal("shelter"),
+    everySec: z.number().positive(),
+    warnSec: z.number().positive(),
+    distance: z.number().positive(),
+    radius: z.number().positive(),
+    damage: z.number().positive(),
+    monsterHpFraction: z.number().positive().max(1),
+  }),
+  /** Lưu sa: hố cát làm chậm cả người chơi lẫn yêu thú; người chơi đứng quá graceSec thì mất máu. */
+  z.object({
+    kind: z.literal("quicksand"),
+    count: z.number().int().min(1),
+    radius: z.number().positive(),
+    lifeSec: z.number().positive(),
+    playerSpeed: z.number().positive().max(1),
+    monsterSpeed: z.number().positive().max(1),
+    graceSec: z.number().min(0),
+    dps: z.number().positive(),
+  }),
+  /** Hố đen: hút người chơi và yêu thú về tâm, nghiền mọi thứ trong lõi. */
+  z.object({
+    kind: z.literal("blackHole"),
+    everySec: z.number().positive(),
+    lifeSec: z.number().positive(),
+    distance: z.number().positive(),
+    radius: z.number().positive(),
+    core: z.number().positive(),
+    /** Tốc độ hút ở sát lõi; giảm dần về 0 ở mép. */
+    pull: z.number().positive(),
+    monsterPull: z.number().positive(),
+    dps: z.number().positive(),
+    monsterDps: z.number().positive(),
+  }),
 ]);
 export type ZoneMechanic = z.infer<typeof ZoneMechanic>;
 
@@ -248,6 +319,8 @@ export const Zone = z.object({
   /** Mô tả ngắn cơ chế riêng cho màn chọn giới. */
   mechanicDesc: z.string().min(1).optional(),
   mechanic: ZoneMechanic.optional(),
+  /** Giới nhánh: chơi thêm ở cùng cảnh giới với một giới chính, không có trọng tháp. */
+  branch: z.boolean().optional(),
 });
 export type Zone = z.infer<typeof Zone>;
 

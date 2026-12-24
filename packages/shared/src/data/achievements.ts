@@ -98,7 +98,13 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     desc: "Phá đảo {n} giới ở Lịch luyện.",
     icon: "stat-spd",
     metric: "zonesCleared",
-    tiers: [t(1, r(300, 5)), t(3, r(800, 15)), t(6, r(1500, 30)), t(9, r(3000, 60))],
+    tiers: [
+      t(1, r(300, 5)),
+      t(3, r(800, 15)),
+      t(6, r(1500, 30)),
+      t(9, r(3000, 60)),
+      t(15, r(6000, 120)),
+    ],
   },
   {
     id: "tram-tam-ma",

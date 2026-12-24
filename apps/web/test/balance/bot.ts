@@ -46,6 +46,11 @@ function choose(w: World, skill: BotSkill): [number, number] {
     want(enc.ix[k] ?? 0, enc.iy[k] ?? 0, t === Item.Heal ? 8 : 4);
   }
   if (enc.shrineState === "idle") want(enc.shrineX, enc.shrineY, 2.5);
+  const hz = w.hazards;
+  const mech = hz.mech;
+  if (mech?.kind === "soulPillar" && hz.spotLeft > 0) want(hz.spotX, hz.spotY, 5);
+  if (mech?.kind === "fog")
+    for (let k = 0; k < hz.poolCount; k++) want(hz.poolX[k] ?? 0, hz.poolY[k] ?? 0, 2);
   const gl = Math.hypot(gx, gy) || 1;
 
   const speed = w.moveSpeed;
@@ -81,9 +86,22 @@ function choose(w: World, skill: BotSkill): [number, number] {
           const d = Math.hypot(x - (enc.tx[k] ?? 0), y - (enc.ty[k] ?? 0)) - (enc.tr[k] ?? 0);
           if (d < 8) score -= 12 * (1 - d / Math.max(1, enc.tr[k] ?? 1));
         }
-      for (let k = 0; k < w.hazards.poolCount; k++)
-        if (Math.hypot(x - (w.hazards.poolX[k] ?? 0), y - (w.hazards.poolY[k] ?? 0)) < 48)
-          score -= 3;
+      if (mech?.kind === "poisonPools" || mech?.kind === "quicksand")
+        for (let k = 0; k < hz.poolCount; k++)
+          if (Math.hypot(x - (hz.poolX[k] ?? 0), y - (hz.poolY[k] ?? 0)) < mech.radius + 4)
+            score -= 3;
+      if (mech?.kind === "swordLanes" && skill !== "kem" && hz.laneWarn > 0) {
+        const inside = mech.width / 2 + 6 - hz.laneGap(x, y);
+        if (inside > 0) score -= 4 + inside / 4;
+      }
+      if (mech?.kind === "shelter" && hz.spotLeft > 0) {
+        const over = Math.hypot(x - hz.spotX, y - hz.spotY) - mech.radius * 0.6;
+        if (over > 0) score -= 4 + over / 10;
+      }
+      if (mech?.kind === "blackHole" && hz.spotLeft > 0) {
+        const d = Math.hypot(x - hz.spotX, y - hz.spotY);
+        if (d < mech.core * 3) score -= 10 * (1 - d / (mech.core * 3));
+      }
       // Càng ra ngoài thủy triều càng bị trừ, để ở ngoài thì biết đường quay vào.
       const over = Math.hypot(x, y) - (tide - 30);
       if (over > 0) score -= 10 + over / 10;

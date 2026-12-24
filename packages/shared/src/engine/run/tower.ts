@@ -72,22 +72,24 @@ export function towerFloors(zone: Zone): TowerFloor[] {
   });
 }
 
-/** Trọng tháp (0..8) của một giới; -1 nếu không có. */
-export const towerStage = (zones: readonly Pick<Zone, "id">[], zoneId: string): number =>
-  zones.findIndex((z) => z.id === zoneId);
+type Stage = Pick<Zone, "id" | "branch">;
+
+/** Trọng tháp (0..8) của một giới chính; -1 với giới nhánh hoặc mã lạ. */
+export const towerStage = (zones: readonly Stage[], zoneId: string): number =>
+  zones.filter((z) => !z.branch).findIndex((z) => z.id === zoneId);
 
 /** Số tầng tính từ chân tháp: trọng 2 tầng 3 là tầng 13. */
 export const towerFloorNo = (stage: number, floor: number): number => stage * TOWER.floors + floor;
 
 /** Trọng đầu luôn mở; trọng sau mở khi đã phá trọng trước. */
 export function towerUnlocked(
-  zones: readonly Pick<Zone, "id">[],
+  zones: readonly Stage[],
   clearedZones: readonly string[],
   zoneId: string,
 ): boolean {
   const s = towerStage(zones, zoneId);
   if (s <= 0) return s === 0;
-  const below = zones[s - 1];
+  const below = zones.filter((z) => !z.branch)[s - 1];
   return below !== undefined && clearedZones.includes(below.id);
 }
 

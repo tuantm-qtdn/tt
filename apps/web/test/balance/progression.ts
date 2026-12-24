@@ -3,6 +3,7 @@ import {
   type EquippedGear,
   type EquippedTechnique,
   GAME_DATA,
+  MAIN_ZONES,
   type GearSlot,
   type ModeRules,
   type OwnedMeta,
@@ -268,12 +269,11 @@ export class Profile {
 /** Hồ sơ vừa đủ cảnh giới vào giới này: mỗi giới trước chơi ở Lịch luyện tới khi mở giới kế. */
 export function profileEntering(characterId: string, zoneId: string, seed: string): Profile {
   const p = new Profile(characterId, seed);
-  const target = GAME_DATA.zones.findIndex((z) => z.id === zoneId);
-  for (let i = 0; i < target; i++) {
-    const here = GAME_DATA.zones[i];
-    const next = GAME_DATA.zones[i + 1];
-    if (here && next) while (p.realm < next.unlockRealm) p.grind(here.id);
-  }
+  const goal = GAME_DATA.zones.find((z) => z.id === zoneId)?.unlockRealm ?? 0;
+  MAIN_ZONES.forEach((here, i) => {
+    const until = Math.min(goal, MAIN_ZONES[i + 1]?.unlockRealm ?? Infinity);
+    while (p.realm < until) p.grind(here.id);
+  });
   return p;
 }
 

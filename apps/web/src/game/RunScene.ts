@@ -2,7 +2,7 @@ import { FX_MANIFEST, GAME_DATA, maxLevelOf, type ZoneMechanic } from "@tt/share
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
 import { Ambience } from "./ambience.ts";
-import { DIGIT_CELL, drawVignette, makeDigits } from "./art.ts";
+import { DIGIT_CELL, drawFog, drawVignette, FOG_HOLE, makeDigits } from "./art.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import {
   DOLL_ACTIONS,
@@ -16,6 +16,7 @@ import { type Gait, gaitAt, gaitOf, type Motion } from "./gaits.ts";
 import { MoveInput } from "./input.ts";
 import { AREA_CAPACITY, Mode, PROJECTILE_CAPACITY, SUMMON_CAPACITY } from "./sim/arsenal.ts";
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
+import { LANE_FLY_SEC } from "./sim/hazards.ts";
 import { Cmd, quantize, type Recorder, type RunLog } from "./sim/replay.ts";
 import { GEM_CAPACITY, type World } from "./sim/world.ts";
 import { GROUNDS, groundTexture, spriteFacing, spriteScale } from "./sprite-manifest.ts";
@@ -77,7 +78,13 @@ const RIFT_FX = "khe-khong-gian";
 const MECHANIC_FX: Readonly<Partial<Record<ZoneMechanic["kind"], string>>> = {
   rifts: RIFT_FX,
   reviveOnce: "hon-day",
+  soulPillar: "hon-day",
 };
+/** Sương phủ yêu thú, đạn và hiệu ứng nhưng nằm dưới số sát thương. */
+const FOG_DEPTH = 28;
+/** Kiếm trên mỗi làn và nửa chiều dài làn. */
+const LANE_SWORDS = 3;
+const LANE_REACH = 560;
 const GROUNDED = new Set(FX_MANIFEST.filter((f) => f.grounded).map((f) => f.key));
 
 /** Vẽ World bằng Phaser. Mọi sprite tạo sẵn một lần; mỗi frame chỉ đổi vị trí và ẩn hiện. */
@@ -123,6 +130,9 @@ export class RunScene extends Phaser.Scene {
   private fxKeys: readonly string[] = [];
   /** Điểm chạm đất của hiệu ứng, theo tỉ lệ khung. */
   private fxOrigin = new Map<string, readonly [number, number]>();
+  /** Linh đăng, trụ chiêu hồn, kiếm của kiếm trận. */
+  private mechSprites: Phaser.GameObjects.Image[] = [];
+  private fog: Phaser.GameObjects.Image | null = null;
   private riftSprites: Phaser.GameObjects.Sprite[] = [];
   private fxKeyByIndex: readonly string[] = FX_MANIFEST.map((f) => f.key);
   private acc = 0;
@@ -283,6 +293,7 @@ export class RunScene extends Phaser.Scene {
       this.startFx(s, RIFT_FX, RIFT_FX_RADIUS);
       this.riftSprites.push(s);
     }
+    this.createMechanic();
     for (let k = 0; k < ITEM_CAPACITY; k++)
       this.itemSprites.push(
         this.add.image(0, 0, ATLAS, "item-chest").setVisible(false).setDepth(6),
@@ -659,6 +670,165 @@ export class RunScene extends Phaser.Scene {
     });
   }
 
+  /** Hình riêng của cơ chế giới nhánh; giới khác không tạo gì. */
+  private createMechanic(): void {
+    const hz = this.world.hazards;
+    const mech = hz.mech;
+    const add = (key: string, depth: number) =>
+      this.mechSprites.push(
+        this.add
+          .image(0, 0, ATLAS, key)
+          .setScale(spriteScale(key))
+          .setVisible(false)
+          .setDepth(depth),
+      );
+    if (mech?.kind === "fog") {
+      drawFog(this);
+      this.fog = this.add.image(0, 0, "fog").setDepth(FOG_DEPTH);
+      for (let k = 0; k < hz.poolCount; k++) add("linh-dang", FOG_DEPTH + 1);
+    } else if (mech?.kind === "soulPillar") add("tru-chieu-hon", 7);
+    else if (mech?.kind === "swordLanes")
+      for (let k = 0; k < mech.lanes * LANE_SWORDS; k++) add("proj-sword", 24);
+  }
+
+  private syncMechanic(g: Phaser.GameObjects.Graphics): void {
+    const w = this.world;
+    const hz = w.hazards;
+    const mech = hz.mech;
+    const x = hz.spotX;
+    const y = hz.spotY;
+    switch (mech?.kind) {
+      case "swordLanes": {
+        const cos = Math.cos(hz.laneAngle);
+        const sin = Math.sin(hz.laneAngle);
+        const flying = hz.laneFly > 0;
+        const p = 1 - Math.max(0, hz.laneWarn) / mech.delay;
+        for (let n = 0; n < mech.lanes; n++) {
+          const off = (n - (mech.lanes - 1) / 2) * mech.spacing;
+          const cx = hz.laneX - sin * off;
+          const cy = hz.laneY + cos * off;
+          if (hz.laneWarn > 0) {
+            // Làn đậm dần, hai mép sáng: khe giữa hai làn là chỗ đứng.
+            const half = mech.width / 2;
+            const at = (along: number, across: number) =>
+              new Phaser.Math.Vector2(
+                cx + cos * along - sin * across,
+                cy + sin * along + cos * across,
+              );
+            const corners = [
+              at(-LANE_REACH, -half),
+              at(LANE_REACH, -half),
+              at(LANE_REACH, half),
+              at(-LANE_REACH, half),
+            ];
+            g.fillStyle(0xf87171, 0.1 + 0.25 * p).fillPoints(corners, true);
+            g.lineStyle(1, 0xf87171, 0.8).strokePoints(corners, true);
+          }
+          for (let k = 0; k < LANE_SWORDS; k++) {
+            const s = this.mechSprites[n * LANE_SWORDS + k];
+            if (!s) continue;
+            s.setVisible(flying);
+            if (!flying) continue;
+            const t = 1 - hz.laneFly / LANE_FLY_SEC;
+            const along = LANE_REACH * (2 * t - 1) + (k - (LANE_SWORDS - 1) / 2) * 130;
+            s.setPosition(cx + cos * along, cy + sin * along)
+              .setScale(2)
+              .setRotation(hz.laneAngle + (spriteFacing("proj-sword") ?? 0));
+          }
+        }
+        break;
+      }
+      case "soulPillar": {
+        const up = hz.spotLeft > 0;
+        this.mechSprites[0]?.setVisible(up).setPosition(x, y).setScale(2);
+        if (!up) break;
+        const p = Math.min(1, hz.breakProgress / mech.breakSec);
+        g.fillStyle(0xa855f7, 0.12).fillCircle(x, y, mech.radius);
+        g.lineStyle(2, 0xc084fc, 0.6 + 0.3 * Math.sin(w.t * 5)).strokeCircle(x, y, mech.radius);
+        g.fillStyle(0x4fd1a1, 0.3).fillCircle(x, y, mech.radius * p);
+        this.pointTo(g, x, y, 0xc084fc);
+        break;
+      }
+      case "fog": {
+        this.fog?.setPosition(w.px, w.py).setScale(hz.sight / FOG_HOLE);
+        for (let k = 0; k < hz.poolCount; k++) {
+          const lx = hz.poolX[k] ?? 0;
+          const ly = hz.poolY[k] ?? 0;
+          this.mechSprites[k]
+            ?.setVisible((hz.poolLife[k] ?? 0) > 0)
+            .setPosition(lx, ly + Math.sin(w.t * 3 + k) * 2);
+          g.lineStyle(1, 0xfacc15, 0.6).strokeCircle(lx, ly, mech.lampRadius);
+        }
+        break;
+      }
+      case "shelter": {
+        if (hz.spotLeft <= 0) break;
+        const p = 1 - hz.spotLeft / mech.warnSec;
+        const view = this.cameras.main.worldView;
+        g.fillStyle(0xdc2626, 0.05 + 0.2 * p).fillRect(view.x, view.y, view.width, view.height);
+        g.fillStyle(0x4fd1a1, 0.3).fillCircle(x, y, mech.radius);
+        g.lineStyle(3, 0x4fd1a1, 0.9).strokeCircle(x, y, mech.radius);
+        g.lineStyle(2, 0xfde68a, 0.9).strokeCircle(x, y, mech.radius * (1 - p));
+        this.pointTo(g, x, y, 0x4fd1a1);
+        break;
+      }
+      case "quicksand":
+        for (let k = 0; k < hz.poolCount; k++) {
+          const qx = hz.poolX[k] ?? 0;
+          const qy = hz.poolY[k] ?? 0;
+          g.fillStyle(0x4a3212, 0.5).fillCircle(qx, qy, mech.radius);
+          // Các vòng co dần vào tâm cho thấy cát đang lún.
+          for (let n = 0; n < 3; n++) {
+            const p = 1 - ((w.t * 0.35 + n / 3 + k * 0.2) % 1);
+            g.lineStyle(2, 0xd9a650, 0.25 + 0.4 * (1 - p)).strokeCircle(qx, qy, mech.radius * p);
+          }
+          g.lineStyle(1, 0xe8c98a, 0.7).strokeCircle(qx, qy, mech.radius);
+        }
+        if (hz.standSec > 0) {
+          const p = Math.min(1, hz.standSec / Math.max(0.01, mech.graceSec));
+          g.lineStyle(2, p >= 1 ? 0xef4444 : 0xe8c98a, 0.9).strokeCircle(w.px, w.py, 14 + 6 * p);
+        }
+        break;
+      case "blackHole": {
+        if (hz.spotLeft <= 0) break;
+        const fade = Math.min(1, hz.spotLeft, mech.lifeSec - hz.spotLeft + 0.2);
+        g.lineStyle(1, 0xa78bfa, 0.35 * fade).strokeCircle(x, y, mech.radius);
+        for (let n = 0; n < 4; n++) {
+          const p = 1 - ((w.t * 0.6 + n / 4) % 1);
+          const a = w.t * 3 + n * 1.6;
+          g.lineStyle(3, 0xa78bfa, 0.6 * (1 - p) * fade + 0.1);
+          g.beginPath();
+          g.arc(x, y, mech.core + (mech.radius - mech.core) * p, a, a + 1.9);
+          g.strokePath();
+        }
+        g.fillStyle(0x05030a, 0.95 * fade).fillCircle(x, y, mech.core);
+        g.lineStyle(3, 0xf0abfc, 0.9 * fade).strokeCircle(x, y, mech.core);
+        break;
+      }
+    }
+  }
+
+  /** Mũi tên quanh tu sĩ chỉ tới điểm cần đến khi nó còn xa. */
+  private pointTo(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {
+    const w = this.world;
+    const dx = x - w.px;
+    const dy = y - w.py;
+    const d = Math.hypot(dx, dy);
+    if (d < 110) return;
+    const ux = dx / d;
+    const uy = dy / d;
+    const tx = w.px + ux * 52;
+    const ty = w.py + uy * 52;
+    g.fillStyle(color, 0.95).fillTriangle(
+      tx + ux * 12,
+      ty + uy * 12,
+      tx - uy * 7,
+      ty + ux * 7,
+      tx + uy * 7,
+      ty - ux * 7,
+    );
+  }
+
   private sync(dt: number): void {
     const w = this.world;
     const ars = w.arsenal;
@@ -892,6 +1062,7 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(6, 0xdc2626, 0.35).strokeCircle(0, 0, hz.tideRadius + 3);
       warn.lineStyle(2, 0xfca5a5, 0.8).strokeCircle(0, 0, hz.tideRadius);
     }
+    this.syncMechanic(warn);
 
     // Hiệu ứng trúng đòn
     w.fx.drain((kind, x, y, size) => {
