@@ -10,6 +10,7 @@ import {
   alchemyExpFor,
   alchemyLevel,
   basePillQuality,
+  bestHerbs,
   bossRecipe,
   chestRecipes,
   computeStats,
@@ -144,6 +145,29 @@ describe("đan văn", () => {
     const { power } = ALCHEMY_RULES.pattern;
     expect(pillCultivation(10, "pham", 1000, 0, power)).toBe(150);
     expect(pillBuffValue(8, "pham", power)).toBe(12);
+  });
+});
+
+describe("chọn sẵn phẩm thảo dược", () => {
+  const pick = (stock: Record<string, number>) =>
+    bestHerbs(recipe("tu-khi-dan"), (herb, q) => stock[`${herb}|${q}`] ?? 0);
+
+  it("bỏ qua phẩm cao mà không đủ số, và không phí cây phẩm cao hơn mức đan ra", () => {
+    // Tụ Khí Đan cần 2 Linh Chi, 1 Hoàng Tinh.
+    const stock = { "linh-chi|pham": 3, "linh-chi|dia": 1, "hoang-tinh|linh": 4 };
+    expect(pick(stock)).toEqual({ "linh-chi": "pham", "hoang-tinh": "linh" });
+    expect(pick({ ...stock, "hoang-tinh|pham": 1 })).toEqual({
+      "linh-chi": "pham",
+      "hoang-tinh": "pham",
+    });
+    expect(pick({ ...stock, "linh-chi|huyen": 2 })).toEqual({
+      "linh-chi": "huyen",
+      "hoang-tinh": "linh",
+    });
+  });
+
+  it("thiếu một loại thì không chọn được", () => {
+    expect(pick({ "linh-chi|dia": 1, "hoang-tinh|linh": 4 })).toBeNull();
   });
 });
 

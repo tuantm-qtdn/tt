@@ -4,6 +4,7 @@ import {
   GEAR_STAT_INFO,
   type Recipe,
   pillBuffValue,
+  QUALITIES,
   RECIPE_FIND,
   type QualityId,
   supportValue,
@@ -24,11 +25,12 @@ export function supportText(code: string, quality: QualityId): string {
 /** Mô tả hiệu dụng một viên đan ở phẩm cho trước; `power` là hệ số của đan văn. */
 export function pillEffectText(recipe: Recipe, quality: QualityId, power = 1): string {
   const e = recipe.effect;
+  const tier = QUALITIES.find((x) => x.id === quality);
   switch (e.kind) {
     case "cultivation":
-      return `Cộng tu vi bằng ${num(e.pct * power)}% tu vi cần ở bậc hiện tại (nhân theo phẩm, giảm khi đan độc cao)`;
+      return `Cộng tu vi bằng ${num(e.pct * power * (tier?.statMultiplier ?? 1))}% tu vi cần ở bậc hiện tại (giảm khi đan độc cao)`;
     case "breakthrough":
-      return "Dùng khi độ kiếp lên đại cảnh giới";
+      return `Bắt buộc có khi độ kiếp, phẩm này cho tỉ lệ độ kiếp +${num(BREAKTHROUGH_RULES.pillQualityBonus * 100 * ((tier?.tier ?? 1) - 1))}%`;
     case "tribulation":
       return supportText(recipe.id, quality);
     case "buff": {
