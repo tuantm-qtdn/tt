@@ -10,6 +10,7 @@ import {
   towerFloorNo,
   towerFloors,
   towerLimits,
+  towerMinSec,
   towerUnlocked,
   validateRunResult,
   ZONES,
@@ -87,6 +88,18 @@ describe("Tháp Cửu Trọng", () => {
     expect(check({ status: "victory", floorsCleared: 9, bossKilled: true })).toBe(false);
     expect(check({ status: "victory", floorsCleared: 10, bossKilled: true })).toBe(true);
     expect(check({ status: "victory", floorsCleared: 10 })).toBe(false);
+  });
+
+  it("vượt tầng nhanh hơn tốc độ yêu thú ra thì bị từ chối", () => {
+    const win = { status: "victory", floorsCleared: 10, bossKilled: true } as const;
+    expect(check({ ...win, survivedSec: 1, kills: 0, level: 1 })).toBe(false);
+    const min = towerMinSec(zone, 10, 0);
+    expect(min).toBeGreaterThan(100);
+    expect(check({ ...win, survivedSec: min, kills: 0, level: 1 })).toBe(true);
+    expect(check({ ...win, survivedSec: min - 2, kills: 0, level: 1 })).toBe(false);
+    // Chưa lên tầng nào thì số yêu thú diệt được cũng phải kịp ra.
+    expect(towerMinSec(zone, 0, 0)).toBe(0);
+    expect(check({ floorsCleared: 0, kills: 38, survivedSec: 2, level: 1 })).toBe(false);
   });
 
   it("phá trọng tháp không tính là phá đảo giới cho Đạo tâm", () => {

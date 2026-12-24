@@ -160,6 +160,8 @@ export const runs = pgTable(
     mode: text("mode").notNull(),
     characterId: text("character_id").notNull(),
     seed: text("seed").notNull(),
+    /** Seed rút phần thưởng. Không gửi cho client, kể cả sau trận. */
+    rewardSeed: uuid("reward_seed").notNull().defaultRandom(),
     loadout: jsonb("loadout")
       .notNull()
       .default(sql`'{}'::jsonb`),
