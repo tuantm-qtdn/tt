@@ -114,59 +114,64 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     );
   });
 
-  it("chơi lại từ đầu như hồ sơ mới, khôi phục lại được cả lịch sử trận", async () => {
-    const full = async () => {
-      const p = (await call("GET", "/state")).json().data.player;
-      delete p.version;
-      return p;
-    };
-    await win();
-    await call("POST", "/dev/grant", { currencies: { "linh-thach": 500 } });
-    const before = await full();
-    const journal = (await call("GET", "/journal")).json().data;
-    const bag = await inventory();
-    const kept = (await list()).length;
-    await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" });
+  // Dựng thêm một database và tạo 16 bản sao lưu nên cần nhiều thời gian hơn trên máy CI chậm.
+  it(
+    "chơi lại từ đầu như hồ sơ mới, khôi phục lại được cả lịch sử trận",
+    { timeout: 20_000 },
+    async () => {
+      const full = async () => {
+        const p = (await call("GET", "/state")).json().data.player;
+        delete p.version;
+        return p;
+      };
+      await win();
+      await call("POST", "/dev/grant", { currencies: { "linh-thach": 500 } });
+      const before = await full();
+      const journal = (await call("GET", "/journal")).json().data;
+      const bag = await inventory();
+      const kept = (await list()).length;
+      await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" });
 
-    expect((await call("POST", "/reset", { name: " " })).statusCode).toBe(400);
-    clock += 1000;
-    const r = await call("POST", "/reset", { name: "Đạo hữu mới" });
-    expect(r.statusCode).toBe(200);
-    const fresh = await full();
-    // Giống hệt hồ sơ vừa tạo ở một database trống, trừ linh căn (ngẫu nhiên).
-    const other = await freshDatabase();
-    try {
-      const otherCall = await loggedInClient(other.db);
-      const created = (await otherCall("POST", "/player", { name: "Đạo hữu mới" })).json().data
-        .player;
-      delete created.version;
-      expect({ ...fresh, spiritRoot: null }).toEqual({ ...created, spiritRoot: null });
-      expect(fresh.spiritRoot.rerollsLeft).toBe(created.spiritRoot.rerollsLeft);
-    } finally {
-      await other.drop();
-    }
-    const newJournal = (await call("GET", "/journal")).json().data as { type: string }[];
-    expect(newJournal.map((e) => e.type)).toEqual(["player.created"]);
-    expect((await call("POST", "/player/spirit-root/reroll")).statusCode).toBe(200);
+      expect((await call("POST", "/reset", { name: " " })).statusCode).toBe(400);
+      clock += 1000;
+      const r = await call("POST", "/reset", { name: "Đạo hữu mới" });
+      expect(r.statusCode).toBe(200);
+      const fresh = await full();
+      // Giống hệt hồ sơ vừa tạo ở một database trống, trừ linh căn (ngẫu nhiên).
+      const other = await freshDatabase();
+      try {
+        const otherCall = await loggedInClient(other.db);
+        const created = (await otherCall("POST", "/player", { name: "Đạo hữu mới" })).json().data
+          .player;
+        delete created.version;
+        expect({ ...fresh, spiritRoot: null }).toEqual({ ...created, spiritRoot: null });
+        expect(fresh.spiritRoot.rerollsLeft).toBe(created.spiritRoot.rerollsLeft);
+      } finally {
+        await other.drop();
+      }
+      const newJournal = (await call("GET", "/journal")).json().data as { type: string }[];
+      expect(newJournal.map((e) => e.type)).toEqual(["player.created"]);
+      expect((await call("POST", "/player/spirit-root/reroll")).statusCode).toBe(200);
 
-    // Bản trước khi chơi lại không bị các bản sau đẩy đi.
-    for (let i = 0; i < 16; i++) {
-      clock += 1000;
-      await call("POST", "/snapshots");
-    }
-    const after = await list();
-    expect(after).toHaveLength(15);
-    expect(kept).toBeLessThanOrEqual(14);
-    const snap = after.find((s) => s.reason === "before-reset");
-    for (let i = 0; i < 2; i++) {
-      clock += 1000;
-      expect((await call("POST", `/snapshots/${snap?.id}/restore`)).statusCode).toBe(200);
-      expect(await full()).toEqual(before);
-    }
-    expect(await inventory()).toEqual(bag);
-    const back = (await call("GET", "/journal")).json().data as { id: number }[];
-    for (const e of journal) expect(back.filter((x) => x.id === e.id)).toEqual([e]);
-  });
+      // Bản trước khi chơi lại không bị các bản sau đẩy đi.
+      for (let i = 0; i < 16; i++) {
+        clock += 1000;
+        await call("POST", "/snapshots");
+      }
+      const after = await list();
+      expect(after).toHaveLength(15);
+      expect(kept).toBeLessThanOrEqual(14);
+      const snap = after.find((s) => s.reason === "before-reset");
+      for (let i = 0; i < 2; i++) {
+        clock += 1000;
+        expect((await call("POST", `/snapshots/${snap?.id}/restore`)).statusCode).toBe(200);
+        expect(await full()).toEqual(before);
+      }
+      expect(await inventory()).toEqual(bag);
+      const back = (await call("GET", "/journal")).json().data as { id: number }[];
+      for (const e of journal) expect(back.filter((x) => x.id === e.id)).toEqual([e]);
+    },
+  );
 
   it("số lớn hơn 2^53 không bị làm tròn khi sao lưu và khôi phục", async () => {
     const big = "12345678901234567890";
