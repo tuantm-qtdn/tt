@@ -22,8 +22,8 @@ import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
-import { DanLoList, furnaceColor, furnaceText, pctFine } from "./DanLoList.tsx";
-import { herbName, pillEffectText } from "./pill-text.ts";
+import { DanLoList, FurnaceElement, furnaceColor, furnaceText, pctFine } from "./DanLoList.tsx";
+import { herbName, pillEffectText, recipeSource } from "./pill-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const q = (id: string) => QUALITIES.find((x) => x.id === id);
@@ -65,7 +65,7 @@ export function LuyenDanPage() {
   const nextAt = alchemyExpFor(level + 1);
   const own = activeFurnace(player.furnaces);
   const furnace = furnaceById(own.id);
-  const bonus = furnaceBonus(own.id, own.level);
+  const bonus = furnaceBonus(own.id, own.level, recipe);
 
   /** Phẩm đã chọn cho một thảo dược; mặc định là phẩm cao nhất đang có. */
   const chosen = (herb: string): QualityId | null => {
@@ -144,6 +144,7 @@ export function LuyenDanPage() {
         <p className="m-0 min-w-0 flex-1 leading-tight">
           <span style={{ color: furnaceColor(furnace?.tier ?? 1) }}>{furnace?.name}</span>
           <span className="text-muted"> · cấp {own.level}</span>
+          {furnace ? <FurnaceElement furnace={furnace} recipe={recipe} /> : null}
           <span className="block text-base">{furnaceText(bonus)}</span>
         </p>
         <Button className="px-3 text-lg" disabled={busy} onClick={() => setPickFurnace(true)}>
@@ -151,7 +152,7 @@ export function LuyenDanPage() {
         </Button>
       </section>
       <Modal open={pickFurnace} title="Đan lô" onClose={() => setPickFurnace(false)}>
-        <DanLoList />
+        <DanLoList recipe={recipe} />
       </Modal>
 
       <label className="flex flex-col gap-1 text-lg">
@@ -172,7 +173,7 @@ export function LuyenDanPage() {
                 .filter((r) => r.effect.kind === g.kind)
                 .map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.name} (cấp {r.level})
+                    {r.name} ({player.recipes.includes(r.id) ? `cấp ${r.level}` : "chưa có"})
                   </option>
                 ))}
             </optgroup>
@@ -180,7 +181,25 @@ export function LuyenDanPage() {
         </select>
       </label>
 
-      {recipe ? (
+      <p className="m-0 text-base text-muted">
+        Đã biết {player.recipes.length}/{GAME_DATA.recipes.length} đan phương
+      </p>
+
+      {recipe && !player.recipes.includes(recipe.id) ? (
+        <Card className="flex flex-col gap-2 text-lg">
+          <div className="flex items-center gap-3">
+            <span className="brightness-[.35] grayscale">
+              <AlchemyIcon code={recipe.id} zoom={2} />
+            </span>
+            <p className="m-0 text-muted">{recipe.desc}</p>
+          </div>
+          <p className="m-0">{pillEffectText(recipe, "pham")}</p>
+          <p className="m-0 text-gold">Chưa có đan phương này. {recipeSource(recipe.id)}</p>
+          <Link to="/them/bao-cac" className="text-muted">
+            Tới Bảo Các ›
+          </Link>
+        </Card>
+      ) : recipe ? (
         <Card className="flex flex-col gap-2 text-lg">
           <div className="flex items-center gap-3">
             <AlchemyIcon code={recipe.id} zoom={2} />

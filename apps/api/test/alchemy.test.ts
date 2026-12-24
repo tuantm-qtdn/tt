@@ -84,7 +84,8 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
       })
     ).json().data;
     expect(r.succeeded + r.failed).toBe(5);
-    expect(r.chance).toBeCloseTo(0.85);
+    // Lò đất hệ thổ, hợp Hoàng Tinh nên thêm 6%.
+    expect(r.chance).toBeCloseTo(0.91);
     expect(await qty("linh-chi")).toBe(lc - 10);
     expect(await qty("hoang-tinh")).toBe(ht - 5);
     const made = r.pills.reduce((a: number, p: { qty: number }) => a + p.qty, 0);
@@ -109,7 +110,19 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
       const id = start.json().data.id;
       return (await call("POST", `/runs/${id}/finish`, { result: victory })).json().data;
     };
-    expect((await clear()).furnace).toBe("lo-dong-xanh");
+    expect((await state()).recipes).not.toContain("cuong-luc-dan");
+    const locked = await call("POST", "/alchemy/craft", {
+      recipeId: "cuong-luc-dan",
+      herbs: { "huyet-sam": "pham", "kim-tuyen-hoa": "pham" },
+    });
+    expect(errCode(locked)).toBe("RECIPE_UNKNOWN");
+    const known = (await state()).recipes.length;
+    const first = await clear();
+    expect(first.furnace).toBe("lo-dong-xanh");
+    // Phá đảo lần đầu chắc chắn có đan phương mới, học luôn.
+    expect(first.recipe).not.toBeNull();
+    expect((await state()).recipes).toContain(first.recipe);
+    expect((await state()).recipes).toHaveLength(known + 1);
     expect((await clear()).furnace).toBeNull();
     expect(await list()).toEqual([
       { id: "lo-dat-nung", level: 1, active: true },
@@ -140,7 +153,8 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
       recipeId: "tu-khi-dan",
       herbs: { "linh-chi": "pham", "hoang-tinh": "pham" },
     });
-    expect(r.json().data.chance).toBeCloseTo(0.89);
+    // 85% gốc, lô cấp 2 thêm 4%, cùng hệ mộc với Linh Chi thêm 6%.
+    expect(r.json().data.chance).toBeCloseTo(0.95);
 
     await database.db.update(furnaces).set({ level: 5 });
     expect(errCode(await call("POST", "/furnaces/lo-dong-xanh/upgrade"))).toBe("FURNACE_MAX");

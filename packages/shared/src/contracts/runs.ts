@@ -194,6 +194,8 @@ export const RunOutcome = z.object({
     .default(null),
   /** Đan lô boss rơi khi phá đảo giới lần đầu. */
   furnace: Id.nullable().default(null),
+  /** Đan phương mới boss rơi, đã học luôn. */
+  recipe: Id.nullable().default(null),
   /** Thử thách Đạo tâm vừa hoàn thành trong trận này. */
   daoTam: z
     .array(z.object({ id: Id, name: z.string(), insight: z.number().int().min(0) }))

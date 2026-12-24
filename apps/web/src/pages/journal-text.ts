@@ -97,6 +97,7 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       const extra = [
         rare.length > 0 ? `Đồ hiếm: ${rare.join(", ")}` : "",
         p.furnace ? `Đan lô mới: ${furnaceById(str(p.furnace))?.name ?? ""}` : "",
+        p.recipe ? `Đan phương mới: ${stackName(str(p.recipe))}` : "",
         dao.length > 0 ? `Đạo tâm: ${dao.join(", ")}` : "",
         num(p.levelsGained) > 0 ? `Lên ${realm(p.realmAfter)}` : "",
       ].filter(Boolean);
@@ -202,10 +203,15 @@ export function journalLine(e: JournalEntry): JournalLine | null {
           const gear = GAME_DATA.gearTemplates.find((t) => t.id === it.templateId)?.name;
           return `${gear ?? stackName(str(it.code))} (${quality(it.quality)?.name ?? ""})`;
         });
+      const recipes = arr(p.recipes).map((id) => stackName(str(id)));
+      const notes = [
+        rare.length > 0 ? `Đồ hiếm: ${rare.join(", ")}` : "",
+        recipes.length > 0 ? `Đan phương mới: ${recipes.join(", ")}` : "",
+      ].filter(Boolean);
       return {
         text: `Mở ${num(p.times)} ${(chest?.name ?? "rương").toLowerCase()}, tốn ${vn(num(p.cost))} linh thạch.`,
         tone: "text",
-        ...(rare.length > 0 ? { detail: `Đồ hiếm: ${rare.join(", ")}` } : {}),
+        ...(notes.length > 0 ? { detail: notes.join(" · ") } : {}),
       };
     }
     case "meta.upgraded": {

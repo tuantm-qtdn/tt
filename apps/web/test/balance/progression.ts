@@ -245,6 +245,7 @@ export class Profile {
     s.count("bosses", result.bossKilled ? 1 : 0);
     s.count("wins", won ? 1 : 0);
     s.reach("bestLevel", result.level);
+    if (result.bossKilled) s.bossDrop(this.rng, zone.tier, won && !this.cleared.includes(zone.id));
     if (rules === NORMAL_RULES) {
       if (won && !this.cleared.includes(zone.id)) this.cleared.push(zone.id);
       const run = {

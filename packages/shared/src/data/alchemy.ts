@@ -1,4 +1,4 @@
-import type { Herb, Recipe } from "./schema.ts";
+import type { ElementId, Herb, Recipe } from "./schema.ts";
 
 /** Luật luyện đan (mục 1.7). */
 export const ALCHEMY_RULES = {
@@ -36,6 +36,8 @@ export interface Furnace {
   readonly desc: string;
   /** Bậc phẩm 1..7, cho màu khung và giá nâng cấp. */
   readonly tier: number;
+  /** Đan phương có thảo dược cùng hệ thì cộng thêm FURNACE_RULES.match; null là không lệch hệ nào. */
+  readonly element: ElementId | null;
   /** Boss giới này rơi lô khi phá đảo lần đầu; null là có sẵn. */
   readonly zoneId: string | null;
   /** Cộng vào tỉ lệ thành công và cơ hội lên phẩm ở cấp 1. */
@@ -50,6 +52,7 @@ export const FURNACES: readonly Furnace[] = [
     name: "Lò đất nung",
     desc: "Lò đất của đan đồng mới nhập môn.",
     tier: 1,
+    element: "tho",
     zoneId: null,
     chance: 0,
     qualityUp: 0,
@@ -59,6 +62,7 @@ export const FURNACES: readonly Furnace[] = [
     name: "Lò đồng xanh",
     desc: "Lò đồng cổ vớt từ đầm độc, giữ lửa đều.",
     tier: 2,
+    element: "moc",
     zoneId: "van-doc-trach",
     chance: 0.03,
     qualityUp: 0.02,
@@ -68,6 +72,7 @@ export const FURNACES: readonly Furnace[] = [
     name: "Lò huyền thiết",
     desc: "Đúc từ huyền thiết ngàn năm dưới băng, lửa mạnh không nứt.",
     tier: 3,
+    element: "thuy",
     zoneId: "han-bang-coc",
     chance: 0.06,
     qualityUp: 0.04,
@@ -77,6 +82,7 @@ export const FURNACES: readonly Furnace[] = [
     name: "Lò địa hỏa",
     desc: "Dẫn địa hỏa lên nung, dược tính tan hết vào đan.",
     tier: 4,
+    element: "hoa",
     zoneId: "huyet-hai",
     chance: 0.1,
     qualityUp: 0.06,
@@ -86,6 +92,7 @@ export const FURNACES: readonly Furnace[] = [
     name: "Lò thiên cương",
     desc: "Khắc ba mươi sáu sao Thiên Cương, sấm sét tôi thành.",
     tier: 5,
+    element: "kim",
     zoneId: "loi-vuc",
     chance: 0.14,
     qualityUp: 0.08,
@@ -95,6 +102,7 @@ export const FURNACES: readonly Furnace[] = [
     name: "Lò tiên đỉnh",
     desc: "Đỉnh lô của tiên nhân bỏ lại trong rừng Thái Hư.",
     tier: 6,
+    element: "tho",
     zoneId: "thai-hu-me-lam",
     chance: 0.18,
     qualityUp: 0.1,
@@ -104,6 +112,7 @@ export const FURNACES: readonly Furnace[] = [
     name: "Thần lô Bát Quái",
     desc: "Tám quẻ xoay quanh lửa tam muội, đan thành có dị tượng.",
     tier: 7,
+    element: null,
     zoneId: "thien-kiep-dai",
     chance: 0.22,
     qualityUp: 0.12,
@@ -117,6 +126,8 @@ export const FURNACE_RULES = {
   /** Cộng thêm mỗi cấp trên cấp 1. */
   chancePerLevel: 0.01,
   qualityUpPerLevel: 0.005,
+  /** Cộng thêm khi lô cùng hệ với một thảo dược: lô cũ đã nâng hết vượt lô kế tiếp chưa nâng. */
+  match: { chance: 0.06, qualityUp: 0.04 },
   /** Giá từ cấp L lên L+1: số này × bậc lô × L. */
   stones: 800,
   iron: 10,
@@ -406,3 +417,22 @@ export const RECIPES: readonly Recipe[] = [
     effect: { kind: "reroot", minTier: 5 },
   },
 ];
+
+/**
+ * Đan phương phải tìm, kèm cấp giới thấp nhất có thể ra. Đan phương không có ở đây thì ai cũng biết sẵn:
+ * đan độ kiếp và Thanh Tâm Đan luôn mở, để không ai kẹt cảnh giới vì chưa may.
+ */
+export const RECIPE_FIND: Readonly<Record<string, number>> = {
+  "cuong-luc-dan": 1,
+  "kim-cang-dan": 1,
+  "ngung-than-dan": 1,
+  "phong-hanh-dan": 2,
+  "ho-mach-dan": 2,
+  "ngung-nguyen-dan": 2,
+  "phuc-duyen-dan": 3,
+  "ti-loi-dan": 4,
+  "thai-thanh-dan": 4,
+  "tay-tuy-dan": 5,
+};
+/** Cơ hội ra một đan phương chưa biết. Phá đảo giới lần đầu thì chắc chắn, nếu giới còn đan phương. */
+export const RECIPE_DROP = { boss: 0.25, chest: 0.05 } as const;
