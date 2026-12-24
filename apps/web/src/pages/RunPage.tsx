@@ -193,6 +193,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
             };
           },
           ...(run ? { persist: (log) => void saveRunLog(log) } : {}),
+          herbDrops: run !== null && (run.rules?.rewardMult ?? 1) > 0,
           startPaused: resume !== null && resume.steps > 0,
         };
         destroy = createRunGame(host.current, opts, bridge);

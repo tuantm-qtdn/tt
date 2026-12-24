@@ -704,6 +704,8 @@ export const Herb = z.object({
   desc: z.string().min(1),
   element: ElementId,
   zoneTier: z.number().int().min(1),
+  /** "boss": chỉ boss và tinh anh rơi (RUN_REWARDS.bossHerbs), không nằm trong lượt hái thường. */
+  source: z.enum(["any", "boss"]).default("any"),
 });
 export type Herb = z.infer<typeof Herb>;
 
@@ -713,6 +715,16 @@ export const PillEffect = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("cultivation"), pct: z.number().positive() }),
   /** Đột phá đan: dùng khi đột phá, không dùng trực tiếp. */
   z.object({ kind: z.literal("breakthrough") }),
+  /**
+   * Đan hỗ trợ độ kiếp, uống kèm đan đột phá. `chance` cộng vào tỉ lệ; `guard` là phần tu vi giữ
+   * được khi thất bại, có guard thì không bị Tâm ma. Mỗi bậc phẩm trên Phàm cộng thêm `perTier`.
+   */
+  z.object({
+    kind: z.literal("tribulation"),
+    stat: z.enum(["chance", "guard"]),
+    value: z.number().positive().max(1),
+    perTier: z.number().min(0).max(1),
+  }),
   /** Buff đan: cộng chỉ số cho `runs` trận kế tiếp. */
   z.object({
     kind: z.literal("buff"),

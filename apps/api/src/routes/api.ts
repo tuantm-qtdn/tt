@@ -16,6 +16,7 @@ import {
   UsePillRequest,
   LearnTechniqueRequest,
   Id,
+  OpenChestRequest,
   SalvageRequest,
   StartRunRequest,
 } from "@tt/shared";
@@ -40,6 +41,7 @@ import { resetMeta, upgradeMeta } from "../services/meta.ts";
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
 import { claimAchievements } from "../services/achievements.ts";
+import { openChest } from "../services/shop.ts";
 import { getJournal } from "../services/journal.ts";
 import {
   autoSnapshot,
@@ -190,8 +192,8 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
 
       api.post("/cultivation/breakthrough", async (req) => {
-        const { characterId, pillQuality } = parse(BreakthroughRequest, req.body);
-        const result = await doBreakthrough(deps.db, characterId, pillQuality, deps.seed());
+        const body = parse(BreakthroughRequest, req.body);
+        const result = await doBreakthrough(deps.db, body, deps.seed());
         return ok({ result, state: await loadState(deps.db) });
       });
 
@@ -248,6 +250,10 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
       api.post("/pills/use", async (req) => {
         return ok(await usePill(deps.db, parse(UsePillRequest, req.body), deps.seed()));
+      });
+
+      api.post("/shop/open", async (req) => {
+        return ok(await openChest(deps.db, parse(OpenChestRequest, req.body), deps.seed()));
       });
 
       api.post("/meta/upgrade", async (req) => {

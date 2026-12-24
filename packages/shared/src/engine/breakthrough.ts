@@ -1,3 +1,4 @@
+import { RECIPES } from "../data/alchemy.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { BREAKTHROUGH_RULES } from "../data/realms.ts";
 import type { Realm } from "../data/schema.ts";
@@ -20,12 +21,67 @@ export function nextGate(realmLevel: number, realms: readonly Realm[]): Realm | 
   return realms.find((r) => r.level > realmLevel && r.breakthrough) ?? null;
 }
 
-/** Tỉ lệ = gốc theo cảnh giới + 5% mỗi bậc phẩm đan trên Phàm, tối đa 95% (mục 1.3). */
-export function breakthroughChance(target: Realm, pillQuality: QualityId): number {
+/** Một viên đan hỗ trợ uống kèm. Mỗi loại chỉ có tác dụng một viên mỗi lần độ kiếp. */
+export interface SupportPill {
+  readonly code: string;
+  readonly quality: QualityId;
+}
+
+const tierOf = (q: QualityId): number => QUALITIES.find((x) => x.id === q)?.tier ?? 1;
+const round = (v: number): number => Math.round(v * 1000) / 1000;
+
+/** Các đan hỗ trợ độ kiếp, theo thứ tự hiện trên màn hình. */
+export const TRIBULATION_PILLS = RECIPES.flatMap((r) =>
+  r.effect.kind === "tribulation" ? [{ id: r.id, name: r.name, effect: r.effect }] : [],
+);
+
+/** Mức hiệu dụng của một viên đan hỗ trợ; mã không phải đan hỗ trợ thì null. */
+export function supportValue(
+  pill: SupportPill,
+): { stat: "chance" | "guard"; value: number } | null {
+  const e = TRIBULATION_PILLS.find((p) => p.id === pill.code)?.effect;
+  if (!e) return null;
+  return {
+    stat: e.stat,
+    value: Math.min(1, round(e.value + e.perTier * (tierOf(pill.quality) - 1))),
+  };
+}
+
+function supportTotal(supports: readonly SupportPill[], stat: "chance" | "guard"): number {
+  let sum = 0;
+  for (const s of supports) {
+    const v = supportValue(s);
+    if (v?.stat === stat) sum += v.value;
+  }
+  return Math.min(1, sum);
+}
+
+/**
+ * Tỉ lệ = gốc theo cảnh giới + 5% mỗi bậc phẩm đan trên Phàm + đan hỗ trợ, tối đa 95% (mục 1.3).
+ */
+export function breakthroughChance(
+  target: Realm,
+  pillQuality: QualityId,
+  supports: readonly SupportPill[] = [],
+): number {
   const base = target.breakthrough?.baseChance ?? 0;
-  const tier = QUALITIES.find((q) => q.id === pillQuality)?.tier ?? 1;
   const r = BREAKTHROUGH_RULES;
-  return Math.min(r.maxChance, base + r.pillQualityBonus * (tier - 1));
+  return Math.min(
+    r.maxChance,
+    round(base + r.pillQualityBonus * (tierOf(pillQuality) - 1) + supportTotal(supports, "chance")),
+  );
+}
+
+/** Tu vi mất nếu thất bại, và có bị Tâm ma không. */
+export function breakthroughRisk(
+  cultivationExp: number,
+  supports: readonly SupportPill[] = [],
+): { lostExp: number; heartDemon: boolean } {
+  const guard = supportTotal(supports, "guard");
+  return {
+    lostExp: Math.floor(round(cultivationExp * BREAKTHROUGH_RULES.failExpLoss * (1 - guard))),
+    heartDemon: guard === 0,
+  };
 }
 
 export interface BreakthroughOutcome {
@@ -40,16 +96,22 @@ export interface BreakthroughOutcome {
 
 /**
  * Đột phá đại cảnh giới. Gọi khi `breakthroughTarget` khác null và đã có đan; đan mất dù
- * thành hay bại. Thành công: lên bậc mới, tu vi về 0. Thất bại: mất 20% tu vi, bị Tâm ma.
+ * thành hay bại. Thành công: lên bậc mới, tu vi về 0. Thất bại: mất 20% tu vi, bị Tâm ma
+ * (đan hỗ trợ có `guard` thì đỡ).
  */
 export function breakthrough(
   rng: Rng,
-  state: { realmLevel: number; cultivationExp: number; pillQuality: QualityId },
+  state: {
+    realmLevel: number;
+    cultivationExp: number;
+    pillQuality: QualityId;
+    supports?: readonly SupportPill[];
+  },
   realms: readonly Realm[],
 ): BreakthroughOutcome {
   const target = breakthroughTarget(state.realmLevel, state.cultivationExp, realms);
   if (!target) throw new RangeError("chưa tới bình cảnh, không đột phá được");
-  const chance = breakthroughChance(target, state.pillQuality);
+  const chance = breakthroughChance(target, state.pillQuality, state.supports);
   if (rng.chance(chance)) {
     return {
       success: true,
@@ -61,13 +123,15 @@ export function breakthrough(
     };
   }
   const r = BREAKTHROUGH_RULES;
-  const lostExp = Math.floor(state.cultivationExp * r.failExpLoss);
+  const { lostExp, heartDemon } = breakthroughRisk(state.cultivationExp, state.supports);
   return {
     success: false,
     chance,
     realmLevel: state.realmLevel,
     cultivationExp: state.cultivationExp - lostExp,
     lostExp,
-    buffs: [{ code: r.heartDemon.code, value: r.heartDemon.damagePct, runs: r.heartDemon.runs }],
+    buffs: heartDemon
+      ? [{ code: r.heartDemon.code, value: r.heartDemon.damagePct, runs: r.heartDemon.runs }]
+      : [],
   };
 }

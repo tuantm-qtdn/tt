@@ -6,7 +6,7 @@ const e = (type: string, payload: unknown) => ({ id: 1, type, createdAt: "", pay
 describe("Nhật ký", () => {
   it("đột phá, kỷ lục, đồ hiếm", () => {
     expect(journalLine(e("cultivation.breakthrough", { realmAfter: 9 }))?.text).toBe(
-      "Đột phá thành công, lên Trúc Cơ Sơ kỳ!",
+      "Độ kiếp thành công, lên Trúc Cơ Sơ kỳ!",
     );
     expect(journalLine(e("cultivation.dao_seed", { seedId: "sat-dan" }))?.text).toBe(
       "Ngưng tụ Đạo chủng Sát Đan.",
@@ -68,5 +68,22 @@ describe("Nhật ký", () => {
     expect(journalLine(e("run.finished", null))?.text).toBe(
       "Kết thúc trận: tu vi +0, linh thạch +0.",
     );
+  });
+
+  it("mở rương: tên rương, giá và đồ hiếm", () => {
+    const line = journalLine(
+      e("shop.opened", {
+        chestId: "duoc",
+        times: 10,
+        cost: 3000,
+        items: [],
+        stacks: [
+          { code: "linh-chi", quality: "pham", qty: 9 },
+          { code: "hoang-tinh", quality: "dia", qty: 1 },
+        ],
+      }),
+    );
+    expect(line?.text).toBe("Mở 10 rương dược, tốn 3.000 linh thạch.");
+    expect(line?.detail).toBe("Đồ hiếm: Hoàng Tinh (Địa phẩm)");
   });
 });
