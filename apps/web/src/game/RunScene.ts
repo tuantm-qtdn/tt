@@ -1118,7 +1118,7 @@ export class RunScene extends Phaser.Scene {
     });
 
     // Số sát thương: bay lên rồi tắt, tối đa maxDamageNumbers cái cùng lúc.
-    w.damageNumbers.drain((x, y, value, crit) => {
+    w.damageNumbers.drain((x, y, value, crit, matchup) => {
       audio.play(crit ? "chi-mang" : "trung");
       const t = this.numbers[this.numberNext];
       this.numberLife[this.numberNext] = NUMBER_LIFE;
@@ -1126,7 +1126,7 @@ export class RunScene extends Phaser.Scene {
       if (!t) return;
       t.setText(String(Math.max(1, Math.round(value))))
         .setPosition(x, y)
-        .setTint(crit ? 0xf3d98b : 0xffffff)
+        .setTint(crit ? 0xf3d98b : MATCHUP_TINT[matchup])
         .setScale(crit ? 3 : 2)
         .setVisible(true)
         .setAlpha(1);
@@ -1143,6 +1143,9 @@ export class RunScene extends Phaser.Scene {
     }
   }
 }
+
+/** Số sát thương: cam khi thần thông khắc hệ yêu thú, xám khi bị khắc. */
+const MATCHUP_TINT = { counters: 0xff9d3c, neutral: 0xffffff, countered: 0x8b93a3 } as const;
 
 const ITEM_TEXTURE: Readonly<Record<number, string>> = {
   [Item.Heal]: "item-heal",

@@ -15,6 +15,8 @@ import {
   meridianPoints,
   SHEET_STATS,
   type SheetStat,
+  characterElement,
+  ELEMENT_COUNTERS,
 } from "@tt/shared";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -22,6 +24,7 @@ import { api } from "../api/client.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
 import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
+import { counterOf, ElementTag } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { ItemCell } from "../components/ui/ItemCell.tsx";
@@ -303,6 +306,7 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
 
 function Intro({ c }: { c: Character }) {
   const skill = GAME_DATA.activeSkills.find((s) => s.id === c.startSkill);
+  const el = characterElement(c);
   return (
     <>
       <p className="m-0 text-muted">{c.desc}</p>
@@ -313,6 +317,12 @@ function Intro({ c }: { c: Character }) {
           {skill?.name ?? c.startSkill}
         </span>
       </div>
+      <p className="m-0">
+        <span className="text-muted">Hệ: </span>
+        <ElementTag id={el} /> <span className="text-muted">khắc</span>{" "}
+        <ElementTag id={ELEMENT_COUNTERS[el]} />
+        <span className="text-muted">, sợ</span> <ElementTag id={counterOf(el)} />
+      </p>
       <p className="m-0">
         <span className="text-muted">Thiên phú: </span>
         {c.talentDesc}

@@ -199,6 +199,7 @@ export class Hazards {
             m.delay,
             this.damage(m.damage),
             false,
+            null,
             lightning ? m.monsterHpFraction : 0,
             lightning ? this.fxLightning : -1,
           );
@@ -256,6 +257,7 @@ export class Hazards {
               m.delay,
               this.damage(m.damage * (1 + m.growth * (this.wave - 1))),
               false,
+              null,
               0.3,
               this.fxLightning,
             );

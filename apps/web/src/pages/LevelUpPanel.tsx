@@ -1,5 +1,6 @@
-import { ELEMENTS } from "@tt/shared";
+import { type ElementId, elementMatchup, ELEMENTS } from "@tt/shared";
 import { useState } from "react";
+import { MATCHUP_CLASS } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -16,11 +17,14 @@ const KIND_LABEL = { active: "Thần thông", passive: "Bị động", fallback:
 /** Bảng lên cấp: chọn 1 trong 3 (hoặc 4), làm mới, cấm (mục 1.8). Lựa chọn do hàm shared rút. */
 export function LevelUpPanel({
   view,
+  zoneElement,
   onChoose,
   onReroll,
   onBanish,
 }: {
   view: LevelUpView;
+  /** Hệ của giới đang đánh, để ghi thần thông nào khắc yêu thú ở đây. */
+  zoneElement: ElementId;
   onChoose: (i: number) => void;
   onReroll: () => void;
   onBanish: (i: number) => void;
@@ -33,6 +37,7 @@ export function LevelUpPanel({
       </h2>
       {view.cards.map((c, i) => {
         const el = ELEMENTS.find((e) => e.id === c.element);
+        const m = el ? elementMatchup(el.id, zoneElement) : "neutral";
         return (
           <button
             key={`${c.kind}-${c.id}`}
@@ -68,6 +73,11 @@ export function LevelUpPanel({
                 {el ? <SmallIcon icon={`he-${el.id}`} /> : null}
                 {KIND_LABEL[c.kind]}
                 {el ? <span style={{ color: el.color }}>{el.name}</span> : null}
+                {m === "neutral" ? null : (
+                  <span className={MATCHUP_CLASS[m]}>
+                    {m === "counters" ? "▲ khắc giới này" : "▼ bị giới này khắc"}
+                  </span>
+                )}
               </span>
               <span className="text-lg leading-tight">{c.desc}</span>
             </span>

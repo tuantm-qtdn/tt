@@ -96,7 +96,8 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const showDev = !run && (import.meta.env.DEV || query().has("dev"));
   const zoneId = run?.zoneId ?? practiceZone();
   const characterId = run?.characterId ?? PRACTICE_CHARACTER;
-  const bossId = GAME_DATA.zones.find((z) => z.id === zoneId)?.boss.id;
+  const zone = GAME_DATA.zones.find((z) => z.id === zoneId);
+  const bossId = zone?.boss.id;
   const bossName = GAME_DATA.monsters.find((m) => m.id === bossId)?.name ?? "Boss";
   const floorNo = (floor: number) => towerFloorNo(towerStage(GAME_DATA.zones, zoneId), floor);
   const [server, setServer] = useState<ServerSubmit | null>(null);
@@ -249,7 +250,8 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
                   : hud.tower?.boss === "mid"
                     ? "Phân thân "
                     : ""}
-                {bossName} · pha {hud.bossPhase}
+                {zone ? <SmallIcon icon={`he-${zone.element}`} /> : null} {bossName} · pha{" "}
+                {hud.bossPhase}
               </span>
               <ProgressBar value={hud.boss} label="Máu boss" color="#c084fc" />
             </div>
@@ -301,6 +303,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       {levelUp && !hud?.status ? (
         <LevelUpPanel
           view={levelUp}
+          zoneElement={zone?.element ?? "moc"}
           onChoose={(i) => cmd()?.choose(i)}
           onReroll={() => cmd()?.reroll()}
           onBanish={(i) => cmd()?.banish(i)}
