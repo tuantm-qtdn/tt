@@ -41,7 +41,7 @@ export function DongPhuPage() {
         <RerollRoot player={player} />
         <HuongDanCard />
         <Cultivation player={player} />
-        <nav aria-label="Lối tắt" className="grid grid-cols-4 gap-2">
+        <nav aria-label="Lối tắt" className="grid grid-cols-3 gap-2">
           {SHORTCUTS.map((s) => (
             <Link
               key={s.to}
