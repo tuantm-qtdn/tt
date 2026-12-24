@@ -14,7 +14,7 @@ export const RUN_RULES: RunRules = {
   maxDamageNumbers: 60,
   bossFightMaxSec: 600,
   maxBonusChests: 10,
-  xpCurve: { first: 5, step: 8 },
+  xpCurve: { first: 5, step: 9 },
   eliteTraits: {
     fastSpeed: 1.2,
     shieldFraction: 0.4,

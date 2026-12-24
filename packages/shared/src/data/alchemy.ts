@@ -157,7 +157,7 @@ export const RECIPES: readonly Recipe[] = [
       { herb: "linh-chi", qty: 2 },
       { herb: "hoang-tinh", qty: 1 },
     ],
-    effect: { kind: "cultivation", pct: 8 },
+    effect: { kind: "cultivation", pct: 3 },
   },
   {
     id: "ngung-nguyen-dan",
@@ -169,7 +169,7 @@ export const RECIPES: readonly Recipe[] = [
       { herb: "tu-van-diep", qty: 2 },
       { herb: "huyet-sam", qty: 2 },
     ],
-    effect: { kind: "cultivation", pct: 12 },
+    effect: { kind: "cultivation", pct: 4.5 },
   },
   {
     id: "thai-thanh-dan",
@@ -181,7 +181,7 @@ export const RECIPES: readonly Recipe[] = [
       { herb: "cuu-chuyen-tham", qty: 2 },
       { herb: "long-tu-thao", qty: 2 },
     ],
-    effect: { kind: "cultivation", pct: 18 },
+    effect: { kind: "cultivation", pct: 6 },
   },
   // Đột phá đan
   bt("truc-co-dan", "Trúc Cơ Đan", 2, [

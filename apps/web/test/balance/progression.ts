@@ -12,6 +12,7 @@ import {
   Rng,
   TECHNIQUE_RULES,
   breakthrough,
+  breakthroughRisk,
   breakthroughTarget,
   computeRunRewards,
   computeStats,
@@ -32,11 +33,19 @@ import {
   salvageYield,
   spawnBudget,
   gainTechniqueMastery,
+  type GeneratedItem,
+  newDaoCompletions,
+  scrollTechnique,
+  type QualityId,
   type TechniqueGrade,
   techniqueLayerCost,
   techniqueMasteryGain,
 } from "@tt/shared";
+import { Stash } from "./stash.ts";
 import { type BotRun, type BotSkill, playRun } from "./bot.ts";
+
+/** Phần linh thạch bot dành mở rương. */
+const CHEST_SHARE = 0.2;
 
 type Gear = EquippedGear & { quality: string };
 
@@ -53,7 +62,15 @@ export class Profile {
   techniques: (EquippedTechnique & { mastery: number })[] = [];
   meta: OwnedMeta[] = [];
   opened: string[] = [];
-  heartDemon = false;
+  /** Số trận còn bị Tâm ma: 30 phút giờ thật là chừng hai trận. */
+  heartDemon = 0;
+  /** Thảo dược, đan, rương, linh sủng, thành tựu. */
+  readonly stash = new Stash();
+  /** Giới đã phá đảo ở Lịch luyện. */
+  readonly cleared: string[] = [];
+  /** Thử thách Đạo tâm đã xong. */
+  daoTam: string[] = [];
+  private chestFund = 0;
   /** Đạo chủng mang theo, tự chọn mỗi khi lên đại cảnh giới. */
   daoSeeds: readonly string[] = [];
   readonly rng: Rng;
@@ -65,12 +82,23 @@ export class Profile {
     this.rng = Rng.fromSeed(`ho-so-${seed}`);
   }
 
-  stats(over: Partial<{ gear: Gear[]; techniques: EquippedTechnique[] }> = {}): PlayerRunStats {
+  stats(
+    over: Partial<{
+      gear: Gear[];
+      techniques: EquippedTechnique[];
+      pills: { code: string; value: number }[];
+    }> = {},
+  ): PlayerRunStats {
     return computeStats(
       {
         characterId: this.characterId,
         realmLevel: this.realm,
-        buffs: this.heartDemon ? [{ code: "tam-ma", value: -20 }] : [],
+        buffs: [
+          ...(this.heartDemon > 0 ? [{ code: "tam-ma", value: -20 }] : []),
+          ...(over.pills ?? []),
+        ],
+        pets: this.stash.carried(this.characterId),
+        daoTam: { characterId: this.characterId, done: this.daoTam },
         gear: over.gear ?? [...this.gear.values()],
         techniques: over.techniques ?? this.techniques,
         spiritRoot: ["kim", "moc", "thuy"],
@@ -110,7 +138,9 @@ export class Profile {
   play(zoneId: string, rules: ModeRules = NORMAL_RULES, skill: BotSkill = "thuong"): BotRun {
     const base = GAME_DATA.zones.find((z) => z.id === zoneId);
     if (!base) throw new Error(zoneId);
-    const stats = this.stats();
+    const stats = this.stats({
+      pills: this.cleared.includes(zoneId) ? [] : this.stash.fightPills(this.rng),
+    });
     const run = playRun(
       {
         seed: `${this.characterId}-${this.runs}-${this.rng.int(0, 1e9)}`,
@@ -125,7 +155,6 @@ export class Profile {
     );
     this.runs++;
     this.playedSec += run.result.survivedSec;
-    this.heartDemon = false;
     this.collect(run.result, modeZone(base, rules), rules, stats);
     this.spend();
     return run;
@@ -153,7 +182,6 @@ export class Profile {
     };
     this.runs++;
     this.playedSec += result.survivedSec;
-    this.heartDemon = false;
     this.collect(result, zone, rules, this.stats());
     this.spend();
   }
@@ -164,6 +192,9 @@ export class Profile {
     rules: ModeRules,
     stats: PlayerRunStats,
   ): void {
+    this.heartDemon = Math.max(0, this.heartDemon - 1);
+    this.stash.afterRun();
+    this.record(result, zone, rules);
     const r = computeRunRewards(this.rng, result, {
       zone,
       spiritRootElements: 3,
@@ -183,67 +214,151 @@ export class Profile {
     );
     this.realm = g.realmLevel;
     this.exp = g.cultivationExp;
-    // Coi như đã luyện đủ đan phẩm Linh khi tới bình cảnh.
-    if (breakthroughTarget(this.realm, this.exp, REALMS)) {
-      const b = breakthrough(
-        this.rng,
-        { realmLevel: this.realm, cultivationExp: this.exp, pillQuality: "linh" },
-        REALMS,
-      );
-      this.realm = b.realmLevel;
-      this.exp = b.cultivationExp;
-      this.heartDemon = !b.success;
-    }
+    for (const h of r.herbs) this.stash.addHerb(h.herb, h.quality);
+    for (const q of r.eggs) this.stash.hatch(this.rng, q);
+    this.advance();
     // Người chơi thật luôn chọn Đạo chủng; bot xoay vòng Công, Thủ, Cơ duyên cho công bằng.
     for (const gate of pendingDaoSeeds(this.daoSeeds, this.realm, GAME_DATA)) {
       const pick = gate.seeds[this.daoSeeds.length % gate.seeds.length];
       if (pick) this.daoSeeds = [...this.daoSeeds, pick.id];
     }
-    for (const it of r.items) {
-      const cur = this.gear.get(it.slot);
-      const next: Gear = { ...it, enhanceLevel: 0 };
-      const others = [...this.gear].filter(([s]) => s !== it.slot).map(([, x]) => x);
-      // So hai món khi cùng +0 để không giữ mãi đồ cũ chỉ vì đã cường hóa.
-      const value = (x?: Gear) =>
-        power(this.stats({ gear: x ? [...others, { ...x, enhanceLevel: 0 }] : others }));
-      let junk: Gear | undefined = next;
-      if (value(next) > value(cur)) {
-        this.gear.set(it.slot, next);
-        junk = cur;
-      }
-      if (junk) this.iron += salvageYield(junk.quality as never, junk.enhanceLevel);
-    }
+    for (const it of r.items) this.takeItem(it);
     this.techniques = this.techniques.map((t) =>
       gainTechniqueMastery(
         t,
         techniqueMasteryGain(result.survivedSec, result.status === "victory"),
       ),
     );
-    for (const s of r.scrolls) {
-      const kind = GAME_DATA.techniques.find((t) => t.id === s.techniqueId)?.kind;
-      if (!kind) continue;
-      const cand = { techniqueId: s.techniqueId, quality: s.quality, layer: 1, mastery: 0 };
-      const kindOf = (t: EquippedTechnique) =>
-        GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.kind;
-      if (this.techniques.some((t) => t.techniqueId === s.techniqueId)) continue;
-      const same = this.techniques.filter((t) => kindOf(t) === kind);
-      if (same.length < TECHNIQUE_RULES.slots[kind]) this.techniques.push(cand);
-      else
-        for (const old of same) {
-          const swapped = this.techniques.map((t) => (t === old ? cand : t));
-          const lv1 = this.techniques.map((t) => (t === old ? { ...t, layer: 1 } : t));
-          const worth = (list: EquippedTechnique[]) =>
-            power(this.stats({ techniques: list })) * list.reduce((k, t) => k * gradeWorth(t), 1);
-          if (worth(swapped) > worth(lv1)) {
-            this.techniques = swapped;
-            break;
-          }
-        }
+    for (const x of r.scrolls) this.takeScroll(x.techniqueId, x.quality);
+  }
+
+  /** Đếm cho thành tựu, Đạo tâm và mở khóa linh sủng. */
+  private record(
+    result: RunResult,
+    zone: (typeof GAME_DATA.zones)[number],
+    rules: ModeRules,
+  ): void {
+    const s = this.stash;
+    const won = result.status === "victory";
+    s.count("kills", result.kills);
+    s.count("elites", result.elitesKilled);
+    s.count("bosses", result.bossKilled ? 1 : 0);
+    s.count("wins", won ? 1 : 0);
+    s.reach("bestLevel", result.level);
+    if (rules === NORMAL_RULES) {
+      if (won && !this.cleared.includes(zone.id)) this.cleared.push(zone.id);
+      const run = {
+        characterId: this.characterId,
+        zoneId: zone.id,
+        mode: "thuong",
+        result,
+      } as const;
+      for (const c of newDaoCompletions(run, this.daoTam, GAME_DATA)) {
+        this.daoTam.push(c.id);
+        this.insight += c.reward.insight;
+      }
     }
+    s.reach("zonesCleared", this.cleared.length);
+    s.reach("daoTam", this.daoTam.length);
+    s.unlockPets(this.cleared);
+  }
+
+  /** Uống tu vi đan rồi đột phá nếu đã tới bình cảnh và luyện được đan. */
+  private advance(): void {
+    const next = REALMS.find((x) => x.level > this.realm && x.breakthrough);
+    const near = next && next.level - this.realm <= 2 ? (next.breakthrough?.pill ?? null) : null;
+    const toNext = REALMS[this.realm]?.expToNext ?? 0;
+    if (toNext > 0 && !breakthroughTarget(this.realm, this.exp, REALMS)) {
+      const g = gainCultivation(
+        this.realm,
+        this.exp,
+        this.stash.cultivationPills(this.rng, toNext, near),
+        REALMS,
+      );
+      this.realm = g.realmLevel;
+      this.exp = g.cultivationExp;
+    }
+    if (!breakthroughTarget(this.realm, this.exp, REALMS)) return;
+    const pill = REALMS[this.realm + 1]?.breakthrough?.pill;
+    const quality = pill ? this.stash.breakthroughPill(this.rng, pill) : null;
+    if (!quality) return;
+    const supports = this.stash.supportPills(this.rng);
+    const b = breakthrough(
+      this.rng,
+      {
+        realmLevel: this.realm,
+        cultivationExp: this.exp,
+        pillQuality: quality,
+        supports,
+      },
+      REALMS,
+    );
+    this.realm = b.realmLevel;
+    this.exp = b.cultivationExp;
+    if (!b.success && breakthroughRisk(this.exp, supports).heartDemon) this.heartDemon = 2;
+  }
+
+  /** Mặc món tốt hơn, món thừa đem phân giải. */
+  private takeItem(it: GeneratedItem): void {
+    const cur = this.gear.get(it.slot);
+    const next: Gear = { ...it, enhanceLevel: 0 };
+    const others = [...this.gear].filter(([s]) => s !== it.slot).map(([, x]) => x);
+    // So hai món khi cùng +0 để không giữ mãi đồ cũ chỉ vì đã cường hóa.
+    const value = (x?: Gear) =>
+      power(this.stats({ gear: x ? [...others, { ...x, enhanceLevel: 0 }] : others }));
+    let junk: Gear | undefined = next;
+    if (value(next) > value(cur)) {
+      this.gear.set(it.slot, next);
+      junk = cur;
+    }
+    if (junk) this.iron += salvageYield(junk.quality as never, junk.enhanceLevel);
+  }
+
+  /** Lắp bí tịch nếu mạnh hơn cuốn đang dùng. */
+  private takeScroll(techniqueId: string, quality: QualityId): void {
+    const kind = GAME_DATA.techniques.find((t) => t.id === techniqueId)?.kind;
+    if (!kind) return;
+    const cand = { techniqueId, quality, layer: 1, mastery: 0 };
+    const kindOf = (t: EquippedTechnique) =>
+      GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.kind;
+    if (this.techniques.some((t) => t.techniqueId === techniqueId)) return;
+    const same = this.techniques.filter((t) => kindOf(t) === kind);
+    if (same.length < TECHNIQUE_RULES.slots[kind]) this.techniques.push(cand);
+    else
+      for (const old of same) {
+        const swapped = this.techniques.map((t) => (t === old ? cand : t));
+        const lv1 = this.techniques.map((t) => (t === old ? { ...t, layer: 1 } : t));
+        const worth = (list: EquippedTechnique[]) =>
+          power(this.stats({ techniques: list })) * list.reduce((k, t) => k * gradeWorth(t), 1);
+        if (worth(swapped) > worth(lv1)) {
+          this.techniques = swapped;
+          break;
+        }
+      }
   }
 
   private spend(): void {
-    // Một nửa linh thạch cho cường hóa, phần còn lại cho Linh mạch: mua nút rẻ nhất trước.
+    this.stash.reach("realm", this.realm);
+    const won = this.stash.claim();
+    this.stones += won["linh-thach"] ?? 0;
+    this.insight += won["ngo-dao"] ?? 0;
+    this.iron += won["tinh-thiet"] ?? 0;
+    // Một phần năm linh thạch để dành mở rương ở Bảo Các.
+    this.chestFund += this.stones * CHEST_SHARE;
+    this.stones *= 1 - CHEST_SHARE;
+    const top = ZONE_LADDER.filter((z) => this.cleared.includes(z.id)).at(-1) ?? ZONE_LADDER[0];
+    if (top) {
+      const { spent, loot } = this.stash.openChests(this.rng, top, this.chestFund);
+      this.chestFund -= spent;
+      for (const l of loot) {
+        for (const it of l.items) this.takeItem(it);
+        for (const x of l.stacks) {
+          const id = scrollTechnique(x.code);
+          if (id) this.takeScroll(id, x.quality);
+        }
+      }
+    }
+    // Phần còn lại chia đôi: cường hóa, và Linh mạch (mua nút rẻ nhất trước).
     let forge = this.stones / 2;
     this.stones -= forge;
     for (;;) {

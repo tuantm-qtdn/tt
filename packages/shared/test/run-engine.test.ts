@@ -1,3 +1,4 @@
+import { RUN_REWARDS } from "../src/data/run-rewards.ts";
 import { describe, expect, it } from "vitest";
 import type { RunResult } from "../src/contracts/run.ts";
 import { GAME_DATA } from "../src/data/index.ts";
@@ -244,26 +245,28 @@ describe("spawnBudget, levelForXp", () => {
     expect(spawnBudget(zone, 900)).toBe(spawnBudget(zone, 2000));
   });
 
-  it("đường cong linh khí: 5 lên cấp 2, thêm 13 lên cấp 3", () => {
+  it("đường cong linh khí: 5 lên cấp 2, thêm 14 lên cấp 3", () => {
     expect(levelForXp(4, GAME_DATA.runRules)).toBe(1);
     expect(levelForXp(5, GAME_DATA.runRules)).toBe(2);
-    expect(levelForXp(18, GAME_DATA.runRules)).toBe(3);
+    expect(levelForXp(18, GAME_DATA.runRules)).toBe(2);
+    expect(levelForXp(19, GAME_DATA.runRules)).toBe(3);
   });
 });
 
 describe("computeRunRewards", () => {
   const ctx = { zone, spiritRootElements: 3, cultivationBonus: 0 };
+  const TIER_1 = RUN_REWARDS.cultivation.byTier[0];
 
   it("tu vi theo đúng công thức mục 1.3", () => {
     const r = computeRunRewards(Rng.fromSeed(1), goodResult(), ctx);
-    // (20·15 + 50·4 + 200·1) · cấp giới 1 · Tam linh căn 1.0
-    expect(r.cultivationExp).toBe(700);
+    // (20·15 + 50·4 + 200·1) · hệ số giới bậc 1 · Tam linh căn 1.0
+    expect(r.cultivationExp).toBe(Math.floor(700 * TIER_1));
     const thien = computeRunRewards(Rng.fromSeed(1), goodResult(), {
       ...ctx,
       spiritRootElements: 1,
       cultivationBonus: 0.2,
     });
-    expect(thien.cultivationExp).toBe(Math.floor(700 * 2 * 1.2));
+    expect(thien.cultivationExp).toBe(Math.floor(700 * TIER_1 * 2 * 1.2));
   });
 
   it("cùng seed cùng kết quả ra cùng phần thưởng", () => {
@@ -279,7 +282,7 @@ describe("computeRunRewards", () => {
       goodResult({ status: "dead", bossKilled: false }),
       ctx,
     );
-    expect(dead.cultivationExp).toBe(700 - 200);
+    expect(dead.cultivationExp).toBe(Math.floor((700 - 200) * TIER_1));
     expect(win.spiritStones - dead.spiritStones).toBe(200);
     expect(win.insight - dead.insight).toBe(3);
   });
