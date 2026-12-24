@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { audio } from "../audio/audio.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { clearInventory, needsBag, useInventory } from "../api/inventory.ts";
+import { Waiting } from "../components/ui/Waiting.tsx";
 import { upgradesFor } from "../components/ui/LucChien.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { ChonDaoChung, nextDaoChoice } from "../pages/DaoChungPage.tsx";
@@ -103,7 +104,7 @@ function Gate() {
   const me = useSelectedRow(status.kind === "ready" ? status.player : null);
   const { pathname } = useLocation();
   if (pathname.startsWith("/dev/")) return <Outlet />;
-  if (status.kind === "loading") return <p className="p-5 text-muted">Đang mở động phủ…</p>;
+  if (status.kind === "loading") return <Waiting text="Đang mở động phủ…" />;
   if (status.kind === "login") return <LoginScreen />;
   if (status.kind === "offline") return <OfflineScreen message={status.message} />;
   if (!status.player) return <CreatePlayerScreen />;

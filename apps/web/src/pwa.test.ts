@@ -28,4 +28,8 @@ describe("PWA", () => {
     expect(sw).toMatch(/const isHashed = \(p\) => p\.startsWith\("\/assets\/"\);/);
     expect(sw).not.toContain('"tt-v1"');
   });
+  it("trang chờ máy chủ có hạn, quá hạn thì mở bản đã lưu", () => {
+    const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+    expect(sw).toContain("Promise.race([net, late])");
+  });
 });

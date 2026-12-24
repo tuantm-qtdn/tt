@@ -22,6 +22,7 @@ import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { Waiting } from "../components/ui/Waiting.tsx";
 import { type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
 import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
 import type { RunSceneOptions } from "../game/RunScene.ts";
@@ -106,15 +107,11 @@ export function RunPage() {
         : null,
     );
   }, [run, status]);
-  if (run === undefined) return <Loading />;
+  if (run === undefined) return <Waiting text="Đang mở bí cảnh…" />;
   return <RunScreen key={run?.id} run={run} />;
 }
 
 const FALL_MS = 900;
-
-function Loading() {
-  return <p className="m-0 grid h-full place-items-center text-muted">Đang mở bí cảnh…</p>;
-}
 
 function RunScreen({ run }: { run: ActiveRun | null }) {
   const { refresh } = useGame();

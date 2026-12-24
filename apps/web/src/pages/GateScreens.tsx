@@ -119,11 +119,11 @@ function PasswordForm() {
 }
 
 export function OfflineScreen({ message }: { message: string }) {
-  const { refresh } = useGame();
+  const { open } = useGame();
   return (
     <Shell title="Mất liên lạc">
       <p className="m-0 text-lg text-muted">{message}</p>
-      <Button variant="primary" onClick={() => void refresh()}>
+      <Button variant="primary" onClick={() => void open()}>
         Thử lại
       </Button>
       <PracticeLink />
