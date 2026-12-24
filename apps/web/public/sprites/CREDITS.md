@@ -531,7 +531,13 @@ apps/web/art/tu-ve/
 - tu-ve/luyen-dan/kim-cang-dan.png
 - tu-ve/luyen-dan/kim-tuyen-hoa.png
 - tu-ve/luyen-dan/linh-chi.png
-- tu-ve/luyen-dan/lo-dan.png
+- tu-ve/luyen-dan/lo-bat-quai.png
+- tu-ve/luyen-dan/lo-dat-nung.png
+- tu-ve/luyen-dan/lo-dia-hoa.png
+- tu-ve/luyen-dan/lo-dong-xanh.png
+- tu-ve/luyen-dan/lo-huyen-thiet.png
+- tu-ve/luyen-dan/lo-thien-cuong.png
+- tu-ve/luyen-dan/lo-tien-dinh.png
 - tu-ve/luyen-dan/loi-am-thao.png
 - tu-ve/luyen-dan/long-tu-thao.png
 - tu-ve/luyen-dan/luyen-hu-dan.png

@@ -4,6 +4,8 @@ import {
   CHARACTER_TIERS,
   characterElement,
   ALCHEMY_RULES,
+  FURNACE_RULES,
+  FURNACES,
   BREAKTHROUGH_RULES,
   ELEMENT_COUNTERS,
   ELEMENT_MULTIPLIER,
@@ -383,6 +385,15 @@ function LuyenDan() {
       <P>
         Luyện hỏng vẫn được kinh nghiệm Đan thuật, mỗi cấp thêm {pct(a.perLevel)} tỉ lệ thành công.
         Phẩm của đan theo thảo dược kém nhất bỏ vào, nên đừng trộn cây tốt với cây thường.
+      </P>
+      <P>
+        <B>Đan lô:</B> tăng tỉ lệ thành công và cơ hội đan lên một bậc phẩm. Mỗi lần luyện dùng một
+        lô, chọn ở màn Luyện đan. Phá đảo lần đầu các giới sau thì boss rơi lô mới:{" "}
+        {FURNACES.filter((f) => f.zoneId !== null)
+          .map((f) => `${f.name} (${GAME_DATA.zones.find((z) => z.id === f.zoneId)?.name})`)
+          .join(", ")}
+        . Mỗi lô nâng được tới cấp {FURNACE_RULES.maxLevel} bằng linh thạch và tinh thiết, không
+        thất bại.
       </P>
     </>
   );

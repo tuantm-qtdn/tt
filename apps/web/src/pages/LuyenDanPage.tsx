@@ -1,12 +1,13 @@
 import {
+  activeFurnace,
   ALCHEMY_RULES,
   alchemyExpFor,
   alchemyLevel,
   basePillQuality,
   type CraftResult,
   craftChance,
-  FURNACE_CODE,
-  FURNACES,
+  furnaceBonus,
+  furnaceById,
   GAME_DATA,
   QUALITIES,
   type QualityId,
@@ -19,7 +20,9 @@ import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
+import { DanLoList, furnaceColor, furnaceText, pctFine } from "./DanLoList.tsx";
 import { herbName, pillEffectText } from "./pill-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -44,7 +47,7 @@ export function LuyenDanPage() {
     (GAME_DATA.recipes.find((r) => r.id === params.get("dan")) ?? GAME_DATA.recipes[0])?.id ?? "",
   );
   const [picked, setPicked] = useState<Record<string, QualityId>>({});
-  const [furnace, setFurnace] = useState<QualityId>("pham");
+  const [pickFurnace, setPickFurnace] = useState(false);
   const [times, setTimes] = useState(1);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CraftResult | null>(null);
@@ -60,9 +63,9 @@ export function LuyenDanPage() {
   const recipe = GAME_DATA.recipes.find((r) => r.id === recipeId);
   const level = alchemyLevel(player.alchemyExp);
   const nextAt = alchemyExpFor(level + 1);
-  const furnaces = QUALITIES.filter(
-    (x) => x.id === "pham" || (have.get(`${FURNACE_CODE}|${x.id}`) ?? 0) > 0,
-  );
+  const own = activeFurnace(player.furnaces);
+  const furnace = furnaceById(own.id);
+  const bonus = furnaceBonus(own.id, own.level);
 
   /** Phẩm đã chọn cho một thảo dược; mặc định là phẩm cao nhất đang có. */
   const chosen = (herb: string): QualityId | null => {
@@ -79,7 +82,7 @@ export function LuyenDanPage() {
   const maxTimes = Math.min(ALCHEMY_RULES.maxBatch, ...(herbs ?? []).map((h) => h.batches));
   const ready = recipe && herbs?.every((h) => h.quality) && maxTimes > 0;
   const n = Math.max(1, Math.min(times, maxTimes));
-  const chance = recipe ? craftChance(recipe, level, furnace) : 0;
+  const chance = recipe ? craftChance(recipe, level, bonus) : 0;
   const pillQ =
     herbs && herbs.every((h) => h.quality)
       ? basePillQuality(herbs.map((h) => h.quality as QualityId))
@@ -93,7 +96,6 @@ export function LuyenDanPage() {
     const body = {
       recipeId: recipe.id,
       herbs: Object.fromEntries(herbs.map((h) => [h.herb, h.quality])),
-      furnace,
       times: n,
     };
     // Lò cháy ít nhất 900ms cho có cảm giác luyện, kể cả khi server trả nhanh.
@@ -132,6 +134,25 @@ export function LuyenDanPage() {
           {player.pillToxicity > ALCHEMY_RULES.toxicity.threshold ? " · tu vi đan đang yếu đi" : ""}
         </span>
       </Card>
+
+      <section
+        aria-label="Đan lô đang dùng"
+        className="px-frame flex items-center gap-3 bg-panel p-2 text-lg"
+        style={{ ["--px-c" as string]: furnaceColor(furnace?.tier ?? 1) }}
+      >
+        <AlchemyIcon code={own.id} zoom={1.5} />
+        <p className="m-0 min-w-0 flex-1 leading-tight">
+          <span style={{ color: furnaceColor(furnace?.tier ?? 1) }}>{furnace?.name}</span>
+          <span className="text-muted"> · cấp {own.level}</span>
+          <span className="block text-base">{furnaceText(bonus)}</span>
+        </p>
+        <Button className="px-3 text-lg" disabled={busy} onClick={() => setPickFurnace(true)}>
+          Đan lô
+        </Button>
+      </section>
+      <Modal open={pickFurnace} title="Đan lô" onClose={() => setPickFurnace(false)}>
+        <DanLoList />
+      </Modal>
 
       <label className="flex flex-col gap-1 text-lg">
         Đan phương
@@ -191,33 +212,17 @@ export function LuyenDanPage() {
             </div>
           ))}
 
-          <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1">
-              Lò đan
-              <select
-                value={furnace}
-                onChange={(e) => setFurnace(e.target.value as QualityId)}
-                className="px-frame min-h-11 bg-panel-2 px-2 text-text"
-              >
-                {furnaces.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {FURNACES[x.tier - 1]?.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              Số mẻ (tối đa {Math.max(0, maxTimes)})
-              <input
-                type="number"
-                min={1}
-                max={Math.max(1, maxTimes)}
-                value={n}
-                onChange={(e) => setTimes(Number(e.target.value) || 1)}
-                className="px-frame min-h-11 bg-panel-2 px-2 text-text"
-              />
-            </label>
-          </div>
+          <label className="flex flex-col gap-1">
+            Số mẻ (tối đa {Math.max(0, maxTimes)})
+            <input
+              type="number"
+              min={1}
+              max={Math.max(1, maxTimes)}
+              value={n}
+              onChange={(e) => setTimes(Number(e.target.value) || 1)}
+              className="px-frame min-h-11 bg-panel-2 px-2 text-text"
+            />
+          </label>
 
           <p className="m-0" data-testid="craft-chance">
             Tỉ lệ thành công <span className="text-gold">{pct(chance)}</span>
@@ -225,7 +230,7 @@ export function LuyenDanPage() {
               <>
                 {" "}
                 · ra <span style={{ color: q(pillQ)?.color }}>{q(pillQ)?.name}</span>,{" "}
-                {pct(qualityUpChance(furnace))} cơ hội lên một bậc
+                {pctFine(qualityUpChance(bonus))} cơ hội lên một bậc
               </>
             ) : null}
           </p>
@@ -234,7 +239,10 @@ export function LuyenDanPage() {
             className={`px-frame grid h-20 place-items-center bg-panel-2 text-2xl ${busy ? "lo-dan-chay text-[#f87171]" : "text-muted"}`}
             aria-live="polite"
           >
-            {busy ? "Đang luyện…" : FURNACES[(q(furnace)?.tier ?? 1) - 1]?.name}
+            <span className="flex items-center gap-3">
+              <AlchemyIcon code={own.id} zoom={2} />
+              {busy ? "Đang luyện…" : furnace?.name}
+            </span>
           </div>
           <Button variant="gold" disabled={busy || !ready} onClick={brew}>
             {ready ? `Luyện ${n} mẻ` : "Thiếu thảo dược"}

@@ -3,6 +3,7 @@ import {
   achievementTitle,
   CHESTS,
   ELEMENTS,
+  furnaceById,
   GAME_DATA,
   type JournalEntry,
   PETS,
@@ -95,6 +96,7 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       const dao = arr(p.daoTam).map((d) => str(obj(d).name));
       const extra = [
         rare.length > 0 ? `Đồ hiếm: ${rare.join(", ")}` : "",
+        p.furnace ? `Đan lô mới: ${furnaceById(str(p.furnace))?.name ?? ""}` : "",
         dao.length > 0 ? `Đạo tâm: ${dao.join(", ")}` : "",
         num(p.levelsGained) > 0 ? `Lên ${realm(p.realmAfter)}` : "",
       ].filter(Boolean);
@@ -154,6 +156,11 @@ export function journalLine(e: JournalEntry): JournalLine | null {
         tone: ok > 0 ? "jade" : "red",
       };
     }
+    case "furnace.upgraded":
+      return {
+        text: `Nâng ${furnaceById(str(p.id))?.name ?? ""} lên cấp ${num(p.to)}.`,
+        tone: "text",
+      };
     case "pill.used": {
       const req = obj(p.req);
       const res = obj(p.result);

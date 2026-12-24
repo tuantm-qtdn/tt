@@ -30,6 +30,7 @@ export * from "./data/technique-zones.ts";
 export * from "./engine/stack-names.ts";
 export * from "./contracts/techniques.ts";
 export * from "./engine/alchemy.ts";
+export * from "./engine/furnaces.ts";
 export * from "./contracts/alchemy.ts";
 export * from "./engine/meta.ts";
 export * from "./engine/meridians.ts";
