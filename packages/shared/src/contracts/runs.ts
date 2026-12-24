@@ -192,6 +192,8 @@ export const RunOutcome = z.object({
     .object({ insight: z.number().int().min(0), spiritStones: z.number().int().min(0) })
     .nullable()
     .default(null),
+  /** Đan lô boss rơi khi phá đảo giới lần đầu. */
+  furnace: Id.nullable().default(null),
   /** Thử thách Đạo tâm vừa hoàn thành trong trận này. */
   daoTam: z
     .array(z.object({ id: Id, name: z.string(), insight: z.number().int().min(0) }))

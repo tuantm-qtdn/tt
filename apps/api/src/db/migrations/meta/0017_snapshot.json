@@ -1,5 +1,5 @@
 {
-  "id": "b6283f88-beab-4ced-8d53-ab2e0a28c539",
+  "id": "70b5d1c0-b408-4cdf-b438-34702f6e3432",
   "prevId": "8de98f61-da8a-4e62-be06-009b3412f8f2",
   "version": "7",
   "dialect": "postgresql",
@@ -467,6 +467,59 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.furnaces": {
+      "name": "furnaces",
+      "schema": "",
+      "columns": {
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "furnace_id": {
+          "name": "furnace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "furnaces_player_id_players_id_fk": {
+          "name": "furnaces_player_id_players_id_fk",
+          "tableFrom": "furnaces",
+          "tableTo": "players",
+          "columnsFrom": [
+            "player_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "furnaces_player_id_furnace_id_pk": {
+          "name": "furnaces_player_id_furnace_id_pk",
+          "columns": [
+            "player_id",
+            "furnace_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.items": {
       "name": "items",
       "schema": "",
@@ -743,6 +796,13 @@
           "notNull": true,
           "default": 0
         },
+        "furnace_id": {
+          "name": "furnace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'lo-dat-nung'"
+        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -828,13 +888,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "reward_seed": {
-          "name": "reward_seed",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
         },
         "loadout": {
           "name": "loadout",

@@ -15,6 +15,7 @@ import {
   computeRunRewards,
   computeStats,
   pendingDaoSeeds,
+  furnaceOfZone,
   gainCultivation,
   carriedPets,
   makeCatalog,
@@ -53,7 +54,7 @@ import {
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { ownPlayer } from "../session.ts";
-import { unlockedCharacter, updateCharacter } from "./characters.ts";
+import { playerRecords, unlockedCharacter, updateCharacter } from "./characters.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques, trainTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
@@ -463,6 +464,13 @@ export async function endRun(
       rewards.cultivationExp,
       REALMS,
     );
+    // Phá đảo giới lần đầu ở bất kỳ chế độ nào (trừ tháp): boss rơi đan lô của giới, nếu có.
+    const furnace =
+      result?.status === "victory" && run.mode !== "tu-tao" && run.mode !== "leo-thap"
+        ? furnaceOfZone(run.zoneId)
+        : undefined;
+    const hadFurnace =
+      !furnace || (await playerRecords(tx, p.id)).clearedZones.includes(run.zoneId);
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
     // Đan đột phá giờ luyện ở Luyện đan; trận cho bí tịch và thảo dược.
     const drops = [
@@ -493,6 +501,7 @@ export async function endRun(
       techniques: await trainTechniques(tx, p.id, loadout.data?.techniques ?? [], masteryGain),
       masteryGain,
       firstClear,
+      furnace: furnace && !hadFurnace ? furnace.id : null,
       daoTam: completed.map((c) => ({ id: c.id, name: c.name, insight: c.reward.insight })),
       tower,
     };

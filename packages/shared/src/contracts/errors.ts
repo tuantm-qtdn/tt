@@ -36,6 +36,7 @@ export const ERROR_CODES = [
   "MAX_LAYER",
   "NOT_ENOUGH_HERBS",
   "NO_FURNACE",
+  "FURNACE_MAX",
   "NO_PILL",
   "PILL_NOT_USABLE",
   "QUALITY_TOO_LOW",

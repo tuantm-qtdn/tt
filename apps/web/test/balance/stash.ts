@@ -5,6 +5,10 @@ import {
   type AchievementReward,
   CHESTS,
   type ChestLoot,
+  DEFAULT_FURNACE,
+  furnaceBonus,
+  furnaceById,
+  furnaceCost,
   GAME_DATA,
   PETS,
   PET_EGG,
@@ -25,6 +29,7 @@ import {
   hatchPet,
   mergeCopy,
   openChests,
+  ownedFurnaces,
   petUnlock,
   pillBuffValue,
   pillCultivation,
@@ -57,9 +62,31 @@ export class Stash {
   pets: PetView[] = [];
   private claimed: Record<string, number> = {};
   readonly counts: Partial<Record<AchievementMetric, number>> = {};
+  /** Đan lô đang dùng: bot luôn dùng lô mới nhất và chỉ nâng lô đó. */
+  furnace: { id: string; level: number } = { id: DEFAULT_FURNACE, level: 1 };
   /** Đếm để báo cáo. */
   pillsEaten = 0;
   chestsOpened = 0;
+
+  /** Đổi sang lô mới nhất rồi nâng khi đủ tiền; trả số linh thạch và tinh thiết đã tiêu. */
+  tendFurnace(
+    clearedZones: readonly string[],
+    stones: number,
+    iron: number,
+  ): { stones: number; iron: number } {
+    const best = ownedFurnaces(clearedZones, {}, DEFAULT_FURNACE).at(-1);
+    if (best && best.id !== this.furnace.id) this.furnace = { id: best.id, level: 1 };
+    const def = furnaceById(this.furnace.id);
+    const spent = { stones: 0, iron: 0 };
+    for (;;) {
+      const c = def ? furnaceCost(def, this.furnace.level) : null;
+      if (!c || spent.stones + c.linhThach > stones || spent.iron + c.tinhThiet > iron)
+        return spent;
+      spent.stones += c.linhThach;
+      spent.iron += c.tinhThiet;
+      this.furnace = { ...this.furnace, level: this.furnace.level + 1 };
+    }
+  }
 
   addHerb(code: string, quality: QualityId, qty = 1): void {
     const key = `${code}|${quality}`;
@@ -78,7 +105,7 @@ export class Stash {
     const out = craft(rng, {
       recipe,
       herbQualities: picked,
-      furnace: "pham",
+      furnace: furnaceBonus(this.furnace.id, this.furnace.level),
       alchemyExp: this.alchemyExp,
       times: 1,
     });

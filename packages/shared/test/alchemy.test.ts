@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   ALCHEMY_RULES,
   BREAKTHROUGH_PILLS,
+  FURNACE_RULES,
+  FURNACES,
   GAME_DATA,
   RECIPES,
   Rng,
@@ -11,10 +13,15 @@ import {
   computeStats,
   craft,
   craftChance,
+  furnaceBonus,
+  furnaceCost,
+  ownedFurnaces,
+  qualityUpChance,
   pillCultivation,
   pillEfficiency,
 } from "../src/index.ts";
 
+const NONE = { chance: 0, qualityUp: 0 };
 const recipe = (id: string) => RECIPES.find((r) => r.id === id)!;
 
 describe("dữ liệu luyện đan", () => {
@@ -27,10 +34,12 @@ describe("dữ liệu luyện đan", () => {
 describe("tỉ lệ luyện đan", () => {
   it("kẹp trong 5% đến 95%", () => {
     const r = recipe("do-kiep-dan");
-    expect(craftChance(r, 1, "pham")).toBe(ALCHEMY_RULES.minChance);
-    expect(craftChance(recipe("tu-khi-dan"), 30, "than")).toBe(ALCHEMY_RULES.maxChance);
+    expect(craftChance(r, 1, NONE)).toBe(ALCHEMY_RULES.minChance);
+    expect(craftChance(recipe("tu-khi-dan"), 30, furnaceBonus("lo-bat-quai", 5))).toBe(
+      ALCHEMY_RULES.maxChance,
+    );
     for (let lv = 1; lv <= 30; lv++)
-      for (const f of ["pham", "huyen", "than"] as const) {
+      for (const f of FURNACES.map((x) => furnaceBonus(x.id, 5))) {
         const c = craftChance(r, lv, f);
         expect(c).toBeGreaterThanOrEqual(0.05);
         expect(c).toBeLessThanOrEqual(0.95);
@@ -39,9 +48,9 @@ describe("tỉ lệ luyện đan", () => {
 
   it("+5% mỗi cấp Đan thuật trên cấp đan phương, lò tốt cộng thêm", () => {
     const r = recipe("ket-dan-dan");
-    expect(craftChance(r, 5, "pham")).toBeCloseTo(0.6);
-    expect(craftChance(r, 7, "pham")).toBeCloseTo(0.7);
-    expect(craftChance(r, 5, "huyen")).toBeCloseTo(0.66);
+    expect(craftChance(r, 5, NONE)).toBeCloseTo(0.6);
+    expect(craftChance(r, 7, NONE)).toBeCloseTo(0.7);
+    expect(craftChance(r, 5, furnaceBonus("lo-huyen-thiet", 1))).toBeCloseTo(0.66);
   });
 
   it("cấp Đan thuật theo kinh nghiệm", () => {
@@ -52,13 +61,49 @@ describe("tỉ lệ luyện đan", () => {
   });
 });
 
+describe("đan lô", () => {
+  it("mở dần theo thứ tự giới, lô sau mạnh hơn lô trước", () => {
+    const tierOf = (id: string | null) => GAME_DATA.zones.find((z) => z.id === id)?.tier ?? 0;
+    for (const [i, f] of FURNACES.entries()) {
+      if (f.zoneId !== null) expect(tierOf(f.zoneId), f.id).toBeGreaterThan(0);
+      const prev = FURNACES[i - 1];
+      if (!prev) continue;
+      expect(tierOf(f.zoneId)).toBeGreaterThan(tierOf(prev.zoneId));
+      expect(f.chance).toBeGreaterThan(prev.chance);
+      expect(f.qualityUp).toBeGreaterThan(prev.qualityUp);
+    }
+    expect(FURNACES.filter((f) => f.zoneId === null)).toHaveLength(1);
+  });
+
+  it("chỉ có lô của giới đã phá đảo, luôn đúng một lô đang dùng", () => {
+    expect(ownedFurnaces([], {}, "lo-bat-quai")).toEqual([
+      { id: "lo-dat-nung", level: 1, active: true },
+    ]);
+    const own = ownedFurnaces(["van-doc-trach"], { "lo-dong-xanh": 3 }, "lo-dong-xanh");
+    expect(own).toEqual([
+      { id: "lo-dat-nung", level: 1, active: false },
+      { id: "lo-dong-xanh", level: 3, active: true },
+    ]);
+  });
+
+  it("nâng cấp tăng cả hai chỉ số, giá tăng dần rồi dừng ở cấp tối đa", () => {
+    const f = FURNACES[1]!;
+    const lv1 = furnaceBonus(f.id, 1);
+    const max = furnaceBonus(f.id, FURNACE_RULES.maxLevel);
+    expect(max).toEqual({ chance: 0.07, qualityUp: 0.04 });
+    expect(qualityUpChance(max)).toBeGreaterThan(qualityUpChance(lv1));
+    expect(furnaceCost(f, 2)!.linhThach).toBeGreaterThan(furnaceCost(f, 1)!.linhThach);
+    expect(furnaceCost(f, FURNACE_RULES.maxLevel)).toBeNull();
+  });
+});
+
 describe("luyện", () => {
   it("phẩm đan = phẩm thảo dược thấp nhất, đôi khi lên một bậc", () => {
     expect(basePillQuality(["dia", "linh", "huyen"])).toBe("linh");
     const out = craft(Rng.fromSeed("craft"), {
       recipe: recipe("tu-khi-dan"),
       herbQualities: { "linh-chi": "huyen", "hoang-tinh": "linh" },
-      furnace: "pham",
+      furnace: NONE,
       alchemyExp: alchemyExpFor(10),
       times: 2000,
     });
@@ -73,7 +118,7 @@ describe("luyện", () => {
     const input = {
       recipe: recipe("do-kiep-dan"),
       herbQualities: { "thien-tinh-thach": "pham", "cuu-chuyen-tham": "pham" } as const,
-      furnace: "pham" as const,
+      furnace: NONE,
       alchemyExp: 0,
       times: 5,
     };

@@ -28,23 +28,99 @@ export const ALCHEMY_RULES = {
   },
 } as const;
 
-/** Lò đan theo bậc phẩm 1..7: cộng tỉ lệ thành công và cơ hội lên phẩm. Lò Phàm ai cũng có. */
-export const FURNACES: readonly {
-  tier: number;
-  name: string;
-  chance: number;
-  qualityUp: number;
-}[] = [
-  { tier: 1, name: "Lò đất nung", chance: 0, qualityUp: 0 },
-  { tier: 2, name: "Lò đồng xanh", chance: 0.03, qualityUp: 0.02 },
-  { tier: 3, name: "Lò huyền thiết", chance: 0.06, qualityUp: 0.04 },
-  { tier: 4, name: "Lò địa hỏa", chance: 0.1, qualityUp: 0.06 },
-  { tier: 5, name: "Lò thiên cương", chance: 0.14, qualityUp: 0.08 },
-  { tier: 6, name: "Lò tiên đỉnh", chance: 0.18, qualityUp: 0.1 },
-  { tier: 7, name: "Thần lô Bát Quái", chance: 0.22, qualityUp: 0.12 },
+/** Đan lô: mỗi lô là một vật phẩm riêng, chỉ dùng một lô mỗi lần luyện. */
+export interface Furnace {
+  /** Lưu trong bảng furnaces và players.furnace_id: không đổi sau khi phát hành. */
+  readonly id: string;
+  readonly name: string;
+  readonly desc: string;
+  /** Bậc phẩm 1..7, cho màu khung và giá nâng cấp. */
+  readonly tier: number;
+  /** Boss giới này rơi lô khi phá đảo lần đầu; null là có sẵn. */
+  readonly zoneId: string | null;
+  /** Cộng vào tỉ lệ thành công và cơ hội lên phẩm ở cấp 1. */
+  readonly chance: number;
+  readonly qualityUp: number;
+}
+
+/** Xếp từ yếu tới mạnh; lô đầu ai cũng có. */
+export const FURNACES: readonly Furnace[] = [
+  {
+    id: "lo-dat-nung",
+    name: "Lò đất nung",
+    desc: "Lò đất của đan đồng mới nhập môn.",
+    tier: 1,
+    zoneId: null,
+    chance: 0,
+    qualityUp: 0,
+  },
+  {
+    id: "lo-dong-xanh",
+    name: "Lò đồng xanh",
+    desc: "Lò đồng cổ vớt từ đầm độc, giữ lửa đều.",
+    tier: 2,
+    zoneId: "van-doc-trach",
+    chance: 0.03,
+    qualityUp: 0.02,
+  },
+  {
+    id: "lo-huyen-thiet",
+    name: "Lò huyền thiết",
+    desc: "Đúc từ huyền thiết ngàn năm dưới băng, lửa mạnh không nứt.",
+    tier: 3,
+    zoneId: "han-bang-coc",
+    chance: 0.06,
+    qualityUp: 0.04,
+  },
+  {
+    id: "lo-dia-hoa",
+    name: "Lò địa hỏa",
+    desc: "Dẫn địa hỏa lên nung, dược tính tan hết vào đan.",
+    tier: 4,
+    zoneId: "huyet-hai",
+    chance: 0.1,
+    qualityUp: 0.06,
+  },
+  {
+    id: "lo-thien-cuong",
+    name: "Lò thiên cương",
+    desc: "Khắc ba mươi sáu sao Thiên Cương, sấm sét tôi thành.",
+    tier: 5,
+    zoneId: "loi-vuc",
+    chance: 0.14,
+    qualityUp: 0.08,
+  },
+  {
+    id: "lo-tien-dinh",
+    name: "Lò tiên đỉnh",
+    desc: "Đỉnh lô của tiên nhân bỏ lại trong rừng Thái Hư.",
+    tier: 6,
+    zoneId: "thai-hu-me-lam",
+    chance: 0.18,
+    qualityUp: 0.1,
+  },
+  {
+    id: "lo-bat-quai",
+    name: "Thần lô Bát Quái",
+    desc: "Tám quẻ xoay quanh lửa tam muội, đan thành có dị tượng.",
+    tier: 7,
+    zoneId: "thien-kiep-dai",
+    chance: 0.22,
+    qualityUp: 0.12,
+  },
 ];
-/** Mã lò đan trong kho chồng (phẩm của dòng là phẩm của lò). */
-export const FURNACE_CODE = "lo-dan";
+export const DEFAULT_FURNACE = "lo-dat-nung";
+
+/** Nâng cấp đan lô: chắc chắn thành công, cấp tối đa gần bằng lô kế tiếp ở cấp 1. */
+export const FURNACE_RULES = {
+  maxLevel: 5,
+  /** Cộng thêm mỗi cấp trên cấp 1. */
+  chancePerLevel: 0.01,
+  qualityUpPerLevel: 0.005,
+  /** Giá từ cấp L lên L+1: số này × bậc lô × L. */
+  stones: 800,
+  iron: 10,
+} as const;
 
 const NORMAL_HERBS: readonly Omit<Herb, "source">[] = [
   {
