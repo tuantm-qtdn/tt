@@ -15,6 +15,13 @@ export const ALCHEMY_RULES = {
   maxLevel: 30,
   /** Luyện một lần tối đa bao nhiêu mẻ. */
   maxBatch: 50,
+  /** Ghép thảo dược: ngần này cây cùng loại cùng phẩm thành một cây phẩm kế tiếp, không tốn gì khác. */
+  fuseCount: 3,
+  /**
+   * Đan văn: mỗi viên luyện thành có `chance` ra viên có vân, tác dụng nhân `power`. Chỉ tu vi đan và
+   * buff đan mới có, vì các đan khác không có mức mạnh yếu để nhân.
+   */
+  pattern: { chance: 0.05, power: 1.5 },
   /**
    * Đan độc: mỗi viên tu vi đan cộng `perPill × bậc phẩm`; trên `threshold` thì mỗi điểm vượt giảm
    * `penaltyPerPoint` hiệu quả, thấp nhất `minEfficiency`. Giảm `decayPerRun` sau mỗi trận.
