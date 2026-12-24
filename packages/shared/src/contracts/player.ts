@@ -31,11 +31,7 @@ export const GameState = z.object({
   player: z
     .object({
       name: z.string(),
-      realmLevel: z.number().int().min(0),
-      cultivationExp: z.number().min(0),
       spiritRoot: StoredSpiritRoot,
-      /** Mã Đạo chủng đã chọn, mỗi đại cảnh giới một cái. */
-      daoSeeds: z.array(Id).default([]),
       pillToxicity: z.number().int().min(0),
       /** Kinh nghiệm Đan thuật (mục 1.7). */
       alchemyExp: z.number().int().min(0).default(0),
@@ -45,6 +41,12 @@ export const GameState = z.object({
         z.object({
           id: Id,
           unlocked: z.boolean(),
+          /** Mỗi tu sĩ tu luyện riêng: cảnh giới, tu vi, Đạo chủng và công pháp đang lắp. */
+          realmLevel: z.number().int().min(0),
+          cultivationExp: z.number().min(0),
+          /** Mã Đạo chủng đã chọn, mỗi đại cảnh giới một cái. */
+          daoSeeds: z.array(Id).default([]),
+          techniques: z.array(Id).default([]),
           masteryExp: z.number().min(0),
           /** Huyệt đã mở trong Kinh mạch đồ. */
           meridians: z.array(Id).default([]),
@@ -76,8 +78,10 @@ export const GameState = z.object({
           wins: z.number().int().min(0),
           crafts: z.number().int().min(0),
           clearedZones: z.array(Id),
+          /** Tầng cao nhất đã vượt ở Tháp Cửu Trọng, đếm từ chân tháp. */
+          towerFloor: z.number().int().min(0).default(0),
         })
-        .default({ elitesKilled: 0, wins: 0, crafts: 0, clearedZones: [] }),
+        .default({ elitesKilled: 0, wins: 0, crafts: 0, clearedZones: [], towerFloor: 0 }),
       /** Nút Linh mạch đã mua. */
       meta: z.array(z.object({ nodeId: Id, level: z.number().int().min(1) })).default([]),
       /** Tiến độ và số bậc đã nhận của mọi thành tựu, theo thứ tự ACHIEVEMENTS. */

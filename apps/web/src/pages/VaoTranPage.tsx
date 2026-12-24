@@ -12,9 +12,10 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
-import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
+import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 import { clearRunLog } from "../game/run-store.ts";
@@ -34,8 +35,8 @@ export function VaoTranPage() {
   const [params] = useSearchParams();
   const zones = ZONES_BY_REALM;
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
-  const unlocked = player?.characters.filter((c) => c.unlocked) ?? [];
-  const characterId = useSelectedCharacter(player);
+  const me = useSelectedRow(player);
+  const characterId = me.id;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<RunMode>(
@@ -93,7 +94,7 @@ export function VaoTranPage() {
   };
   const zone = zones.find((z) => z.id === zoneId);
   const lockOf = (z: (typeof zones)[number]): string | null =>
-    player.realmLevel < z.unlockRealm ? `Mở ở ${REALMS[z.unlockRealm]?.name}` : null;
+    me.realmLevel < z.unlockRealm ? `Mở ở ${REALMS[z.unlockRealm]?.name}` : null;
   const stages = zones.map((z) => ({
     zoneId: z.id,
     boss: z.boss.id,
@@ -138,6 +139,13 @@ export function VaoTranPage() {
         {rules.length > 0 ? <p className="m-0 text-lg text-gold">{rules.join(" · ")}</p> : null}
       </section>
 
+      {mode === "ngay" ? null : (
+        <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
+          <CharacterPicker player={player} />
+          <CharacterNote id={characterId} />
+        </section>
+      )}
+
       {mode === "ngay" ? (
         <DailyCard daily={daily} />
       ) : mode === "leo-thap" ? (
@@ -163,13 +171,6 @@ export function VaoTranPage() {
         </StagePicker>
       )}
       {mode === "tu-tao" ? <CustomForm value={custom} onChange={setCustom} /> : null}
-      {mode === "ngay" ? null : (
-        <CharacterPicker
-          ids={unlocked.map((c) => c.id)}
-          value={characterId}
-          onChange={selectCharacter}
-        />
-      )}
 
       <PetRow
         pets={player.pets}
@@ -195,42 +196,14 @@ export function VaoTranPage() {
   );
 }
 
-/** Hàng tu sĩ đã mở khóa; chọn ở đây cũng là chọn cho màn Tu sĩ và Hành trang. */
-function CharacterPicker(props: {
-  ids: readonly string[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  const def = GAME_DATA.characters.find((c) => c.id === props.value);
-  const skill = GAME_DATA.activeSkills.find((s) => s.id === def?.startSkill);
+function CharacterNote({ id }: { id: string }) {
+  const def = GAME_DATA.characters.find((c) => c.id === id);
+  if (!def) return null;
+  const skill = GAME_DATA.activeSkills.find((s) => s.id === def.startSkill);
   return (
-    <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
-      <div className="grid grid-cols-5 gap-1.5">
-        {props.ids.map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-label={GAME_DATA.characters.find((c) => c.id === id)?.name ?? id}
-            aria-pressed={id === props.value}
-            onClick={() => props.onChange(id)}
-            className={`px-frame grid h-12 place-items-center ${
-              id === props.value ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel-2"
-            }`}
-          >
-            <CharacterIcon character={id} />
-          </button>
-        ))}
-      </div>
-      {def ? (
-        <p className="m-0 px-1 text-lg">
-          <span className="text-gold">{def.name}</span>
-          <span className="text-muted">
-            {" "}
-            · {skill?.name} · {def.talentDesc}
-          </span>
-        </p>
-      ) : null}
-    </section>
+    <p className="m-0 px-1 text-lg text-muted">
+      {skill?.name} · {def.talentDesc}
+    </p>
   );
 }
 

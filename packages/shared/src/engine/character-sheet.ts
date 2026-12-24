@@ -2,6 +2,7 @@ import type { GameState } from "../contracts/player.ts";
 import { GAME_DATA, type GameData } from "../data/index.ts";
 import type { Character, GearSlot } from "../data/schema.ts";
 import { carriedPets } from "./pets.ts";
+import { characterRow } from "./characters.ts";
 import { computeStats, type EquippedGear, type PlayerRunStats, type StatsInput } from "./stats.ts";
 
 type Player = NonNullable<GameState["player"]>;
@@ -36,7 +37,16 @@ export type SheetStat = (typeof SHEET_STATS)[number];
 export type SheetValues = Readonly<Record<SheetStat, number>>;
 
 export type SheetSource =
-  "realm" | "gear" | "techniques" | "meridians" | "daoTam" | "meta" | "buffs" | "talent" | "pets";
+  | "realm"
+  | "gear"
+  | "techniques"
+  | "meridians"
+  | "daoTam"
+  | "meta"
+  | "buffs"
+  | "pets"
+  | "tier"
+  | "talent";
 
 export interface CharacterSheet {
   readonly values: SheetValues;
@@ -53,18 +63,21 @@ export function statsInputOf(
   characterId: string,
   gear: readonly EquippedGear[],
 ): Required<StatsInput> {
-  const row = player.characters.find((c) => c.id === characterId);
+  const row = characterRow(player, characterId);
   return {
-    realmLevel: player.realmLevel,
-    buffs: player.buffs.filter((b) => b.runsLeft > 0),
+    realmLevel: row.realmLevel,
+    buffs: player.buffs.filter(
+      (b) => b.runsLeft > 0 && (b.characterId ?? characterId) === characterId,
+    ),
     gear,
-    techniques: player.techniques.filter((t) => t.equipped),
+    techniques: player.techniques.filter((t) => row.techniques.includes(t.techniqueId)),
     spiritRoot: player.spiritRoot.elements,
     meta: player.meta,
-    meridians: { characterId, opened: row?.meridians ?? [] },
-    daoTam: { characterId, done: row?.daoTam ?? [] },
-    daoSeeds: player.daoSeeds,
     pets: carriedPets(player.pets, characterId, GAME_DATA),
+    meridians: { characterId, opened: row.meridians },
+    daoTam: { characterId, done: row.daoTam },
+    daoSeeds: row.daoSeeds,
+    characterId,
   };
 }
 
@@ -144,6 +157,7 @@ export function characterSheet(
     ["meta", { meta: full.meta }],
     ["buffs", { buffs: full.buffs }],
     ["pets", { pets: full.pets }],
+    ["tier", { characterId }],
   ];
   const sources: { source: SheetSource; values: SheetValues }[] = [];
   let prev: SheetValues | null = null;

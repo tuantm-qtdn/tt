@@ -94,6 +94,7 @@ export const SOURCE_NAME: Readonly<Record<SheetSource, string>> = {
   daoTam: "Đạo tâm",
   meta: "Linh mạch",
   buffs: "Đan dược, tâm ma",
+  tier: "Bậc tu sĩ",
   talent: "Thiên phú",
   pets: "Linh sủng",
 };

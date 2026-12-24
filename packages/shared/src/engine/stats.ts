@@ -1,4 +1,5 @@
 import type { RunPet } from "../contracts/pets.ts";
+import { CHARACTER_TIERS } from "../data/characters.ts";
 import type { GameData } from "../data/index.ts";
 import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
 import { PETS } from "../data/pets.ts";
@@ -78,6 +79,8 @@ export interface StatsInput {
   readonly spiritRoot?: readonly ElementId[];
   /** Nút Linh mạch đã mua. */
   readonly meta?: readonly OwnedMeta[];
+  /** Tu sĩ vào trận, để cộng sức mạnh theo bậc. */
+  readonly characterId?: string;
   /** Kinh mạch đồ của tu sĩ vào trận: các huyệt đã mở. */
   readonly meridians?: { readonly characterId: string; readonly opened: readonly string[] };
   /** Thử thách Đạo tâm đã xong của tu sĩ vào trận: bonus nhỏ vĩnh viễn. */
@@ -211,11 +214,13 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   for (const b of input.buffs) if (BUFF_STAT[b.code] === "damagePct") damagePct += b.value;
 
   const r1 = (v: number) => Math.round(v * 10) / 10;
+  const tier = data.characters.find((c) => c.id === input.characterId)?.tier;
+  const power = 1 + (tier ? CHARACTER_TIERS[tier].power : 0) / 100;
   return {
     maxHp: Math.round(
-      (p.baseHp * realm.statMultiplier + (sum.hp ?? 0)) * (1 + (sum.hpPct ?? 0) / 100),
+      (p.baseHp * realm.statMultiplier + (sum.hp ?? 0)) * (1 + (sum.hpPct ?? 0) / 100) * power,
     ),
-    atk: r1(p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)),
+    atk: r1((p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)) * power),
     damagePct: r1(damagePct),
     crit: r1(Math.min(100, p.baseCrit + (sum.crit ?? 0))),
     critDmg: r1(p.baseCritDmg + (sum.critDmg ?? 0)),

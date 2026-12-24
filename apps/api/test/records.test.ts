@@ -1,5 +1,6 @@
 import type { RunResult } from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { characters } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -52,6 +53,8 @@ describe.skipIf(!DATABASE_URL)("Đạo tâm và kỷ lục qua server", () => {
     const st = (await call("GET", "/state")).json().data.player;
     expect(st.characters[0].daoTam).toHaveLength(3);
     // Trận sau có bonus sinh lực, công, bạo kích.
+    // Đưa hai tu sĩ về cùng cảnh giới để chỉ còn khác phần Đạo tâm.
+    await database.db.update(characters).set({ realmLevel: 0 });
     const run = (
       await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" })
     ).json().data;

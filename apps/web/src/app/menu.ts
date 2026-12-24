@@ -20,6 +20,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     badge: (p) => petsWaiting(p),
   },
   { to: "/them/linh-mach", name: "Linh mạch", icon: "linh-thach-trung" },
+  { to: "/them/bao-cac", name: "Bảo Các", icon: "ruong-trang-bi" },
   { to: "/them/dao-chung", name: "Đạo chủng", icon: "am-duong-boi" },
   {
     to: "/them/thanh-tuu",

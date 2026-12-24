@@ -211,6 +211,16 @@ export const ITEM_GROUPS: readonly {
       { key: "loi-phu", name: "Lôi phù" },
     ],
   },
+  {
+    id: "chest",
+    name: "Rương Bảo Các",
+    items: [
+      { key: "ruong-duoc", name: "Rương dược" },
+      { key: "ruong-bi-tich", name: "Rương bí tịch" },
+      { key: "ruong-trang-bi", name: "Rương trang bị" },
+      { key: "ruong-linh-thu", name: "Rương linh thú" },
+    ],
+  },
 ];
 
 export const ITEM_ARTS: readonly ItemArt[] = ITEM_GROUPS.flatMap((g) => g.items);

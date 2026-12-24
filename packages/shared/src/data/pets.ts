@@ -142,7 +142,7 @@ export const PET_RULES = {
   /** Dung hợp: số con cùng loại, cùng phẩm để ra một con phẩm trên (tính cả con đang nuôi). */
   fuseCopies: 3,
   /** Trứng rơi: mỗi tinh anh, mỗi boss. */
-  eggs: { eliteChance: 0.04, bossChance: 0.35 },
+  eggs: { eliteChance: 0.15, bossChance: 0.7 },
   /** Trong trận. */
   cooldownSec: 0.9,
   range: 200,

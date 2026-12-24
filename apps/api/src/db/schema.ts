@@ -21,6 +21,10 @@ export const players = pgTable("players", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   spiritRoot: jsonb("spirit_root").notNull(),
+  /**
+   * realm_level, cultivation_exp, dao_seeds ở đây và techniques.equipped là cách lưu cũ, khi mọi tu sĩ
+   * dùng chung. Nay nằm ở bảng characters; giữ cột để đọc bản sao lưu cũ (db/split-cultivation.ts).
+   */
   realmLevel: integer("realm_level").notNull().default(0),
   cultivationExp: bigAmount("cultivation_exp").notNull().default("0"),
   /** Mã Đạo chủng đã chọn khi lên đại cảnh giới. */
@@ -62,7 +66,7 @@ export const eventLog = pgTable(
   (t) => [index("event_log_player_created_idx").on(t.playerId, t.createdAt.desc())],
 );
 
-/** Tu sĩ của người chơi (mục 1.8b): mở khóa, thông thạo, Kinh mạch đồ, Đạo tâm. */
+/** Tu sĩ của người chơi (mục 1.8b). Mỗi tu sĩ tu luyện riêng: cảnh giới, tu vi, Đạo chủng, công pháp lắp. */
 export const characters = pgTable(
   "characters",
   {
@@ -71,6 +75,17 @@ export const characters = pgTable(
       .references(() => players.id, { onDelete: "cascade" }),
     characterId: text("character_id").notNull(),
     unlocked: boolean("unlocked").notNull().default(false),
+    realmLevel: integer("realm_level").notNull().default(0),
+    cultivationExp: bigAmount("cultivation_exp").notNull().default("0"),
+    daoSeeds: jsonb("dao_seeds")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    /** Mã công pháp đang lắp. */
+    techniques: jsonb("techniques")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     masteryExp: bigAmount("mastery_exp").notNull().default("0"),
     meridians: jsonb("meridians")
       .notNull()
@@ -139,6 +154,8 @@ export const buffs = pgTable(
     playerId: uuid("player_id")
       .notNull()
       .references(() => players.id, { onDelete: "cascade" }),
+    /** Tu sĩ chịu buff; null là dùng chung. */
+    characterId: text("character_id"),
     code: text("code").notNull(),
     value: numeric("value", { precision: 12, scale: 4 }).notNull(),
     runsLeft: integer("runs_left").notNull(),

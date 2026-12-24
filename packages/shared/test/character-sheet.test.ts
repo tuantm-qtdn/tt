@@ -12,18 +12,23 @@ import {
 const player = GameState.parse({
   player: {
     name: "Vân Tiêu",
-    realmLevel: 9,
-    cultivationExp: 0,
     spiritRoot: { elements: ["kim"], rerollsLeft: 0 },
     pillToxicity: 0,
     version: 1,
     currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
-    characters: GAME_DATA.characters.map((c) => ({ id: c.id, unlocked: true, masteryExp: 0 })),
+    characters: GAME_DATA.characters.map((c) => ({
+      id: c.id,
+      unlocked: true,
+      realmLevel: 9,
+      cultivationExp: 0,
+      techniques: ["canh-kim-quyet"],
+      masteryExp: 0,
+    })),
     zones: [],
     activeRun: null,
     buffs: [{ code: "tam-ma", value: -20, runsLeft: 1 }],
     stacks: [],
-    techniques: [{ techniqueId: "canh-kim-quyet", quality: "linh", layer: 3, equipped: true }],
+    techniques: [{ techniqueId: "canh-kim-quyet", quality: "linh", layer: 3 }],
   },
 }).player!;
 
@@ -55,7 +60,8 @@ describe("bảng chỉ số tu sĩ", () => {
   it("tính cả thiên phú: Thể tu nhiều sinh lực hơn 30%, Tâm ma trừ sát thương", () => {
     const kiem = characterSheet(player, "kiem-tu", [], GAME_DATA).values;
     const the = characterSheet(player, "the-tu", [], GAME_DATA).values;
-    expect(the.hp).toBe(Math.round(kiem.hp * 1.3));
+    // Bậc Linh +10% rồi tới thiên phú +30%.
+    expect(the.hp).toBe(Math.round(Math.round(kiem.hp * 1.1) * 1.3));
     expect(kiem.might).toBe(-20);
   });
 

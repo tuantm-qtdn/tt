@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { type CharacterRow, characterRow } from "@tt/shared";
 import type { Player } from "../api/game.tsx";
 
 const KEY = "tt.tu-si";
@@ -48,3 +49,7 @@ export function useSelectedCharacter(player: Player | null): string {
   const unlocked = player?.characters.filter((c) => c.unlocked) ?? [];
   return unlocked.find((c) => c.id === saved)?.id ?? unlocked[0]?.id ?? "kiem-tu";
 }
+
+/** Tiến trình riêng của tu sĩ đang chọn: cảnh giới, tu vi, Đạo chủng, công pháp đang lắp. */
+export const useSelectedRow = (player: Player | null): CharacterRow =>
+  characterRow(player ?? { characters: [] }, useSelectedCharacter(player));

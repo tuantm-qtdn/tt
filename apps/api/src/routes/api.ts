@@ -2,6 +2,7 @@ import {
   AbandonRunRequest,
   ClaimAchievementsRequest,
   BreakthroughRequest,
+  EquipTechniqueRequest,
   ChooseDaoSeedRequest,
   CreatePlayerRequest,
   ResetRequest,
@@ -19,6 +20,7 @@ import {
   UsePillRequest,
   LearnTechniqueRequest,
   Id,
+  OpenChestRequest,
   SalvageRequest,
   StartRunRequest,
 } from "@tt/shared";
@@ -44,6 +46,7 @@ import { claimPet, equipPet, feed, fusePet, hatchEggs } from "../services/pets.t
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
 import { claimAchievements } from "../services/achievements.ts";
+import { openChest } from "../services/shop.ts";
 import { getJournal } from "../services/journal.ts";
 import {
   autoSnapshot,
@@ -194,13 +197,14 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
 
       api.post("/cultivation/breakthrough", async (req) => {
-        const { pillQuality } = parse(BreakthroughRequest, req.body);
-        const result = await doBreakthrough(deps.db, pillQuality, deps.seed());
+        const { characterId, pillQuality } = parse(BreakthroughRequest, req.body);
+        const result = await doBreakthrough(deps.db, characterId, pillQuality, deps.seed());
         return ok({ result, state: await loadState(deps.db) });
       });
 
       api.post("/cultivation/dao-seed", async (req) => {
-        await chooseDaoSeed(deps.db, parse(ChooseDaoSeedRequest, req.body).seedId);
+        const { characterId, seedId } = parse(ChooseDaoSeedRequest, req.body);
+        await chooseDaoSeed(deps.db, characterId, seedId);
         return ok(await loadState(deps.db));
       });
 
@@ -235,10 +239,12 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         return ok(await learnTechnique(deps.db, parse(LearnTechniqueRequest, req.body)));
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/equip", async (req) => {
-        return ok(await equipTechnique(deps.db, techniqueParam(req.params.id)));
+        const { characterId } = parse(EquipTechniqueRequest, req.body);
+        return ok(await equipTechnique(deps.db, techniqueParam(req.params.id), characterId));
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/unequip", async (req) => {
-        return ok(await unequipTechnique(deps.db, techniqueParam(req.params.id)));
+        const { characterId } = parse(EquipTechniqueRequest, req.body);
+        return ok(await unequipTechnique(deps.db, techniqueParam(req.params.id), characterId));
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/upgrade", async (req) => {
         return ok(await upgradeTechnique(deps.db, techniqueParam(req.params.id)));
@@ -249,6 +255,10 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
       api.post("/pills/use", async (req) => {
         return ok(await usePill(deps.db, parse(UsePillRequest, req.body), deps.seed()));
+      });
+
+      api.post("/shop/open", async (req) => {
+        return ok(await openChest(deps.db, parse(OpenChestRequest, req.body), deps.seed()));
       });
 
       api.post("/meta/upgrade", async (req) => {

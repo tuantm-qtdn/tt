@@ -1,7 +1,7 @@
 import { GAME_DATA, REALMS, Rng, type RunResult, computeRunRewards, rewardSeed } from "@tt/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { players } from "../src/db/schema.ts";
+import { characters } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -105,9 +105,11 @@ describe.skipIf(!DATABASE_URL)("trận qua server", () => {
     expect(after.activeRun).toBeNull();
     expect(after.currencies["linh-thach"]).toBe(expected.spiritStones);
     expect(after.currencies["ngo-dao"]).toBe(expected.insight);
+    const of = (s: { characters: { id: string }[] }) =>
+      s.characters.find((c) => c.id === "kiem-tu") as unknown as Parameters<typeof total>[0];
     const total = (s: { realmLevel: number; cultivationExp: number }) =>
       REALMS.slice(0, s.realmLevel).reduce((a, r) => a + r.expToNext, 0) + s.cultivationExp;
-    expect(total(after) - total(before)).toBe(expected.cultivationExp);
+    expect(total(of(after)) - total(of(before))).toBe(expected.cultivationExp);
     expect(after.characters.find((c: { id: string }) => c.id === "kiem-tu").masteryExp).toBe(300);
     expect(after.zones).toEqual([
       {
@@ -133,20 +135,27 @@ describe.skipIf(!DATABASE_URL)("trận qua server", () => {
     expect(out.realmAfter).toBeGreaterThan(out.realmBefore);
     expect(out.levelsGained).toBe(out.realmAfter - out.realmBefore);
     const s = await state();
-    expect(s.realmLevel).toBe(out.realmAfter);
+    const realmOf = (id: string) =>
+      s.characters.find((c: { id: string }) => c.id === id).realmLevel;
+    expect(realmOf("hoa-phap-tu")).toBe(out.realmAfter);
+    // Kiếm tu không được chia tu vi của Hỏa pháp tu.
+    expect(realmOf("kiem-tu")).toBeLessThan(out.realmAfter);
     expect(s.zones[0]).toMatchObject({ cleared: true, bestTimeSec: 960, bestKills: 3800 });
   });
 
   it("kẹt ở bình cảnh Luyện Khí tầng 9 thì tu vi dư bị bỏ", async () => {
-    await database.db.update(players).set({ realmLevel: 8, cultivationExp: "0" });
+    await database.db.update(characters).set({ realmLevel: 8, cultivationExp: "0" });
     const run = (await start()).json().data;
     const out = (await call("POST", `/runs/${run.id}/finish`, { result: victory })).json().data;
     const cap = REALMS[8]!.expToNext;
     const gained = out.rewards.cultivationExp;
     expect(out).toMatchObject({ realmAfter: 8, atBottleneck: gained >= cap });
     expect(out.wastedExp).toBe(Math.max(0, gained - cap));
-    const [p] = await database.db.select().from(players).where(eq(players.name, "Tuấn"));
-    expect(Number(p!.cultivationExp)).toBe(Math.min(gained, cap));
+    const [c] = await database.db
+      .select()
+      .from(characters)
+      .where(eq(characters.characterId, "kiem-tu"));
+    expect(Number(c!.cultivationExp)).toBe(Math.min(gained, cap));
   });
 
   it("bỏ trận: không gửi kết quả thì không thưởng, gửi thì tính như rút lui", async () => {

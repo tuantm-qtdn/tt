@@ -22,6 +22,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { buffs, eventLog, players, stacks } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
 
 const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
@@ -142,10 +143,11 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
     if (!(await take(tx, p.id, req.code, req.quality, qty)))
       throw new AppError("NO_PILL", 409, "Không đủ đan này");
 
+    const c = await unlockedCharacter(tx, p.id, req.characterId);
     const base = {
       used: qty,
       cultivationExp: 0,
-      realmAfter: p.realmLevel,
+      realmAfter: c.realmLevel,
       atBottleneck: false,
       wastedExp: 0,
       toxicity: p.pillToxicity,
@@ -155,8 +157,8 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
     let result: UsePillResult;
     if (effect.kind === "cultivation") {
       // Từng viên một: đan độc tăng dần nên viên sau yếu hơn.
-      let realm = p.realmLevel;
-      let exp = Number(p.cultivationExp);
+      let realm = c.realmLevel;
+      let exp = Number(c.cultivationExp);
       let tox = p.pillToxicity;
       let total = 0;
       let wasted = 0;
@@ -171,14 +173,13 @@ export async function usePill(db: Db, req: UsePillRequest, seed: string): Promis
         atBottleneck = g.atBottleneck;
         tox += pillToxicity(req.quality);
       }
+      await updateCharacter(tx, p.id, req.characterId, {
+        realmLevel: realm,
+        cultivationExp: String(exp),
+      });
       await tx
         .update(players)
-        .set({
-          realmLevel: realm,
-          cultivationExp: String(exp),
-          pillToxicity: tox,
-          version: p.version + 1,
-        })
+        .set({ pillToxicity: tox, version: p.version + 1 })
         .where(eq(players.id, p.id));
       result = {
         ...base,

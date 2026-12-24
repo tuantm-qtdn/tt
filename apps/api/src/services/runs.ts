@@ -37,7 +37,7 @@ import {
   towerStage,
   towerUnlocked,
 } from "@tt/shared";
-import { and, eq, gt, lte, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client.ts";
 import {
@@ -51,6 +51,7 @@ import {
   zoneProgress,
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
+import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
@@ -73,27 +74,24 @@ const Loadout = z.object({
   rules: ModeRules.default(NORMAL_RULES),
 });
 
-/** Thử thách ngày của người chơi: bốc trong các giới và tu sĩ đã mở. */
-export async function dailyFor(
-  tx: Db | Tx,
-  p: { id: string; realmLevel: number },
-  now: number,
-): Promise<DailyView> {
+/** Thử thách ngày của người chơi: bốc tu sĩ đã mở rồi bốc giới tu sĩ đó vào được. */
+export async function dailyFor(tx: Db | Tx, p: { id: string }, now: number): Promise<DailyView> {
   const date = vnDate(now);
-  const zones = GAME_DATA.zones.filter((z) => p.realmLevel >= z.unlockRealm).map((z) => z.id);
-  const chars = (
-    await tx
-      .select({ id: characters.characterId })
-      .from(characters)
-      .where(and(eq(characters.playerId, p.id), eq(characters.unlocked, true)))
-  )
+  const rows = await tx
+    .select({ id: characters.characterId, realmLevel: characters.realmLevel })
+    .from(characters)
+    .where(and(eq(characters.playerId, p.id), eq(characters.unlocked, true)));
+  const chars = rows
     .map((c) => c.id)
     .sort(
       (a, b) =>
         GAME_DATA.characters.findIndex((c) => c.id === a) -
         GAME_DATA.characters.findIndex((c) => c.id === b),
     );
-  const d = dailyChallenge(date, zones, chars);
+  const d = dailyChallenge(date, chars, (id) => {
+    const realm = rows.find((c) => c.id === id)?.realmLevel ?? 0;
+    return GAME_DATA.zones.filter((z) => realm >= z.unlockRealm).map((z) => z.id);
+  });
   const [done] = await tx
     .select({ id: runs.id })
     .from(runs)
@@ -143,13 +141,6 @@ export async function startRun(
 ): Promise<ActiveRun> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
-    const owed = pendingDaoSeeds(p.daoSeeds, p.realmLevel, GAME_DATA)[0];
-    if (owed)
-      throw new AppError(
-        "DAO_SEED_PENDING",
-        409,
-        `Cần chọn Đạo chủng ${owed.realm.majorName} trước khi vào trận`,
-      );
     // Thử thách ngày: giới, tu sĩ, seed và quy tắc do server bốc theo ngày (mục 1.8c).
     let req = input;
     let seed = randomSeed;
@@ -160,6 +151,14 @@ export async function startRun(
       seed = d.seed;
       rules = d.completed ? { ...d.rules, rewardMult: 1 } : d.rules;
     }
+    const ch = await unlockedCharacter(tx, p.id, req.characterId);
+    const owed = pendingDaoSeeds(ch.daoSeeds, ch.realmLevel, GAME_DATA)[0];
+    if (owed)
+      throw new AppError(
+        "DAO_SEED_PENDING",
+        409,
+        `${GAME_DATA.characters.find((c) => c.id === ch.characterId)?.name} cần chọn Đạo chủng ${owed.realm.majorName} trước khi vào trận`,
+      );
     const difficulty = difficultyOf(input.mode);
     if (difficulty) {
       const progress = await tx
@@ -192,13 +191,8 @@ export async function startRun(
       const cleared = rows.map((r) => r.zoneId);
       if (!towerUnlocked(GAME_DATA.zones, cleared, zone.id))
         throw new AppError("MODE_LOCKED", 403, "Cần phá trọng tháp bên dưới trước");
-    } else if (p.realmLevel < zone.unlockRealm)
+    } else if (ch.realmLevel < zone.unlockRealm)
       throw new AppError("ZONE_LOCKED", 403, `${zone.name} chưa mở ở cảnh giới hiện tại`);
-    const [ch] = await tx
-      .select()
-      .from(characters)
-      .where(and(eq(characters.playerId, p.id), eq(characters.characterId, req.characterId)));
-    if (!ch?.unlocked) throw new AppError("CHARACTER_LOCKED", 403, "Tu sĩ này chưa mở khóa");
 
     const [playing] = await tx
       .select({ id: runs.id })
@@ -207,21 +201,26 @@ export async function startRun(
     if (playing) throw new AppError("RUN_ALREADY_ACTIVE", 409, "Đang có một trận chưa kết thúc");
 
     // Buff (đan, Tâm ma) dùng cho trận này: chụp vào loadout rồi trừ một lượt.
+    const mine = and(
+      eq(buffs.playerId, p.id),
+      or(isNull(buffs.characterId), eq(buffs.characterId, req.characterId)),
+    );
     const active = await tx
       .select()
       .from(buffs)
-      .where(and(eq(buffs.playerId, p.id), gt(buffs.runsLeft, 0)));
+      .where(and(mine, gt(buffs.runsLeft, 0)));
     const used = active.map((b) => ({ code: b.code, value: Number(b.value) }));
     const gear = await equippedGear(tx, p.id, req.characterId);
     const stats = computeStats(
       {
-        realmLevel: p.realmLevel,
+        characterId: req.characterId,
+        realmLevel: ch.realmLevel,
         buffs: used,
         gear,
-        techniques: await equippedTechniques(tx, p.id),
+        techniques: await equippedTechniques(tx, p.id, ch.techniques),
         meta: await ownedMeta(tx, p.id),
-        daoSeeds: p.daoSeeds,
         pets: carriedPets(await listPets(tx, p.id), req.characterId, GAME_DATA),
+        daoSeeds: ch.daoSeeds,
         meridians: { characterId: req.characterId, opened: openedMeridians(ch.meridians) },
         daoTam: { characterId: req.characterId, done: doneDao(ch.daoHeart) },
         spiritRoot: StoredSpiritRoot.parse(p.spiritRoot).elements,
@@ -232,8 +231,8 @@ export async function startRun(
       await tx
         .update(buffs)
         .set({ runsLeft: sql`${buffs.runsLeft} - 1` })
-        .where(eq(buffs.playerId, p.id));
-      await tx.delete(buffs).where(and(eq(buffs.playerId, p.id), lte(buffs.runsLeft, 0)));
+        .where(mine);
+      await tx.delete(buffs).where(and(mine, lte(buffs.runsLeft, 0)));
     }
 
     const [run] = await tx
@@ -412,10 +411,7 @@ export async function endRun(
     }
 
     // Đạo tâm (mục 1.8b): xét trên trận này của đúng tu sĩ, thưởng Ngộ đạo, ghi vào characters.
-    const [chRow] = await tx
-      .select({ daoHeart: characters.daoHeart })
-      .from(characters)
-      .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
+    const chRow = await unlockedCharacter(tx, p.id, run.characterId);
     const completed = result
       ? newDaoCompletions(
           {
@@ -424,7 +420,7 @@ export async function endRun(
             mode: run.mode as RunMode,
             result,
           },
-          doneDao(chRow?.daoHeart),
+          doneDao(chRow.daoHeart),
           GAME_DATA,
         )
       : [];
@@ -438,8 +434,8 @@ export async function endRun(
     }
 
     const gain = gainCultivation(
-      p.realmLevel,
-      Number(p.cultivationExp),
+      chRow.realmLevel,
+      Number(chRow.cultivationExp),
       rewards.cultivationExp,
       REALMS,
     );
@@ -459,7 +455,7 @@ export async function endRun(
         spiritStones: rewards.spiritStones,
         insight: rewards.insight,
       },
-      realmBefore: p.realmLevel,
+      realmBefore: chRow.realmLevel,
       realmAfter: gain.realmLevel,
       levelsGained: gain.levelsGained,
       atBottleneck: gain.atBottleneck,
@@ -480,11 +476,13 @@ export async function endRun(
         });
     }
 
+    await updateCharacter(tx, p.id, run.characterId, {
+      realmLevel: gain.realmLevel,
+      cultivationExp: String(gain.cultivationExp),
+    });
     await tx
       .update(players)
       .set({
-        realmLevel: gain.realmLevel,
-        cultivationExp: String(gain.cultivationExp),
         // Đan độc giảm một nấc sau mỗi trận (mục 1.7).
         pillToxicity: Math.max(0, p.pillToxicity - ALCHEMY_RULES.toxicity.decayPerRun),
         version: p.version + 1,

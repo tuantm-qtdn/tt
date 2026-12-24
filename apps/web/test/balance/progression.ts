@@ -66,6 +66,7 @@ export class Profile {
   stats(over: Partial<{ gear: Gear[]; techniques: EquippedTechnique[] }> = {}): PlayerRunStats {
     return computeStats(
       {
+        characterId: this.characterId,
         realmLevel: this.realm,
         buffs: this.heartDemon ? [{ code: "tam-ma", value: -20 }] : [],
         gear: over.gear ?? [...this.gear.values()],
