@@ -25,6 +25,7 @@ import {
   reroll,
   Rng,
   rollLevelUpChoices,
+  startingSkills,
   type RunModifiers,
   type RunResult,
   runModifiers,
@@ -67,20 +68,6 @@ const LIFESTEAL_PER_SEC = 0.05;
 
 /** Trạng thái một viên linh khí. */
 const Gem = { Free: 0, Idle: 1, Flying: 2 } as const;
-
-/** Thần thông có sẵn lúc vào trận; trùng nhau thì giữ cấp cao nhất. */
-export function startActives(
-  characterSkill: string,
-  stats: Pick<PlayerRunStats, "startSkills" | "extraSkills">,
-): { id: string; level: number }[] {
-  const out: { id: string; level: number }[] = [{ id: characterSkill, level: 1 }];
-  for (const s of [...stats.startSkills, ...stats.extraSkills.map((id) => ({ id, level: 1 }))]) {
-    const have = out.find((x) => x.id === s.id);
-    if (have) have.level = Math.max(have.level, s.level);
-    else out.push({ id: s.id, level: s.level });
-  }
-  return out;
-}
 
 /**
  * Mô phỏng trận survivors, chạy theo bước cố định và không phụ thuộc Phaser (mục 2.8).
@@ -339,7 +326,7 @@ export class World {
     const rules = data.runRules;
     this.skills = {
       // Thần thông khởi đầu của tu sĩ, của công pháp chủ tu và của pháp bảo đang mặc.
-      actives: startActives(character.startSkill, this.baseStats)
+      actives: startingSkills(character.startSkill, this.baseStats)
         .filter((s) => this.cat.actives.has(s.id))
         .slice(0, MAX_SLOTS),
       // Bí thuật kiểu bị động: vào trận đã có, cấp theo tầng công pháp.

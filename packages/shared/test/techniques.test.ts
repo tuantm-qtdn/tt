@@ -166,6 +166,11 @@ describe("hiệu ứng công pháp", () => {
     expect(s.secrets).toContainEqual({ kind: "revive", hpPct: 100 });
   });
 
+  it("bỏ qua mã công pháp không còn trong dữ liệu", () => {
+    const eq = [{ techniqueId: "da-bo", quality: "pham" as const, layer: 1 }];
+    expect(techniqueEffects(eq, ["kim"], GAME_DATA)).toEqual(techniqueEffects([], [], GAME_DATA));
+  });
+
   it("lên cấp gặp thần thông phụ tu và cùng hệ tâm pháp nhiều hơn", () => {
     const cat = makeCatalog(GAME_DATA);
     const base = {

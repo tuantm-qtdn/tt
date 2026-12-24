@@ -201,6 +201,19 @@ function ServerRewards({
           Đạo tâm hoàn thành: {d.name} (+{d.insight} Ngộ đạo)
         </p>
       ))}
+      {o.techniques.length > 0 ? (
+        <p className="m-0 text-xl">
+          Thành thục công pháp <span className="text-jade">+{o.masteryGain}</span>
+          {o.techniques
+            .filter((t) => t.layerAfter > t.layerBefore)
+            .map((t) => (
+              <span key={t.techniqueId} className="block text-gold">
+                {GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.name} lên tầng{" "}
+                {t.layerAfter}
+              </span>
+            ))}
+        </p>
+      ) : null}
       {ready > 0 ? (
         <Link to="/them/thanh-tuu" className="text-xl text-gold">
           {ready} thưởng thành tựu chờ nhận ›

@@ -167,7 +167,8 @@ export function techniqueEffects(
   let expPct = 0;
   for (const e of equipped) {
     const t: Technique | undefined = data.techniques.find((x) => x.id === e.techniqueId);
-    if (!t) throw new RangeError(`không có công pháp "${e.techniqueId}"`);
+    // Mã lạ (công pháp đã bỏ, bản sao lưu cũ) thì bỏ qua, không làm hỏng cả bảng chỉ số.
+    if (!t) continue;
     const mult = techniqueMultiplier(e.layer, e.quality, spiritRoot.includes(t.element));
     for (const [k, v] of Object.entries(t.stats) as [GearStat, number][])
       stats[k] = r2((stats[k] ?? 0) + v * mult);

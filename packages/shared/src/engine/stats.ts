@@ -249,3 +249,17 @@ function addElements(
     out[k] = Math.round(((out[k] ?? 0) + v) * 100) / 100;
   return out;
 }
+
+/** Thần thông có sẵn lúc vào trận; trùng nhau thì giữ cấp cao nhất. */
+export function startingSkills(
+  characterSkill: string,
+  stats: Pick<PlayerRunStats, "startSkills" | "extraSkills">,
+): { id: string; level: number }[] {
+  const out: { id: string; level: number }[] = [{ id: characterSkill, level: 1 }];
+  for (const s of [...stats.startSkills, ...stats.extraSkills.map((id) => ({ id, level: 1 }))]) {
+    const have = out.find((x) => x.id === s.id);
+    if (have) have.level = Math.max(have.level, s.level);
+    else out.push({ id: s.id, level: s.level });
+  }
+  return out;
+}

@@ -3,6 +3,7 @@ import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
 import { Ambience } from "./ambience.ts";
 import { DIGIT_CELL, drawFog, drawVignette, FOG_HOLE, makeDigits } from "./art.ts";
+import { skillOrigin } from "./skill-origin.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import {
   DOLL_ACTIONS,
@@ -405,6 +406,7 @@ export class RunScene extends Phaser.Scene {
                 level: 0,
                 maxLevel: 0,
                 element: null,
+                origin: null,
               }
             : {
                 kind: c.kind,
@@ -414,6 +416,7 @@ export class RunScene extends Phaser.Scene {
                 level: 0,
                 maxLevel: 0,
                 element: null,
+                origin: null,
               };
         }
         const def = c.kind === "active" ? w.cat.actives.get(c.id) : w.cat.passives.get(c.id);
@@ -425,6 +428,7 @@ export class RunScene extends Phaser.Scene {
           level: c.level,
           maxLevel: def ? maxLevelOf(def) : 1,
           element: c.kind === "active" ? (w.cat.actives.get(c.id)?.element ?? null) : null,
+          origin: skillOrigin(c.id, w.character.startSkill, w.baseStats),
         };
       }),
     };
