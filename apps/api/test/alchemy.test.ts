@@ -110,6 +110,8 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
       const id = start.json().data.id;
       return (await call("POST", `/runs/${id}/finish`, { result: victory })).json().data;
     };
+    // Trận thắng ở test đầu đã rơi ngẫu nhiên một đan phương, có thể đúng cái này: bỏ đi cho chắc.
+    await database.db.update(players).set({ recipes: [] });
     expect((await state()).recipes).not.toContain("cuong-luc-dan");
     const locked = await call("POST", "/alchemy/craft", {
       recipeId: "cuong-luc-dan",
