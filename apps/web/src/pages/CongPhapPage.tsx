@@ -73,7 +73,7 @@ export function CongPhapPage() {
       .catch((e: unknown) => setMsg({ text: errText(e), bad: true }))
       .finally(() => setBusy(false));
   };
-  const call = (id: string, what: "equip" | "unequip" | "main" | "upgrade") =>
+  const call = (id: string, what: "unequip" | "main" | "upgrade") =>
     act<TechniqueResult>(`/techniques/${id}/${what}`, { characterId: me.id });
   const learn = (techniqueId: string, quality: QualityId) =>
     act<TechniqueResult>("/techniques/learn", { techniqueId, quality });
@@ -82,11 +82,13 @@ export function CongPhapPage() {
   const use = (b: Book, s: Slot) =>
     run(async () => {
       if (!b.known && b.scroll) await learn(b.t.id, b.scroll);
-      if (!me.techniques.includes(b.t.id)) {
-        if (s.worn) await call(s.worn.techniqueId, "unequip");
-        await call(b.t.id, "equip");
-      }
-      if (s.main) await call(b.t.id, "main");
+      // Chiêu phụ đưa lên chiêu chính: hai quyển đổi vai, không quyển nào phải ra.
+      if (me.techniques.includes(b.t.id)) await call(b.t.id, "main");
+      else
+        await act<TechniqueResult>(`/techniques/${b.t.id}/equip`, {
+          characterId: me.id,
+          ...(s.worn ? { replace: s.worn.techniqueId } : {}),
+        });
       return `${b.t.name} đã vào ô ${s.name}, trận sau có hiệu lực.`;
     });
   const learnOnly = (b: Book) =>

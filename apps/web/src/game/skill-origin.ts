@@ -7,8 +7,8 @@ export function skillOrigin(
   stats: Pick<PlayerRunStats, "startSkills" | "poolSkills" | "secrets" | "favoredElement">,
 ): string | null {
   if (id === characterSkill) return "Chiêu tu sĩ";
-  if (stats.startSkills.some((s) => s.id === id)) return "Chủ tu";
-  if (stats.poolSkills.includes(id)) return "Phụ tu";
+  if (stats.startSkills.some((s) => s.id === id)) return "Chiêu chính";
+  if (stats.poolSkills.includes(id)) return "Chiêu phụ";
   if (stats.secrets.some((s) => s.kind === "passive" && s.passive === id)) return "Bí thuật";
   const element = GAME_DATA.activeSkills.find((s) => s.id === id)?.element;
   return element && element === stats.favoredElement ? "Tâm pháp" : null;

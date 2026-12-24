@@ -52,7 +52,7 @@ export const TECHNIQUE_KINDS: readonly { id: TechniqueKind; name: string; desc: 
   {
     id: "cong-kich",
     name: "Công kích",
-    desc: "Tăng sát thương cùng hệ. Chủ tu cho sẵn thần thông từ đầu trận, phụ tu đưa thần thông vào bảng lên cấp.",
+    desc: "Tăng sát thương cùng hệ. Chiêu chính có sẵn thần thông từ đầu trận, chiêu phụ thì dễ gặp thần thông đó khi lên cấp.",
   },
   { id: "than-phap", name: "Thân pháp", desc: "Tăng tốc độ và né." },
   { id: "ho-the", name: "Hộ thể", desc: "Tăng sinh lực và thủ." },

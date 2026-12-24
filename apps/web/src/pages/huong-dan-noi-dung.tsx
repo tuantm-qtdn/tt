@@ -365,7 +365,9 @@ function CongPhap() {
         ))}
       </List>
       <P>
-        <B>Chủ tu</B> là công pháp Công kích bạn đặt làm chính: vào trận có sẵn thần thông của nó.
+        <B>Chiêu chính</B> là quyển Công kích ở ô đầu: vào trận có sẵn thần thông của nó. Hai ô{" "}
+        <B>Chiêu phụ</B> thì thần thông dễ hiện ra khi lên cấp. Bấm vào ô nào để chọn quyển cho ô
+        đó.
       </P>
       <P>
         <B>Bốn mức mạnh:</B>{" "}
@@ -380,7 +382,7 @@ function CongPhap() {
       <P>
         <B>Mở khóa theo giới:</B> tới giới nào thì bí tịch của giới đó mới bắt đầu rơi, không phụ
         thuộc mức mạnh. Giới càng cao thì bí tịch càng có thể ra phẩm cao, học không đòi cảnh giới.
-        Xem quyển nào ở đâu trong thẻ Sổ của màn Công pháp.
+        Xem quyển nào ở đâu trong thẻ Kho quyển của màn Công pháp.
       </P>
       <P>
         <B>Cấp trong trận</B> của thần thông tăng ngay khi bạn chọn nó lúc lên cấp, hết trận là về
@@ -390,7 +392,7 @@ function CongPhap() {
       <P>
         <B>Thành thục</B> là độ thuần thục lâu dài, giữ mãi: lắp công pháp rồi đi trận thì tự tăng,
         đủ thì lên tầng, tối đa tầng {t.maxLayer}. Muốn nhanh hơn thì dùng Ngộ đạo bù phần còn
-        thiếu. Thần thông chủ tu vào trận ở cấp 1 tới {t.stages.length} theo mốc{" "}
+        thiếu. Thần thông chiêu chính vào trận ở cấp 1 tới {t.stages.length} theo mốc{" "}
         {t.stages.map((s) => `${s.name} (tầng ${s.fromLayer})`).join(", ")}. Đạt tầng cao nhất thì
         thành thục dừng, vẫn nâng phẩm được bằng bí tịch phẩm cao hơn.
       </P>

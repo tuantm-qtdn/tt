@@ -116,11 +116,15 @@ export async function learnTechnique(db: Db, req: LearnTechniqueRequest): Promis
   });
 }
 
-/** POST /techniques/:id/equip: tu sĩ lắp công pháp, không vượt số ô của loại đó (mục 1.6). */
+/**
+ * POST /techniques/:id/equip: tu sĩ lắp công pháp, không vượt số ô của loại đó (mục 1.6). Có
+ * `replace` thì thay cuốn đó ngay tại chỗ, nên thay chiêu chính thì cuốn mới là chiêu chính.
+ */
 export async function equipTechnique(
   db: Db,
   techniqueId: string,
   characterId: string,
+  replace?: string,
 ): Promise<TechniqueResult> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
@@ -134,7 +138,10 @@ export async function equipTechnique(
         TECHNIQUE_RULES.slots[kind] === 1
           ? worn.filter((t) => definition(t.techniqueId).kind !== kind)
           : worn;
-      const list = [...kept, row].map((t) => ({
+      const at = kept.findIndex(
+        (t) => t.techniqueId === replace && definition(t.techniqueId).kind === kind,
+      );
+      const list = (at < 0 ? [...kept, row] : kept.with(at, toTechniqueView(row))).map((t) => ({
         techniqueId: t.techniqueId,
         kind: definition(t.techniqueId).kind,
       }));
@@ -183,7 +190,7 @@ export async function setMainTechnique(
       throw new AppError(
         "BAD_REQUEST",
         400,
-        "Chỉ công pháp công kích đang lắp mới làm chủ tu được",
+        "Chỉ công pháp công kích đang lắp mới làm chiêu chính được",
       );
     await updateCharacter(tx, p.id, characterId, {
       techniques: [techniqueId, ...c.techniques.filter((id) => id !== techniqueId)],
