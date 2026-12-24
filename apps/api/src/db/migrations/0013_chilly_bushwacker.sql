@@ -1,0 +1,1 @@
+ALTER TABLE "techniques" ADD COLUMN "mastery" integer DEFAULT 0 NOT NULL;

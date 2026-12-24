@@ -38,6 +38,8 @@ export interface LevelUpCard {
   level: number;
   maxLevel: number;
   element: string | null;
+  /** Vì sao gặp lựa chọn này: chiêu của tu sĩ, công pháp nào. */
+  origin: string | null;
 }
 
 export interface LevelUpView {

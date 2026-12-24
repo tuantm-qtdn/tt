@@ -7,6 +7,8 @@ export const TechniqueView = z.object({
   techniqueId: Id,
   quality: QualityIdSchema,
   layer: z.number().int().min(1).max(9),
+  /** Điểm thành thục đã tích trong tầng này. */
+  mastery: z.number().int().min(0).default(0),
 });
 export type TechniqueView = z.infer<typeof TechniqueView>;
 
@@ -14,7 +16,7 @@ export type TechniqueView = z.infer<typeof TechniqueView>;
 export const LearnTechniqueRequest = z.object({ techniqueId: Id, quality: QualityIdSchema });
 export type LearnTechniqueRequest = z.infer<typeof LearnTechniqueRequest>;
 
-/** POST /techniques/:id/equip và /unequip: mỗi tu sĩ lắp riêng. */
+/** POST /techniques/:id/equip, /unequip và /main (đặt làm chủ tu): mỗi tu sĩ lắp riêng. */
 export const EquipTechniqueRequest = z.object({ characterId: Id });
 export type EquipTechniqueRequest = z.infer<typeof EquipTechniqueRequest>;
 

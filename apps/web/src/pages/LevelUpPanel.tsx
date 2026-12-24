@@ -68,6 +68,7 @@ export function LevelUpPanel({
                 {el ? <SmallIcon icon={`he-${el.id}`} /> : null}
                 {KIND_LABEL[c.kind]}
                 {el ? <span style={{ color: el.color }}>{el.name}</span> : null}
+                {c.origin ? <span className="text-gold">◆ {c.origin}</span> : null}
               </span>
               <span className="text-lg leading-tight">{c.desc}</span>
             </span>
