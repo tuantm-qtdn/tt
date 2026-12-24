@@ -131,11 +131,11 @@ describe.skipIf(!DATABASE_URL)("luyện đan qua server", () => {
   });
 
   it("chọn và nâng đan lô: trừ đúng giá, mẻ luyện dùng lô đang chọn", async () => {
-    await call("POST", "/dev/grant", { currencies: { "linh-thach": 1600, "tinh-thiet": 19 } });
+    await call("POST", "/dev/grant", { currencies: { "linh-thach": 1000, "tinh-thiet": 7 } });
     expect(errCode(await call("POST", "/furnaces/lo-dong-xanh/upgrade"))).toBe(
       "NOT_ENOUGH_CURRENCY",
     );
-    await call("POST", "/dev/grant", { currencies: { "linh-thach": 1700, "tinh-thiet": 25 } });
+    await call("POST", "/dev/grant", { currencies: { "linh-thach": 1100, "tinh-thiet": 13 } });
     expect((await call("POST", "/furnaces/lo-dong-xanh/upgrade")).json().data.level).toBe(2);
     expect((await state()).currencies).toMatchObject({ "linh-thach": 100, "tinh-thiet": 5 });
 

@@ -129,8 +129,8 @@ export const FURNACE_RULES = {
   /** Cộng thêm khi lô cùng hệ với một thảo dược: lô cũ đã nâng hết vượt lô kế tiếp chưa nâng. */
   match: { chance: 0.06, qualityUp: 0.04 },
   /** Giá từ cấp L lên L+1: số này × bậc lô × L. */
-  stones: 800,
-  iron: 10,
+  stones: 500,
+  iron: 4,
 } as const;
 
 const NORMAL_HERBS: readonly Omit<Herb, "source">[] = [
