@@ -107,7 +107,10 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   if (passives > rules.maxPassiveSkills)
     issues.push(`${passives} bị động, tối đa ${rules.maxPassiveSkills}`);
 
-  const procOwners = new Set(cat.data.techniques.filter((t) => t.proc).map((t) => t.id));
+  const procOwners = new Set([
+    ...cat.data.techniques.filter((t) => t.proc).map((t) => t.id),
+    ...cat.data.gearSets.map((x) => x.id),
+  ]);
   for (const id of Object.keys(r.damageBySkill)) {
     if (!cat.actives.has(id) && !PETS.some((p) => p.id === id) && !procOwners.has(id))
       issues.push(`sát thương ghi cho "${id}" không phải thần thông công kích`);

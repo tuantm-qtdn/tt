@@ -12,6 +12,7 @@ import {
   REALMS,
   Rng,
   TECHNIQUE_RULES,
+  bestLoadout,
   breakthrough,
   breakthroughRisk,
   breakthroughTarget,
@@ -38,7 +39,9 @@ import {
   type GeneratedItem,
   newDaoCompletions,
   scrollTechnique,
+  QUALITIES,
   type QualityId,
+  setOf,
   type TechniqueGrade,
   techniqueLayerCost,
   techniqueMasteryGain,
@@ -49,7 +52,16 @@ import { type BotRun, type BotSkill, playRun } from "./bot.ts";
 /** Phần linh thạch bot dành mở rương. */
 const CHEST_SHARE = 0.2;
 
-type Gear = EquippedGear & { quality: string };
+type Gear = EquippedGear & {
+  readonly slot: GearSlot;
+  readonly quality: QualityId;
+  readonly itemLevel: number;
+};
+
+/** Món của bộ kém đồ mới quá ngần này cấp thì không giữ nữa (hai giới). */
+const SPARE_LEVELS = 11;
+const SPARE_COPIES = 2;
+const tierOf = (g: Gear): number => QUALITIES.find((q) => q.id === g.quality)?.tier ?? 0;
 
 /** Hồ sơ người chơi rút gọn: đủ để đi hết vòng trận → thưởng → nâng cấp mà không cần server. */
 export class Profile {
@@ -61,6 +73,8 @@ export class Profile {
   playedSec = 0;
   runs = 0;
   readonly gear = new Map<GearSlot, Gear>();
+  /** Món của bộ chưa mặc, để dành ghép cho đủ. */
+  private spare: Gear[] = [];
   techniques: (EquippedTechnique & { mastery: number })[] = [];
   meta: OwnedMeta[] = [];
   opened: string[] = [];
@@ -304,20 +318,41 @@ export class Profile {
     if (!b.success && breakthroughRisk(this.exp, supports).heartDemon) this.heartDemon = 2;
   }
 
-  /** Mặc món tốt hơn, món thừa đem phân giải. */
+  /**
+   * Mặc món tốt hơn, món thừa đem phân giải. Có thêm một món của bộ thì dò lại cả cách mặc với các
+   * món của bộ để dành; đồ lẻ chỉ cần so với món đang ở cùng ô.
+   */
   private takeItem(it: GeneratedItem): void {
-    const cur = this.gear.get(it.slot);
+    const worn = [...this.gear.values()];
     const next: Gear = { ...it, enhanceLevel: 0 };
-    const others = [...this.gear].filter(([s]) => s !== it.slot).map(([, x]) => x);
-    // So hai món khi cùng +0 để không giữ mãi đồ cũ chỉ vì đã cường hóa.
-    const value = (x?: Gear) =>
-      power(this.stats({ gear: x ? [...others, { ...x, enhanceLevel: 0 }] : others }));
-    let junk: Gear | undefined = next;
-    if (value(next) > value(cur)) {
-      this.gear.set(it.slot, next);
-      junk = cur;
+    // So khi cùng +0 để không giữ mãi đồ cũ chỉ vì đã cường hóa.
+    const score = (gear: readonly Gear[]) =>
+      power(this.stats({ gear: gear.map((g) => ({ ...g, enhanceLevel: 0 })) }));
+    let best: readonly Gear[] = [...worn.filter((g) => g.slot !== it.slot), next];
+    // Kém hẳn món cùng mẫu đang có thì khỏi dò.
+    const beaten = [...worn, ...this.spare].some(
+      (g) =>
+        g.templateId === it.templateId && tierOf(g) > tierOf(next) && g.itemLevel >= it.itemLevel,
+    );
+    if (beaten) best = worn;
+    else if (setOf(it.templateId, GAME_DATA))
+      best = bestLoadout(worn, [...worn, ...this.spare, next], score, GAME_DATA);
+    else if (score(best) <= score(worn)) best = worn;
+
+    const rest = [...worn, ...this.spare, next].filter((g) => !best.includes(g));
+    this.gear.clear();
+    for (const g of best) this.gear.set(g.slot, g);
+    this.spare = [];
+    // Mỗi món của bộ chỉ giữ hai cái tốt nhất, như người chơi dọn túi.
+    rest.sort((a, b) => tierOf(b) - tierOf(a) || b.itemLevel - a.itemLevel);
+    for (const g of rest) {
+      const keep =
+        setOf(g.templateId, GAME_DATA) !== null &&
+        g.itemLevel > it.itemLevel - SPARE_LEVELS &&
+        this.spare.filter((o) => o.templateId === g.templateId).length < SPARE_COPIES;
+      if (keep) this.spare.push(g);
+      else this.iron += salvageYield(g.quality, g.enhanceLevel);
     }
-    if (junk) this.iron += salvageYield(junk.quality as never, junk.enhanceLevel);
   }
 
   /** Lắp bí tịch nếu mạnh hơn cuốn đang dùng. */
@@ -373,7 +408,7 @@ export class Profile {
     for (;;) {
       const g = [...this.gear].sort((a, b) => a[1].enhanceLevel - b[1].enhanceLevel)[0];
       if (!g || g[1].enhanceLevel >= 12) break;
-      const c = enhanceCost(g[1].enhanceLevel, g[1].quality as never);
+      const c = enhanceCost(g[1].enhanceLevel, g[1].quality);
       if (c.linhThach > forge || c.tinhThiet > this.iron) break;
       forge -= c.linhThach;
       this.iron -= c.tinhThiet;
@@ -491,5 +526,9 @@ export function power(s: PlayerRunStats): number {
     (1 + Math.min(10, s.lifesteal) / 20) *
     (1 + ((m.regen ?? 0) / s.maxHp) * 20) *
     (1 + (m.moveSpeed ?? 0) / 100);
-  return dps * ehp * (1 + ((m.luck ?? 0) + (m.growth ?? 0) + (m.magnet ?? 0) / 4) / 200);
+  // Hiệu ứng bộ 4 món đáng khoảng 5 tới 10% cả công lẫn sinh lực.
+  const sets = s.procs.filter((p) => GAME_DATA.gearSets.some((x) => x.id === p.techniqueId)).length;
+  return (
+    dps * ehp * 1.15 ** sets * (1 + ((m.luck ?? 0) + (m.growth ?? 0) + (m.magnet ?? 0) / 4) / 200)
+  );
 }

@@ -17,6 +17,7 @@ import {
   playSecOf,
   type ModeRules,
   validateRunResult,
+  setOf,
 } from "@tt/shared";
 import { Link, useNavigate } from "react-router";
 import { usePlayer } from "../api/game.tsx";
@@ -328,10 +329,12 @@ function ServerRewards({
           {o.items.map((it, i) => {
             const q = QUALITIES.find((x) => x.id === it.quality);
             const name = GAME_DATA.gearTemplates.find((t) => t.id === it.templateId)?.name;
+            const set = setOf(it.templateId, GAME_DATA);
             return (
               <span key={it.id} style={{ color: q?.color }}>
                 {i > 0 ? ", " : ""}
                 {name}
+                {set ? ` (bộ ${set.name})` : ""}
               </span>
             );
           })}

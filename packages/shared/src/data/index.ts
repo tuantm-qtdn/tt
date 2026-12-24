@@ -1,5 +1,6 @@
 import { BOSSES } from "./bosses.ts";
 import { CHARACTERS } from "./characters.ts";
+import { GEAR_SETS } from "./gear-sets.ts";
 import { AFFIXES, GEAR_SLOTS, GEAR_TEMPLATES, GOD_TALENTS } from "./equipment.ts";
 import { FUSIONS } from "./fusions.ts";
 import { MONSTERS } from "./monsters.ts";
@@ -11,6 +12,7 @@ import {
   Boss,
   Character,
   Fusion,
+  GearSet,
   GearTemplate,
   GodTalent,
   Monster,
@@ -49,6 +51,7 @@ export const GameData = z.object({
   bosses: z.array(Boss),
   realms: z.array(Realm),
   gearTemplates: z.array(GearTemplate),
+  gearSets: z.array(GearSet),
   affixes: z.array(Affix),
   godTalents: z.array(GodTalent),
   techniques: z.array(Technique),
@@ -74,6 +77,7 @@ export const GAME_DATA: GameData = {
   bosses: [...BOSSES],
   realms: [...REALMS],
   gearTemplates: [...GEAR_TEMPLATES],
+  gearSets: [...GEAR_SETS],
   affixes: [...AFFIXES],
   godTalents: [...GOD_TALENTS],
   techniques: [...TECHNIQUES],
@@ -355,7 +359,8 @@ export function checkGameData(data: GameData): string[] {
   );
   for (const slot of GEAR_SLOTS) {
     const list = data.gearTemplates.filter((g) => g.slot === slot.id);
-    if (list.length < 3) errors.push(`nhóm ${slot.id}: cần ít nhất 3 mẫu, có ${list.length}`);
+    const loose = list.filter((g) => !g.set).length;
+    if (loose < 3) errors.push(`nhóm ${slot.id}: cần ít nhất 3 mẫu, có ${loose}`);
     for (const g of list) {
       const stats = g.main.map((m) => m.stat).join(",");
       if (stats !== slot.main.join(","))
@@ -368,6 +373,23 @@ export function checkGameData(data: GameData): string[] {
         else if (s.evolved) errors.push(`${g.id}: pháp bảo không mang thần thông dung hợp`);
       }
     }
+  }
+  const setIds = unique(
+    "gearSets",
+    data.gearSets.map((x) => x.id),
+  );
+  for (const g of data.gearTemplates)
+    if (g.set && !setIds.has(g.set)) errors.push(`${g.id}: không có bộ "${g.set}"`);
+  for (const x of data.gearSets) {
+    const slots = data.gearTemplates.filter((g) => g.set === x.id).map((g) => g.slot);
+    if (slots.length !== 4 || new Set(slots).size !== 4)
+      errors.push(`bộ ${x.id}: cần đúng bốn món ở bốn ô khác nhau`);
+    for (const z of x.zones)
+      if (!data.zones.some((d) => d.id === z)) errors.push(`bộ ${x.id}: không có giới "${z}"`);
+  }
+  for (const z of data.zones) {
+    const n = data.gearSets.filter((x) => x.zones.includes(z.id)).length;
+    if (n !== 1) errors.push(`giới ${z.id}: phải rơi đúng một bộ trang bị, có ${n}`);
   }
   for (const x of data.affixes) {
     if (x.min > x.max) errors.push(`affix ${x.id}: min lớn hơn max`);
@@ -391,6 +413,7 @@ export * from "./characters.ts";
 export * from "./elements.ts";
 export * from "./equipment.ts";
 export * from "./fusions.ts";
+export * from "./gear-sets.ts";
 export * from "./monsters.ts";
 export * from "./qualities.ts";
 export * from "./realms.ts";

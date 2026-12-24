@@ -625,6 +625,8 @@ export const GearTemplate = z.object({
   main: z.array(GearStatValue),
   /** Chỉ pháp bảo: thần thông chủ động riêng mang vào trận. */
   skill: Id.optional(),
+  /** Thuộc bộ trang bị này; chỉ rơi ở các giới của bộ. */
+  set: Id.optional(),
 });
 export type GearTemplate = z.infer<typeof GearTemplate>;
 
@@ -748,6 +750,29 @@ export const TechniqueProc = z.object({
   fxEnd: z.string().optional(),
 });
 export type TechniqueProc = z.infer<typeof TechniqueProc>;
+
+/** Chỉ số mà hiệu ứng bộ nhân vào sau cùng, nên giữ nguyên giá trị ở mọi cấp đồ và không chạm trần. */
+export const SetBoostStat = z.enum(["hp", "atk", "armor", "critDmg"]);
+export type SetBoostStat = z.infer<typeof SetBoostStat>;
+
+/**
+ * Bộ trang bị: bốn món ở bốn ô khác nhau, chỉ rơi ở các giới trong `zones`. Mặc đủ 2 món thì nhân
+ * chỉ số, đủ 4 món thì thêm một hiệu ứng tự kích hoạt trong trận (sim/procs.ts).
+ */
+export const GearSet = z.object({
+  id: Id,
+  name: z.string().min(1),
+  /** Chữ ngắn dán trên ô đồ. */
+  short: z.string().min(1).max(5),
+  /** Hệ của đòn do hiệu ứng 4 món gây ra. */
+  element: ElementId,
+  zones: z.array(Id).min(1),
+  /** Đủ 2 món: % nhân vào chỉ số cuối. */
+  two: z.partialRecord(SetBoostStat, z.number().positive()),
+  /** Đủ 4 món. */
+  four: TechniqueProc,
+});
+export type GearSet = z.infer<typeof GearSet>;
 
 /** Độ mạnh vốn có của một quyển công pháp, tách với 7 phẩm chất. */
 export const TechniqueGrade = z.enum(["yeu", "thuong", "manh", "cuc"]);

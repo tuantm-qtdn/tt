@@ -14,6 +14,7 @@ import {
   scrollQuality,
   scrollTechnique,
   stackName,
+  setOfZone,
 } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -24,6 +25,7 @@ import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { CHEST_FX, ChestOpening } from "../components/ui/ChestOpening.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
+import { SetTag } from "../components/ui/GearSets.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import {
   AlchemyIcon,
@@ -129,7 +131,9 @@ export function BaoCacPage() {
                     : c.id === "linh-thu"
                       ? "trứng"
                       : "món"}
-                {c.id === "trang-bi" ? `, cấp đồ ${chestItemLevel(zone)}` : ""}
+                {c.id === "trang-bi"
+                  ? `, cấp đồ ${chestItemLevel(zone)}, có thể ra món bộ ${setOfZone(zone.id, GAME_DATA)?.name}`
+                  : ""}
               </p>
             </div>
           </div>
@@ -197,7 +201,12 @@ function lootOf(r: OpenChestResult): Loot[] {
       name: GAME_DATA.gearTemplates.find((t) => t.id === i.templateId)?.name ?? i.templateId,
       quality: i.quality,
       qty: 1,
-      icon: <ItemIcon item={i.templateId} />,
+      icon: (
+        <>
+          <SetTag templateId={i.templateId} />
+          <ItemIcon item={i.templateId} />
+        </>
+      ),
     })),
     ...r.stacks.map((s) => {
       const technique = scrollTechnique(s.code);
