@@ -227,9 +227,21 @@ const TRIES = 2;
 export function bestLoadout<T extends { readonly slot: GearSlot; readonly templateId: string }>(
   worn: readonly T[],
   items: readonly T[],
-  score: (gear: readonly T[]) => number,
+  scoreOf: (gear: readonly T[]) => number,
   data: GameData,
 ): T[] {
+  // Cùng một cách mặc được dò tới nhiều lần, mà tính điểm mới là phần tốn thời gian.
+  const known = new Map<string, number>();
+  const idOf = new Map([...worn, ...items].map((i, n) => [i, n]));
+  const score = (gear: readonly T[]): number => {
+    const key = gear
+      .map((g) => idOf.get(g))
+      .sort()
+      .join();
+    const s = known.get(key) ?? scoreOf(gear);
+    known.set(key, s);
+    return s;
+  };
   const bySlot = new Map<GearSlot, T[]>();
   for (const i of items) bySlot.set(i.slot, [...(bySlot.get(i.slot) ?? []), i]);
   const swap = (gear: readonly T[], item: T): T[] => [
