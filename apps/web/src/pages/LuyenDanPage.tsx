@@ -224,7 +224,7 @@ export function LuyenDanPage() {
                 label: r.name,
                 group: g.name,
                 icon: <AlchemyIcon code={r.id} />,
-                hint: player.recipes.includes(r.id) ? `cấp ${r.level}` : "chưa có",
+                hint: player.recipes.includes(r.id) ? `Đan thuật ${r.level}` : "chưa có",
               })),
           )}
         />
