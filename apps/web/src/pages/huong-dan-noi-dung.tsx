@@ -328,6 +328,10 @@ function ManhLen() {
         tủy để lấy lại toàn bộ linh thạch.
       </li>
       <li>
+        <B>Bảo Các:</B> mua rương bằng linh thạch để lấy thảo dược, bí tịch hoặc trang bị. Tỉ lệ ghi
+        ngay trong màn. Phá đảo giới cao hơn thì đồ trong rương tốt hơn, giá cũng tăng.
+      </li>
+      <li>
         <B>Kinh mạch:</B> của riêng từng tu sĩ, mở ở tab Tu sĩ. Chơi tu sĩ nào thì tu sĩ đó lên cấp
         thông thạo và có điểm.
       </li>

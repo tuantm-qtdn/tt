@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENTS,
   achievementTitle,
+  CHESTS,
   ELEMENTS,
   GAME_DATA,
   type JournalEntry,
@@ -159,6 +160,21 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       return {
         text: `Dùng ${num(res.used)} viên ${name}${gain > 0 ? `, tu vi +${vn(gain)}` : ""}.`,
         tone: "text",
+      };
+    }
+    case "shop.opened": {
+      const chest = CHESTS.find((c) => c.id === p.chestId);
+      const rare = [...arr(p.items), ...arr(p.stacks)]
+        .map(obj)
+        .filter((it) => (quality(it.quality)?.tier ?? 0) >= RARE_TIER)
+        .map((it) => {
+          const gear = GAME_DATA.gearTemplates.find((t) => t.id === it.templateId)?.name;
+          return `${gear ?? stackName(str(it.code))} (${quality(it.quality)?.name ?? ""})`;
+        });
+      return {
+        text: `Mở ${num(p.times)} ${(chest?.name ?? "rương").toLowerCase()}, tốn ${vn(num(p.cost))} linh thạch.`,
+        tone: "text",
+        ...(rare.length > 0 ? { detail: `Đồ hiếm: ${rare.join(", ")}` } : {}),
       };
     }
     case "meta.upgraded": {
