@@ -68,7 +68,7 @@ export function OwnedSkills({
 }) {
   const own = [...hud.actives, ...hud.passives].find((s) => s.id === shown);
   return (
-    <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex flex-col gap-1">
+    <div className="pointer-events-none absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 flex flex-col gap-1">
       {own ? <SkillCard {...own} effect={effectOf(own.id, own.level)} /> : null}
       {[hud.actives, hud.passives].map((row, i) =>
         row.length > 0 ? (
