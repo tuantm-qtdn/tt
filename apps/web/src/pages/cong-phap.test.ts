@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { skillOrigin } from "../game/skill-origin.ts";
-import { effectLines } from "./CongPhapPage.tsx";
+import { effectLines } from "./cong-phap-text.ts";
 
 describe("Công pháp", () => {
   it("hiện hiệu ứng đã tính tầng, phẩm và cùng hệ", () => {

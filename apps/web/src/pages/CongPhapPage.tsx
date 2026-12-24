@@ -1,162 +1,145 @@
 import {
+  type CharacterRow,
   type ElementId,
-  ELEMENTS,
   GAME_DATA,
-  type GearStat,
-  QUALITIES,
   type QualityId,
-  type ResolvedSecret,
-  scrollTechnique,
-  TECHNIQUE_KINDS,
-  TECHNIQUE_RULES,
+  TECHNIQUES_BY_ZONE,
   type TechniqueKind,
   type TechniqueResult,
   type TechniqueView,
   computeStats,
   startingSkills,
   statsInputOf,
-  techniqueStage,
-  techniqueMasteryFor,
-  wornTechniques,
-  techniqueEffects,
-  techniqueLayerCost,
-  techniqueZone,
-  TECHNIQUE_GRADES,
-  type TechniqueGrade,
-  TECHNIQUES_BY_ZONE,
 } from "@tt/shared";
 import { useState } from "react";
+import { Link } from "react-router";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
-import { Card } from "../components/ui/Card.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
-import { PixelIcon } from "../components/ui/PixelIcon.tsx";
-import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { QualityBadge } from "../components/ui/QualityBadge.tsx";
-import { SkillIcon, SmallIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
-import { Shine } from "../components/ui/Shine.tsx";
-import { fmtStat } from "./HanhTrangPage.tsx";
-import { procText } from "./proc-text.ts";
+import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { BookFrame, BookRow, TechniqueInfo, UnknownRow } from "./CongPhapParts.tsx";
+import {
+  type Book,
+  booksOf,
+  canUpgrade,
+  kindLabel,
+  shortEffect,
+  type Slot,
+  slotsOf,
+  techniqueDef,
+} from "./cong-phap-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const def = (id: string) => GAME_DATA.techniques.find((t) => t.id === id);
-const qColor = (q: string) => QUALITIES.find((x) => x.id === q)?.color;
-const kindName = (k: TechniqueKind) => TECHNIQUE_KINDS.find((x) => x.id === k)?.name ?? k;
-const elementName = (e: string) => ELEMENTS.find((x) => x.id === e)?.name ?? e;
-const skillName = (id?: string) => GAME_DATA.activeSkills.find((s) => s.id === id)?.name ?? "";
-const num = (v: number) => (Math.round(v * 10) / 10).toLocaleString("vi-VN");
+const nameOf = (id: string) => techniqueDef(id)?.name ?? id;
 
-function secretText(s: ResolvedSecret): string {
-  switch (s.kind) {
-    case "lowHpMight":
-      return `Máu dưới ${Math.round(s.below * 100)}%: sát thương +${num(s.value)}%`;
-    case "healPerKills":
-      return `Mỗi ${s.every} yêu thú diệt được: hồi ${num(s.value)} sinh lực`;
-    case "revive":
-      return `Hồi sinh một lần với ${num(s.hpPct)}% sinh lực`;
-    case "passive": {
-      const p = GAME_DATA.passiveSkills.find((x) => x.id === s.passive);
-      return `Vào trận đã có ${p?.name ?? s.passive} cấp ${s.level}`;
-    }
-  }
-}
+type Tab = "dung" | "kho";
 
-/** Các dòng hiệu ứng ở một tầng, đã tính phẩm và cùng hệ linh căn. */
-export function effectLines(
-  t: { techniqueId: string; quality: QualityId; layer: number },
-  spiritRoot: readonly ElementId[],
-): string[] {
-  const e = techniqueEffects([t], spiritRoot, GAME_DATA);
-  const lines: string[] = [];
-  if (e.expPct) lines.push(`Tu vi sau trận +${num(e.expPct)}%`);
-  for (const [el, v] of Object.entries(e.elementDamage))
-    lines.push(`Thần thông hệ ${elementName(el)} +${num(v)}% sát thương`);
-  for (const [k, v] of Object.entries(e.stats) as [GearStat, number][]) lines.push(fmtStat(k, v));
-  if (e.favoredElement)
-    lines.push(`Lên cấp dễ gặp thần thông hệ ${elementName(e.favoredElement)} hơn`);
-  for (const s of e.secrets) lines.push(secretText(s));
-  for (const p of e.procs) lines.push(procText(p));
-  return lines;
-}
-
-type Tab = "lap" | "hoc" | "bi-tich" | "so";
-
-/** Mức mạnh vốn có của công pháp, nằm sau dòng loại và hệ. */
-function Grade({ grade }: { grade: TechniqueGrade | undefined }) {
-  const g = TECHNIQUE_GRADES.find((x) => x.id === grade);
-  return g ? (
-    <>
-      {" "}
-      · <span style={{ color: g.color }}>{g.name}</span>
-    </>
-  ) : null;
-}
-
-/** Màn Công pháp (mục 1.6, 2.7): ô theo loại, bí tịch chờ học, công pháp đã học. */
+/**
+ * Màn Công pháp (mục 1.6, 2.7): tám ô nói rõ dùng để làm gì, bấm ô nào thì chọn quyển cho ô đó.
+ * Học, lắp, thay đều làm ngay tại chỗ chọn, không phải chuyển thẻ.
+ */
 export function CongPhapPage() {
   const player = usePlayer();
   const me = useSelectedRow(player);
   const { act } = useGame();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("lap");
-  const [kind, setKind] = useState<TechniqueKind | "">("");
-  const [element, setElement] = useState<ElementId | "">("");
-  const [grade, setGrade] = useState<TechniqueGrade | "">("");
-  const [msg, setMsg] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("dung");
+  const [slotId, setSlotId] = useState<string | null>(null);
+  const [bookId, setBookId] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   if (!player) return null;
 
-  const learned = player.techniques;
-  const worn = wornTechniques(learned, me.techniques);
-  const mainId = worn.find((x) => def(x.techniqueId)?.kind === "cong-kich")?.techniqueId;
   const root = me.spiritRoot?.elements ?? [];
-  const scrolls = player.stacks.flatMap((s) => {
-    const id = scrollTechnique(s.code);
-    const t = id ? def(id) : undefined;
-    return t && s.qty > 0 ? [{ t, quality: s.quality, qty: s.qty }] : [];
-  });
-  const open = learned.find((x) => x.techniqueId === openId) ?? null;
+  const insight = player.currencies["ngo-dao"] ?? 0;
+  const slots = slotsOf(player, me);
+  const { books, spare } = booksOf(player, root);
+  const fresh = books.filter((b) => b.scroll).length;
+  const slot = slots.find((s) => s.id === slotId) ?? null;
+  const book = books.find((b) => b.t.id === bookId) ?? null;
 
-  const shown = learned.filter(
-    (x) =>
-      (!kind || def(x.techniqueId)?.kind === kind) &&
-      (!element || def(x.techniqueId)?.element === element) &&
-      (!grade || def(x.techniqueId)?.grade === grade),
-  );
-
-  const learn = (techniqueId: string, quality: QualityId) => {
+  const run = (job: () => Promise<string>, close = true) => {
     setBusy(true);
     setMsg(null);
-    act<TechniqueResult>("/techniques/learn", { techniqueId, quality })
-      .then((r) => {
-        setMsg(`Đã học ${def(r.technique.techniqueId)?.name}.`);
+    job()
+      .then((text) => {
+        setMsg({ text });
+        if (!close) return;
+        setSlotId(null);
+        setBookId(null);
       })
-      .catch((e: unknown) => setMsg(errText(e)))
+      .catch((e: unknown) => setMsg({ text: errText(e), bad: true }))
       .finally(() => setBusy(false));
   };
+  const call = (id: string, what: "equip" | "unequip" | "main" | "upgrade") =>
+    act<TechniqueResult>(`/techniques/${id}/${what}`, { characterId: me.id });
+  const learn = (techniqueId: string, quality: QualityId) =>
+    act<TechniqueResult>("/techniques/learn", { techniqueId, quality });
+
+  /** Đưa một quyển vào đúng ô này: chưa học thì học luôn, ô đang có quyển khác thì thay. */
+  const use = (b: Book, s: Slot) =>
+    run(async () => {
+      if (!b.known && b.scroll) await learn(b.t.id, b.scroll);
+      if (!me.techniques.includes(b.t.id)) {
+        if (s.worn) await call(s.worn.techniqueId, "unequip");
+        await call(b.t.id, "equip");
+      }
+      if (s.main) await call(b.t.id, "main");
+      return `${b.t.name} đã vào ô ${s.name}, trận sau có hiệu lực.`;
+    });
+  const learnOnly = (b: Book) =>
+    run(async () => {
+      if (b.scroll) await learn(b.t.id, b.scroll);
+      return b.known ? `${b.t.name} đã nâng phẩm.` : `Đã học ${b.t.name}.`;
+    });
+  const upgrade = (id: string) =>
+    run(async () => {
+      const r = await call(id, "upgrade");
+      return `${nameOf(id)} lên tầng ${r.technique.layer}.`;
+    }, false);
+  const remove = (id: string) =>
+    run(async () => {
+      await call(id, "unequip");
+      return `Đã bỏ ${nameOf(id)} ra khỏi ô.`;
+    });
+
+  const note = msg ? (
+    <p
+      role="status"
+      className={`m-0 text-lg leading-tight ${msg.bad ? "text-[#ff8f85]" : "text-jade"}`}
+    >
+      {msg.text}
+    </p>
+  ) : null;
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <header className="flex items-baseline justify-between">
-        <h1 className="m-0 text-3xl text-gold">Công pháp</h1>
+      <header className="flex items-center justify-between">
+        <h1 className="m-0 flex items-center gap-2 text-3xl text-gold">
+          Công pháp
+          <Link
+            to="/huong-dan#cong-phap"
+            aria-label="Hướng dẫn công pháp"
+            className="px-frame grid size-8 place-items-center bg-panel text-xl text-muted no-underline"
+          >
+            ?
+          </Link>
+        </h1>
         <span className="flex items-center gap-1 text-lg">
-          <SmallIcon icon="ngo-dao" label="Ngộ đạo điểm" />
-          {(player.currencies["ngo-dao"] ?? 0).toLocaleString("vi-VN")}
+          <SmallIcon icon="ngo-dao" />
+          <span className="text-muted">Ngộ đạo</span> {insight.toLocaleString("vi-VN")}
         </span>
       </header>
 
       <CharacterPicker player={player} />
-      <StartKit player={player} characterId={me.id} />
-      <div role="group" aria-label="Xem" className="grid grid-cols-4 gap-1">
+
+      <div role="group" aria-label="Xem" className="grid grid-cols-2 gap-1">
         {(
           [
-            ["lap", "Đang lắp"],
-            ["hoc", `Đã học ${learned.length}`],
-            ["bi-tich", `Bí tịch ${scrolls.reduce((n, x) => n + x.qty, 0)}`],
-            ["so", "Sổ"],
+            ["dung", "Đang dùng"],
+            ["kho", "Kho quyển"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -165,533 +148,506 @@ export function CongPhapPage() {
             aria-pressed={tab === id}
             onClick={() => {
               setTab(id);
-              setKind("");
-              setElement("");
-              setGrade("");
+              setMsg(null);
             }}
-            className={`px-frame min-h-11 text-lg ${
+            className={`px-frame min-h-11 text-xl ${
               tab === id ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel text-text"
             }`}
           >
             {label}
+            {id === "kho" && fresh > 0 ? <span className="text-jade"> · {fresh} mới</span> : null}
           </button>
         ))}
       </div>
 
-      {tab === "lap" ? (
-        <section aria-label="Đang lắp" className="flex flex-col gap-2">
-          {[...TECHNIQUE_KINDS]
-            .sort((a, b) => Number(b.id === "cong-kich") - Number(a.id === "cong-kich"))
-            .flatMap((k) => {
-              const mine = worn.filter((x) => def(x.techniqueId)?.kind === k.id);
-              const role = (main: boolean) =>
-                k.id === "cong-kich" ? `Công kích · ${main ? "chủ tu" : "phụ tu"}` : k.name;
-              return [
-                ...mine.map((x) => (
-                  <TechniqueRow
-                    key={x.techniqueId}
-                    t={x}
-                    role={role(x.techniqueId === mainId)}
-                    main={x.techniqueId === mainId}
-                    spiritRoot={root}
-                    onClick={() => setOpenId(x.techniqueId)}
-                  />
-                )),
-                ...Array.from(
-                  { length: Math.max(0, TECHNIQUE_RULES.slots[k.id] - mine.length) },
-                  (_, i) => (
-                    <button
-                      key={`${k.id}-${i}`}
-                      type="button"
-                      onClick={() => {
-                        setTab("hoc");
-                        setKind(k.id);
-                      }}
-                      className="px-frame flex min-h-12 items-center gap-3 bg-panel-2 px-3 text-left text-lg text-muted"
-                    >
-                      <span className="text-2xl">+</span>
-                      {role(mine.length === 0 && i === 0)}
-                    </button>
-                  ),
-                ),
-              ];
-            })}
-        </section>
-      ) : null}
+      {slot || book ? null : note}
 
-      {msg ? <Card className="text-lg text-gold">{msg}</Card> : null}
-
-      {tab === "bi-tich" && scrolls.length === 0 ? (
-        <p className="m-0 text-lg text-muted">
-          Chưa có bí tịch nào. Boss chắc chắn rơi, tinh anh thỉnh thoảng.
-        </p>
-      ) : null}
-      {tab === "bi-tich" && scrolls.length > 0 ? (
-        <section aria-label="Bí tịch" className="flex flex-col gap-2">
-          {scrolls.map(({ t, quality, qty }) => {
-            const known = learned.find((x) => x.techniqueId === t.id);
-            const worse =
-              known &&
-              (QUALITIES.find((q) => q.id === known.quality)?.tier ?? 0) >=
-                (QUALITIES.find((q) => q.id === quality)?.tier ?? 0);
-            return (
-              <Card key={`${t.id}-${quality}`} className="flex items-center gap-3">
-                <span
-                  className="px-frame relative p-0.5"
-                  style={{ ["--px-c" as string]: qColor(quality) }}
-                >
-                  <TechniqueIcon technique={t.id} />
-                  <Shine quality={quality} seed={t.id} />
-                </span>
-                <div className="min-w-0 flex-1 text-lg">
-                  <div>
-                    {t.name} <span className="text-muted">×{qty}</span>
-                  </div>
-                  <div className="text-base text-muted">
-                    {kindName(t.kind)} · hệ {elementName(t.element)} ·{" "}
-                    <span style={{ color: qColor(quality) }}>
-                      {QUALITIES.find((q) => q.id === quality)?.name}
-                    </span>
-                    <Grade grade={t.grade} />
-                    {worse ? " · đã học phẩm bằng hoặc cao hơn" : ""}
-                  </div>
-                </div>
-                <Button disabled={busy || Boolean(worse)} onClick={() => learn(t.id, quality)}>
-                  {known ? "Nâng phẩm" : "Học"}
-                </Button>
-              </Card>
-            );
-          })}
-        </section>
-      ) : null}
-
-      {tab === "hoc" ? (
-        <section aria-label="Đã học" className="flex flex-col gap-2">
-          <div className="grid grid-cols-3 gap-1">
-            <select
-              aria-label="Lọc theo loại"
-              value={kind}
-              onChange={(e) => setKind(e.target.value as TechniqueKind | "")}
-              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
-            >
-              <option value="">Mọi loại</option>
-              {TECHNIQUE_KINDS.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Lọc theo hệ"
-              value={element}
-              onChange={(e) => setElement(e.target.value as ElementId | "")}
-              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
-            >
-              <option value="">Mọi hệ</option>
-              {ELEMENTS.map((x) => (
-                <option key={x.id} value={x.id}>
-                  Hệ {x.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Lọc theo mức mạnh"
-              value={grade}
-              onChange={(e) => setGrade(e.target.value as TechniqueGrade | "")}
-              className="px-frame min-h-11 min-w-0 bg-panel px-1 text-lg text-text"
-            >
-              <option value="">Mọi mức</option>
-              {TECHNIQUE_GRADES.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {shown.length === 0 ? (
-            <p className="m-0 text-lg text-muted">
-              {kind || element || grade
-                ? "Chưa học công pháp nào khớp bộ lọc."
-                : "Chưa học công pháp nào."}{" "}
-              Hạ boss hoặc tinh anh để nhận bí tịch.
-            </p>
-          ) : (
-            shown.map((x) => {
-              const t = def(x.techniqueId);
-              return (
-                <TechniqueRow
-                  key={x.techniqueId}
-                  t={x}
-                  role={`${t ? kindName(t.kind) : ""} · hệ ${t ? elementName(t.element) : ""}${
-                    me.techniques.includes(x.techniqueId) ? " · đang lắp" : ""
-                  }`}
-                  spiritRoot={root}
-                  onClick={() => setOpenId(x.techniqueId)}
-                />
-              );
-            })
-          )}
-        </section>
-      ) : null}
-
-      {tab === "so" ? <Codex learned={learned.map((x) => x.techniqueId)} /> : null}
-
-      {open ? (
-        <TechniqueDetail
-          t={open}
-          characterId={me.id}
-          worn={me.techniques.includes(open.techniqueId)}
-          main={open.techniqueId === mainId}
+      {tab === "dung" ? (
+        <>
+          <Board
+            slots={slots}
+            books={books}
+            worn={me.techniques}
+            spiritRoot={root}
+            insight={insight}
+            onPick={(id) => {
+              setMsg(null);
+              setSlotId(id);
+            }}
+          />
+          <StartKit player={player} me={me} />
+        </>
+      ) : (
+        <Library
+          books={books}
+          spare={spare}
+          worn={me.techniques}
           spiritRoot={root}
-          insight={player.currencies["ngo-dao"] ?? 0}
-          onClose={() => setOpenId(null)}
+          busy={busy}
+          onLearn={learnOnly}
+          onOpen={(id) => {
+            setMsg(null);
+            setBookId(id);
+          }}
         />
+      )}
+
+      {slot ? (
+        <Modal open title={slot.name} onClose={() => setSlotId(null)}>
+          <SlotSheet
+            slot={slot}
+            books={books}
+            worn={me.techniques}
+            spiritRoot={root}
+            insight={insight}
+            busy={busy}
+            note={note}
+            onUse={(b) => use(b, slot)}
+            onUpgrade={upgrade}
+            onQuality={learnOnly}
+            onRemove={remove}
+          />
+        </Modal>
+      ) : null}
+
+      {book ? (
+        <Modal open title={book.t.name} onClose={() => setBookId(null)}>
+          <div className="flex flex-col gap-3 text-lg">
+            <TechniqueInfo
+              t={book.view}
+              spiritRoot={root}
+              insight={insight}
+              busy={busy}
+              onUpgrade={book.known ? () => upgrade(book.t.id) : undefined}
+            />
+            {note}
+            <BookActions
+              book={book}
+              slots={slots}
+              worn={me.techniques}
+              busy={busy}
+              onUse={(s) => use(book, s)}
+              onLearn={() => learnOnly(book)}
+              onRemove={() => remove(book.t.id)}
+            />
+          </div>
+        </Modal>
       ) : null}
     </div>
   );
 }
 
-/** Toàn bộ công pháp xếp theo giới mở khóa, để người chơi biết quyển mình muốn rơi ở đâu. */
-function Codex({ learned }: { learned: readonly string[] }) {
-  const zones = [...GAME_DATA.zones].sort((a, b) => a.tier - b.tier);
+/** Tám ô xếp theo việc chúng làm trong trận. */
+function Board({
+  slots,
+  books,
+  worn,
+  spiritRoot,
+  insight,
+  onPick,
+}: {
+  slots: readonly Slot[];
+  books: readonly Book[];
+  worn: readonly string[];
+  spiritRoot: readonly ElementId[];
+  insight: number;
+  onPick: (id: string) => void;
+}) {
   return (
-    <>
-      <p className="m-0 text-lg text-muted">
-        Tới giới nào thì bí tịch của giới đó mới bắt đầu rơi, và rơi tiếp ở mọi giới sau. Quyển mạnh
-        rơi hiếm hơn.
-      </p>
-      {zones.map((z) => {
-        const ids = TECHNIQUES_BY_ZONE[z.id] ?? [];
+    <section aria-label="Đang dùng" className="grid grid-cols-2 gap-1.5">
+      {slots.map((s) => {
+        const wide = s.main || s.kind === "tam-phap";
+        const spare = books.filter((b) => b.t.kind === s.kind && !worn.includes(b.t.id));
+        const up = s.worn ? canUpgrade(s.worn, insight) : false;
         return (
-          <section
-            key={z.id}
-            aria-label={z.name}
-            className="px-frame flex flex-col gap-2 bg-panel p-2"
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => onPick(s.id)}
+            className={`px-frame flex min-h-16 flex-col gap-1.5 p-2 text-left ${
+              wide ? "col-span-2" : ""
+            } ${s.main ? "bg-on [--px-c:var(--color-gold)]" : s.worn ? "bg-panel" : "bg-panel-2"}`}
           >
-            <h2 className="m-0 flex items-baseline justify-between text-xl text-gold">
-              {z.name}
-              <span className="text-base text-muted">
-                đã học {ids.filter((id) => learned.includes(id)).length}/{ids.length}
+            <span className="flex w-full items-baseline justify-between gap-1 leading-none">
+              <span className="text-lg leading-none text-gold">{s.name}</span>
+              {s.worn ? (
+                <span className={`text-base leading-none ${up ? "text-jade" : "text-muted"}`}>
+                  tầng {s.worn.layer}
+                  {up ? " ▲" : ""}
+                </span>
+              ) : null}
+            </span>
+            {s.worn ? (
+              <WornBody t={s.worn} wide={wide} spiritRoot={spiritRoot} />
+            ) : (
+              <span
+                className={`flex w-full flex-1 gap-1 leading-tight ${wide ? "items-end justify-between" : "flex-col justify-between"}`}
+              >
+                <span className="text-base leading-tight text-muted">{s.note}</span>
+                <span
+                  className={`text-lg leading-none ${spare.length > 0 ? "text-jade" : "text-muted"}`}
+                >
+                  {spare.length > 0 ? `+ Chọn (${spare.length} quyển)` : "Chưa có quyển"}
+                </span>
               </span>
-            </h2>
-            {ids.map((id) => {
-              const t = def(id);
-              if (!t) return null;
-              const known = learned.includes(id);
-              return (
-                <div key={id} className="flex items-center gap-2">
-                  <span className={known ? "" : "opacity-50"}>
-                    <TechniqueIcon technique={id} />
-                  </span>
-                  <div className="min-w-0 flex-1 leading-tight">
-                    <div className={`text-lg ${known ? "text-jade" : ""}`}>{t.name}</div>
-                    <div className="text-base text-muted">
-                      {kindName(t.kind)} · hệ {elementName(t.element)}
-                      <Grade grade={t.grade} />
-                    </div>
-                    {t.skill || t.proc ? (
-                      <div className="text-base text-muted">
-                        {t.skill ? `${skillName(t.skill)}: ` : ""}
-                        {t.desc}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })}
-          </section>
+            )}
+          </button>
         );
       })}
-    </>
-  );
-}
-
-/** Bộ khởi đầu của tu sĩ: những gì có sẵn ngay khi vào trận. */
-function StartKit({ player, characterId }: { player: Player; characterId: string }) {
-  const { items } = useInventory();
-  const character = GAME_DATA.characters.find((c) => c.id === characterId);
-  if (!character) return null;
-  const gear = (items ?? []).filter((i) => i.equippedBy === characterId);
-  const stats = computeStats(statsInputOf(player, characterId, gear), GAME_DATA);
-  const rules = GAME_DATA.runRules;
-  const actives = startingSkills(character.startSkill, stats).slice(0, rules.maxActiveSkills);
-  const passives = stats.secrets.flatMap((s) => (s.kind === "passive" ? [s] : []));
-  const kit = [
-    ...actives.map((s) => ({
-      ...s,
-      from:
-        s.id === character.startSkill
-          ? "Tu sĩ"
-          : stats.startSkills.some((x) => x.id === s.id)
-            ? "Chủ tu"
-            : "Pháp bảo",
-    })),
-    ...passives.map((s) => ({ id: s.passive, level: s.level, from: "Bí thuật" })),
-  ];
-  const el = stats.favoredElement;
-  return (
-    <section aria-label="Khi vào trận" className="px-frame bg-panel p-2 [--px-c:var(--color-jade)]">
-      <h2 className="m-0 text-xl text-gold">Khi vào trận</h2>
-      <div className="mt-2 flex flex-wrap justify-around gap-y-2">
-        {kit.map((s) => (
-          <div key={s.id} className="flex w-[66px] flex-col items-center gap-1">
-            <span
-              className={`px-frame relative grid size-12 place-items-center bg-panel-2 ${
-                s.from === "Chủ tu" ? "[--px-c:var(--color-gold)]" : ""
-              }`}
-            >
-              <SkillIcon
-                skill={s.id}
-                label={`${skillName(s.id) || GAME_DATA.passiveSkills.find((p) => p.id === s.id)?.name} cấp ${s.level}`}
-              />
-              <span className="absolute -right-1 -top-1 bg-ink px-0.5 text-sm leading-none text-gold">
-                {s.level}
-              </span>
-            </span>
-            <span className="text-sm leading-none text-muted">{s.from}</span>
-          </div>
-        ))}
-        <div className="flex w-[66px] flex-col items-center gap-1">
-          <span className="px-frame grid size-12 place-items-center bg-panel-2 text-xl text-muted">
-            +{rules.maxActiveSkills - actives.length}
-          </span>
-          <span className="text-sm leading-none text-muted">Trong trận</span>
-        </div>
-      </div>
-      {el ? (
-        <p className="m-0 mt-2 flex items-center gap-1 text-base text-muted">
-          <SmallIcon icon={`he-${el}`} /> Lên cấp dễ gặp thần thông hệ {elementName(el)} hơn
-        </p>
+      {slots.some((s) => s.worn && canUpgrade(s.worn, insight)) ? (
+        <p className="col-span-2 m-0 text-base text-jade">▲ đủ Ngộ đạo để lên tầng ngay</p>
       ) : null}
     </section>
   );
 }
 
-function TechniqueRow({
+function WornBody({
   t,
-  role,
-  main = false,
+  wide,
   spiritRoot,
-  onClick,
 }: {
   t: TechniqueView;
-  role: string;
-  main?: boolean;
+  wide: boolean;
   spiritRoot: readonly ElementId[];
-  onClick: () => void;
 }) {
-  const d = def(t.techniqueId);
-  const stage = techniqueStage(t.layer);
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`px-frame flex items-center gap-3 p-2 text-left ${
-        main ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
-      }`}
+  const effect = (
+    <span
+      className={`text-base leading-tight text-muted ${wide ? "line-clamp-2" : "line-clamp-3"}`}
     >
-      <span
-        className="px-frame relative grid size-11 shrink-0 place-items-center bg-panel-2"
-        style={{ ["--px-c" as string]: qColor(t.quality) }}
-      >
-        <TechniqueIcon technique={t.techniqueId} />
-        <Shine quality={t.quality} seed={t.techniqueId} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-baseline justify-between gap-2 leading-none">
-          <span className="min-w-0 truncate text-lg leading-tight">{d?.name}</span>
-          <span className="shrink-0 text-base text-gold">
-            {stage.name} {t.layer}
-          </span>
-        </span>
-        <span className="text-base leading-none text-muted">
-          {role}
-          <Grade grade={d?.grade} />
-        </span>
-        <span className="text-base leading-tight text-jade">
-          {main ? `Có sẵn ${skillName(d?.skill)} cấp ${stage.rank}` : effectLines(t, spiritRoot)[0]}
+      {shortEffect(t, spiritRoot)}
+    </span>
+  );
+  return (
+    <>
+      <span className="flex items-center gap-2">
+        <BookFrame id={t.techniqueId} quality={t.quality} />
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="line-clamp-2 text-lg leading-none">{nameOf(t.techniqueId)}</span>
+          {wide ? effect : null}
         </span>
       </span>
-    </button>
+      {wide ? null : effect}
+    </>
   );
 }
 
-function TechniqueDetail({
-  t,
-  characterId,
+/** Bấm vào một ô: xem quyển đang lắp, lên tầng, hoặc đổi sang quyển khác. */
+function SlotSheet({
+  slot,
+  books,
   worn,
-  main,
   spiritRoot,
   insight,
-  onClose,
+  busy,
+  note,
+  onUse,
+  onUpgrade,
+  onQuality,
+  onRemove,
 }: {
-  t: TechniqueView;
-  characterId: string;
-  worn: boolean;
-  main: boolean;
+  slot: Slot;
+  books: readonly Book[];
+  worn: readonly string[];
   spiritRoot: readonly ElementId[];
   insight: number;
-  onClose: () => void;
+  busy: boolean;
+  note: React.ReactNode;
+  onUse: (b: Book) => void;
+  onUpgrade: (id: string) => void;
+  onQuality: (b: Book) => void;
+  onRemove: (id: string) => void;
 }) {
-  const { act } = useGame();
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const d = def(t.techniqueId);
-  if (!d) return null;
-  const same = spiritRoot.includes(d.element);
-  const max = t.layer >= TECHNIQUE_RULES.maxLayer;
-  const cost = max ? 0 : techniqueLayerCost(t.layer, t.quality, t.mastery);
-  const need = max ? 0 : techniqueMasteryFor(t.layer, t.quality);
-  const stage = techniqueStage(t.layer);
-  const now = effectLines(t, spiritRoot);
-  const next = max ? [] : effectLines({ ...t, layer: t.layer + 1 }, spiritRoot);
-
-  const run = (path: string, done: (r: TechniqueResult) => string) => {
-    setBusy(true);
-    setMsg(null);
-    act<TechniqueResult>(path, { characterId })
-      .then((r) => {
-        setMsg(done(r));
-      })
-      .catch((e: unknown) => setMsg(errText(e)))
-      .finally(() => setBusy(false));
-  };
-
+  const now = slot.worn;
+  const mine = books.find((b) => b.t.id === now?.techniqueId);
+  // Chiêu phụ đang lắp vẫn đưa lên làm chiêu chính được.
+  const others = books.filter(
+    (b) =>
+      b.t.kind === slot.kind &&
+      b.t.id !== now?.techniqueId &&
+      (slot.main || !worn.includes(b.t.id)),
+  );
   return (
-    <Modal open title={d.name} onClose={onClose}>
-      <div className="flex flex-col gap-2 text-lg">
-        <div className="flex items-center gap-3">
-          <span
-            className="px-frame relative bg-panel-2 p-1"
-            style={{ ["--px-c" as string]: qColor(t.quality) }}
-          >
-            <TechniqueIcon technique={d.id} zoom={2} />
-            <Shine quality={t.quality} seed={d.id} />
-          </span>
-          <div>
-            <QualityBadge quality={t.quality} />
-            <div className="text-muted">
-              {kindName(d.kind)} · hệ {elementName(d.element)}
-              <Grade grade={d.grade} />
-            </div>
-            <div className="text-muted">Mở khóa: {techniqueZone(d.id)?.name}</div>
-            {same ? (
-              <div className="text-jade">
-                Cùng hệ linh căn +{Math.round(TECHNIQUE_RULES.sameElementBonus * 100)}%
-              </div>
-            ) : null}
-          </div>
-        </div>
-        <p className="m-0 text-muted">{d.desc}</p>
-        <section className="px-frame bg-panel-2 p-2">
-          <div className="flex justify-between">
-            <span className="text-gold">
-              {stage.name} · tầng {t.layer}/{TECHNIQUE_RULES.maxLayer}
-            </span>
-            {max ? null : (
-              <span className="text-muted">
-                {t.mastery.toLocaleString("vi-VN")}/{need.toLocaleString("vi-VN")}
-              </span>
-            )}
-          </div>
-          <div className="my-2">
-            <ProgressBar value={max ? 1 : t.mastery / need} label="Thành thục" />
-          </div>
-          <p className="m-0 text-base text-muted">
-            {max ? "Đã đạt tầng cao nhất." : "Lắp vào ô rồi đi trận thì thành thục tăng."}
-          </p>
-        </section>
-        {d.skill ? (
-          <section
-            aria-label="Mốc thành thục"
-            className="px-frame flex flex-col gap-2 bg-panel-2 p-2"
-          >
-            <p className="m-0 text-base leading-tight text-muted">
-              Chủ tu: vào trận có sẵn {skillName(d.skill)}. Phụ tu: dễ gặp {skillName(d.skill)} khi
-              lên cấp.
-            </p>
-            {TECHNIQUE_RULES.stages.map((s, i) => {
-              const on = i < stage.rank;
-              return (
-                <div
-                  key={s.name}
-                  className={`flex items-center gap-2 leading-none ${on ? "" : "opacity-60"}`}
+    <div className="flex flex-col gap-3 text-lg">
+      <p className="m-0 -mt-2 text-muted">{slot.note}.</p>
+      {now ? (
+        <>
+          <TechniqueInfo
+            t={now}
+            named
+            spiritRoot={spiritRoot}
+            insight={insight}
+            busy={busy}
+            onUpgrade={() => onUpgrade(now.techniqueId)}
+          />
+          {mine?.scroll ? (
+            <Button disabled={busy} onClick={() => onQuality(mine)}>
+              Nâng phẩm bằng bí tịch đang có
+            </Button>
+          ) : null}
+        </>
+      ) : null}
+      {note}
+      {others.length > 0 ? (
+        <section aria-label="Chọn quyển" className="flex flex-col gap-2">
+          <h3 className="m-0 text-xl text-gold">
+            {now ? "Đổi sang quyển khác" : "Chọn một quyển"}
+          </h3>
+          {others.map((b) => (
+            <BookRow
+              key={b.t.id}
+              book={b}
+              spiritRoot={spiritRoot}
+              tag={worn.includes(b.t.id) ? "đang là chiêu phụ" : undefined}
+              action={
+                <Button
+                  variant="primary"
+                  className="px-3 text-lg"
+                  disabled={busy}
+                  onClick={() => onUse(b)}
                 >
-                  <span className={on ? "text-jade" : "text-muted"}>
-                    <PixelIcon name={on ? "check" : "lock"} size={16} />
-                  </span>
-                  <span className={`w-24 shrink-0 ${on ? "text-gold" : ""}`}>{s.name}</span>
-                  <span className="text-base leading-tight">
-                    Tầng {s.fromLayer}: vào trận ở cấp {i + 1}
-                  </span>
-                </div>
-              );
-            })}
-          </section>
-        ) : null}
-        <section className="px-frame bg-panel-2 p-2">
-          {now.map((l) => (
-            <p key={l} className="m-0">
-              {l}
-            </p>
+                  {b.known ? (now ? "Đổi" : "Lắp") : now ? "Học, đổi" : "Học, lắp"}
+                </Button>
+              }
+            />
           ))}
         </section>
-        {!max ? (
-          <section className="px-frame bg-panel-2 p-2">
-            <h3 className="m-0 text-lg text-muted">Tầng {t.layer + 1}</h3>
-            {next.map((l) => (
-              <p key={l} className="m-0 text-jade">
-                {l}
-              </p>
-            ))}
-          </section>
-        ) : null}
-        {msg ? <p className="m-0 text-gold">{msg}</p> : null}
-        <div className="grid grid-cols-2 gap-2">
-          {worn ? (
-            <Button
-              disabled={busy}
-              onClick={() => run(`/techniques/${d.id}/unequip`, () => "Đã tháo.")}
-            >
-              Tháo
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              disabled={busy}
-              onClick={() =>
-                run(`/techniques/${d.id}/equip`, () => "Đã lắp, trận sau có hiệu lực.")
-              }
-            >
-              Lắp
-            </Button>
-          )}
-          <Button
-            variant="gold"
-            disabled={busy || max || insight < cost}
-            onClick={() =>
-              run(`/techniques/${d.id}/upgrade`, (r) => `Lên tầng ${r.technique.layer}.`)
-            }
-          >
-            Lĩnh ngộ
+      ) : (
+        <p className="m-0 text-muted">
+          {now ? "Chưa có quyển nào khác cho ô này." : "Chưa có quyển nào cho ô này."} Hạ boss chắc
+          chắn rơi bí tịch, tinh anh thỉnh thoảng rơi.
+        </p>
+      )}
+      {now ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onRemove(now.techniqueId)}
+          className="min-h-11 bg-transparent text-lg text-muted underline"
+        >
+          Bỏ ra, để ô trống
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Nút trong bảng mở từ Kho: lắp vào ô nào thì nút nói rõ ô đó. */
+function BookActions({
+  book,
+  slots,
+  worn,
+  busy,
+  onUse,
+  onLearn,
+  onRemove,
+}: {
+  book: Book;
+  slots: readonly Slot[];
+  worn: readonly string[];
+  busy: boolean;
+  onUse: (s: Slot) => void;
+  onLearn: () => void;
+  onRemove: () => void;
+}) {
+  const mine = slots.filter((s) => s.kind === book.t.kind);
+  // Ô trống lên trước; nhiều ô trống cùng tên thì một nút là đủ.
+  const empty = mine.filter((s) => !s.worn);
+  const targets = [
+    ...empty.filter((s, i) => empty.findIndex((x) => x.name === s.name) === i),
+    ...mine.filter((s) => s.worn && (s.main || empty.length === 0)),
+  ];
+  const at = mine.find((s) => s.worn?.techniqueId === book.t.id);
+  const verb = book.known ? "Lắp" : "Học và lắp";
+  return (
+    <div className="flex flex-col gap-2">
+      {book.known && book.scroll ? (
+        <Button disabled={busy} onClick={onLearn}>
+          Nâng phẩm bằng bí tịch đang có
+        </Button>
+      ) : null}
+      {at ? (
+        <>
+          <p className="m-0 text-jade">Đang lắp ở ô {at.name}.</p>
+          <Button disabled={busy} onClick={onRemove}>
+            Bỏ ra
           </Button>
-        </div>
-        {worn && !main && d.kind === "cong-kich" ? (
+        </>
+      ) : (
+        targets.map((s) => (
           <Button
-            variant="primary"
+            key={s.id}
+            variant={s.worn ? "secondary" : "primary"}
             disabled={busy}
-            onClick={() => run(`/techniques/${d.id}/main`, () => "Đã đặt làm chủ tu.")}
+            onClick={() => onUse(s)}
+            className="leading-tight"
           >
-            Đặt làm chủ tu
+            {s.worn ? `${verb}, thay ${nameOf(s.worn.techniqueId)}` : `${verb} vào ô ${s.name}`}
           </Button>
-        ) : null}
-        {max ? null : (
-          <p className="m-0 text-base text-muted">
-            Lĩnh ngộ: dùng {cost.toLocaleString("vi-VN")} Ngộ đạo bù phần còn thiếu để lên tầng{" "}
-            {t.layer + 1} (đang có {insight.toLocaleString("vi-VN")}).
-          </p>
-        )}
+        ))
+      )}
+      {!book.known && !worn.includes(book.t.id) ? (
+        <Button disabled={busy} onClick={onLearn}>
+          Chỉ học, chưa lắp
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+const CHIPS: readonly { id: TechniqueKind | ""; name: string }[] = [
+  { id: "", name: "Tất cả" },
+  ...(["cong-kich", "tam-phap", "than-phap", "ho-the", "bi-thuat"] as const).map((id) => ({
+    id,
+    name: kindLabel(id),
+  })),
+];
+
+/** Mọi quyển trong một danh sách: mới nhặt, đã học, và chưa có thì rơi ở đâu. */
+function Library({
+  books,
+  spare,
+  worn,
+  spiritRoot,
+  busy,
+  onLearn,
+  onOpen,
+}: {
+  books: readonly Book[];
+  spare: number;
+  worn: readonly string[];
+  spiritRoot: readonly ElementId[];
+  busy: boolean;
+  onLearn: (b: Book) => void;
+  onOpen: (id: string) => void;
+}) {
+  const [kind, setKind] = useState<TechniqueKind | "">("");
+  const fits = (k: TechniqueKind | undefined) => !kind || k === kind;
+  const list = books.filter((b) => fits(b.t.kind));
+  const fresh = list.filter((b) => b.scroll);
+  const known = list.filter((b) => b.known && !b.scroll);
+  const zones = [...GAME_DATA.zones]
+    .sort((a, b) => a.tier - b.tier)
+    .flatMap((z) => {
+      const ids = (TECHNIQUES_BY_ZONE[z.id] ?? []).filter(
+        (id) => fits(techniqueDef(id)?.kind) && !books.some((b) => b.t.id === id),
+      );
+      return ids.length > 0 ? [{ z, ids }] : [];
+    });
+  return (
+    <>
+      <div role="group" aria-label="Lọc theo loại" className="grid grid-cols-3 gap-1">
+        {CHIPS.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            aria-pressed={kind === c.id}
+            onClick={() => setKind(c.id)}
+            className={`px-frame min-h-11 text-lg ${
+              kind === c.id ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel-2 text-muted"
+            }`}
+          >
+            {c.name}
+          </button>
+        ))}
       </div>
-    </Modal>
+      {fresh.length > 0 ? (
+        <section aria-label="Mới nhặt" className="flex flex-col gap-2">
+          <h2 className="m-0 text-xl text-jade">Mới nhặt · {fresh.length}</h2>
+          {fresh.map((b) => (
+            <BookRow
+              key={b.t.id}
+              book={b}
+              spiritRoot={spiritRoot}
+              onOpen={() => onOpen(b.t.id)}
+              action={
+                <Button
+                  variant="primary"
+                  className="px-3 text-lg"
+                  disabled={busy}
+                  onClick={() => onLearn(b)}
+                >
+                  {b.known ? "Nâng phẩm" : "Học"}
+                </Button>
+              }
+            />
+          ))}
+        </section>
+      ) : null}
+      <section aria-label="Đã học" className="flex flex-col gap-2">
+        <h2 className="m-0 text-xl text-gold">Đã học · {known.length}</h2>
+        {known.length === 0 ? (
+          <p className="m-0 text-lg text-muted">Chưa có. Hạ boss chắc chắn rơi bí tịch.</p>
+        ) : null}
+        {known.map((b) => (
+          <BookRow
+            key={b.t.id}
+            book={b}
+            spiritRoot={spiritRoot}
+            tag={worn.includes(b.t.id) ? "đang lắp" : undefined}
+            onOpen={() => onOpen(b.t.id)}
+          />
+        ))}
+      </section>
+      {spare > 0 ? (
+        <p className="m-0 text-base text-muted">
+          Còn {spare} bí tịch trùng: quyển đã có ở phẩm bằng hoặc cao hơn nên học không thêm gì.
+        </p>
+      ) : null}
+      {zones.length > 0 ? (
+        <section aria-label="Chưa có" className="flex flex-col gap-1">
+          <h2 className="m-0 text-xl text-gold">Chưa có, rơi ở đâu</h2>
+          <p className="m-0 text-base text-muted">
+            Tới giới nào thì quyển của giới đó bắt đầu rơi, và rơi tiếp ở mọi giới sau.
+          </p>
+          {zones.map(({ z, ids }) => (
+            <details key={z.id} className="px-frame bg-panel-2">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between px-2 text-lg [&::-webkit-details-marker]:hidden">
+                {z.name}
+                <span className="text-base text-muted">{ids.length} quyển ▾</span>
+              </summary>
+              <div className="flex flex-col gap-2 p-2">
+                {ids.map((id) => (
+                  <UnknownRow key={id} id={id} spiritRoot={spiritRoot} />
+                ))}
+              </div>
+            </details>
+          ))}
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/** Dải nhỏ cuối màn: vào trận đã có sẵn những gì, kể cả chiêu của tu sĩ và pháp bảo. */
+function StartKit({ player, me }: { player: Player; me: CharacterRow }) {
+  const { items } = useInventory();
+  const character = GAME_DATA.characters.find((c) => c.id === me.id);
+  if (!character) return null;
+  const gear = (items ?? []).filter((i) => i.equippedBy === me.id);
+  const stats = computeStats(statsInputOf(player, me.id, gear), GAME_DATA);
+  const max = GAME_DATA.runRules.maxActiveSkills;
+  const actives = startingSkills(character.startSkill, stats).slice(0, max);
+  const passives = stats.secrets.flatMap((s) =>
+    s.kind === "passive" ? [{ id: s.passive, level: s.level }] : [],
+  );
+  const nameOfSkill = (id: string) =>
+    [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
+  return (
+    <section aria-label="Vào trận có sẵn" className="px-inset flex flex-col gap-2 p-2">
+      <h2 className="m-0 text-lg text-gold">Vào trận có sẵn</h2>
+      {[...actives, ...passives].map((s) => (
+        <div key={s.id} className="flex items-center gap-2 text-lg leading-none">
+          <SkillIcon skill={s.id} />
+          {nameOfSkill(s.id)}
+          <span className="text-muted">
+            cấp {s.level}
+            {s.id === character.startSkill ? " · chiêu của tu sĩ" : ""}
+          </span>
+        </div>
+      ))}
+      <p className="m-0 text-base text-muted">
+        Còn {max - actives.length} chiêu nữa chọn dần khi lên cấp trong trận.
+      </p>
+    </section>
   );
 }
