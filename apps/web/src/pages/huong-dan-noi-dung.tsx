@@ -478,7 +478,8 @@ function CheDo() {
         {DIFFICULTIES.slice(1)
           .map((d) => d.name)
           .join(", ")}
-        . Bậc càng cao thưởng càng nhiều, đồ rơi càng tốt, và lần đầu phá đảo có thưởng riêng.
+        . Bậc càng cao thưởng càng nhiều, nhất là tu vi, đồ rơi càng tốt, và lần đầu phá đảo có
+        thưởng riêng. Muốn lên cảnh giới nhanh thì cày giới cũ ở bậc cao nhất bạn thắng được.
       </li>
     </List>
   );

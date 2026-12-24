@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cultivationMultOf,
   DIFFICULTIES,
   ENDLESS_SEC,
   GAME_DATA,
@@ -49,6 +50,9 @@ describe("chế độ chơi (T29)", () => {
       if (!prev) return;
       for (const k of ["hpMult", "damageMult", "rewardMult", "lootLuck", "itemLevelBonus"] as const)
         expect(r[k], k).toBeGreaterThan(prev[k]);
+      expect(cultivationMultOf(r)).toBeGreaterThan(cultivationMultOf(prev));
+      // Tu vi tăng nhiều hơn thưởng chung, để cày giới cũ bằng độ khó cao là đáng.
+      expect(cultivationMultOf(r)).toBeGreaterThan(r.rewardMult);
       expect(r.speedMult).toBeGreaterThanOrEqual(prev.speedMult);
       expect(r.eliteExtra).toBeGreaterThanOrEqual(prev.eliteExtra);
       expect(r.bossCooldownMult).toBeLessThanOrEqual(prev.bossCooldownMult);

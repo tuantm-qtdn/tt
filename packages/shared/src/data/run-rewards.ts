@@ -2,14 +2,14 @@
 export const RUN_REWARDS = {
   /**
    * TuVi = (perMinute·phút sống + perElite·tinh anh + perBoss·boss) · byTier[cấp giới − 1] ·
-   * linh căn · (1 + bonus). Chọn để sau khi phá đảo một giới chỉ cần đánh thêm chừng bằng số trận đã
-   * thua ở đó là mở được giới kế, không phải cày một giới cũ hàng chục trận.
+   * linh căn · (1 + bonus). Chọn để người vừa leo độ khó vừa đi tiếp mất khoảng 90 tới 125 giờ, người
+   * chỉ chơi Lịch luyện khoảng 150 tới 160 giờ, đo bằng bot ở tốc độ ×1.
    */
   cultivation: {
     perMinute: 20,
     perElite: 50,
     perBoss: 200,
-    byTier: [0.6, 0.7, 1.0, 1.7, 3.1, 3.4, 3.9, 4.7, 5.7, 6.7, 6.8, 7, 7.6, 8.1, 8.5],
+    byTier: [0.6, 0.65, 0.66, 1.12, 2.0, 2.2, 2.6, 3.1, 3.8, 4.4, 4.5, 4.6, 5.0, 5.3, 5.6],
   },
   /** Linh thạch theo số yêu thú, dao động ±spread. */
   spiritStones: { perKill: 0.2, spread: 0.1 },

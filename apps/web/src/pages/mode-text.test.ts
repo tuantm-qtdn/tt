@@ -9,6 +9,7 @@ describe("mô tả chế độ", () => {
       "Máu yêu thú ×1,4",
       "Sát thương yêu thú ×1,25",
       "Thưởng ×1,5",
+      "Tu vi ×1,6",
       "Cơ duyên khi rơi đồ +5",
       "Đồ rơi cao hơn 1 cấp",
     ]);

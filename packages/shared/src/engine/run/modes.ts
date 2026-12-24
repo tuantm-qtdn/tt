@@ -17,12 +17,16 @@ export const NORMAL_RULES: ModeRules = {
   durationSec: null,
   endless: false,
   rewardMult: 1,
+  cultivationMult: null,
   bossCooldownMult: 1,
   eliteExtra: 0,
   lootLuck: 0,
   itemLevelBonus: 0,
   tower: false,
 };
+
+/** Số nhân tu vi của trận: độ khó cao cho tu vi nhiều hơn các phần thưởng khác. */
+export const cultivationMultOf = (r: ModeRules): number => r.cultivationMult ?? r.rewardMult;
 
 /** Quy tắc của chế độ (trừ Thử thách ngày, xem dailyChallenge). */
 export function modeRules(mode: RunMode, custom?: CustomRules): ModeRules {

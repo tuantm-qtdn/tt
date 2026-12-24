@@ -1,4 +1,10 @@
-import { difficultyOf, type ModeRules, type RunMode, type Tempo } from "@tt/shared";
+import {
+  cultivationMultOf,
+  difficultyOf,
+  type ModeRules,
+  type RunMode,
+  type Tempo,
+} from "@tt/shared";
 
 export const MODES: readonly {
   id: RunMode;
@@ -60,6 +66,8 @@ export function rulesText(r: ModeRules): string[] {
   else if (r.durationSec !== null) out.push(`${Math.round(r.durationSec / 60)} phút`);
   if (r.rewardMult === 0) out.push("Không thưởng");
   else if (r.rewardMult !== 1) out.push(`Thưởng ${times(r.rewardMult)}`);
+  const exp = cultivationMultOf(r);
+  if (exp !== r.rewardMult) out.push(`Tu vi ${times(exp)}`);
   if (r.lootLuck > 0) out.push(`Cơ duyên khi rơi đồ +${r.lootLuck}`);
   if (r.itemLevelBonus > 0) out.push(`Đồ rơi cao hơn ${r.itemLevelBonus} cấp`);
   return out;
