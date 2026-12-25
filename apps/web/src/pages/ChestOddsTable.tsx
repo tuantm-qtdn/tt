@@ -2,6 +2,7 @@ import {
   type Chest,
   chestEntries,
   type ChestEntry,
+  chestItemLevel,
   chestOdds,
   GAME_DATA,
   GEAR_SLOTS,
@@ -10,13 +11,17 @@ import {
   QUALITIES,
   RECIPE_DROP,
   RUN_REWARDS,
+  setOfZone,
   stackName,
   TECHNIQUE_KINDS,
   unknownRecipes,
   type Zone,
 } from "@tt/shared";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { ElementTag } from "../components/ui/Affinity.tsx";
+import { Arrow } from "../components/ui/Arrow.tsx";
+import { PagedGrid } from "../components/ui/PagedGrid.tsx";
+import { Segmented } from "../components/ui/Segmented.tsx";
 import { AlchemyIcon, ItemIcon, PetIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 
 /** Hai số lẻ vì Thần phẩm và quyển mạnh chỉ quanh 0,1%. */
@@ -25,7 +30,8 @@ export const oddsText = (chance: number): string =>
     ? "<0,01%"
     : `${(chance * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;
 
-const UNIT: Record<Chest["id"], string> = {
+/** Rương này ra thứ gì, tính bằng gì. */
+export const UNIT: Record<Chest["id"], string> = {
   duoc: "cây",
   "bi-tich": "cuốn",
   "trang-bi": "món",
@@ -37,9 +43,6 @@ const KINDS: Record<Chest["id"], string> = {
   "trang-bi": "Ra món gì",
   "linh-thu": "Trứng nở ra",
 };
-
-/** Danh sách ngắn thì mở sẵn các nhóm, dài thì gập để khỏi cuộn mãi. */
-const OPEN_UP_TO = 12;
 
 const view = (chest: Chest, id: string): { name: string; icon: ReactNode } => {
   if (chest.id === "duoc") return { name: stackName(id), icon: <AlchemyIcon code={id} /> };
@@ -58,7 +61,12 @@ const view = (chest: Chest, id: string): { name: string; icon: ReactNode } => {
 
 const sum = (list: readonly ChestEntry[]) => list.reduce((s, e) => s + e.chance, 0);
 
-/** Bảng tỉ lệ của một loại rương. Mọi số tính từ chính dữ liệu server dùng để rút đồ. */
+type Tab = "pham" | "ra-gi" | "them";
+
+/**
+ * Bảng tỉ lệ của một loại rương, chia tab và trang cho vừa một màn. Mọi số tính từ chính dữ liệu
+ * server dùng để rút đồ.
+ */
 export function ChestOddsTable({
   chest,
   zone,
@@ -69,7 +77,56 @@ export function ChestOddsTable({
   /** Đan phương người chơi đã tìm được. */
   recipes: readonly string[];
 }) {
+  const [tab, setTab] = useState<Tab>("pham");
   const entries = chestEntries(chest, zone).sort((a, b) => b.chance - a.chance);
+  const more = chest.id === "trang-bi" ? "Đồ có hệ" : chest.id === "duoc" ? "Đan phương" : null;
+  return (
+    <div className="flex flex-col gap-3 text-lg">
+      <p className="m-0 leading-tight">
+        {chest.desc}
+        {chest.id === "trang-bi"
+          ? ` Cấp đồ ${chestItemLevel(zone)}, có thể ra món bộ ${setOfZone(zone.id, GAME_DATA)?.name}.`
+          : ""}{" "}
+        <span className="text-muted">
+          Tỉ lệ cho mỗi {UNIT[chest.id]}, theo {zone.name}. Cơ duyên không ảnh hưởng.
+        </span>
+      </p>
+      <Segmented<Tab>
+        label="Bảng tỉ lệ"
+        options={[
+          ["pham", "Ra phẩm gì"],
+          ["ra-gi", KINDS[chest.id]],
+          ...(more ? ([["them", more]] as const) : []),
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      <div className="flex h-[min(44dvh,372px)] flex-col gap-2">
+        {tab === "pham" ? (
+          <ul className="m-0 flex list-none flex-col p-0">
+            {chestOdds(chest, zone).map((o) => {
+              const q = QUALITIES.find((x) => x.id === o.quality);
+              return (
+                <li key={o.quality} className="flex min-h-8 items-center justify-between">
+                  <span style={{ color: q?.color }}>{q?.name}</span>
+                  <span>{oddsText(o.chance)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : tab === "ra-gi" ? (
+          <EntryPages chest={chest} entries={entries} />
+        ) : (
+          <More chest={chest} zone={zone} recipes={recipes} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Từng món rương có thể ra; rương nhiều nhóm thì ‹ › sang nhóm khác. */
+function EntryPages({ chest, entries }: { chest: Chest; entries: readonly ChestEntry[] }) {
+  const [at, setAt] = useState(0);
   const groups = [
     ...GAME_DATA.gearSets.map((s) => ({ id: s.id, name: `Bộ ${s.name}` })),
     ...TECHNIQUE_KINDS,
@@ -77,104 +134,74 @@ export function ChestOddsTable({
   ]
     .map((g) => ({ ...g, list: entries.filter((e) => e.group === g.id) }))
     .filter((g) => g.list.length > 0);
-  const withElement = chestOdds(chest, zone).reduce(
-    (sum, o) => sum + o.chance * RUN_REWARDS.gear.elementChance[o.quality],
-    0,
-  );
-  const missing = unknownRecipes(knownRecipes(recipes), zone.tier);
-
+  const group = groups[at];
+  const list = group?.list ?? entries;
   return (
-    <div className="flex flex-col gap-4 text-lg">
-      <p className="m-0 text-muted">
-        Tỉ lệ cho mỗi {UNIT[chest.id]}, theo {zone.name}. Cơ duyên không ảnh hưởng.
-      </p>
-
-      <section>
-        <h3 className="m-0 text-xl font-normal text-gold">Ra phẩm gì</h3>
-        <ul className="m-0 flex list-none flex-col p-0">
-          {chestOdds(chest, zone).map((o) => {
-            const q = QUALITIES.find((x) => x.id === o.quality);
-            return (
-              <li key={o.quality} className="flex justify-between">
-                <span style={{ color: q?.color }}>{q?.name}</span>
-                <span>{oddsText(o.chance)}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h3 className="m-0 text-xl font-normal text-gold">{KINDS[chest.id]}</h3>
-        {groups.length === 0 ? (
-          <Entries chest={chest} list={entries} />
-        ) : (
-          groups.map((g) => (
-            <details
-              key={g.id}
-              open={entries.length <= OPEN_UP_TO}
-              className="px-frame bg-panel-2 px-2"
-            >
-              <summary className="min-h-11 cursor-pointer content-center">
-                <span className="inline-flex w-[calc(100%-1.5em)] justify-between align-middle">
-                  <span>
-                    {g.name} <span className="text-muted">({g.list.length})</span>
-                  </span>
-                  <span>{oddsText(sum(g.list))}</span>
-                </span>
-              </summary>
-              <Entries chest={chest} list={g.list} />
-            </details>
-          ))
-        )}
-      </section>
-
-      {chest.id === "trang-bi" ? (
-        <section>
-          <h3 className="m-0 text-xl font-normal text-gold">Đồ có hệ</h3>
-          <p className="m-0">
-            {oddsText(withElement)} ra món mang một hệ ngũ hành, phẩm càng cao càng dễ có.
-            {zone.element ? (
-              <>
-                {" "}
-                {oddsText(RUN_REWARDS.gear.zoneElementShare)} trong số đó là hệ{" "}
-                <ElementTag id={zone.element} />.
-              </>
-            ) : null}
+    <>
+      {group ? (
+        <div className="flex shrink-0 items-center gap-2">
+          <Arrow
+            dir={-1}
+            label="Nhóm trước"
+            onClick={() => setAt((at + groups.length - 1) % groups.length)}
+          />
+          <p className="m-0 flex-1 text-center leading-tight">
+            <span className="text-gold">{group.name}</span>
+            <span className="block text-base text-muted">
+              {group.list.length} loại, tổng {oddsText(sum(group.list))}
+            </span>
           </p>
-        </section>
+          <Arrow dir={1} label="Nhóm sau" onClick={() => setAt((at + 1) % groups.length)} />
+        </div>
       ) : null}
-
-      {chest.id === "duoc" ? (
-        <section>
-          <h3 className="m-0 text-xl font-normal text-gold">Đan phương kèm theo</h3>
-          {missing.length > 0 ? (
-            <p className="m-0">
-              Mỗi rương có {oddsText(RECIPE_DROP.chest)} ra thêm một trong {missing.length} đan
-              phương chưa biết: {missing.map(stackName).join(", ")}.
-            </p>
-          ) : (
-            <p className="m-0 text-muted">Bạn đã biết hết đan phương có ở giới này.</p>
-          )}
-        </section>
-      ) : null}
-    </div>
+      <PagedGrid
+        key={at}
+        label={KINDS[chest.id]}
+        list={list}
+        cols={1}
+        row={34}
+        render={(e) => {
+          const { name, icon } = view(chest, e.id);
+          return (
+            <div key={e.id} className="flex items-center gap-2 leading-none">
+              {icon}
+              <span className="min-w-0 flex-1 truncate">{name}</span>
+              <span>{oddsText(e.chance)}</span>
+            </div>
+          );
+        }}
+      />
+    </>
   );
 }
 
-function Entries({ chest, list }: { chest: Chest; list: readonly ChestEntry[] }) {
-  return (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0 pb-2">
-      {list.map((e) => {
-        const { name, icon } = view(chest, e.id);
-        return (
-          <li key={e.id} className="flex items-center gap-2">
-            {icon}
-            <span className="min-w-0 flex-1">{name}</span>
-            <span>{oddsText(e.chance)}</span>
-          </li>
-        );
-      })}
-    </ul>
+/** Phần riêng của rương trang bị (đồ có hệ) và rương dược (đan phương). */
+function More({ chest, zone, recipes }: { chest: Chest; zone: Zone; recipes: readonly string[] }) {
+  if (chest.id === "trang-bi") {
+    const withElement = chestOdds(chest, zone).reduce(
+      (sum, o) => sum + o.chance * RUN_REWARDS.gear.elementChance[o.quality],
+      0,
+    );
+    return (
+      <p className="m-0">
+        {oddsText(withElement)} ra món mang một hệ ngũ hành, phẩm càng cao càng dễ có.
+        {zone.element ? (
+          <>
+            {" "}
+            {oddsText(RUN_REWARDS.gear.zoneElementShare)} trong số đó là hệ{" "}
+            <ElementTag id={zone.element} />.
+          </>
+        ) : null}
+      </p>
+    );
+  }
+  const missing = unknownRecipes(knownRecipes(recipes), zone.tier);
+  return missing.length > 0 ? (
+    <p className="m-0">
+      Mỗi rương có {oddsText(RECIPE_DROP.chest)} ra thêm một trong {missing.length} đan phương chưa
+      biết: {missing.map(stackName).join(", ")}.
+    </p>
+  ) : (
+    <p className="m-0 text-muted">Bạn đã biết hết đan phương có ở giới này.</p>
   );
 }

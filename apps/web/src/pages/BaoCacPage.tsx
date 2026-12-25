@@ -1,7 +1,6 @@
 import {
   type Chest,
   CHEST_TIMES,
-  chestItemLevel,
   chestPrice,
   CHESTS,
   chestZone,
@@ -12,19 +11,18 @@ import {
   type QualityId,
   scrollTechnique,
   stackName,
-  setOfZone,
 } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { audio } from "../audio/audio.ts";
+import { Arrow } from "../components/ui/Arrow.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { PageHeader } from "../components/ui/PageHeader.tsx";
-import { Card } from "../components/ui/Card.tsx";
 import { CHEST_FX, ChestOpening } from "../components/ui/ChestOpening.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
 import { SetTag } from "../components/ui/GearSets.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
+import { InfoButton, Screen } from "../components/ui/Screen.tsx";
 import {
   AlchemyIcon,
   ItemIcon,
@@ -33,7 +31,7 @@ import {
   TechniqueIcon,
 } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
-import { ChestOddsTable } from "./ChestOddsTable.tsx";
+import { ChestOddsTable, UNIT } from "./ChestOddsTable.tsx";
 
 const vn = (n: number) => n.toLocaleString("vi-VN");
 const quality = (id: QualityId) => QUALITIES.find((q) => q.id === id);
@@ -75,8 +73,8 @@ export function BaoCacPage() {
       .finally(() => setBusy(false));
   };
 
-  const buttons = (chest: Chest) => (
-    <div className="grid grid-cols-2 gap-2">
+  const buttons = (chest: Chest, layout: string) => (
+    <div className={`grid ${layout}`}>
       {CHEST_TIMES.map((times) => {
         const price = chestPrice(chest, zone, times);
         return (
@@ -99,50 +97,42 @@ export function BaoCacPage() {
 
   const openedChest = CHESTS.find((c) => c.id === opened?.result.chestId);
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <PageHeader title="Bảo Các" />
-      <p className="m-0 text-lg text-muted">
-        <Fx name="coin-spin" loop className="float-left mr-2" />
-        Kho rương theo giới cao nhất đã phá đảo: <span className="text-text">{zone.name}</span>. Phá
-        đảo giới cao hơn thì đồ tốt hơn, giá cũng tăng.
-      </p>
-      {error ? (
-        <Card className="text-lg text-[#f87171]">
-          <span role="alert">{error}</span>
-        </Card>
-      ) : null}
-
-      {CHESTS.map((c) => (
-        <Card key={c.id} className="flex flex-col gap-2">
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => setOddsOf(c)}
-            className="flex w-full items-center gap-3 border-0 bg-transparent p-0 text-left text-text"
+    <Screen>
+      {error && !opened ? (
+        <p role="alert" className="m-0 shrink-0 text-center text-lg leading-none text-[#f87171]">
+          {error}
+        </p>
+      ) : (
+        <p className="m-0 flex h-8 shrink-0 items-center justify-center gap-2 text-lg leading-none text-muted">
+          <Fx name="coin-spin" loop />
+          <span>
+            Kho rương theo giới <span className="text-gold">{zone.name}</span>
+          </span>
+        </p>
+      )}
+      <div className="grid min-h-[380px] flex-1 grid-cols-2 grid-rows-2 gap-2">
+        {CHESTS.map((c) => (
+          <section
+            key={c.id}
+            aria-label={c.name}
+            className="px-frame relative flex min-h-0 min-w-0 flex-col items-center bg-panel p-2 text-center"
           >
-            <ItemIcon item={`ruong-${c.id}`} zoom={2} />
-            <span className="block min-w-0 flex-1 text-lg">
-              <span className="block text-2xl text-gold">{c.name}</span>
-              <span className="block">{c.desc}</span>
-              <span className="block text-muted">
-                Mỗi rương ra {c.rolls}{" "}
-                {c.id === "duoc"
-                  ? "cây"
-                  : c.id === "bi-tich"
-                    ? "cuốn"
-                    : c.id === "linh-thu"
-                      ? "trứng"
-                      : "món"}
-                {c.id === "trang-bi"
-                  ? `, cấp đồ ${chestItemLevel(zone)}, có thể ra món bộ ${setOfZone(zone.id, GAME_DATA)?.name}`
-                  : ""}
-              </span>
-              <span className="block text-jade underline">Xem tỉ lệ ra đồ</span>
+            <InfoButton
+              label={`Tỉ lệ ra đồ của ${c.name}`}
+              className="absolute right-1 top-1 z-10"
+              onClick={() => setOddsOf(c)}
+            />
+            <span className="grid min-h-0 flex-1 place-items-center">
+              <ItemIcon item={`ruong-${c.id}`} zoom={2} />
             </span>
-          </button>
-          {buttons(c)}
-        </Card>
-      ))}
+            <h2 className="m-0 text-xl font-normal leading-none text-gold">{c.name}</h2>
+            <p className="m-0 mb-1.5 mt-1 text-base leading-none text-muted">
+              {c.rolls} {UNIT[c.id]} mỗi rương
+            </p>
+            {buttons(c, "w-full gap-1")}
+          </section>
+        ))}
+      </div>
 
       {oddsOf ? (
         <Modal open title={oddsOf.name} onClose={() => setOddsOf(null)}>
@@ -164,14 +154,14 @@ export function BaoCacPage() {
           ))}
           <div className="mt-3 flex flex-col gap-2">
             {error ? <p className="m-0 text-lg text-[#f87171]">{error}</p> : null}
-            {buttons(openedChest)}
+            {buttons(openedChest, "grid-cols-2 gap-2")}
             <Link to={WHERE[openedChest.id].to} className="text-center text-lg text-muted">
               {WHERE[openedChest.id].text}
             </Link>
           </div>
         </Modal>
       ) : null}
-    </div>
+    </Screen>
   );
 }
 
@@ -228,11 +218,18 @@ function lootOf(r: OpenChestResult): Loot[] {
 /** Từ Địa phẩm trở lên thì có viên ngọc xoay mừng trên đồ. */
 const RARE_TIER = 4;
 
+/** Số ô đồ mỗi trang trong bảng kết quả. */
+const PER_PAGE = 10;
+
 /** Rương bật mở rồi đồ hiện ra; chạm vào rương để bỏ qua hiệu ứng. */
 function Reveal({ result }: { result: OpenChestResult }) {
   const [skip, setSkip] = useState(false);
   const [shown, setShown] = useState(false);
   const loot = lootOf(result);
+  // Mở nhiều thì cất rương đi khi đồ hiện ra và chia trang, để đồ với nút mua vừa một màn.
+  const many = loot.length > 4;
+  const pages = Math.ceil(loot.length / PER_PAGE);
+  const [page, setPage] = useState(0);
   return (
     <>
       <button
@@ -240,7 +237,9 @@ function Reveal({ result }: { result: OpenChestResult }) {
         aria-label="Bỏ qua hiệu ứng"
         disabled={shown}
         onClick={() => setSkip(true)}
-        className="block w-full overflow-hidden border-0 bg-transparent p-0"
+        className={`block w-full overflow-hidden border-0 bg-transparent p-0 ${
+          shown && many ? "hidden" : ""
+        }`}
       >
         <ChestOpening
           skip={skip}
@@ -251,17 +250,19 @@ function Reveal({ result }: { result: OpenChestResult }) {
         />
       </button>
       {shown && (quality(loot[0]?.quality ?? "pham")?.tier ?? 0) >= RARE_TIER ? (
-        <Fx name="gem-spin" loop className="mx-auto -mt-8" />
+        <Fx name="gem-spin" loop className={`mx-auto -mt-8 ${many ? "hidden" : ""}`} />
       ) : null}
       <ul
         role="status"
         aria-label="Đồ nhận được"
-        className={`m-0 mt-2 flex list-none flex-wrap justify-center gap-2 p-0 ${shown ? "" : "invisible"}`}
+        className={`m-0 mt-2 flex list-none flex-wrap justify-center gap-2 p-0 ${many ? "[@media(max-height:760px)]:gap-1" : ""} ${shown ? "" : many ? "hidden" : "invisible"}`}
       >
-        {loot.map((l) => (
+        {loot.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((l) => (
           <li
             key={l.key}
-            className="px-frame relative !m-0 flex w-[82px] flex-col items-center gap-1 p-1.5 text-center text-base leading-none"
+            className={`px-frame relative !m-0 flex w-[82px] flex-col items-center gap-1 p-1.5 text-center text-base leading-none ${
+              many ? "[@media(max-height:760px)]:w-[65px] [@media(max-height:760px)]:p-1" : ""
+            }`}
             style={{
               ["--px-c" as string]: quality(l.quality)?.color,
               backgroundColor: `color-mix(in srgb, ${quality(l.quality)?.color} 16%, var(--color-panel-2))`,
@@ -271,12 +272,32 @@ function Reveal({ result }: { result: OpenChestResult }) {
             <Shine quality={l.quality} seed={l.key} />
             {l.name}
             {l.qty > 1 ? <span className="text-lg leading-none text-gold">×{l.qty}</span> : null}
-            <span className="mt-auto" style={{ color: quality(l.quality)?.color }}>
+            <span
+              className={`mt-auto ${many ? "[@media(max-height:760px)]:sr-only" : ""}`}
+              style={{ color: quality(l.quality)?.color }}
+            >
               {quality(l.quality)?.name}
             </span>
           </li>
         ))}
       </ul>
+      {shown && pages > 1 ? (
+        <div className="mt-2 flex items-center justify-center gap-2 text-lg">
+          <Arrow
+            dir={-1}
+            label="Trang trước"
+            disabled={page === 0}
+            onClick={() => setPage(page - 1)}
+          />
+          {page + 1}/{pages}
+          <Arrow
+            dir={1}
+            label="Trang sau"
+            disabled={page === pages - 1}
+            onClick={() => setPage(page + 1)}
+          />
+        </div>
+      ) : null}
     </>
   );
 }

@@ -1,7 +1,10 @@
 import { GAME_DATA, meridianPoints, REALMS } from "@tt/shared";
-import { Link } from "react-router";
+import { useState } from "react";
+import { Link, useLocation } from "react-router";
 import type { Player } from "../api/game.tsx";
+import { DoiTuSi } from "../components/ui/DoiTuSi.tsx";
 import { CharacterIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { backPath } from "./back.ts";
 import { useSelectedRow } from "./selected-character.ts";
 
 const CURRENCIES = [
@@ -23,42 +26,78 @@ export const hasMeridianPoints = (player: Player): boolean =>
     (c) => c.unlocked && meridianPoints(c.id, c.masteryExp, c.meridians, GAME_DATA) > 0,
   );
 
-/** Thanh trên mọi màn. Ngộ đạo chỉ tiêu ở Công pháp nên hiện ở đó, chừa chỗ cho tên cảnh giới. */
+/** Màn phụ đã gộp nút quay lại và tên màn lên thanh trên, để dành chỗ cho nội dung. */
+const SUB_TITLES: Readonly<Record<string, string>> = {
+  "/them/luyen-dan": "Luyện đan",
+  "/them/bao-cac": "Bảo Các",
+  "/them/linh-sung": "Linh sủng",
+};
+
+/**
+ * Thanh trên mọi màn: tu sĩ đang chọn (bấm để đổi) hoặc tên màn phụ, rồi tới tiền. Ngộ đạo chỉ tiêu ở
+ * Công pháp nên hiện ở đó, chừa chỗ cho tên cảnh giới.
+ */
 export function TopBar({ player }: { player: Player }) {
   const me = useSelectedRow(player);
+  const { pathname, state } = useLocation();
+  const [picking, setPicking] = useState(false);
+  const sub = SUB_TITLES[pathname];
   return (
     <header className="flex shrink-0 items-center gap-2 bg-bar px-3 pb-2 pt-[max(8px,var(--mep-tren))] shadow-[inset_0_-2px_var(--color-line)]">
-      <Link
-        to="/tu-si"
-        aria-label="Xem tu sĩ và chỉ số"
-        className="px-frame grid size-10 shrink-0 place-items-center overflow-hidden bg-panel-2 [--px-c:var(--color-gold)]"
-      >
-        <CharacterIcon character={me.id} />
-      </Link>
-      <div className="min-w-0 flex-1 leading-none">
-        <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-xl leading-none text-gold">
-            {player.name}
+      {sub ? (
+        <>
+          <Link
+            to={backPath(state)}
+            aria-label="Quay lại"
+            className="px-btn grid size-10 shrink-0 place-items-center bg-panel pb-1 text-3xl leading-none text-text no-underline"
+          >
+            ‹
+          </Link>
+          <h1 className="m-0 min-w-0 flex-1 truncate text-2xl font-normal leading-none text-gold">
+            {sub}
+          </h1>
+        </>
+      ) : (
+        <button
+          type="button"
+          aria-label="Đổi tu sĩ"
+          aria-haspopup="dialog"
+          onClick={() => setPicking(true)}
+          className="flex min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left leading-none text-text"
+        >
+          <span className="px-frame relative grid size-10 shrink-0 place-items-center bg-panel-2 [--px-c:var(--color-gold)]">
+            <CharacterIcon character={me.id} />
+            <span
+              aria-hidden
+              className="absolute -bottom-1 -right-1 grid size-4 place-items-center bg-gold text-base leading-none text-[#2b1d05]"
+            >
+              ⇄
+            </span>
           </span>
-          {CURRENCIES.map(([code, name]) => {
-            const n = player.currencies[code] ?? 0;
-            return (
-              <span
-                key={code}
-                title={`${name}: ${n.toLocaleString("vi-VN")}`}
-                className="px-inset flex h-7 shrink-0 items-center gap-1 px-1 text-lg"
-              >
-                <SmallIcon icon={code} label={name} />
-                {shortNumber(n)}
-              </span>
-            );
-          })}
-        </div>
-        {/* Dòng riêng hết bề ngang, để tên cảnh giới dài không bị cắt trên máy hẹp. */}
-        <div className="truncate text-base leading-none text-muted">
-          {REALMS[me.realmLevel]?.name}
-        </div>
-      </div>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xl leading-none text-gold">
+              {GAME_DATA.characters.find((c) => c.id === me.id)?.name}
+            </span>
+            <span className="block truncate text-base leading-none text-muted">
+              {REALMS[me.realmLevel]?.name}
+            </span>
+          </span>
+        </button>
+      )}
+      {CURRENCIES.map(([code, name]) => {
+        const n = player.currencies[code] ?? 0;
+        return (
+          <span
+            key={code}
+            title={`${name}: ${n.toLocaleString("vi-VN")}`}
+            className="px-inset flex h-7 shrink-0 items-center gap-1 px-1 text-lg"
+          >
+            <SmallIcon icon={code} label={name} />
+            {shortNumber(n)}
+          </span>
+        );
+      })}
+      <DoiTuSi player={player} open={picking} onClose={() => setPicking(false)} />
     </header>
   );
 }

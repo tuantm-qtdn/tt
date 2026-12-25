@@ -44,6 +44,23 @@ export const MATCHUP_CLASS = {
   countered: "text-[#ff8f85]",
 } as const;
 
+/** Hệ của giới trong một dòng, kèm ▲ khi tu sĩ khắc giới này hoặc ▼ khi bị khắc. */
+export function Matchup({ element, characterId }: { element: ElementId; characterId: string }) {
+  const own = elementOf(characterId);
+  const m = own ? elementMatchup(own, element) : "neutral";
+  return (
+    <>
+      <ElementTag id={element} />
+      {m === "neutral" ? null : (
+        <span className={`whitespace-nowrap ${MATCHUP_CLASS[m]}`}>
+          {" "}
+          · {m === "counters" ? "▲ bạn khắc" : "▼ bạn bị khắc"}
+        </span>
+      )}
+    </>
+  );
+}
+
 /** Hệ của giới và tu sĩ đang chọn hợp hay không, để biết trước khi vào trận. */
 export function ZoneAffinity({
   element,

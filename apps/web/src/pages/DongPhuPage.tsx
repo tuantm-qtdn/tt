@@ -10,12 +10,13 @@ import { Button } from "../components/ui/Button.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { skyAt, Weather } from "../components/ui/Fx.tsx";
-import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { CharacterIcon, ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
 import { DoKiepPanel } from "./DoKiepPanel.tsx";
 import { AccountBanner } from "./TaiKhoan.tsx";
 import { HuongDanCard } from "./HuongDanPage.tsx";
+import { carriedPets } from "./LinhSungPage.tsx";
 import { modeName } from "./mode-text.ts";
 import { RerollRoot, RootView } from "../components/ui/SpiritRoot.tsx";
 import { assetUrl } from "../asset.ts";
@@ -39,6 +40,7 @@ export function DongPhuPage() {
           imageRendering: "pixelated",
         }}
       >
+        <Residents player={player} characterId={me.id} />
         <Weather name={skyAt(new Date().getHours())} />
         <nav aria-label="Hệ thống" className="absolute right-3 top-3 flex gap-2">
           {SHORTCUTS.filter((x) => x.group === "goc").map((x) => (
@@ -69,6 +71,25 @@ export function DongPhuPage() {
         <RunEntry player={player} />
       </div>
     </div>
+  );
+}
+
+/** Chỗ đứng tính từ giữa banner, khớp với tấm đệm trong ảnh nền phóng 3 lần. */
+const PET_SPOTS = ["left-[calc(50%+60px)]", "left-[calc(50%-162px)]"] as const;
+
+/** Tu sĩ đang chọn ngồi giữa động phủ, cạnh linh sủng sẽ theo vào trận. */
+function Residents({ player, characterId }: { player: Player; characterId: string }) {
+  return (
+    <>
+      <span className="absolute left-[calc(50%-48px)] top-[105px]">
+        <CharacterIcon character={characterId} zoom={3} />
+      </span>
+      {carriedPets(player.pets, characterId).map((p, i) => (
+        <span key={p.id} className={`absolute top-[108px] ${PET_SPOTS[i] ?? ""}`}>
+          <PetIcon pet={p.id} zoom={3} />
+        </span>
+      ))}
+    </>
   );
 }
 

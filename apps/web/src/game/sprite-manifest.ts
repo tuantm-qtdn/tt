@@ -509,8 +509,7 @@ export const SCENES: readonly SceneEntry[] = [
       { file: "tu-ve/vat-pham/tuyet-lien.png", x: 336, y: 88 },
       { file: "dcss/dngn/trees/mangrove1.png", x: 384, y: 86 },
       { file: "dcss/dngn/floor/tutorial_pad.png", x: 240, y: 68 },
-      { sprite: "tu-kiem-tu", x: 239, y: 58 },
-      { sprite: "linh-ho", x: 276, y: 76 },
+      // Tu sĩ và linh sủng do màn Động phủ vẽ chồng lên, vì đổi theo người chơi.
     ],
   },
 ];
