@@ -529,4 +529,6 @@ export function spriteFacing(key: string): number | null {
 }
 
 export const characterSprite = (id: string): string => `tu-${id}`;
+/** Nền động phủ riêng của tu sĩ, 160×112, vẽ sẵn trong art/tu-ve/dong-phu. */
+export const homeScene = (id: string): string => `dong-phu-${id}`;
 export const groundTexture = (zoneId: string): string => `ground-${zoneId}`;

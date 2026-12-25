@@ -17,6 +17,7 @@ import {
   GROUND_TILES,
   GROUNDS,
   groundTexture,
+  homeScene,
   type Recolor,
   SCENES,
   type SpriteEntry,
@@ -265,6 +266,8 @@ for (const s of SCENES) {
   }
   images.set(`${s.key}.png`, img);
 }
+
+for (const id of DOLLS) images.set(`${homeScene(id)}.png`, load(`tu-ve/dong-phu/${id}.png`));
 
 // Icon ứng dụng: phóng bội số nguyên rồi kéo mép ra cho đủ cỡ.
 const logo = load("tu-ve/logo.png");

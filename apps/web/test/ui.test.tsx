@@ -11,6 +11,7 @@ import { gridRows } from "../src/components/ui/PagedGrid.tsx";
 import { QualityBadge } from "../src/components/ui/QualityBadge.tsx";
 import { Shine, starCount } from "../src/components/ui/Shine.tsx";
 import { levelLock } from "../src/pages/DoKhoPicker.tsx";
+import { homeScene } from "../src/game/sprite-manifest.ts";
 import { ITEM_SHEET } from "../src/game/icon-sheets.ts";
 
 describe("QualityBadge", () => {
@@ -46,6 +47,14 @@ describe("ô chọn", () => {
 });
 
 describe("hình trong khung giao diện", () => {
+  it("mỗi tu sĩ có một nền động phủ riêng", () => {
+    const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "sprites");
+    const scenes = GAME_DATA.characters.map((c) =>
+      readFileSync(join(dir, `${homeScene(c.id)}.png`)).toString("base64"),
+    );
+    expect(new Set(scenes).size).toBe(GAME_DATA.characters.length);
+  });
+
   it("tab và lối tắt đều có hình trong lưới vật phẩm", () => {
     for (const key of [
       ...TABS.flatMap((t) => t.item ?? []),

@@ -487,6 +487,16 @@ apps/web/art/tu-ve/
 - tu-ve/cong-phap/xuyen-van-quyet.png
 - tu-ve/cong-phap/yen-hoa-quyet.png
 - tu-ve/cuu-vi-ho.png
+- tu-ve/dong-phu/dan-tu.png
+- tu-ve/dong-phu/hoa-phap-tu.png
+- tu-ve/dong-phu/kiem-tu.png
+- tu-ve/dong-phu/loi-tu.png
+- tu-ve/dong-phu/ma-tu.png
+- tu-ve/dong-phu/ngu-thu-su.png
+- tu-ve/dong-phu/phat-tu.png
+- tu-ve/dong-phu/phu-tu.png
+- tu-ve/dong-phu/the-tu.png
+- tu-ve/dong-phu/tran-tu.png
 - tu-ve/hoi-huyet-dan.png
 - tu-ve/icon-nho/dao-qua.png
 - tu-ve/icon-nho/he-hoa.png
