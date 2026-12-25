@@ -35,11 +35,11 @@ import { Card } from "../components/ui/Card.tsx";
 import { GearDoll, SlotFace } from "../components/ui/GearDoll.tsx";
 import { ElementTag, elementOf } from "../components/ui/Affinity.tsx";
 import {
-  ElementGearNote,
+  GearSetButton,
   GearSetModal,
-  GearSetPanel,
   setColor,
   SetSteps,
+  WornSetsModal,
 } from "../components/ui/GearSets.tsx";
 import { ItemCell, ItemFace, WearerBadge } from "../components/ui/ItemCell.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
@@ -86,11 +86,14 @@ export function HanhTrangPage() {
   const { items, error, load } = useInventory();
   const characterId = useSelectedCharacter(player);
   const [params, setParams] = useSearchParams();
-  const slot = GEAR_SLOTS.find((s) => s.id === params.get("slot"))?.id ?? "";
-  const setSlot = (s: GearSlot | "") => setParams(s ? { slot: s } : {}, { replace: true });
+  // Màn Tu sĩ mở thẳng một món (?mon=) hoặc một ô trống (?slot=).
+  const [slot, setSlot] = useState<GearSlot | null>(
+    () => GEAR_SLOTS.find((s) => s.id === params.get("slot"))?.id ?? null,
+  );
   const [q, setQ] = useState<QualityId | "">("");
   const [sort, setSort] = useState<SortKey>("quality");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => params.get("mon"));
+  const [setsOpen, setSetsOpen] = useState(false);
   const [setId, setSetId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [view, setView] = useState<"gear" | "pills" | "herbs" | "furnaces">("gear");
@@ -123,9 +126,7 @@ export function HanhTrangPage() {
   const power = (i: ItemView) => powers?.of.get(i.id) ?? 0;
   const bag = (items ?? [])
     // Đồ tu sĩ này đang mặc đã nằm ở hình nhân, nên túi chỉ còn đồ chưa mặc; đồ của tu sĩ khác xếp cuối.
-    .filter(
-      (i) => i.equippedBy !== characterId && (!slot || i.slot === slot) && (!q || i.quality === q),
-    )
+    .filter((i) => i.equippedBy !== characterId && (!q || i.quality === q))
     .sort(
       (a, b) =>
         Number(a.equippedBy !== null) - Number(b.equippedBy !== null) ||
@@ -138,6 +139,23 @@ export function HanhTrangPage() {
     !i.equippedBy && (power(i) > (powers?.now ?? Infinity) || picks.includes(i));
   const betterSlots = new Set((items ?? []).filter(betterThanNow).map((i) => i.slot));
   const open = items?.find((i) => i.id === openId) ?? null;
+  /** Đồ mặc được vào một ô, món mạnh nhất trước; đồ của tu sĩ khác xếp cuối. */
+  const choices = (s: GearSlot) =>
+    (items ?? [])
+      .filter((i) => i.slot === s && i.equippedBy !== characterId)
+      .sort(
+        (a, b) =>
+          Number(a.equippedBy !== null) - Number(b.equippedBy !== null) || power(b) - power(a),
+      );
+  /** Đóng bảng thì bỏ luôn phần ?mon=, ?slot= để tải lại trang không mở lại. */
+  const clearLink = () => {
+    if (params.size > 0) setParams({}, { replace: true });
+  };
+  const pickSlot = (s: GearSlot) => {
+    const item = worn.find((i) => i.slot === s);
+    if (item) setOpenId(item.id);
+    else setSlot(s);
+  };
 
   const equipBest = () => {
     if (picks.length === 0) {
@@ -193,12 +211,7 @@ export function HanhTrangPage() {
       ) : (
         <>
           <CharacterTabs player={player} selected={characterId} />
-          <GearDoll
-            worn={worn}
-            selected={slot}
-            better={betterSlots}
-            onPick={(s) => setSlot(slot === s ? "" : s)}
-          >
+          <GearDoll worn={worn} better={betterSlots} onPick={pickSlot}>
             <div>
               <h2 className="m-0 text-2xl font-normal leading-none text-gold">
                 {GAME_DATA.characters.find((c) => c.id === characterId)?.name}
@@ -208,6 +221,7 @@ export function HanhTrangPage() {
               </p>
             </div>
             <CharacterIcon character={characterId} zoom={3} />
+            <GearSetButton worn={worn} onClick={() => setSetsOpen(true)} />
             <div className="flex w-full flex-col gap-1.5">
               <p className="m-0 text-lg leading-none text-gold">
                 Lực chiến
@@ -230,20 +244,6 @@ export function HanhTrangPage() {
             </p>
           ) : null}
           {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
-          {items ? (
-            <>
-              <GearSetPanel items={items} characterId={characterId} onOpen={setSetId} />
-              <ElementGearNote worn={worn} characterId={characterId} />
-            </>
-          ) : null}
-          {slot ? (
-            <SlotBar
-              slot={slot}
-              item={worn.find((i) => i.slot === slot)}
-              onOpen={setOpenId}
-              onAll={() => setSlot("")}
-            />
-          ) : null}
           <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-1.5">
             <Select<QualityId | "">
               label="Lọc theo phẩm"
@@ -269,7 +269,7 @@ export function HanhTrangPage() {
             </Button>
           </div>
           <h2 className="m-0 text-lg font-normal leading-none text-muted">
-            Trong túi{slot ? ` · ${slotName(slot)}` : ""}: {bag.length} món
+            Trong túi: {bag.length} món
           </h2>
           {items === null ? (
             error ? null : (
@@ -297,7 +297,27 @@ export function HanhTrangPage() {
         </>
       )}
 
-      {setId && !open ? (
+      {slot && items && !open ? (
+        <SlotPicker
+          slot={slot}
+          items={choices(slot)}
+          better={betterThanNow}
+          onItem={setOpenId}
+          onClose={() => {
+            setSlot(null);
+            clearLink();
+          }}
+        />
+      ) : null}
+      {setsOpen && !setId && !open && !slot ? (
+        <WornSetsModal
+          items={items ?? []}
+          characterId={characterId}
+          onOpen={setSetId}
+          onClose={() => setSetsOpen(false)}
+        />
+      ) : null}
+      {setId && !open && !slot ? (
         <GearSetModal
           setId={setId}
           items={items ?? []}
@@ -314,7 +334,17 @@ export function HanhTrangPage() {
           player={player}
           characterId={characterId}
           worn={worn}
-          onClose={() => setOpenId(null)}
+          spares={choices(open.slot).filter((i) => !i.equippedBy).length}
+          onSwap={() => {
+            setSlot(open.slot);
+            setOpenId(null);
+          }}
+          onClose={() => {
+            setOpenId(null);
+            // Mặc xong thì về thẳng hành trang; chỉ xem thử thì quay lại danh sách chọn món.
+            if (open.equippedBy === characterId) setSlot(null);
+            clearLink();
+          }}
         />
       ) : null}
       <BulkSalvage open={bulkOpen} items={items ?? []} onClose={() => setBulkOpen(false)} />
@@ -346,45 +376,40 @@ function CharacterTabs({ player, selected }: { player: Player; selected: string 
   );
 }
 
-/** Ô đang chọn ở hình nhân: món đang mặc và nút mở chi tiết, hoặc báo trống. */
-function SlotBar({
+/** Chọn món cho một ô: mọi món cùng loại trong túi, bấm vào để so với đồ đang mặc. */
+function SlotPicker({
   slot,
-  item,
-  onOpen,
-  onAll,
+  items,
+  better,
+  onItem,
+  onClose,
 }: {
   slot: GearSlot;
-  item: ItemView | undefined;
-  onOpen: (id: string) => void;
-  onAll: () => void;
+  items: readonly ItemView[];
+  better: (item: ItemView) => boolean;
+  onItem: (id: string) => void;
+  onClose: () => void;
 }) {
   return (
-    <section
-      aria-label={`Ô ${slotName(slot)}`}
-      className="px-frame flex items-center gap-2 bg-panel p-2 [--px-c:var(--color-gold)]"
-    >
-      <span className="w-12 shrink-0">
-        <SlotFace slot={slot} item={item} />
-      </span>
-      <p className="m-0 min-w-0 flex-1 text-lg leading-tight">
-        <span className="block text-base leading-none text-muted">
-          {item ? "Đang mặc" : slotName(slot)}
-        </span>
-        <span style={{ color: item ? quality(item.quality)?.color : undefined }}>
-          {item
-            ? `${template(item.templateId)?.name ?? item.templateId}${item.enhanceLevel ? ` +${item.enhanceLevel}` : ""}`
-            : "Chưa mặc gì, chọn một món dưới đây"}
-        </span>
-      </p>
-      {item ? (
-        <Button className="px-2 text-lg" onClick={() => onOpen(item.id)}>
-          Chi tiết
-        </Button>
-      ) : null}
-      <Button className="px-2 text-lg" onClick={onAll}>
-        Tất cả
-      </Button>
-    </section>
+    <Modal open title={`Chọn ${slotName(slot).toLowerCase()}`} onClose={onClose}>
+      {items.length === 0 ? (
+        <p className="m-0 text-lg leading-tight text-muted">
+          Trong túi chưa có món nào cho ô này. Hạ tinh anh, boss hoặc mở rương để có đồ.
+        </p>
+      ) : (
+        <div className="grid grid-cols-5 gap-2">
+          {items.map((it) => (
+            <ItemCell
+              key={it.id}
+              item={it}
+              large
+              better={better(it)}
+              onClick={() => onItem(it.id)}
+            />
+          ))}
+        </div>
+      )}
+    </Modal>
   );
 }
 
@@ -393,12 +418,17 @@ function ItemDetail({
   player,
   characterId,
   worn,
+  spares,
+  onSwap,
   onClose,
 }: {
   item: ItemView;
   player: Player;
   characterId: string;
   worn: readonly ItemView[];
+  /** Số món khác trong túi mặc được vào ô này. */
+  spares: number;
+  onSwap: () => void;
   onClose: () => void;
 }) {
   const { act } = useGame();
@@ -422,9 +452,9 @@ function ItemDetail({
   const maxed = item.enhanceLevel >= MAX_ENHANCE;
   const mult = 1 + ENHANCE_MAIN_PER_LEVEL * item.enhanceLevel;
 
-  // Chỉ số cả người trước và sau: mặc món này, hoặc tháo nếu đang mặc.
+  // Chỉ số cả người trước và sau khi mặc món này; món đang mặc thì không so sánh.
   const now = characterSheet(player, characterId, worn, GAME_DATA);
-  const after = mine ? worn.filter((g) => g.id !== item.id) : gearWith(worn, item);
+  const after = gearWith(worn, item);
   const next = characterSheet(player, characterId, after, GAME_DATA);
   const set = setOf(item.templateId, GAME_DATA);
   const setCount = wornSets(worn, GAME_DATA).find((x) => x.set === set)?.count ?? 0;
@@ -541,39 +571,41 @@ function ItemDetail({
           </div>
         )}
 
-        <section className="px-inset p-2">
-          <h3 className="m-0 flex justify-between text-xl font-normal text-gold">
-            <span>{mine ? "Lực chiến nếu tháo" : `Lực chiến ${who} nếu mặc`}</span>
-            <span>
-              {now.power.toLocaleString("vi-VN")} → {next.power.toLocaleString("vi-VN")}
-            </span>
-          </h3>
-          {gained.map((x) => (
-            <p key={`+${x.set.id}${x.need}`} className="m-0 leading-tight text-jade">
-              Có hiệu ứng {x.need} món bộ {x.set.name}
-            </p>
-          ))}
-          {lost.map((x) => (
-            <p key={`-${x.set.id}${x.need}`} className="m-0 leading-tight text-[#ff8f85]">
-              Mất hiệu ứng {x.need} món bộ {x.set.name}
-            </p>
-          ))}
-          {changed.map((s) => {
-            const up = next.values[s] > now.values[s];
-            return (
-              <p key={s} className="m-0 flex items-center gap-2 leading-7">
-                <SmallIcon icon={SHEET_STAT_INFO[s].icon} />
-                <span className="flex-1 text-muted">{SHEET_STAT_INFO[s].name}</span>
-                <span>
-                  <span className="text-muted">{fmtSheet(s, now.values[s])} → </span>
-                  <span className={up ? "text-jade" : "text-[#ff8f85]"}>
-                    {fmtSheet(s, next.values[s])}
-                  </span>
-                </span>
+        {mine ? null : (
+          <section className="px-inset p-2">
+            <h3 className="m-0 flex justify-between text-xl font-normal text-gold">
+              <span>Lực chiến nếu mặc</span>
+              <span>
+                {now.power.toLocaleString("vi-VN")} → {next.power.toLocaleString("vi-VN")}
+              </span>
+            </h3>
+            {gained.map((x) => (
+              <p key={`+${x.set.id}${x.need}`} className="m-0 leading-tight text-jade">
+                Có hiệu ứng {x.need} món bộ {x.set.name}
               </p>
-            );
-          })}
-        </section>
+            ))}
+            {lost.map((x) => (
+              <p key={`-${x.set.id}${x.need}`} className="m-0 leading-tight text-[#ff8f85]">
+                Mất hiệu ứng {x.need} món bộ {x.set.name}
+              </p>
+            ))}
+            {changed.map((s) => {
+              const up = next.values[s] > now.values[s];
+              return (
+                <p key={s} className="m-0 flex items-center gap-2 leading-7">
+                  <SmallIcon icon={SHEET_STAT_INFO[s].icon} />
+                  <span className="flex-1 text-muted">{SHEET_STAT_INFO[s].name}</span>
+                  <span>
+                    <span className="text-muted">{fmtSheet(s, now.values[s])} → </span>
+                    <span className={up ? "text-jade" : "text-[#ff8f85]"}>
+                      {fmtSheet(s, next.values[s])}
+                    </span>
+                  </span>
+                </p>
+              );
+            })}
+          </section>
+        )}
 
         {msg ? (
           <p role="status" className="m-0 text-gold">
@@ -581,23 +613,35 @@ function ItemDetail({
           </p>
         ) : null}
 
-        <Button
-          variant={mine ? "secondary" : "primary"}
-          className="min-h-13 text-2xl"
-          disabled={busy || otherWearer !== null}
-          onClick={() =>
-            run(async () => {
-              if (mine) {
-                await act(`/characters/${characterId}/unequip`, { slot: item.slot }, BAG);
-                return "Đã tháo.";
-              }
-              await act(`/characters/${characterId}/equip`, { itemId: item.id }, BAG);
-              return "Đã mặc.";
-            })
-          }
-        >
-          {mine ? "Tháo" : `Mặc cho ${who}`}
-        </Button>
+        <div className="flex gap-2">
+          {mine && spares > 0 ? (
+            <Button
+              variant="primary"
+              className="min-h-13 flex-1 text-2xl"
+              disabled={busy}
+              onClick={onSwap}
+            >
+              Đổi món ({spares})
+            </Button>
+          ) : null}
+          <Button
+            variant={mine ? "secondary" : "primary"}
+            className="min-h-13 flex-1 text-2xl"
+            disabled={busy || otherWearer !== null}
+            onClick={() =>
+              run(async () => {
+                if (mine) {
+                  await act(`/characters/${characterId}/unequip`, { slot: item.slot }, BAG);
+                  return "Đã tháo.";
+                }
+                await act(`/characters/${characterId}/equip`, { itemId: item.id }, BAG);
+                return "Đã mặc.";
+              })
+            }
+          >
+            {mine ? "Tháo" : `Mặc cho ${who}`}
+          </Button>
+        </div>
         <div className="grid grid-cols-3 gap-2">
           <Button
             variant="gold"

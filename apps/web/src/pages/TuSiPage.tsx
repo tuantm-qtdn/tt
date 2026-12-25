@@ -166,8 +166,8 @@ function Unlocked({
           <button
             key={s.id}
             type="button"
-            onClick={() => void navigate(`/hanh-trang?slot=${s.id}`)}
-            aria-label={`${s.name}: ${it ? "đang mặc" : "trống"}, mở túi đồ`}
+            onClick={() => void navigate(`/hanh-trang?${it ? `mon=${it.id}` : `slot=${s.id}`}`)}
+            aria-label={`${s.name}: ${it ? "đang mặc, xem chi tiết" : "trống, chọn món"}`}
             className="w-12"
           >
             <SlotFace slot={s.id} item={it} />
