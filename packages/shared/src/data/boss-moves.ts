@@ -41,6 +41,12 @@ export const BOSS_MOVES: Readonly<Record<BossMoveId, BossMoveInfo>> = {
   "loc-cat": { name: "Lốc cát", hint: "tránh các cơn lốc chạy khắp sân" },
   "hut-loi": { name: "Hỗn Độn hấp", hint: "chạy ngược hướng hút trước khi nổ" },
   "muon-chieu": { name: "Vạn pháp quy nhất", hint: "mượn tuyệt chiêu của một boss khác" },
+  "nhat-thuc": { name: "Nhật thực", hint: "chạy vào sát boss, cả vòng ngoài đều cháy" },
+  "luc-duc": { name: "Lục Dực quang luân", hint: "chạy theo chiều quay, đứng giữa hai tia" },
+  "phi-luan": { name: "Phi luân liên hoàn", hint: "né ngang từng bánh răng bay tới" },
+  "ep-tuong": { name: "Thiết bích giáp công", hint: "chui qua khe của hai bức tường đang ép lại" },
+  "xuc-tu": { name: "Xúc tu quật", hint: "chạy liên tục, đừng đứng trên vệt đỏ" },
+  "hai-ba": { name: "Tam trùng hải ba", hint: "lách qua khe hở của từng vòng sóng" },
 };
 
 /** Đòn từ pha 2 và tuyệt chiêu pha 3 của boss giới 2 trở đi, theo thứ tự giới (giới 1 ở bosses.ts). */
@@ -56,7 +62,10 @@ export const BOSS_SPECIALS: Readonly<Record<string, readonly [BossMoveId, BossMo
   "u-minh-quy-hau": ["sau-lung", "phan-than"],
   "vu-giao": ["lan-suong", "quat-duoi"],
   "phuong-hoang": ["long-lua", "niet-ban"],
+  "luc-duc-quang-ton": ["nhat-thuc", "luc-duc"],
   "kim-long": ["kim-quang", "cuu-loi"],
   "nhan-su": ["sat-hong", "loc-cat"],
+  "ngan-long": ["phi-luan", "ep-tuong"],
+  "quy-khu-hai-ma": ["xuc-tu", "hai-ba"],
   "hon-don-ma-than": ["hut-loi", "muon-chieu"],
 };

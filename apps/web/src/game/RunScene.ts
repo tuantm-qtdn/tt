@@ -121,6 +121,7 @@ const MECHANIC_FX: Readonly<Partial<Record<ZoneMechanic["kind"], string>>> = {
   soulPillar: "hon-day",
   lightning: "lightning-strike",
   tribulation: "lightning-strike",
+  breath: "bubbles",
 };
 /** Hiệu ứng của đạo chủng (sim/dao-seeds.ts), chỉ nạp khi trận có đạo chủng đó. */
 const SEED_FX: Readonly<Partial<Record<GameData["daoSeeds"][number]["effect"]["kind"], string>>> = {
@@ -220,6 +221,8 @@ export class RunScene extends Phaser.Scene {
   private fxOrigin = new Map<string, readonly [number, number]>();
   /** Linh đăng, trụ chiêu hồn, kiếm của kiếm trận. */
   private mechSprites: Phaser.GameObjects.Image[] = [];
+  /** Vòng hơi thở (Quy Khư Thâm Uyên): vẽ trên bầy yêu thú để lúc bị vây vẫn thấy. */
+  private airRing: Phaser.GameObjects.Graphics | null = null;
   private fog: Phaser.GameObjects.Image | null = null;
   private riftSprites: Phaser.GameObjects.Sprite[] = [];
   private fxKeyByIndex: readonly string[] = FX_MANIFEST.map((f) => f.key);
@@ -1034,7 +1037,8 @@ export class RunScene extends Phaser.Scene {
       drawFog(this);
       this.fog = this.add.image(0, 0, "fog").setDepth(FOG_DEPTH);
       for (let k = 0; k < hz.poolCount; k++) add("linh-dang", FOG_DEPTH + 1);
-    } else if (mech?.kind === "soulPillar") add("tru-chieu-hon", 7);
+    } else if (mech?.kind === "breath") this.airRing = this.add.graphics().setDepth(25);
+    else if (mech?.kind === "soulPillar") add("tru-chieu-hon", 7);
     else if (mech?.kind === "swordLanes")
       for (let k = 0; k < mech.lanes * LANE_SWORDS; k++) add("proj-sword", 24);
   }
@@ -1222,6 +1226,137 @@ export class RunScene extends Phaser.Scene {
         }
         g.fillStyle(0x05030a, 0.95 * fade).fillCircle(x, y, mech.core);
         g.lineStyle(3, 0xf0abfc, 0.9 * fade).strokeCircle(x, y, mech.core);
+        break;
+      }
+      case "sunWheel": {
+        if (hz.spotLeft <= 0) break;
+        const warn = hz.spotLeft > mech.lifeSec;
+        const p = warn ? 1 - (hz.spotLeft - mech.lifeSec) / mech.warnSec : 1;
+        const fade = Math.min(1, hz.spotLeft * 2);
+        for (let k = 0; k < mech.arms; k++) {
+          const a = hz.wheelAngle + (k / mech.arms) * Math.PI * 2;
+          const cos = Math.cos(a);
+          const sin = Math.sin(a);
+          const beam = (half: number, color: number, alpha: number) =>
+            g
+              .fillStyle(color, alpha * fade)
+              .fillPoints(
+                [
+                  new Phaser.Math.Vector2(x - sin * half, y + cos * half),
+                  new Phaser.Math.Vector2(
+                    x + cos * mech.reach - sin * half,
+                    y + sin * mech.reach + cos * half,
+                  ),
+                  new Phaser.Math.Vector2(
+                    x + cos * mech.reach + sin * half,
+                    y + sin * mech.reach - cos * half,
+                  ),
+                  new Phaser.Math.Vector2(x + sin * half, y - cos * half),
+                ],
+                true,
+              );
+          if (warn) beam(mech.width / 2, 0xf87171, 0.12 + 0.25 * p);
+          else {
+            beam(mech.width / 2 + 5, 0xf59e0b, 0.25);
+            beam(mech.width / 2, 0xfde047, 0.55);
+            beam(mech.width / 6, 0xffffff, 0.85);
+          }
+        }
+        // Mũi tên cong quanh trụ cho biết chiều quay.
+        const turn = hz.wheelDir * w.t * 2;
+        g.lineStyle(3, 0xfef3c7, 0.9 * fade);
+        for (let k = 0; k < 2; k++) {
+          const a = turn + k * Math.PI;
+          g.beginPath();
+          g.arc(x, y, 34, a, a + hz.wheelDir * 1.6, hz.wheelDir < 0);
+          g.strokePath();
+          const tip = a + hz.wheelDir * 1.6;
+          const [tx, ty] = [x + Math.cos(tip) * 34, y + Math.sin(tip) * 34];
+          const ahead = tip + (hz.wheelDir * Math.PI) / 2;
+          g.fillStyle(0xfef3c7, 0.9 * fade).fillTriangle(
+            tx + Math.cos(ahead) * 11,
+            ty + Math.sin(ahead) * 11,
+            tx + Math.cos(tip) * 7,
+            ty + Math.sin(tip) * 7,
+            tx - Math.cos(tip) * 7,
+            ty - Math.sin(tip) * 7,
+          );
+        }
+        g.fillStyle(0xfde047, 0.5 * p * fade).fillCircle(x, y, 22);
+        g.fillStyle(0xffffff, 0.95 * p * fade).fillCircle(x, y, 13);
+        break;
+      }
+      case "gears":
+        for (let k = 0; k < hz.poolCount; k++) {
+          if ((hz.poolLife[k] ?? 0) <= 0) continue;
+          const gx = hz.poolX[k] ?? 0;
+          const gy = hz.poolY[k] ?? 0;
+          const a = hz.gearAngle[k] ?? 0;
+          const cos = Math.cos(a);
+          const sin = Math.sin(a);
+          const r = mech.radius;
+          const left = (hz.poolLife[k] ?? 0) * mech.speed;
+          const at = (along: number, across: number) =>
+            new Phaser.Math.Vector2(
+              gx + cos * along - sin * across,
+              gy + sin * along + cos * across,
+            );
+          const p = 1 - Math.max(0, hz.gearWarn) / mech.delay;
+          const track = [at(0, -r), at(left, -r), at(left, r), at(0, r)];
+          g.fillStyle(0xf87171, hz.gearWarn > 0 ? 0.08 + 0.2 * p : 0.12).fillPoints(track, true);
+          g.lineStyle(1, 0xf87171, 0.7).strokePoints(track, true);
+          // Mũi tên trên đường lăn chỉ chiều chạy.
+          g.lineStyle(3, 0xfca5a5, 0.7);
+          for (let s = 60 + ((w.t * 90) % 120); s < left; s += 120)
+            g.strokePoints([at(s - 9, -11), at(s, 0), at(s - 9, 11)]);
+          if (hz.gearWarn > 0) continue;
+          const spin = (w.t * mech.speed) / r;
+          g.fillStyle(0x64748b, 1);
+          for (let t = 0; t < 8; t++) {
+            const b = spin + (t / 8) * Math.PI * 2;
+            const tooth = (d: number, off: number) =>
+              new Phaser.Math.Vector2(gx + Math.cos(b + off) * d, gy + Math.sin(b + off) * d);
+            g.fillPoints(
+              [tooth(r * 0.75, -0.24), tooth(r, -0.13), tooth(r, 0.13), tooth(r * 0.75, 0.24)],
+              true,
+            );
+          }
+          g.fillCircle(gx, gy, r * 0.8);
+          g.fillStyle(0x94a3b8, 1).fillCircle(gx, gy, r * 0.62);
+          g.fillStyle(0x475569, 1);
+          for (let t = 0; t < 4; t++) {
+            const b = spin + (t / 4) * Math.PI * 2;
+            g.fillCircle(gx + Math.cos(b) * r * 0.38, gy + Math.sin(b) * r * 0.38, r * 0.13);
+          }
+          g.fillStyle(0xfbbf24, 1).fillCircle(gx, gy, r * 0.15);
+        }
+        break;
+      case "breath": {
+        const share = hz.air / mech.maxSec;
+        let near = Infinity;
+        let [nx, ny] = [0, 0];
+        for (let k = 0; k < hz.poolCount; k++) {
+          if ((hz.poolLife[k] ?? 0) <= 0) continue;
+          const bx = hz.poolX[k] ?? 0;
+          const by = (hz.poolY[k] ?? 0) + Math.sin(w.t * 2.5 + k * 2) * 3;
+          const r = mech.bubbleRadius;
+          g.fillStyle(0xbae6fd, 0.35).fillCircle(bx, by, r);
+          g.lineStyle(2, 0xe0f2fe, 0.95).strokeCircle(bx, by, r);
+          g.fillStyle(0xffffff, 0.9).fillCircle(bx - r * 0.35, by - r * 0.4, r * 0.2);
+          const d = Math.hypot(bx - w.px, by - w.py);
+          if (d < near) [near, nx, ny] = [d, bx, by];
+        }
+        // Vòng hơi thở quanh tu sĩ, đỏ dần khi sắp cạn.
+        const a = this.airRing?.clear();
+        if (!a) break;
+        const color = share > 0.5 ? 0x7dd3fc : share > 0.25 ? 0xfacc15 : 0xef4444;
+        a.lineStyle(4, 0x0e1014, 0.6).strokeCircle(w.px, w.py, 24);
+        if (share > 0) {
+          a.lineStyle(3, color, 0.95).beginPath();
+          a.arc(w.px, w.py, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * share);
+          a.strokePath();
+        } else a.lineStyle(3, color, 0.5 + 0.5 * Math.sin(w.t * 12)).strokeCircle(w.px, w.py, 24);
+        if (share < 0.5 && near < Infinity) this.pointTo(a, nx, ny, 0xbae6fd);
         break;
       }
     }

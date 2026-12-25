@@ -532,6 +532,136 @@ export const ZONE_SPRITES: readonly SpriteEntry[] = [
     hue: 215,
     saturation: 0.6,
   }),
+
+  // Giới nhánh: Thiên Quang Thánh Điện
+  {
+    ...monster("quang-tinh", "Quang tinh", "nonliving/fulminant_prism1"),
+    recolor: { hue: 48, saturation: 0.9, light: 1.1 },
+  },
+  monster("quang-luan", "Quang luân", "holy/ophan"),
+  {
+    ...monster("thanh-ve", "Thánh vệ", "holy/angel"),
+    recolor: { hue: 205, saturation: 0.35, light: 1.05 },
+  },
+  monster("su-thuu", "Sư thứu", "griffon"),
+  monster("song-dien-dong", "Song diện thiên đồng", "holy/cherub"),
+  elite(
+    "kim-duc-tuong",
+    "Kim Dực Thiên Tướng",
+    "holy/daeva",
+    { hue: 48, saturation: 0.85, light: 1.1 },
+    "#fde047",
+  ),
+  elite(
+    "than-nguu",
+    "Thánh Quang Thần Ngưu",
+    "holy/apis",
+    { hue: 44, saturation: 0.75, light: 2.6 },
+    "#fef3c7",
+  ),
+  boss("luc-duc-quang-ton", "Lục Dực Quang Tôn", "holy/seraph"),
+  tree("prop-quang-cay", "Cây kim quang", "tree1_yellow", { hue: 46, saturation: 0.6, light: 1.1 }),
+  plant("prop-quang-bui", "Bụi quang thảo", "mon/fungi_plants/bush2", {
+    hue: 50,
+    saturation: 0.5,
+    light: 1.3,
+  }),
+  stone("prop-quang-tuong", "Tượng thiên sứ", "dngn/statues/statue_angel", {
+    hue: 42,
+    saturation: 0.3,
+    light: 1.15,
+  }),
+  stone("prop-quang-dan", "Quang đàn", "dngn/altars/shining_one"),
+  stone("prop-quang-lu", "Lư trắng", "dngn/altars/elyvilon"),
+  stone("prop-quang-tru", "Cột thánh điện", "dngn/statues/crumbled_column_3"),
+
+  // Giới nhánh: Thiên Cơ Khôi Thành
+  monster("phi-nhan", "Phi nhận", "nonliving/twister1"),
+  {
+    ...monster("co-quan-mau", "Cơ quan mâu", "nonliving/spectral_spear"),
+    recolor: { hue: 35, saturation: 0.6, light: 1.1 },
+  },
+  monster("thiet-ve", "Thiết vệ", "vault_guard"),
+  monster("co-quan-khoi", "Cơ quan khôi", "nonliving/spellforged_servitor"),
+  monster("tu-thiet-khoi", "Tú thiết khôi", "nonliving/iron_elemental"),
+  elite(
+    "thien-co-thong-linh",
+    "Thiên Cơ Thống Lĩnh",
+    "vault_warden",
+    { hue: 200, saturation: 0.55, light: 1.1 },
+    "#7dd3fc",
+  ),
+  elite(
+    "huyen-thiet-cu-than",
+    "Huyền Thiết Cự Thần",
+    "unique/iron_giant",
+    { hue: 30, saturation: 0.45 },
+    "#fb923c",
+  ),
+  boss("ngan-long", "Bách Luyện Ngân Long", "dragons/quicksilver_dragon"),
+  stone("prop-co-tuong", "Tượng thiết khôi", "dngn/statues/statue_iron_golem"),
+  stone("prop-co-may", "Lò cơ quan", "dngn/vaults/machine_tukima"),
+  stone("prop-co-dan", "Đàn rèn kiếm", "dngn/altars/okawaru"),
+  stone("prop-co-tru", "Trụ thép", "dngn/statues/crumbled_column_3", {
+    hue: 205,
+    saturation: 0.2,
+    light: 0.75,
+  }),
+  plant("prop-co-gai", "Dây thép gai", "mon/fungi_plants/briar_patch", {
+    hue: 205,
+    saturation: 0.15,
+    light: 1.1,
+  }),
+
+  // Giới nhánh: Quy Khư Thâm Uyên
+  monster("hai-mau", "Hải mẫu", "animals/jellyfish"),
+  monster("xich-lan-ngu", "Xích lân ngư", "animals/giant_goldfish"),
+  monster("giao-nhan", "Giao nhân", "merfolk_impaler_water"),
+  monster("hung-sa", "Hung sa", "aquatic/shark"),
+  monster("huyen-quy", "Huyền quy", "animals/alligator_snapping_turtle"),
+  elite(
+    "giao-nu-vuong",
+    "Giao Nhân Nữ Vương",
+    "unique/ilsuiw_water",
+    { hue: 300, saturation: 0.55, light: 1.1 },
+    "#f472b6",
+  ),
+  elite(
+    "loi-man-vuong",
+    "Thâm Uyên Man Vương",
+    "aquatic/electric_eel",
+    { hue: 170, saturation: 0.7, light: 1.3 },
+    "#5eead4",
+  ),
+  {
+    ...boss("quy-khu-hai-ma", "Quy Khư Hải Ma", "aquatic/kraken_head"),
+    recolor: { hue: 215, saturation: 0.5, light: 0.95 },
+  },
+  plant("prop-khu-san-ho", "San hô đỏ", "mon/fungi_plants/bush3", {
+    hue: 350,
+    saturation: 0.65,
+    light: 1.2,
+  }),
+  plant("prop-khu-tao", "Tảo biển", "mon/fungi_plants/plant_demonic", {
+    hue: 150,
+    saturation: 0.6,
+    light: 0.9,
+  }),
+  stone("prop-khu-tuong", "Tượng giao nhân", "dngn/statues/statue_mermaid", {
+    hue: 185,
+    saturation: 0.3,
+    light: 0.9,
+  }),
+  stone("prop-khu-oc", "Tượng ốc", "dngn/statues/statue_snail", {
+    hue: 25,
+    saturation: 0.35,
+    light: 0.95,
+  }),
+  stone("prop-khu-tru", "Trụ thủy cung", "dngn/statues/crumbled_column_1", {
+    hue: 190,
+    saturation: 0.35,
+    light: 0.8,
+  }),
 ];
 
 const tiles = (file: string, from: number, to: number): string[] =>
@@ -680,5 +810,43 @@ export const ZONE_GROUNDS: readonly GroundEntry[] = [
     light: 0.42,
     ambience: "stars",
     props: props("hon-tuong", "hon-song", "hon-tinh", "hon-tua", "hon-tua", "hon-tua"),
+  },
+  {
+    zoneId: "thien-quang-dien",
+    tiles: tiles("limestone", 0, 9),
+    light: 0.6,
+    ambience: "motes",
+    props: props(
+      "quang-cay",
+      "quang-bui",
+      "quang-bui",
+      "quang-tuong",
+      "quang-dan",
+      "quang-lu",
+      "quang-tru",
+      "quang-tru",
+    ),
+  },
+  {
+    zoneId: "thien-co-thanh",
+    tiles: tiles("mesh", 0, 3),
+    light: 1.9,
+    ambience: "embers",
+    props: props("co-tuong", "co-may", "co-dan", "co-tru", "co-tru", "co-gai", "co-gai"),
+  },
+  {
+    zoneId: "quy-khu-tham-uyen",
+    tiles: tiles("shoals_deep_water", 0, 11),
+    light: 0.75,
+    ambience: "bubbles",
+    props: props(
+      "khu-san-ho",
+      "khu-san-ho",
+      "khu-tao",
+      "khu-tao",
+      "khu-tuong",
+      "khu-oc",
+      "khu-tru",
+    ),
   },
 ];

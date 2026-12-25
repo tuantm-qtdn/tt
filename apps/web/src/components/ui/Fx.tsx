@@ -158,6 +158,9 @@ export const ZONE_WEATHER: Readonly<Record<string, string>> = {
   "thien-kiep-dai": "clouds",
   "thai-co-sa-mac": "god-rays",
   "hon-don-hai": "aurora",
+  "thien-quang-dien": "god-rays",
+  "thien-co-thanh": "clouds",
+  "quy-khu-tham-uyen": "rain",
 };
 
 /** Cảnh trời ở Động phủ theo giờ trên máy. */

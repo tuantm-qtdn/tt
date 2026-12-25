@@ -2,7 +2,7 @@ import type { GearSet } from "./schema.ts";
 
 /**
  * Năm bộ trang bị, mỗi bộ bốn món (mẫu có `set` trong equipment.ts). Mỗi giới rơi đúng một bộ và mỗi
- * bộ rơi ở ba giới, có ít nhất một giới cuối game. Bốn ô của bộ này thường không trùng hết ô của bộ
+ * bộ rơi ở ba hoặc bốn giới, có ít nhất một giới cuối game. Bốn ô của bộ này thường không trùng hết ô của bộ
  * khác, nên mặc được hai bộ đủ 4 món (Thanh Ngọc với Huyền Băng, Huyết Viêm với Tử Lôi), hoặc 4 + 2 + 2.
  */
 export const GEAR_SETS: readonly GearSet[] = [
@@ -11,7 +11,7 @@ export const GEAR_SETS: readonly GearSet[] = [
     name: "Thanh Ngọc",
     short: "Ngọc",
     element: "moc",
-    zones: ["thanh-van-son", "van-doc-trach", "thai-hu-me-lam"],
+    zones: ["thanh-van-son", "van-doc-trach", "thai-hu-me-lam", "thien-co-thanh"],
     two: { hp: 10 },
     four: { when: { on: "every", sec: 10 }, acts: [{ do: "heal", pct: 5 }], fx: "healing-bloom" },
   },
@@ -20,7 +20,7 @@ export const GEAR_SETS: readonly GearSet[] = [
     name: "Huyết Viêm",
     short: "Viêm",
     element: "hoa",
-    zones: ["hoa-diem-son", "huyet-hai", "phan-thien-co-tran"],
+    zones: ["hoa-diem-son", "huyet-hai", "phan-thien-co-tran", "quy-khu-tham-uyen"],
     two: { atk: 8 },
     four: {
       when: { on: "kills", count: 60 },
@@ -52,7 +52,7 @@ export const GEAR_SETS: readonly GearSet[] = [
     name: "Long Lân",
     short: "Long",
     element: "tho",
-    zones: ["co-chien-truong", "van-kiem-trung", "thai-co-sa-mac"],
+    zones: ["co-chien-truong", "van-kiem-trung", "thien-quang-dien", "thai-co-sa-mac"],
     two: { hp: 5, atk: 5 },
     four: {
       when: { on: "low", below: 0.5, sec: 30 },

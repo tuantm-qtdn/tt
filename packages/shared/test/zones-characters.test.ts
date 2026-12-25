@@ -21,9 +21,9 @@ describe("đủ 10 tu sĩ và các giới (T28)", () => {
       expect(meridianTree(c.id, GAME_DATA).length).toBeGreaterThanOrEqual(25);
   });
 
-  it("9 giới chính và 6 giới nhánh, mỗi giới 5 thường, 2 tinh anh, 1 boss và một cơ chế riêng", () => {
+  it("9 giới chính và 9 giới nhánh, mỗi giới 5 thường, 2 tinh anh, 1 boss và một cơ chế riêng", () => {
     expect(MAIN_ZONES).toHaveLength(9);
-    expect(ZONES).toHaveLength(15);
+    expect(ZONES).toHaveLength(18);
     // Tháp tính trọng theo giới chính, nên giới nhánh không được chen vào giữa.
     expect(ZONES.slice(0, 9)).toEqual(MAIN_ZONES);
     for (const z of ZONES.slice(1)) {
@@ -32,14 +32,14 @@ describe("đủ 10 tu sĩ và các giới (T28)", () => {
       expect(new Set(z.elites.map((e) => e.id)).size).toBe(2);
       expect(GAME_DATA.bosses.some((b) => b.id === z.boss.id)).toBe(true);
     }
-    expect(new Set(ZONES.slice(1).map((z) => z.mechanic?.kind)).size).toBe(14);
+    expect(new Set(ZONES.slice(1).map((z) => z.mechanic?.kind)).size).toBe(17);
     // Mở dần theo cảnh giới, giới cuối dài 20 phút.
     for (let i = 1; i < MAIN_ZONES.length; i++)
       expect(MAIN_ZONES[i]?.unlockRealm).toBeGreaterThan(MAIN_ZONES[i - 1]?.unlockRealm ?? -1);
     expect(MAIN_ZONES.at(-1)?.durationSec).toBe(1200);
   });
 
-  it("15 giới là một thang: bậc 1 tới 15, giới sau mở muộn hơn, trâu hơn và đánh đau hơn", () => {
+  it("18 giới là một thang: bậc 1 tới 18, giới sau mở muộn hơn, trâu hơn và đánh đau hơn", () => {
     expect(ZONE_LADDER.map((z) => z.tier)).toEqual(ZONE_LADDER.map((_, i) => i + 1));
     const boss = ZONE_LADDER.map((z) => GAME_DATA.monsters.find((x) => x.id === z.boss.id));
     for (let i = 1; i < ZONE_LADDER.length; i++) {

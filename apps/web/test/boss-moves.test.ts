@@ -45,10 +45,10 @@ const setBoss = (w: World, ratio: number) => {
 const bossRatio = (w: World) => (w.mhp[w.encounters.bossIndex] ?? 0) / w.encounters.bossMaxHp;
 
 describe("đòn riêng của boss", () => {
-  it("15 boss có 30 đòn khác nhau, đủ tên và cách né", () => {
+  it("18 boss có 36 đòn khác nhau, đủ tên và cách né", () => {
     const used = GAME_DATA.bosses.flatMap((b) => [b.special.move, b.special.ultimate]);
     expect(GAME_DATA.bosses).toHaveLength(ZONE_LADDER.length);
-    expect(new Set(used).size).toBe(30);
+    expect(new Set(used).size).toBe(36);
     expect([...used].sort()).toEqual(Object.keys(BOSS_MOVES).sort());
   });
 

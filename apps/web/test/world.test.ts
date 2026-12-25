@@ -659,6 +659,58 @@ describe("cơ chế riêng của giới (T28)", () => {
     expect(w.mhp[boss]).toBeGreaterThan(type("hon-don-ma-than").hp * 0.9);
   });
 
+  it("trụ quang: chạm tia thì bỏng, đứng giữa hai tia thì không", () => {
+    for (const [turn, hurt] of [
+      [0, true],
+      [Math.PI / 3, false],
+    ] as const) {
+      const w = zoneWorld("thien-quang-dien");
+      const hz = w.hazards;
+      hz.spotLeft = 3;
+      [hz.spotX, hz.spotY] = [w.px - 150, w.py];
+      hz.wheelAngle = turn;
+      const before = w.hp;
+      w.step(DT, 0, 0);
+      expect(w.hp < before).toBe(hurt);
+    }
+  });
+
+  it("bánh răng báo trước rồi mới lăn, đứng trên đường lăn thì bị nghiền", () => {
+    const w = zoneWorld("thien-co-thanh");
+    const hz = w.hazards;
+    const m = hz.mech;
+    if (m?.kind !== "gears") throw new Error("sai cơ chế");
+    [hz.poolX[0], hz.poolY[0], hz.poolLife[0]] = [w.px - 100, w.py, 2];
+    hz.gearAngle[0] = 0;
+    hz.gearWarn = 0.5;
+    expect(hz.gearGap(0, w.px, w.py)).toBeCloseTo(0);
+    expect(hz.gearGap(0, w.px, w.py + 80)).toBeCloseTo(80);
+    const before = w.hp;
+    for (let k = 0; k < 0.4 / DT; k++) w.step(DT, 0, 0);
+    expect(w.hp).toBe(before);
+    for (let k = 0; k < 0.6 / DT; k++) w.step(DT, 0, 0);
+    expect(w.hp).toBeLessThan(before);
+  });
+
+  it("biển sâu: hết hơi thì mất máu, chạm bọt khí thì thở lại và choáng yêu thú gần", () => {
+    const w = zoneWorld("quy-khu-tham-uyen");
+    const hz = w.hazards;
+    const m = GAME_DATA.monsters.find((x) => x.id === "huyen-quy");
+    if (!m) throw new Error("thiếu yêu thú");
+    w.step(DT, 0, 0);
+    hz.poolLife.fill(99);
+    hz.poolX.fill(w.px + 5000);
+    hz.air = 0;
+    const before = w.hp;
+    w.step(DT, 0, 0);
+    expect(w.hp).toBeLessThan(before);
+    const i = w.addMonster(m, w.px + 90, w.py);
+    [hz.poolX[0], hz.poolY[0]] = [w.px, w.py];
+    w.step(DT, 0, 0);
+    expect(hz.air).toBeGreaterThan(10);
+    expect(w.mstun[i]).toBeGreaterThan(0.5);
+  });
+
   it("thiên phú Ma tu: không nhặt được đan hồi máu; Phật tu hồi máu theo giây", () => {
     const ma = zoneWorld("thanh-van-son", "ma-tu");
     expect(ma.healPickupMult).toBe(0);

@@ -335,6 +335,47 @@ export const ZoneMechanic = z.discriminatedUnion("kind", [
     dps: z.number().positive(),
     monsterDps: z.number().positive(),
   }),
+  /** Quang luân: một trụ quang mọc lên, các tia sáng quay quanh nó; chạm tia là bỏng, kể cả yêu thú. */
+  z.object({
+    kind: z.literal("sunWheel"),
+    everySec: z.number().positive(),
+    /** Giây tia còn mờ, chưa gây sát thương. */
+    warnSec: z.number().positive(),
+    lifeSec: z.number().positive(),
+    distance: z.number().positive(),
+    arms: z.number().int().min(1),
+    reach: z.number().positive(),
+    width: z.number().positive(),
+    /** Radian mỗi giây. */
+    spin: z.number().positive(),
+    damage: z.number().positive(),
+    monsterDps: z.number().positive(),
+  }),
+  /** Bánh răng: mỗi đợt vài bánh răng lớn lăn thẳng theo đường đã vạch, nghiền cả yêu thú. */
+  z.object({
+    kind: z.literal("gears"),
+    everySec: z.number().positive(),
+    count: z.number().int().min(1),
+    radius: z.number().positive(),
+    /** Đường lăn dài bấy nhiêu pixel, tâm đường ở gần người chơi. */
+    length: z.number().positive(),
+    speed: z.number().positive(),
+    delay: z.number().positive(),
+    damage: z.number().positive(),
+    monsterDps: z.number().positive(),
+  }),
+  /** Biển sâu: hơi thở cạn dần, hết hơi thì mất dps máu mỗi giây; chạm bọt khí để thở và làm choáng yêu thú gần đó. */
+  z.object({
+    kind: z.literal("breath"),
+    maxSec: z.number().positive(),
+    bubbles: z.number().int().min(1),
+    bubbleRadius: z.number().positive(),
+    bubbleLifeSec: z.number().positive(),
+    refillSec: z.number().positive(),
+    dps: z.number().positive(),
+    stunRadius: z.number().positive(),
+    stunSec: z.number().positive(),
+  }),
 ]);
 export type ZoneMechanic = z.infer<typeof ZoneMechanic>;
 
@@ -423,6 +464,12 @@ export const BossMoveId = z.enum([
   "loc-cat",
   "hut-loi",
   "muon-chieu",
+  "nhat-thuc",
+  "luc-duc",
+  "phi-luan",
+  "ep-tuong",
+  "xuc-tu",
+  "hai-ba",
 ]);
 export type BossMoveId = z.infer<typeof BossMoveId>;
 
