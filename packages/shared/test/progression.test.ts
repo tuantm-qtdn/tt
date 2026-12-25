@@ -44,7 +44,12 @@ describe("cảnh giới", () => {
     const total = REALMS.reduce((sum, r) => sum + r.expToNext, 0);
     expect(total).toBeGreaterThan(1_000_000);
     expect(total).toBeLessThan(10_000_000);
-    expect(REALMS[0]?.expToNext).toBe(300);
+    expect(REALMS[0]?.expToNext).toBe(450);
+  });
+
+  it("tầng sau luôn cần nhiều tu vi hơn tầng trước, trừ đỉnh", () => {
+    for (let i = 1; i < REALMS.length - 1; i++)
+      expect(REALMS[i]!.expToNext, REALMS[i]!.name).toBeGreaterThan(REALMS[i - 1]!.expToNext);
   });
 });
 

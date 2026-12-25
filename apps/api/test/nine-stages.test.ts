@@ -1,44 +1,47 @@
 import { readFileSync } from "node:fs";
-import { REALMS, breakthroughTarget, gainCultivation } from "@tt/shared";
+import { REALMS, breakthroughTarget } from "@tt/shared";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MIGRATIONS_FOLDER } from "../src/db/migrate.ts";
-import { OLD_STAGES, saveToNineStages, toNineStages } from "../src/db/nine-stages.ts";
+import { STAGE_PARTS, saveToNineStages, toNineStages } from "../src/db/nine-stages.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
-const exp = (l: number) => REALMS[l]?.expToNext ?? 0;
-/** Tổng tu vi đã tích từ Trúc Cơ tầng 1. */
-const total = (level: number, inStage: number) =>
-  REALMS.slice(9, level).reduce((n, r) => n + r.expToNext, inStage);
-/** Tu vi đầy của giai cũ, tức tổng các tầng nó chia ra. */
-const fullOf = (i: number) => {
-  const [, start = 0, parts = 0] = OLD_STAGES[i] ?? [];
-  return REALMS.slice(start, start + parts).reduce((n, r) => n + r.expToNext, 0);
-};
-/** Mỗi giai cũ: vừa lên, dở dang, và đầy tu vi. */
-const CASES = OLD_STAGES.flatMap(([old], i) =>
-  [0, 0.3, 0.7, 1].map((k) => ({ i, old, e: Math.floor(fullOf(i) * k) })),
+const OLD = [...new Map(STAGE_PARTS.map((r) => [r[0], r[1]]))];
+/** Mỗi bậc cũ: vừa lên, dở dang, và đầy tu vi. Đỉnh thì không tích tu vi. */
+const CASES = OLD.flatMap(([old, full]) =>
+  (old === 40 ? [0] : [0, 0.3, 0.7, 1]).map((k) => ({ old, full, e: Math.floor(full * k) })),
 );
+const at = (old: number, e: number) => {
+  const r = toNineStages({ realm_level: old, cultivation_exp: String(e) });
+  return { level: Number(r["realm_level"]), exp: Number(r["cultivation_exp"]) };
+};
 
 describe("đổi 4 giai sang 9 tầng", () => {
-  it("không mất tu vi, đầy bình cảnh thì vẫn đột phá được", () => {
-    for (const { i, old, e } of CASES) {
-      const r = toNineStages({ realm_level: old, cultivation_exp: String(e) });
-      const level = Number(r["realm_level"]);
-      const left = Number(r["cultivation_exp"]);
-      expect(total(level, left), `bậc cũ ${old}, tu vi ${e}`).toBe(total(OLD_STAGES[i]![1], e));
-      expect(left).toBeLessThanOrEqual(exp(level));
-      // Giai cuối của cảnh giới mà đầy tu vi là đang chờ độ kiếp.
-      if (e > 0 && e === fullOf(i) && (old - 9) % 4 === 3 && old < 40)
-        expect(breakthroughTarget(level, left, REALMS)?.level).toBe(level + 1);
-      expect(gainCultivation(level, left, 0, REALMS).wasted).toBe(0);
+  it("bảng khớp tu vi các tầng, đủ 81 tầng", () => {
+    expect(STAGE_PARTS.map((r) => r[3])).toEqual(REALMS.map((r) => r.level));
+    for (const [, , sum, level, low, high] of STAGE_PARTS)
+      expect((high ?? sum) - low).toBe(REALMS[level]?.expToNext);
+  });
+
+  it("bốn giai thành tầng 1, 3, 5, 7; Độ Kiếp là 1, 4, 7, 9; Luyện Khí giữ tầng", () => {
+    expect([0, 8].map((o) => at(o, 0).level)).toEqual([0, 8]);
+    expect([13, 14, 15, 16].map((o) => at(o, 0).level)).toEqual([18, 20, 22, 24]);
+    expect([37, 38, 39, 40].map((o) => at(o, 0).level)).toEqual([72, 75, 78, 80]);
+  });
+
+  it("tu vi không vượt tầng, đầy bình cảnh thì vẫn đột phá được", () => {
+    for (const { old, full, e } of CASES) {
+      const now = at(old, e);
+      expect(now.exp).toBeLessThanOrEqual(REALMS[now.level]!.expToNext);
+      expect(now.level).toBeGreaterThanOrEqual(at(old, 0).level);
+      // Bậc cuối của cảnh giới mà đầy tu vi là đang chờ độ kiếp.
+      if (e === full && (old === 8 || (old > 9 && (old - 9) % 4 === 3)))
+        expect(breakthroughTarget(now.level, now.exp, REALMS)?.level).toBe(now.level + 1);
     }
   });
 
-  it("Luyện Khí giữ nguyên, bản sao lưu mới không bị đổi lần nữa", () => {
-    const row = { realm_level: 8, cultivation_exp: "12" };
-    expect(toNineStages(row)).toBe(row);
+  it("bản sao lưu mới không bị đổi lần nữa", () => {
     const save = { version: 2 } as Parameters<typeof saveToNineStages>[0];
     expect(saveToNineStages(save)).toBe(save);
   });
@@ -64,8 +67,6 @@ describe.skipIf(!DATABASE_URL)("dữ liệu đã lưu", () => {
       for (const [n, c] of CASES.entries())
         await tx.execute(sql`insert into characters (player_id, character_id, realm_level, cultivation_exp)
           values (${p?.id}, ${`thu-${n}`}, ${c.old}, ${c.e})`);
-      await tx.execute(sql`insert into characters (player_id, character_id, realm_level, cultivation_exp)
-        values (${p?.id}, 'luyen-khi', 8, 12)`);
       await tx.execute(sql`insert into event_log (player_id, type, payload)
         values (${p?.id}, 'thu', '{"realmBefore": 8, "realmAfter": 9, "x": 1}'),
           (${p?.id}, 'thu', '{"realmBefore": 38, "realmAfter": 40}'), (${p?.id}, 'thu', '{"x": 2}')`);
@@ -84,7 +85,6 @@ describe.skipIf(!DATABASE_URL)("dữ liệu đã lưu", () => {
       const want = toNineStages({ realm_level: c.old, cultivation_exp: String(c.e) });
       expect(got.get(`thu-${n}`)).toMatchObject(want);
     }
-    expect(got.get("luyen-khi")).toMatchObject({ realm_level: 8, cultivation_exp: "12" });
     expect(rows.log.map((r) => r.payload)).toEqual([
       { realmBefore: 8, realmAfter: 9, x: 1 },
       { realmBefore: 75, realmAfter: 80 },

@@ -62,10 +62,10 @@ describe("đột phá", () => {
     expect(out.buffs).toEqual([{ code: "tam-ma", value: -20, minutes: 30 }]);
   });
 
-  it("từ Kết Đan trở đi, thất bại mất 60% tu vi tầng 9", () => {
+  it("từ Kết Đan trở đi, thất bại mất 40% tu vi tầng 9", () => {
     const exp = REALMS[17]!.expToNext;
     expect(breakthroughRisk(REALMS[18]!, exp)).toEqual({
-      lostExp: Math.floor(exp * 0.6),
+      lostExp: Math.floor(exp * 0.4),
       heartDemon: true,
     });
   });

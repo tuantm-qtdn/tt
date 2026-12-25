@@ -16,29 +16,43 @@ const MAJORS = [
 export const STAGES_PER_MAJOR = 9;
 
 /**
- * Nhịp tu luyện đặt theo chặng, mỗi chặng chia đều thành vài tầng. Luyện Khí mỗi tầng một chặng.
- * Độ Kiếp chỉ có 3 chặng vì tầng 9 là đỉnh, không còn tu vi để lên.
+ * Tu vi: trong một cảnh giới, tầng sau cần nhiều hơn tầng trước `growth` lần. Từ Kết Đan cả cảnh giới
+ * gấp EXP_MAJOR_GROWTH lần cảnh giới trước, chia đều theo cấp số nhân qua 9 tầng. Hai cảnh giới đầu và
+ * Độ Kiếp có nhịp riêng nhưng vẫn không có tầng nào thấp hơn tầng ngay trước.
+ * Một trận thắng ở giới cấp 1 với Tam linh căn cho khoảng 400.
  */
-const SPLIT = {
+const EXP_MAJOR_GROWTH = 1.22 ** 4;
+const EXP_KET_DAN = 1673;
+const EXP_OWN: Partial<Record<string, { first: number; growth: number }>> = {
+  "luyen-khi": { first: 450, growth: 1.125 },
+  "truc-co": { first: 1170, growth: 1.044 },
+  // Tầng 9 là đỉnh nên chỉ có 8 tầng cần tu vi, và dài hơn hẳn các cảnh giới trước.
+  "do-kiep": { first: 210_900, growth: 1.072 },
+};
+/** Đại Thừa cần thêm 10% tu vi. */
+const EXP_EXTRA: Partial<Record<string, number>> = { "dai-thua": 1.1 };
+
+/**
+ * Chỉ số gốc tăng 8% mỗi chặng, chia đều theo tầng, nhân vào chỉ số gốc của trận (run-rules.player).
+ * Luyện Khí mỗi tầng một chặng; các cảnh giới sau 4 chặng, Độ Kiếp 3 chặng rồi tới đỉnh.
+ */
+const STAT_GROWTH = 1.08;
+const STAT_SPLIT = {
   first: [1, 1, 1, 1, 1, 1, 1, 1, 1],
   middle: [2, 2, 2, 3],
-  last: [3, 3, 2],
+  last: [3, 3, 2, 1],
 } as const;
+/** Phần tu vi của tầng 9 bị mất khi độ kiếp thất bại, lần lên Trúc Cơ và các lần sau. */
+const FAIL_EXP_LOSS = { first: 0.2, later: 0.4 } as const;
 
-/** Tu vi cả chặng: tăng 22% mỗi chặng. Một trận thắng ở giới cấp 1 với Tam linh căn cho khoảng 650. */
-const EXP_FIRST = 300;
-const EXP_GROWTH = 1.22;
-/** Đại Thừa cần thêm 10% tu vi và Độ Kiếp thêm 25%, để hai cảnh giới cuối dài hơn hẳn. */
-const EXP_EXTRA: Partial<Record<string, number>> = { "dai-thua": 1.1, "do-kiep": 1.25 };
-/** Chỉ số gốc tăng 8% mỗi chặng, chia đều theo tầng, nhân vào chỉ số gốc của trận (run-rules.player). */
-const STAT_GROWTH = 1.08;
-/**
- * Phần tu vi của tầng 9 bị mất khi độ kiếp thất bại. Từ Trúc Cơ tầng 9 chỉ dài một phần ba chặng cuối,
- * nên mất 60% của tầng là bằng 20% của cả chặng, như ở Luyện Khí.
- */
-const FAIL_EXP_LOSS = { first: 0.2, later: 0.6 } as const;
-
-const round10 = (v: number): number => Math.round(v / 10) * 10;
+const expAt = (major: number, stage: number): number => {
+  const id = MAJORS[major]?.id ?? "";
+  const { first, growth } = EXP_OWN[id] ?? {
+    first: EXP_KET_DAN * EXP_MAJOR_GROWTH ** (major - 2) * (EXP_EXTRA[id] ?? 1),
+    growth: EXP_MAJOR_GROWTH ** (1 / STAGES_PER_MAJOR),
+  };
+  return Math.round((first * growth ** stage) / 10) * 10;
+};
 const statAt = (step: number): number => Math.round(STAT_GROWTH ** step * 1000) / 1000;
 
 function buildRealms(): Realm[] {
@@ -46,37 +60,32 @@ function buildRealms(): Realm[] {
   let step = 0;
   MAJORS.forEach((major, majorIndex) => {
     const isLast = majorIndex === MAJORS.length - 1;
-    const split = majorIndex === 0 ? SPLIT.first : isLast ? SPLIT.last : SPLIT.middle;
-    const add = (expToNext: number, statMultiplier: number) => {
-      const stage = out.length % STAGES_PER_MAJOR;
-      out.push({
-        level: out.length,
-        major: major.id,
-        majorName: major.name,
-        stage,
-        name: `${major.name} tầng ${stage + 1}`,
-        expToNext,
-        statMultiplier,
-        // Tầng đầu của một đại cảnh giới chỉ tới được bằng đột phá.
-        breakthrough:
-          stage === 0 && major.pill !== null
-            ? {
-                pill: major.pill,
-                baseChance: major.baseChance,
-                failExpLoss: majorIndex === 1 ? FAIL_EXP_LOSS.first : FAIL_EXP_LOSS.later,
-              }
-            : null,
-      });
-    };
+    const split =
+      majorIndex === 0 ? STAT_SPLIT.first : isLast ? STAT_SPLIT.last : STAT_SPLIT.middle;
     for (const parts of split) {
-      const total = round10(EXP_FIRST * EXP_GROWTH ** step * (EXP_EXTRA[major.id] ?? 1));
-      const each = round10(total / parts);
-      for (let i = 0; i < parts; i++)
-        // Tầng cuối chặng nhận phần lẻ, để tổng đúng bằng cả chặng.
-        add(i === parts - 1 ? total - each * (parts - 1) : each, statAt(step + i / parts));
+      for (let i = 0; i < parts; i++) {
+        const stage = out.length % STAGES_PER_MAJOR;
+        out.push({
+          level: out.length,
+          major: major.id,
+          majorName: major.name,
+          stage,
+          name: `${major.name} tầng ${stage + 1}`,
+          expToNext: isLast && stage === STAGES_PER_MAJOR - 1 ? 0 : expAt(majorIndex, stage),
+          statMultiplier: statAt(step + i / parts),
+          // Tầng đầu của một đại cảnh giới chỉ tới được bằng đột phá.
+          breakthrough:
+            stage === 0 && major.pill !== null
+              ? {
+                  pill: major.pill,
+                  baseChance: major.baseChance,
+                  failExpLoss: majorIndex === 1 ? FAIL_EXP_LOSS.first : FAIL_EXP_LOSS.later,
+                }
+              : null,
+        });
+      }
       step++;
     }
-    if (isLast) add(0, statAt(step));
   });
   return out;
 }
