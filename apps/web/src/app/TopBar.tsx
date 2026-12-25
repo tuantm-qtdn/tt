@@ -47,15 +47,16 @@ export function TopBar({ player }: { player: Player }) {
   const { pathname, state } = useLocation();
   const [picking, setPicking] = useState(false);
   const vein = matchPath("/tu-si/:id/kinh-mach", pathname)?.params.id;
-  const sub = vein ? "Kinh mạch" : SUB_TITLES[pathname];
-  // Linh mạch chỉ tiêu linh thạch: hiện một loại tiền, đủ số để so với giá.
-  const exact = pathname === "/them/linh-mach";
+  const outfit = matchPath("/tu-si/:id/ngoai-trang", pathname) !== null;
+  const sub = vein ? "Kinh mạch" : outfit ? "Ngoại trang" : SUB_TITLES[pathname];
+  // Linh mạch và Ngoại trang chỉ tiêu linh thạch: hiện một loại tiền, đủ số để so với giá.
+  const exact = pathname === "/them/linh-mach" || outfit;
   return (
     <header className="flex shrink-0 items-center gap-2 bg-bar px-3 pb-2 pt-[max(8px,var(--mep-tren))] shadow-[inset_0_-2px_var(--color-line)]">
       {sub ? (
         <>
           <Link
-            to={vein ? "/tu-si" : backPath(state)}
+            to={vein || outfit ? "/tu-si" : backPath(state)}
             aria-label="Quay lại"
             className="px-btn grid size-10 shrink-0 place-items-center bg-panel pb-1 text-3xl leading-none text-text no-underline"
           >

@@ -7,6 +7,10 @@ import {
   highestRealm,
   GAME_DATA,
   type ItemView,
+  type Look,
+  lookOf,
+  outfitOf,
+  PLAIN_LOOK,
   masteryExpFor,
   masteryLevel,
   meridianPoints,
@@ -32,7 +36,9 @@ import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { RerollRoot, RootDetail, RootView } from "../components/ui/SpiritRoot.tsx";
 import { homeStyle, IconButton, Screen } from "../components/ui/Screen.tsx";
-import { CharacterIcon, ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { ItemIcon, OutfitIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { WornCharacter } from "../components/ui/WornCharacter.tsx";
+import { outfitsReady } from "./NgoaiTrangPage.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { fmtPart, fmtSheet, SHEET_STAT_INFO, SOURCE_NAME } from "./sheet-text.ts";
 
@@ -98,18 +104,23 @@ export function TuSiPage() {
 function Portrait({
   c,
   dim = false,
+  look = PLAIN_LOOK,
+  corner,
   turn,
   children,
 }: {
   c: Character;
   dim?: boolean;
+  look?: Look;
+  /** Nút ở góc trên phải. */
+  corner?: ReactNode;
   turn: (step: number) => void;
   children?: ReactNode;
 }) {
   return (
     <section
       aria-label={c.name}
-      className="px-frame flex min-h-[150px] flex-1 items-center justify-between px-2"
+      className="px-frame relative flex min-h-[150px] flex-1 items-center justify-between px-2"
       style={homeStyle(c.id, 4, "0a0d14a6")}
     >
       <Arrow dir={-1} label="Tu sĩ trước" onClick={() => turn(-1)} />
@@ -117,11 +128,12 @@ function Portrait({
         <h1 className="m-0 text-[26px] font-normal leading-none text-gold">{c.name}</h1>
         <TierBadge c={c} />
         <span className={dim ? "brightness-[.35] grayscale" : ""}>
-          <CharacterIcon character={c.id} zoom={3} />
+          <WornCharacter character={c.id} look={look} zoom={3} />
         </span>
         {children}
       </div>
       <Arrow dir={1} label="Tu sĩ sau" onClick={() => turn(1)} />
+      {corner ? <div className="absolute right-1.5 top-1.5">{corner}</div> : null}
     </section>
   );
 }
@@ -173,7 +185,19 @@ function Unlocked({
 
   return (
     <>
-      <Portrait c={c} turn={turn}>
+      <Portrait
+        c={c}
+        look={lookOf(c.id, row.wardrobe)}
+        turn={turn}
+        corner={
+          <IconButton
+            label="Ngoại trang"
+            icon={<OutfitIcon item={outfitOf(c.id)?.robe.id ?? ""} />}
+            badge={outfitsReady(player, row)}
+            onClick={() => void navigate(`/tu-si/${c.id}/ngoai-trang`)}
+          />
+        }
+      >
         <button
           type="button"
           aria-haspopup="dialog"

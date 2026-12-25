@@ -160,4 +160,4 @@ export const dollSheet = (id: string): string => `doll-${id}`;
 
 /** Khung rộng hơn hình 32×32 để vũ khí vung ra không bị cắt; hình gốc nằm lệch vào `ox`, `oy`,
  * đúng giữa chiều ngang để lật hình không bị giật. */
-export const DOLL_FRAME = { w: 72, h: 52, ox: 20, oy: 16 } as const;
+export const DOLL_FRAME = { w: 112, h: 80, ox: 40, oy: 34 } as const;

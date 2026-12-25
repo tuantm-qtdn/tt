@@ -1,6 +1,7 @@
 import {
   AbandonRunRequest,
   ClaimAchievementsRequest,
+  ClaimOutfitRequest,
   BreakthroughRequest,
   EquipTechniqueRequest,
   SwapTechniqueRequest,
@@ -30,6 +31,7 @@ import {
   OpenChestRequest,
   SalvageRequest,
   StartRunRequest,
+  WearRequest,
 } from "@tt/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -68,6 +70,7 @@ import { claimPet, equipPet, feed, fusePet, hatchEggs } from "../services/pets.t
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
 import { claimAchievements } from "../services/achievements.ts";
+import { claimAura, claimOutfit, wear } from "../services/wardrobe.ts";
 import { openChest } from "../services/shop.ts";
 import { getJournal } from "../services/journal.ts";
 import {
@@ -479,6 +482,18 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         const body = parse(z.object({ nodeId: Id }), req.body);
         return ok(await openMeridian(deps.db, id, body.nodeId));
       });
+
+      api.post("/characters/:id/wardrobe", async (req) => {
+        const { id } = parse(z.object({ id: Id }), req.params);
+        return ok(await wear(deps.db, id, parse(WearRequest, req.body)));
+      });
+      api.post("/characters/:id/wardrobe/claim", async (req) => {
+        const { id } = parse(z.object({ id: Id }), req.params);
+        return ok(await claimOutfit(deps.db, id, parse(ClaimOutfitRequest, req.body).itemId));
+      });
+      api.post("/auras/:id/claim", async (req) =>
+        ok(await claimAura(deps.db, parse(z.object({ id: Id }), req.params).id)),
+      );
 
       const petId = (params: unknown) => parse(z.object({ id: Id }), params).id;
       api.post("/pets/hatch", async (req) =>

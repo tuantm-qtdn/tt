@@ -6,6 +6,9 @@ import { DOLL_FRAME, type Pose } from "../src/game/doll-anim.ts";
 export interface DollLayer {
   readonly path: string;
   readonly img: PNG;
+  /** Chỗ góc trên trái của lớp trên hình gốc; bỏ trống là khít khung 32×32. */
+  readonly ox?: number;
+  readonly oy?: number;
 }
 
 type Px = readonly [number, number, number, number];
@@ -107,6 +110,12 @@ class Part {
   }
 }
 
+/** Dời lớp hình về đúng chỗ của nó. */
+const placed =
+  ({ ox = 0, oy = 0 }: DollLayer, plot: Plot): Plot =>
+  (x, y, px) =>
+    plot(x + ox, y + oy, px);
+
 const kindOf = (path: string) => /player\/([^/]+)\//.exec(path)?.[1] ?? "body";
 
 export function poseDoll(layers: readonly DollLayer[], pose: Pose): PNG {
@@ -125,7 +134,7 @@ export function poseDoll(layers: readonly DollLayer[], pose: Pose): PNG {
   };
   const of = (...kinds: string[]) => layers.filter((l) => kinds.includes(kindOf(l.path)));
 
-  for (const l of of("cloak")) pixels(l.img, () => true, cloth);
+  for (const l of of("cloak")) pixels(l.img, () => true, placed(l, cloth));
 
   // Chân: mỗi bên nhấc riêng; phần trên hông theo thân.
   for (const l of of("base", "legs")) {
@@ -159,7 +168,7 @@ export function poseDoll(layers: readonly DollLayer[], pose: Pose): PNG {
 
     const item = new Part();
     const held = of(dir === 1 ? "hand1" : "hand2");
-    for (const l of held) pixels(l.img, () => true, item.plot);
+    for (const l of held) pixels(l.img, () => true, placed(l, item.plot));
     if (!held.length) return;
     const to = rotate(hand.x, hand.y, shoulder, deg);
     const mx = Math.round(to.x - hand.x);
@@ -182,7 +191,7 @@ export function poseDoll(layers: readonly DollLayer[], pose: Pose): PNG {
     pixels(
       l.img,
       (_, y) => kindOf(l.path) !== "base" || y < NECK_Y,
-      (x, y, px) => upper(x + (y > 11 ? Math.sign(hem) : 0), y, px),
+      placed(l, (x, y, px) => upper(x + (y > 11 ? Math.sign(hem) : 0), y, px)),
     );
   }
   arm(isArmF, SHOULDER_F, HAND_F);

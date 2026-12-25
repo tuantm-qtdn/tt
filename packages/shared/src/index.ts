@@ -51,5 +51,8 @@ export * from "./data/pets.ts";
 export * from "./engine/pets.ts";
 export * from "./contracts/pets.ts";
 export * from "./data/shop.ts";
+export * from "./data/wardrobe.ts";
+export * from "./engine/wardrobe.ts";
+export * from "./contracts/wardrobe.ts";
 export * from "./engine/shop.ts";
 export * from "./contracts/shop.ts";

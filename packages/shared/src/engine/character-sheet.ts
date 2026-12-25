@@ -2,6 +2,8 @@ import type { GameState } from "../contracts/player.ts";
 import { GEAR_SETS } from "../data/gear-sets.ts";
 import { GAME_DATA, type GameData } from "../data/index.ts";
 import type { Character, GearSlot } from "../data/schema.ts";
+import { legendaryById } from "../data/wardrobe.ts";
+import { activeLegendary } from "./wardrobe.ts";
 import { carriedPets } from "./pets.ts";
 import { characterElement, characterRow } from "./characters.ts";
 import { wornTechniques } from "./techniques.ts";
@@ -48,6 +50,7 @@ export type SheetSource =
   | "meta"
   | "buffs"
   | "pets"
+  | "legendary"
   | "tier"
   | "root"
   | "talent";
@@ -86,6 +89,7 @@ export function statsInputOf(
     meridians: { characterId, opened: row.meridians },
     daoTam: { characterId, done: row.daoTam },
     daoSeeds: row.daoSeeds,
+    legendary: activeLegendary(row.wardrobe),
     characterId,
   };
 }
@@ -119,6 +123,8 @@ function valuesOf(s: PlayerRunStats, talent?: Character["talent"]): SheetValues 
 
 /** Hiệu ứng bộ 4 món đáng chừng này lực chiến, đo bằng bot so với tăng thẳng công và sinh lực. */
 const SET_FOUR_POWER = 0.08;
+/** Vũ khí truyền thuyết cũng đo bằng bot như vậy. */
+const LEGENDARY_POWER = 0.08;
 
 /**
  * Lực chiến: một số để so hai bộ đồ, chỉ dùng cho giao diện, không ảnh hưởng trận.
@@ -136,7 +142,10 @@ export function combatPower(v: SheetValues, s: PlayerRunStats): number {
     (v.duration + v.growth + v.magnet) / 500 +
     (s.extraSkills.length + s.startSkills.length + s.talents.length) * 0.1;
   const sets = s.procs.filter((p) => GEAR_SETS.some((x) => x.id === p.techniqueId)).length;
-  return Math.round((offense * 10 + defense) * utility * (1 + SET_FOUR_POWER * sets));
+  const legendary = s.procs.some((p) => legendaryById(p.techniqueId)) ? LEGENDARY_POWER : 0;
+  return Math.round(
+    (offense * 10 + defense) * utility * (1 + SET_FOUR_POWER * sets) * (1 + legendary),
+  );
 }
 
 function finalOf(
@@ -171,6 +180,7 @@ export function characterSheet(
     ["meta", { meta: full.meta }],
     ["buffs", { buffs: full.buffs }],
     ["pets", { pets: full.pets }],
+    ["legendary", { legendary: full.legendary }],
     ["tier", { characterId, rootAffinity: false }],
     ["root", { rootAffinity: true }],
   ];

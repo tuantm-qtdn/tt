@@ -1,4 +1,5 @@
 import { playSecOf, RunResult } from "../../contracts/run.ts";
+import { OUTFITS } from "../../data/wardrobe.ts";
 import { PETS } from "../../data/pets.ts";
 import type { Zone } from "../../data/schema.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
@@ -110,6 +111,7 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   const procOwners = new Set([
     ...cat.data.techniques.filter((t) => t.proc).map((t) => t.id),
     ...cat.data.gearSets.map((x) => x.id),
+    ...OUTFITS.map((o) => o.weapon.id),
   ]);
   for (const id of Object.keys(r.damageBySkill)) {
     if (!cat.actives.has(id) && !PETS.some((p) => p.id === id) && !procOwners.has(id))

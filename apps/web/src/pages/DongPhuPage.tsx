@@ -1,6 +1,7 @@
-import { GAME_DATA, REALMS } from "@tt/shared";
+import { characterRow, GAME_DATA, lookOf, REALMS } from "@tt/shared";
 import { useState } from "react";
 import { Link } from "react-router";
+import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useStartRun } from "../api/start-run.ts";
 import { nextRun } from "../app/last-run.ts";
@@ -10,7 +11,7 @@ import { Button } from "../components/ui/Button.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { skyAt, Weather } from "../components/ui/Fx.tsx";
-import { CharacterIcon, ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { homeStyle } from "../components/ui/Screen.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
@@ -74,7 +75,11 @@ function Residents({ player, characterId }: { player: Player; characterId: strin
   return (
     <>
       <span className="absolute left-[calc(50%-48px)] top-[105px]">
-        <CharacterIcon character={characterId} zoom={3} />
+        <WornCharacter
+          character={characterId}
+          look={lookOf(characterId, characterRow(player, characterId).wardrobe)}
+          zoom={3}
+        />
       </span>
       {carriedPets(player.pets, characterId).map((p, i) => (
         <span key={p.id} className={`absolute top-[108px] ${PET_SPOTS[i] ?? ""}`}>

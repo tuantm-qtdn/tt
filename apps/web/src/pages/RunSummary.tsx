@@ -16,8 +16,11 @@ import {
   type RunResult,
   playSecOf,
   type ModeRules,
+  WARDROBE_RULES,
   validateRunResult,
   setOf,
+  legendaryById,
+  phantomById,
 } from "@tt/shared";
 import { ElementTag } from "../components/ui/Affinity.tsx";
 import { Link, useNavigate } from "react-router";
@@ -30,6 +33,7 @@ import { Fx } from "../components/ui/Fx.tsx";
 import {
   ItemIcon,
   AlchemyIcon,
+  OutfitIcon,
   PetIcon,
   SkillIcon,
   SmallIcon,
@@ -155,7 +159,9 @@ export function RunSummary({
           <h3 className="m-0 text-xl text-muted">Sát thương</h3>
           {top.map(([id, v]) => (
             <div key={id} className="flex items-center gap-2 text-lg">
-              {pet(id) ? (
+              {legendaryById(id) ? (
+                <OutfitIcon item={id} />
+              ) : pet(id) ? (
                 <PetIcon pet={id} />
               ) : book(id) ? (
                 <TechniqueIcon technique={id} />
@@ -163,7 +169,11 @@ export function RunSummary({
                 <SkillIcon skill={id} />
               )}
               <span className="flex-1">
-                {cat.actives.get(id)?.name ?? pet(id)?.name ?? book(id)?.name ?? id}
+                {cat.actives.get(id)?.name ??
+                  pet(id)?.name ??
+                  book(id)?.name ??
+                  legendaryById(id)?.name ??
+                  id}
               </span>
               <span className="text-muted">{Math.round((v / total) * 100)}%</span>
             </div>
@@ -289,6 +299,20 @@ function ServerRewards({
           Học được đan phương {stackName(o.recipe)}!
         </p>
       ) : null}
+      {o.shards ? (
+        <p className="m-0 flex items-center gap-2 text-xl text-gold">
+          <OutfitIcon item={o.shards.weaponId} />
+          <span>
+            {o.shards.qty} mảnh {legendaryById(o.shards.weaponId)?.name} ({o.shards.total}/
+            {WARDROBE_RULES.weaponShards})
+          </span>
+        </p>
+      ) : null}
+      {o.phantoms.map((d) => (
+        <p key={d.id} className="m-0 text-xl text-gold">
+          Pháp tướng {phantomById(d.id)?.name}: {d.have}/{d.need} boss
+        </p>
+      ))}
       {o.firstClear ? (
         <p className="m-0 text-xl text-gold">
           Lần đầu phá đảo độ khó này: +{o.firstClear.spiritStones} linh thạch, +

@@ -75,6 +75,11 @@ export const players = pgTable("players", {
     .default(sql`'[]'::jsonb`),
   /** Đan lô đang dùng (data/alchemy.ts). */
   furnaceId: text("furnace_id").notNull().default("lo-dat-nung"),
+  /** Hào quang đã nhận (data/wardrobe.ts), dùng chung cho mọi tu sĩ. */
+  auras: jsonb("auras")
+    .$type<string[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
   version: integer("version").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -134,6 +139,10 @@ export const characters = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     daoHeart: jsonb("dao_heart")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    /** Ngoại trang đang mặc, đã nhận và mảnh vũ khí truyền thuyết (contracts/wardrobe.ts). */
+    wardrobe: jsonb("wardrobe")
       .notNull()
       .default(sql`'{}'::jsonb`),
   },
