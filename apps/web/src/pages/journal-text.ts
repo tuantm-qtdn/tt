@@ -273,3 +273,48 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       return null;
   }
 }
+
+export const JOURNAL_GROUPS = [
+  { id: "tran", name: "Trận" },
+  { id: "tu-luyen", name: "Tu luyện" },
+  { id: "vat-pham", name: "Vật phẩm" },
+] as const;
+type JournalGroup = (typeof JOURNAL_GROUPS)[number]["id"];
+
+/** Phần đầu của mã sự kiện; loại không có ở đây thuộc nhóm Vật phẩm. */
+const GROUP_OF: Readonly<Record<string, JournalGroup>> = {
+  run: "tran",
+  record: "tran",
+  player: "tu-luyen",
+  character: "tu-luyen",
+  cultivation: "tu-luyen",
+  technique: "tu-luyen",
+  meta: "tu-luyen",
+  meridian: "tu-luyen",
+};
+
+export interface JournalRow {
+  readonly id: JournalEntry["id"];
+  readonly at: string;
+  readonly group: JournalGroup;
+  readonly line: JournalLine;
+}
+
+/**
+ * Các dòng hiện ở màn Nhật ký, mới trước. Nâng liền một nút Linh mạch nhiều cấp (giữ nút) chỉ hiện
+ * cấp cuối, khỏi lấp hết các sự kiện khác.
+ */
+export function journalRows(list: readonly JournalEntry[]): JournalRow[] {
+  return list.flatMap((e, i) => {
+    const newer = list[i - 1];
+    if (
+      e.type === "meta.upgraded" &&
+      newer?.type === e.type &&
+      obj(newer.payload).nodeId === obj(e.payload).nodeId
+    )
+      return [];
+    const line = journalLine(e);
+    const group = GROUP_OF[e.type.split(".")[0] ?? ""] ?? "vat-pham";
+    return line ? [{ id: e.id, at: e.createdAt, group, line }] : [];
+  });
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { journalLine } from "./journal-text.ts";
+import { journalLine, journalRows } from "./journal-text.ts";
 
 const e = (type: string, payload: unknown) => ({ id: 1, type, createdAt: "", payload });
 
@@ -108,5 +108,25 @@ describe("Nhật ký", () => {
     );
     expect(line?.text).toBe("Mở 10 rương dược, tốn 3.000 linh thạch.");
     expect(line?.detail).toBe("Đồ hiếm: Hoàng Tinh (Địa phẩm)");
+  });
+});
+
+describe("các dòng Nhật ký", () => {
+  it("nâng liền một nút Linh mạch chỉ hiện cấp cuối, nút khác thì tách dòng", () => {
+    const up = (nodeId: string, to: number) => e("meta.upgraded", { nodeId, to });
+    const rows = journalRows([
+      up("kim-phong", 3),
+      up("kim-phong", 2),
+      up("linh-mach-goc", 1),
+      e("herb.fused", { code: "linh-chi", used: 6, quality: "linh", qty: 2 }),
+      up("kim-phong", 1),
+      e("dev.grant", {}),
+    ]);
+    expect(rows.map((r) => r.line.text.match(/cấp \d+/)?.[0] ?? r.group)).toEqual([
+      "cấp 3",
+      "cấp 1",
+      "vat-pham",
+      "cấp 1",
+    ]);
   });
 });

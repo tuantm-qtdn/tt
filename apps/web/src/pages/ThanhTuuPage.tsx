@@ -3,6 +3,7 @@ import {
   ACHIEVEMENTS,
   type Achievement,
   achievementTitle,
+  type AchievementGroup,
   type AchievementReward,
   type AchievementTier,
   type AchievementView,
@@ -12,7 +13,7 @@ import {
   tiersReached,
   tierText,
 } from "@tt/shared";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
@@ -21,6 +22,7 @@ import { PagedGrid } from "../components/ui/PagedGrid.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { Screen } from "../components/ui/Screen.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { Badge, TabRow } from "../components/ui/TabRow.tsx";
 import { REWARD_KINDS, rewardText } from "./achievement-text.ts";
 
 const vn = (n: number) => n.toLocaleString("vi-VN");
@@ -80,7 +82,7 @@ export function ThanhTuuPage() {
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
   const [seen, setSeen] = useState<string | null>(null);
   // Mở ra thấy ngay nhóm đầu tiên có thưởng chờ.
-  const [group, setGroup] = useState<string>(
+  const [group, setGroup] = useState<AchievementGroup>(
     () =>
       ACHIEVEMENT_GROUPS.find(
         (g) =>
@@ -123,26 +125,12 @@ export function ThanhTuuPage() {
   return (
     <Screen>
       {claims > 0 ? <ClaimBurst key={claims} /> : null}
-      <div role="group" aria-label="Nhóm thành tựu" className="grid shrink-0 grid-cols-3 gap-1.5">
-        {ACHIEVEMENT_GROUPS.map((g) => {
-          const n = waiting(g.id);
-          return (
-            <button
-              key={g.id}
-              type="button"
-              aria-pressed={g.id === group}
-              aria-label={n > 0 ? `${g.name}, ${n} mốc chờ nhận` : g.name}
-              onClick={() => setGroup(g.id)}
-              className={`px-frame relative h-11 whitespace-nowrap text-lg leading-none ${
-                g.id === group ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel text-text"
-              }`}
-            >
-              {g.name}
-              {n > 0 ? <Badge>{n}</Badge> : null}
-            </button>
-          );
-        })}
-      </div>
+      <TabRow
+        label="Nhóm thành tựu"
+        tabs={ACHIEVEMENT_GROUPS.map((g) => ({ ...g, waiting: waiting(g.id) }))}
+        value={group}
+        onChange={setGroup}
+      />
       <PagedGrid
         key={group}
         label="Thành tựu"
@@ -177,15 +165,6 @@ export function ThanhTuuPage() {
     </Screen>
   );
 }
-
-const Badge = ({ children }: { children: ReactNode }) => (
-  <span
-    aria-hidden
-    className="absolute -right-1 -top-1 min-w-5 bg-cinnabar px-1 text-center text-base leading-5 text-[#fff4d6]"
-  >
-    {children}
-  </span>
-);
 
 /** Một huy chương trong lưới; bấm để xem yêu cầu và phần thưởng. */
 function Medal({ row, onClick }: { row: Row; onClick: () => void }) {
