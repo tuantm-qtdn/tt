@@ -20,6 +20,13 @@ import {
   techniqueMultiplier,
   TECHNIQUES,
   ELEMENTS,
+  ATTACK_ULTIMATES,
+  FX_MANIFEST,
+  PASSIVE_ULTIMATES,
+  TECHNIQUE_BREAKS,
+  techniqueBreakCheck,
+  TechniqueProc,
+  techniqueTitle,
 } from "../src/index.ts";
 
 describe("dữ liệu công pháp", () => {
@@ -55,12 +62,15 @@ describe("dữ liệu công pháp", () => {
 });
 
 describe("học và lên tầng", () => {
-  it("thành thục đủ thì lên tầng, giữ điểm thừa, tầng 9 thì dừng", () => {
+  it("thành thục đủ thì lên tầng, giữ điểm thừa, tầng 9 thì dừng ở thanh đầy", () => {
     const t = { layer: 1, mastery: 0, quality: "pham" as const };
     expect(techniqueMasteryGain(900, true)).toBe(200);
     expect(gainTechniqueMastery(t, 199)).toMatchObject({ layer: 1, mastery: 199 });
     expect(gainTechniqueMastery(t, 510)).toMatchObject({ layer: 3, mastery: 10 });
-    expect(gainTechniqueMastery(t, 1e9)).toMatchObject({ layer: 9, mastery: 0 });
+    expect(gainTechniqueMastery(t, 1e9)).toMatchObject({
+      layer: 9,
+      mastery: techniqueMasteryFor(9, "pham"),
+    });
     expect(techniqueMasteryFor(1, "huyen")).toBe(300);
   });
 
@@ -98,6 +108,61 @@ describe("học và lên tầng", () => {
     expect(checkTechniqueSlots([k("tam-phap", "a"), k("tam-phap", "b")])).not.toBeNull();
     expect(checkTechniqueSlots([k("tam-phap", "a"), k("tam-phap", "a")])).not.toBeNull();
     expect(TECHNIQUE_RULES.slots["bi-thuat"]).toBe(2);
+  });
+});
+
+describe("đột phá sau tầng 9", () => {
+  const t = { layer: 9, mastery: 0, quality: "linh" as const, rank: 0 };
+  const rich = { realmLevel: 40, insight: 1e6, stones: 1e9 };
+
+  it("lần sau khó hơn lần trước ở mọi điều kiện", () => {
+    for (let i = 1; i < TECHNIQUE_BREAKS.length; i++)
+      for (const k of ["masteryMult", "realmLevel", "insight", "stones"] as const)
+        expect(TECHNIQUE_BREAKS[i]![k], k).toBeGreaterThan(TECHNIQUE_BREAKS[i - 1]![k]);
+    expect(techniqueMasteryFor(9, "pham")).toBeGreaterThan(techniqueMasteryFor(8, "pham"));
+  });
+
+  it("thiếu một điều kiện là chưa đột phá được", () => {
+    const need = techniqueMasteryFor(9, "linh", 0);
+    const full = { ...t, mastery: need };
+    expect(techniqueBreakCheck(full, rich).ok).toBe(true);
+    expect(techniqueBreakCheck({ ...t, mastery: need - 1 }, rich).ok).toBe(false);
+    expect(techniqueBreakCheck(full, { ...rich, realmLevel: 16 }).ok).toBe(false);
+    expect(techniqueBreakCheck(full, { ...rich, insight: 29 }).ok).toBe(false);
+    expect(techniqueBreakCheck(full, { ...rich, stones: 9_999 }).ok).toBe(false);
+    expect(techniqueBreakCheck({ ...full, layer: 8 }, rich).next).toBeNull();
+    expect(techniqueBreakCheck({ ...full, rank: 3 }, rich).next).toBeNull();
+    expect(gainTechniqueMastery({ ...t, rank: 3 }, 500).mastery).toBe(0);
+  });
+
+  it("tầng giữ ở 9, danh hiệu đổi", () => {
+    expect([0, 1, 2, 3].map((rank) => techniqueTitle({ layer: 9, rank }))).toEqual([
+      "Viên mãn",
+      "Viên mãn · Nhập Vi",
+      "Viên mãn · Hóa Cảnh",
+      "Viên mãn · Thông Thần",
+    ]);
+  });
+
+  it("nhánh đổi chiêu của quyển, tuyệt kỹ chỉ có ở Thông Thần", () => {
+    const at = (id: string, rank: number, path: "a" | "b") =>
+      techniqueEffects([{ techniqueId: id, quality: "pham", layer: 9, rank, path }], [], GAME_DATA);
+    const wide = at("phan-thien-hoa-dien", 1, "a").skillBoosts[0];
+    expect(wide).toMatchObject({ id: "liet-diem-phan-thien", areaPct: 15, damagePct: 0 });
+    expect(at("phan-thien-hoa-dien", 2, "b").skillBoosts[0]).toMatchObject({ bossPct: 35 });
+    expect(at("phan-thien-hoa-dien", 0, "a").skillBoosts).toEqual([]);
+    expect(at("huyen-vu-chan-than", 1, "a").stats.hpPct).toBe(5);
+    expect(at("phan-thien-hoa-dien", 2, "a").procs).toHaveLength(0);
+    expect(at("phan-thien-hoa-dien", 3, "a").procs).toHaveLength(1);
+    const homing = GAME_DATA.techniques.find(
+      (x) => GAME_DATA.activeSkills.find((s) => s.id === x.skill)?.kind === "homing",
+    )!;
+    expect(at(homing.id, 2, "a").skillBoosts[0]).toMatchObject({ areaPct: 0, amount: 2 });
+    const keys = new Set(FX_MANIFEST.map((f) => f.key));
+    for (const u of [...Object.values(ATTACK_ULTIMATES), ...Object.values(PASSIVE_ULTIMATES)]) {
+      expect(keys.has(u.proc.fx), u.name).toBe(true);
+      expect(TechniqueProc.safeParse(u.proc).success, u.name).toBe(true);
+    }
   });
 });
 

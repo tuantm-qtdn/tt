@@ -1,16 +1,22 @@
 import {
   type CharacterRow,
   ELEMENTS,
+  type EquippedTechnique,
   type ElementId,
   GAME_DATA,
   type GearStat,
   QUALITIES,
   type QualityId,
   type ResolvedSecret,
+  type SkillBoost,
+  TECHNIQUE_BREAKS,
+  type TechniquePath,
+  techniqueUltimate,
   scrollTechnique,
   type Technique,
   TECHNIQUE_GRADES,
   TECHNIQUE_RULES,
+  techniqueBreakCheck,
   techniqueEffects,
   techniqueLayerCost,
   type TechniqueKind,
@@ -48,10 +54,7 @@ function secretText(s: ResolvedSecret): string {
 }
 
 /** Các dòng hiệu ứng ở một tầng, đã tính phẩm và cùng hệ linh căn. */
-export function effectLines(
-  t: { techniqueId: string; quality: QualityId; layer: number },
-  spiritRoot: readonly ElementId[],
-): string[] {
+export function effectLines(t: EquippedTechnique, spiritRoot: readonly ElementId[]): string[] {
   const e = techniqueEffects([t], spiritRoot, GAME_DATA);
   const lines: string[] = [];
   if (e.expPct) lines.push(`Tu vi sau trận +${num(e.expPct)}%`);
@@ -61,9 +64,45 @@ export function effectLines(
   if (e.favoredElement)
     lines.push(`Lên cấp dễ gặp thần thông hệ ${elementName(e.favoredElement)} hơn`);
   for (const s of e.secrets) lines.push(secretText(s));
-  for (const p of e.procs) lines.push(procText(p));
+  for (const b of e.skillBoosts) lines.push(...boostText(b));
+  const def = techniqueDef(t.techniqueId);
+  const own = def?.proc ? 1 : 0;
+  e.procs.forEach((p, i) =>
+    lines.push(
+      i >= own && def ? `Tuyệt kỹ ${techniqueUltimate(def).name}. ${procText(p)}` : procText(p),
+    ),
+  );
   return lines;
 }
+
+/** Nhánh đột phá đổi chiêu của quyển ra sao. */
+const boostText = (b: SkillBoost): string[] =>
+  [
+    b.areaPct ? `Chiêu này rộng thêm ${num(b.areaPct)}%` : "",
+    b.amount ? `Chiêu này thêm ${b.amount} mục tiêu` : "",
+    b.damagePct ? `Chiêu này +${num(b.damagePct)}% sát thương` : "",
+    b.bossPct ? `Chiêu này +${num(b.bossPct)}% sát thương lên tinh anh, boss` : "",
+  ].filter(Boolean);
+
+/** Một nhánh cho thêm gì ở lần đột phá thứ `rank`, viết gọn một dòng. */
+export function pathText(t: Technique, path: TechniquePath, rank: number): string {
+  const at = (v: readonly [number, number]) => v[rank > 1 ? 1 : 0];
+  const lines = Object.entries(path.stats ?? {}).map(([k, v]) => fmtStat(k as GearStat, at(v)));
+  if (path.expPct) lines.push(`Tu vi sau trận +${num(at(path.expPct))}%`);
+  const boost = techniqueEffects(
+    [{ techniqueId: t.id, quality: "pham", layer: TECHNIQUE_RULES.maxLayer, rank, path: path.id }],
+    [],
+    GAME_DATA,
+  ).skillBoosts[0];
+  if (boost) lines.push(...boostText(boost).map((l) => l.replace("Chiêu này ", "")));
+  return lines.join(", ");
+}
+
+/** Tầng ghi ở chỗ hẹp: sau đột phá thì danh hiệu mới nói lên sức của quyển. */
+export const layerText = (t: { layer: number; rank: number }): string => {
+  const broke = TECHNIQUE_BREAKS[t.rank - 1];
+  return broke ? broke.name : `tầng ${t.layer}`;
+};
 
 /** Một câu trả lời "quyển này làm gì": Công kích thì tả chiêu, loại khác thì ghi số. */
 export function shortEffect(t: TechniqueView, spiritRoot: readonly ElementId[]): string {
@@ -163,19 +202,28 @@ export function booksOf(player: Player, spiritRoot: readonly ElementId[]) {
     return [
       {
         t,
-        view: { techniqueId: t.id, quality: scroll, layer: 1, mastery: 0 },
+        view: { techniqueId: t.id, quality: scroll, layer: 1, mastery: 0, rank: 0, path: null },
         scroll,
         known: false,
       },
     ];
   });
   const power = (b: Book) =>
-    techniqueMultiplier(b.view.layer, b.view.quality, spiritRoot.includes(b.t.element));
+    techniqueMultiplier(
+      b.view.layer,
+      b.view.quality,
+      spiritRoot.includes(b.t.element),
+      b.view.rank,
+    );
   books.sort((a, b) => gradeRank(b.t) - gradeRank(a.t) || power(b) - power(a));
   return { books, /** Bí tịch trùng, học không thêm gì. */ spare: scrolls - best.size };
 }
 
-/** Đủ Ngộ đạo để lên một tầng ngay. */
-export const canUpgrade = (t: TechniqueView, insight: number): boolean =>
-  t.layer < TECHNIQUE_RULES.maxLayer &&
-  techniqueLayerCost(t.layer, t.quality, t.mastery) <= insight;
+/** Đủ Ngộ đạo để lên một tầng, hoặc đủ mọi điều kiện đột phá. */
+export const canAdvance = (
+  t: TechniqueView,
+  have: { realmLevel: number; insight: number; stones: number },
+): boolean =>
+  t.layer < TECHNIQUE_RULES.maxLayer
+    ? techniqueLayerCost(t.layer, t.quality, t.mastery) <= have.insight
+    : techniqueBreakCheck(t, have).ok;

@@ -9,13 +9,17 @@ import {
   QualityIdSchema,
   scrollCode,
   TECHNIQUE_RULES,
+  techniqueBreakCheck,
+  TechniquePathId,
+  techniqueMasteryFor,
+  techniqueSwitchCost,
   techniqueLayerCost,
   type TechniqueResult,
   type TechniqueView,
 } from "@tt/shared";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
-import { currencies, eventLog, stacks, techniques } from "../db/schema.ts";
+import { characters, currencies, eventLog, stacks, techniques } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
 import { unlockedCharacter, updateCharacter } from "./characters.ts";
 import { lockPlayer, type Tx } from "./runs.ts";
@@ -27,6 +31,8 @@ export const toTechniqueView = (r: Row): TechniqueView => ({
   quality: QualityIdSchema.parse(r.quality),
   layer: r.layer,
   mastery: r.mastery,
+  rank: r.rank,
+  path: TechniquePathId.nullable().catch(null).parse(r.path),
 });
 
 const tier = (q: string) => QUALITIES.find((x) => x.id === q)?.tier ?? 0;
@@ -205,7 +211,7 @@ export async function trainTechniques(
   playerId: string,
   ids: readonly string[],
   gain: number,
-): Promise<{ techniqueId: string; layerBefore: number; layerAfter: number }[]> {
+): Promise<{ techniqueId: string; layerBefore: number; layerAfter: number; full: boolean }[]> {
   if (gain <= 0) return [];
   const out = [];
   for (const t of wornTechniques(await listTechniques(tx, playerId), ids)) {
@@ -214,7 +220,17 @@ export async function trainTechniques(
       .update(techniques)
       .set({ layer: next.layer, mastery: next.mastery })
       .where(and(eq(techniques.playerId, playerId), eq(techniques.techniqueId, t.techniqueId)));
-    out.push({ techniqueId: t.techniqueId, layerBefore: t.layer, layerAfter: next.layer });
+    const need = techniqueMasteryFor(next.layer, next.quality, next.rank);
+    out.push({
+      techniqueId: t.techniqueId,
+      layerBefore: t.layer,
+      layerAfter: next.layer,
+      full:
+        next.layer >= TECHNIQUE_RULES.maxLayer &&
+        need > 0 &&
+        next.mastery >= need &&
+        (t.layer < next.layer || t.mastery < need),
+    });
   }
   return out;
 }
@@ -252,5 +268,112 @@ export async function upgradeTechnique(db: Db, techniqueId: string): Promise<Tec
       payload: { techniqueId, from: row.layer, to: updated.layer, cost },
     });
     return { technique: toTechniqueView(updated), cost };
+  });
+}
+
+async function pay(tx: Tx, playerId: string, code: "ngo-dao" | "linh-thach", cost: number) {
+  const [paid] = await tx
+    .update(currencies)
+    .set({ amount: sql`${currencies.amount} - ${cost}` })
+    .where(
+      and(
+        eq(currencies.playerId, playerId),
+        eq(currencies.code, code),
+        sql`${currencies.amount} >= ${cost}`,
+      ),
+    )
+    .returning();
+  if (!paid)
+    throw new AppError(
+      "NOT_ENOUGH_CURRENCY",
+      409,
+      `Cần ${cost} ${code === "ngo-dao" ? "Ngộ đạo điểm" : "linh thạch"}`,
+    );
+}
+
+/**
+ * POST /techniques/:id/breakthrough: vẫn ở tầng 9, sang danh hiệu kế. Thanh thuần thục phải đầy bằng
+ * đi trận, Ngộ đạo không bù được. Đủ điều kiện thì chắc chắn thành công.
+ */
+export async function breakTechnique(
+  db: Db,
+  techniqueId: string,
+  path?: "a" | "b",
+): Promise<TechniqueResult> {
+  return db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const row = await own(tx, p.id, techniqueId);
+    definition(techniqueId);
+    const view = toTechniqueView(row);
+    const [top] = await tx
+      .select({ level: sql<number>`coalesce(max(${characters.realmLevel}), 0)::int` })
+      .from(characters)
+      .where(and(eq(characters.playerId, p.id), eq(characters.unlocked, true)));
+    const check = techniqueBreakCheck(view, {
+      realmLevel: top?.level ?? 0,
+      insight: Infinity,
+      stones: Infinity,
+    });
+    const { next } = check;
+    if (!next)
+      throw row.layer < TECHNIQUE_RULES.maxLayer
+        ? new AppError(
+            "BREAK_NOT_READY",
+            409,
+            `Phải tới tầng ${TECHNIQUE_RULES.maxLayer} mới đột phá được`,
+          )
+        : new AppError("MAX_LAYER", 409, "Công pháp đã đột phá tới cực hạn");
+    if (!check.mastery)
+      throw new AppError("BREAK_NOT_READY", 409, "Chưa đủ thuần thục, lắp vào rồi đi trận thêm");
+    if (!check.realm)
+      throw new AppError(
+        "BREAK_NOT_READY",
+        409,
+        `Cần cảnh giới ${GAME_DATA.realms[next.realmLevel]?.name}`,
+      );
+    const chosen = view.path ?? path;
+    if (!chosen) throw new AppError("BAD_REQUEST", 400, "Chọn một nhánh để đột phá");
+    await pay(tx, p.id, "ngo-dao", next.insight);
+    await pay(tx, p.id, "linh-thach", next.stones);
+    const [updated] = await tx
+      .update(techniques)
+      .set({ rank: row.rank + 1, path: chosen, mastery: 0 })
+      .where(and(eq(techniques.playerId, p.id), eq(techniques.techniqueId, techniqueId)))
+      .returning();
+    if (!updated) throw new Error("không đột phá được");
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: "technique.breakthrough",
+      payload: { techniqueId, rank: updated.rank, path: chosen },
+    });
+    return { technique: toTechniqueView(updated), cost: next.insight };
+  });
+}
+
+/** POST /techniques/:id/path: đổi sang nhánh kia, giữ nguyên bậc và thuần thục. */
+export async function switchTechniquePath(
+  db: Db,
+  techniqueId: string,
+  path: "a" | "b",
+): Promise<TechniqueResult> {
+  return db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const row = await own(tx, p.id, techniqueId);
+    if (row.rank === 0)
+      throw new AppError("BREAK_NOT_READY", 409, "Chưa đột phá nên chưa có nhánh");
+    if (row.path === path) return { technique: toTechniqueView(row), cost: 0 };
+    await pay(tx, p.id, "linh-thach", techniqueSwitchCost(row.rank));
+    const [updated] = await tx
+      .update(techniques)
+      .set({ path })
+      .where(and(eq(techniques.playerId, p.id), eq(techniques.techniqueId, techniqueId)))
+      .returning();
+    if (!updated) throw new Error("không đổi nhánh được");
+    await tx.insert(eventLog).values({
+      playerId: p.id,
+      type: "technique.path",
+      payload: { techniqueId, path },
+    });
+    return { technique: toTechniqueView(updated), cost: 0 };
   });
 }

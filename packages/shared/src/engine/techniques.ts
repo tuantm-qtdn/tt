@@ -9,6 +9,17 @@ import type {
   Technique,
   TechniqueKind,
 } from "../data/schema.ts";
+import {
+  ATTACK_ULTIMATES,
+  PASSIVE_ULTIMATES,
+  TECHNIQUE_BREAK_RULES,
+  TECHNIQUE_BREAKS,
+  TECHNIQUE_PATHS,
+  type TechniquePath,
+  type TechniqueUltimate,
+  WIDE_AMOUNT,
+  WIDE_BY_AMOUNT,
+} from "../data/technique-breaks.ts";
 import { TECHNIQUE_RULES } from "../data/techniques.ts";
 
 /** Một công pháp đã học và đang lắp. */
@@ -17,6 +28,20 @@ export interface EquippedTechnique {
   readonly quality: QualityId;
   /** Tầng 1..9. */
   readonly layer: number;
+  /** Số lần đã đột phá sau tầng 9, bỏ trống là 0. */
+  readonly rank?: number;
+  /** Nhánh chọn ở lần đột phá đầu. */
+  readonly path?: TechniquePath["id"] | null;
+}
+
+/** Nhánh đột phá đổi một thần thông của công pháp công kích. */
+export interface SkillBoost {
+  readonly id: string;
+  readonly areaPct: number;
+  readonly amount: number;
+  readonly damagePct: number;
+  /** % sát thương thêm lên tinh anh và boss. */
+  readonly bossPct: number;
 }
 
 /** Bí thuật đã nhân tầng, phẩm, cùng hệ; `passive` mang cấp bị động lúc vào trận. */
@@ -44,6 +69,7 @@ export interface TechniqueEffects {
   readonly poolSkills: readonly string[];
   readonly secrets: readonly ResolvedSecret[];
   readonly procs: readonly ResolvedProc[];
+  readonly skillBoosts: readonly SkillBoost[];
 }
 
 /** Bí tịch nằm trong kho chồng (stacks) với mã `bi-tich-<mã công pháp>`. */
@@ -54,10 +80,14 @@ export const scrollTechnique = (code: string): string | null =>
 
 const tierOf = (q: QualityId): number => QUALITIES.find((x) => x.id === q)?.tier ?? 1;
 
-/** Điểm thành thục để lên từ `layer` lên `layer + 1`. */
-export function techniqueMasteryFor(layer: number, quality: QualityId): number {
+/**
+ * Điểm thành thục để lên từ `layer` lên `layer + 1`; ở tầng 9 là để đột phá lần kế, 0 khi đã đột phá
+ * hết.
+ */
+export function techniqueMasteryFor(layer: number, quality: QualityId, rank = 0): number {
   const { base, growth, perTier } = TECHNIQUE_RULES.mastery;
-  return Math.round(base * growth ** (layer - 1) * (1 + perTier * (tierOf(quality) - 1)));
+  const mult = layer < TECHNIQUE_RULES.maxLayer ? 1 : (TECHNIQUE_BREAKS[rank]?.masteryMult ?? 0);
+  return Math.round(base * growth ** (layer - 1) * (1 + perTier * (tierOf(quality) - 1)) * mult);
 }
 
 /** Ngộ đạo để bù phần thành thục còn thiếu của tầng này. */
@@ -72,9 +102,9 @@ export const techniqueMasteryGain = (playSec: number, victory: boolean): number 
   Math.floor((playSec / 60) * TECHNIQUE_RULES.mastery.perMinute) +
   (victory ? TECHNIQUE_RULES.mastery.victory : 0);
 
-/** Cộng điểm, đủ thì lên tầng (có thể nhiều tầng). Tầng cao nhất không giữ điểm thừa. */
+/** Cộng điểm, đủ thì lên tầng (có thể nhiều tầng). Ở tầng 9 thì đầy thanh là dừng, chờ đột phá. */
 export function gainTechniqueMastery<
-  T extends { layer: number; mastery: number; quality: QualityId },
+  T extends { layer: number; mastery: number; quality: QualityId; rank?: number },
 >(t: T, gain: number): T {
   let { layer } = t;
   let mastery = t.mastery + gain;
@@ -82,8 +112,66 @@ export function gainTechniqueMastery<
     mastery -= techniqueMasteryFor(layer, t.quality);
     layer++;
   }
-  return { ...t, layer, mastery: layer >= TECHNIQUE_RULES.maxLayer ? 0 : mastery };
+  if (layer >= TECHNIQUE_RULES.maxLayer)
+    mastery = Math.min(mastery, techniqueMasteryFor(layer, t.quality, t.rank));
+  return { ...t, layer, mastery };
 }
+
+export interface BreakCheck {
+  /** Lần đột phá kế tiếp, null khi chưa tới tầng 9 hoặc đã đột phá hết. */
+  readonly next: (typeof TECHNIQUE_BREAKS)[number] | null;
+  readonly need: number;
+  readonly mastery: boolean;
+  readonly realm: boolean;
+  readonly insight: boolean;
+  readonly stones: boolean;
+  readonly ok: boolean;
+}
+
+/** Xét từng điều kiện đột phá. `have.realmLevel` là cảnh giới của tu sĩ cao nhất đã mở. */
+export function techniqueBreakCheck(
+  t: { layer: number; quality: QualityId; mastery: number; rank?: number },
+  have: { realmLevel: number; insight: number; stones: number },
+): BreakCheck {
+  const next = t.layer >= TECHNIQUE_RULES.maxLayer ? (TECHNIQUE_BREAKS[t.rank ?? 0] ?? null) : null;
+  if (!next)
+    return {
+      next,
+      need: 0,
+      mastery: false,
+      realm: false,
+      insight: false,
+      stones: false,
+      ok: false,
+    };
+  const need = techniqueMasteryFor(t.layer, t.quality, t.rank);
+  const c = {
+    mastery: t.mastery >= need,
+    realm: have.realmLevel >= next.realmLevel,
+    insight: have.insight >= next.insight,
+    stones: have.stones >= next.stones,
+  };
+  return { next, need, ...c, ok: c.mastery && c.realm && c.insight && c.stones };
+}
+
+/** Linh thạch để đổi sang nhánh kia. */
+export const techniqueSwitchCost = (rank: number): number =>
+  TECHNIQUE_BREAK_RULES.switchStones * rank;
+
+/** Tên cảnh giới của quyển: Nhập môn tới Viên mãn, sau đột phá là "Viên mãn · Nhập Vi". */
+export function techniqueTitle(t: { layer: number; rank?: number }): string {
+  const name = techniqueStage(t.layer).name;
+  const broke = TECHNIQUE_BREAKS[(t.rank ?? 0) - 1];
+  return broke ? `${name} · ${broke.name}` : name;
+}
+
+export const techniquePath = (
+  kind: TechniqueKind,
+  path: TechniquePath["id"] | null | undefined,
+): TechniquePath | null => TECHNIQUE_PATHS[kind].find((p) => p.id === path) ?? null;
+
+export const techniqueUltimate = (t: Pick<Technique, "kind" | "element">): TechniqueUltimate =>
+  t.kind === "cong-kich" ? ATTACK_ULTIMATES[t.element] : PASSIVE_ULTIMATES[t.kind];
 
 /** Mốc thành thục của tầng: số thứ tự 1..4 và tên. */
 export function techniqueStage(layer: number): { readonly rank: number; readonly name: string } {
@@ -101,11 +189,12 @@ export const wornTechniques = <T extends { techniqueId: string }>(
     return t ? [t] : [];
   });
 
-/** Hệ số hiệu quả: phẩm × (1 + 12% mỗi tầng trên 1) × (1.2 nếu cùng hệ linh căn). */
+/** Hệ số hiệu quả: phẩm × (1 + 12% mỗi tầng trên 1 + 10% mỗi lần đột phá) × (1.2 nếu cùng hệ linh căn). */
 export function techniqueMultiplier(
   layer: number,
   quality: QualityId,
   sameElement: boolean,
+  rank = 0,
 ): number {
   const q = QUALITIES.find((x) => x.id === quality);
   if (!q) throw new RangeError(`không có phẩm "${quality}"`);
@@ -113,7 +202,7 @@ export function techniqueMultiplier(
     throw new RangeError(`tầng ${layer} không hợp lệ`);
   return (
     q.statMultiplier *
-    (1 + TECHNIQUE_RULES.layerBonus * (layer - 1)) *
+    (1 + TECHNIQUE_RULES.layerBonus * (layer - 1) + TECHNIQUE_BREAK_RULES.bonus * rank) *
     (sameElement ? 1 + TECHNIQUE_RULES.sameElementBonus : 1)
   );
 }
@@ -172,7 +261,7 @@ function resolveProc(t: Technique, proc: TechniqueProc, mult: number): ResolvedP
 export function techniqueEffects(
   equipped: readonly EquippedTechnique[],
   spiritRoot: readonly ElementId[],
-  data: Pick<GameData, "techniques">,
+  data: Pick<GameData, "techniques" | "activeSkills">,
 ): TechniqueEffects {
   const stats: Partial<Record<GearStat, number>> = {};
   const elementDamage: Partial<Record<ElementId, number>> = {};
@@ -181,12 +270,14 @@ export function techniqueEffects(
   const poolSkills: string[] = [];
   const secrets: ResolvedSecret[] = [];
   const procs: ResolvedProc[] = [];
+  const skillBoosts: SkillBoost[] = [];
   let expPct = 0;
   for (const e of equipped) {
     const t: Technique | undefined = data.techniques.find((x) => x.id === e.techniqueId);
     // Mã lạ (công pháp đã bỏ, bản sao lưu cũ) thì bỏ qua, không làm hỏng cả bảng chỉ số.
     if (!t) continue;
-    const mult = techniqueMultiplier(e.layer, e.quality, spiritRoot.includes(t.element));
+    const rank = e.rank ?? 0;
+    const mult = techniqueMultiplier(e.layer, e.quality, spiritRoot.includes(t.element), rank);
     for (const [k, v] of Object.entries(t.stats) as [GearStat, number][])
       stats[k] = r2((stats[k] ?? 0) + v * mult);
     if (t.expPct) expPct = r2(expPct + t.expPct * mult);
@@ -200,6 +291,39 @@ export function techniqueEffects(
     }
     if (t.secret) secrets.push(resolveSecret(t.secret, mult, e.layer));
     if (t.proc) procs.push(resolveProc(t, t.proc, mult));
+    if (rank === 0) continue;
+    const path = techniquePath(t.kind, e.path);
+    const at = (v: readonly [number, number] | undefined) => v?.[rank > 1 ? 1 : 0] ?? 0;
+    for (const [k, v] of Object.entries(path?.stats ?? {}) as [
+      GearStat,
+      readonly [number, number],
+    ][])
+      stats[k] = r2((stats[k] ?? 0) + at(v));
+    expPct = r2(expPct + at(path?.expPct));
+    if (t.skill && path?.skill) {
+      const kind = data.activeSkills.find((s) => s.id === t.skill)?.kind;
+      const byAmount = WIDE_BY_AMOUNT.some((k) => k === kind);
+      const { wide, damagePct, bossPct } = path.skill;
+      skillBoosts.push({
+        id: t.skill,
+        areaPct: byAmount ? 0 : at(wide),
+        amount: wide && byAmount ? at(WIDE_AMOUNT) : 0,
+        damagePct: at(damagePct),
+        bossPct: at(bossPct),
+      });
+    }
+    if (rank >= TECHNIQUE_BREAKS.length)
+      procs.push(resolveProc(t, techniqueUltimate(t).proc, mult));
   }
-  return { stats, expPct, elementDamage, startSkills, favoredElement, poolSkills, secrets, procs };
+  return {
+    stats,
+    expPct,
+    elementDamage,
+    startSkills,
+    favoredElement,
+    poolSkills,
+    secrets,
+    procs,
+    skillBoosts,
+  };
 }

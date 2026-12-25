@@ -33,6 +33,7 @@ import {
   SPIRIT_ROOTS,
   TECHNIQUE_GRADES,
   TECHNIQUE_KINDS,
+  TECHNIQUE_BREAKS,
   TECHNIQUE_RULES,
   TEMPOS,
   ZONE_LADDER,
@@ -391,12 +392,28 @@ function CongPhap() {
         không còn gì để nâng, thẻ là hồi phục hoặc linh thạch.
       </P>
       <P>
-        <B>Thành thục</B> là độ thuần thục lâu dài, giữ mãi: lắp công pháp rồi đi trận thì tự tăng,
-        đủ thì lên tầng, tối đa tầng {t.maxLayer}. Muốn nhanh hơn thì dùng Ngộ đạo bù phần còn
-        thiếu. Thần thông chiêu chính vào trận ở cấp 1 tới {t.stages.length} theo mốc{" "}
-        {t.stages.map((s) => `${s.name} (tầng ${s.fromLayer})`).join(", ")}. Đạt tầng cao nhất thì
-        thành thục dừng, vẫn nâng phẩm được bằng bí tịch phẩm cao hơn.
+        <B>Thuần thục</B> là kinh nghiệm lâu dài của quyển, giữ mãi: lắp công pháp rồi đi trận thì
+        tự tăng, đủ thì lên tầng, tối đa tầng {t.maxLayer}. Muốn nhanh hơn thì dùng Ngộ đạo bù phần
+        còn thiếu. Thần thông chiêu chính vào trận ở cấp 1 tới {t.stages.length} theo mốc{" "}
+        {t.stages.map((s) => `${s.name} (tầng ${s.fromLayer})`).join(", ")}.
       </P>
+      <P>
+        <B>Đột phá</B> mở ra ở tầng {t.maxLayer}. Quyển vẫn ở tầng {t.maxLayer} nhưng mang danh hiệu
+        mới, thanh thuần thục dài hơn nhiều. Thanh này chỉ đầy bằng đi trận, Ngộ đạo không bù được.
+        Đủ điều kiện thì chắc chắn thành công.
+      </P>
+      <List>
+        {TECHNIQUE_BREAKS.map((b, i) => (
+          <li key={b.name}>
+            <B>{b.name}</B>: thuần thục đầy
+            {b.masteryMult > 1 ? ` (gấp ${b.masteryMult} lần đầu)` : ""},{" "}
+            {GAME_DATA.realms[b.realmLevel]?.name}, {b.insight} Ngộ đạo,{" "}
+            {b.stones.toLocaleString("vi-VN")} linh thạch.{" "}
+            {["Chọn một trong hai nhánh.", "Nhánh đã chọn mạnh thêm.", "Mở tuyệt kỹ."][i]}
+          </li>
+        ))}
+      </List>
+      <P>Đổi nhánh lúc nào cũng được, tốn linh thạch.</P>
       <P>
         Công pháp cùng hệ với linh căn của tu sĩ mạnh thêm {pct(t.sameElementBonus)}, nên ưu tiên
         học trước.

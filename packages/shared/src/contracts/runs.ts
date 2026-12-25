@@ -97,6 +97,17 @@ export const PlayerRunStatsSchema = z.object({
     )
     .default([]),
   procs: z.array(TechniqueProc.extend({ techniqueId: Id, element: ElementId })).default([]),
+  skillBoosts: z
+    .array(
+      z.object({
+        id: Id,
+        areaPct: z.number().min(0),
+        amount: z.number().int().min(0),
+        damagePct: z.number().min(0),
+        bossPct: z.number().min(0),
+      }),
+    )
+    .default([]),
   extraRerolls: z.number().int().min(0).default(0),
   extraBanishes: z.number().int().min(0).default(0),
   extraChoices: z.number().int().min(0).default(0),
@@ -209,6 +220,8 @@ export const RunOutcome = z.object({
         techniqueId: Id,
         layerBefore: z.number().int().min(1),
         layerAfter: z.number().int().min(1),
+        /** Thanh thuần thục ở tầng 9 vừa đầy trong trận này. */
+        full: z.boolean().default(false),
       }),
     )
     .default([]),

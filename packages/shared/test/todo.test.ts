@@ -66,8 +66,8 @@ describe("việc làm được ngay", () => {
   it("Công pháp: ô trống, bí tịch học được, lên tầng", () => {
     const todo = (p: Player) => techniquesToDo(p, p.characters[0]!, GAME_DATA);
     const learned = { techniques: [{ techniqueId: "canh-kim-quyet", quality: "pham", layer: 1 }] };
-    expect(todo(player())).toEqual({ empty: 0, learn: 0, upgrade: 0 });
-    expect(todo(player(learned))).toEqual({ empty: 1, learn: 0, upgrade: 0 });
+    expect(todo(player())).toEqual({ empty: 0, learn: 0, upgrade: 0, breaks: 0 });
+    expect(todo(player(learned))).toEqual({ empty: 1, learn: 0, upgrade: 0, breaks: 0 });
     const scroll = (quality: string) => ({
       stacks: [{ code: scrollCode("canh-kim-quyet"), quality, qty: 1 }],
     });
@@ -78,6 +78,7 @@ describe("việc làm được ngay", () => {
       empty: 0,
       learn: 0,
       upgrade: 1,
+      breaks: 0,
     });
   });
 });

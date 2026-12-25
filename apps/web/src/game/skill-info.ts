@@ -210,7 +210,15 @@ type Ctx = Pick<World, "cat" | "mods" | "character" | "level" | "baseStats" | "d
 export function skillEffect(w: Ctx, id: string, level: number, compare: boolean): SkillEffect {
   const active = w.cat.actives.get(id);
   if (active) {
-    const at = (lv: number) => effectiveSkillStats(active, lv, w.mods, w.character, w.level);
+    const at = (lv: number) =>
+      effectiveSkillStats(
+        active,
+        lv,
+        w.mods,
+        w.character,
+        w.level,
+        w.baseStats.skillBoosts?.find((b) => b.id === id),
+      );
     return {
       style: skillStyle(active),
       lines: activeLines(active, compare && level > 1 ? at(level - 1) : null, at(level)),

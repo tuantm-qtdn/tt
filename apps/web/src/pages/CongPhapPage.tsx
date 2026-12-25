@@ -1,4 +1,5 @@
 import {
+  breakResources,
   type CharacterRow,
   type ElementId,
   GAME_DATA,
@@ -8,6 +9,8 @@ import {
   type TechniqueResult,
   type TechniqueView,
   computeStats,
+  techniquePath,
+  techniqueTitle,
   startingSkills,
   statsInputOf,
 } from "@tt/shared";
@@ -20,12 +23,20 @@ import { Button } from "../components/ui/Button.tsx";
 import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
-import { BookFrame, BookRow, TechniqueInfo, UnknownRow } from "./CongPhapParts.tsx";
+import {
+  BookFrame,
+  BookRow,
+  type Have,
+  type TechniqueActs,
+  TechniqueInfo,
+  UnknownRow,
+} from "./CongPhapParts.tsx";
 import {
   type Book,
   booksOf,
-  canUpgrade,
+  canAdvance,
   kindLabel,
+  layerText,
   shortEffect,
   type Slot,
   slotsOf,
@@ -53,7 +64,7 @@ export function CongPhapPage() {
   if (!player) return null;
 
   const root = me.spiritRoot?.elements ?? [];
-  const insight = player.currencies["ngo-dao"] ?? 0;
+  const have = breakResources(player);
   const slots = slotsOf(player, me);
   const { books, spare } = booksOf(player, root);
   const fresh = books.filter((b) => b.scroll).length;
@@ -101,6 +112,20 @@ export function CongPhapPage() {
       const r = await call(id, "upgrade");
       return `${nameOf(id)} lên tầng ${r.technique.layer}.`;
     }, false);
+  const actsFor = (id: string): TechniqueActs => ({
+    upgrade: () => upgrade(id),
+    breakUp: (path) =>
+      run(async () => {
+        const r = await act<TechniqueResult>(`/techniques/${id}/breakthrough`, { path });
+        return `${nameOf(id)} đột phá thành công: ${techniqueTitle(r.technique)}.`;
+      }, false),
+    switchPath: (path) =>
+      run(async () => {
+        await act<TechniqueResult>(`/techniques/${id}/path`, { path });
+        const kind = techniqueDef(id)?.kind;
+        return `${nameOf(id)} đã đổi sang ${kind ? techniquePath(kind, path)?.name : ""}.`;
+      }, false),
+  });
   const remove = (id: string) =>
     run(async () => {
       await call(id, "unequip");
@@ -131,7 +156,7 @@ export function CongPhapPage() {
         </h1>
         <span className="flex items-center gap-1 text-lg">
           <SmallIcon icon="ngo-dao" />
-          <span className="text-muted">Ngộ đạo</span> {insight.toLocaleString("vi-VN")}
+          <span className="text-muted">Ngộ đạo</span> {have.insight.toLocaleString("vi-VN")}
         </span>
       </header>
 
@@ -171,7 +196,7 @@ export function CongPhapPage() {
             books={books}
             worn={me.techniques}
             spiritRoot={root}
-            insight={insight}
+            have={have}
             onPick={(id) => {
               setMsg(null);
               setSlotId(id);
@@ -201,11 +226,11 @@ export function CongPhapPage() {
             books={books}
             worn={me.techniques}
             spiritRoot={root}
-            insight={insight}
+            have={have}
             busy={busy}
             note={note}
             onUse={(b) => use(b, slot)}
-            onUpgrade={upgrade}
+            actsFor={actsFor}
             onQuality={learnOnly}
             onRemove={remove}
           />
@@ -218,9 +243,9 @@ export function CongPhapPage() {
             <TechniqueInfo
               t={book.view}
               spiritRoot={root}
-              insight={insight}
+              have={have}
               busy={busy}
-              onUpgrade={book.known ? () => upgrade(book.t.id) : undefined}
+              acts={book.known ? actsFor(book.t.id) : undefined}
             />
             {note}
             <BookActions
@@ -245,14 +270,14 @@ function Board({
   books,
   worn,
   spiritRoot,
-  insight,
+  have,
   onPick,
 }: {
   slots: readonly Slot[];
   books: readonly Book[];
   worn: readonly string[];
   spiritRoot: readonly ElementId[];
-  insight: number;
+  have: Have;
   onPick: (id: string) => void;
 }) {
   return (
@@ -260,7 +285,7 @@ function Board({
       {slots.map((s) => {
         const wide = s.main || s.kind === "tam-phap";
         const spare = books.filter((b) => b.t.kind === s.kind && !worn.includes(b.t.id));
-        const up = s.worn ? canUpgrade(s.worn, insight) : false;
+        const up = s.worn ? canAdvance(s.worn, have) : false;
         return (
           <button
             key={s.id}
@@ -274,7 +299,7 @@ function Board({
               <span className="text-lg leading-none text-gold">{s.name}</span>
               {s.worn ? (
                 <span className={`text-base leading-none ${up ? "text-jade" : "text-muted"}`}>
-                  tầng {s.worn.layer}
+                  {layerText(s.worn)}
                   {up ? " ▲" : ""}
                 </span>
               ) : null}
@@ -296,8 +321,8 @@ function Board({
           </button>
         );
       })}
-      {slots.some((s) => s.worn && canUpgrade(s.worn, insight)) ? (
-        <p className="col-span-2 m-0 text-base text-jade">▲ đủ Ngộ đạo để lên tầng ngay</p>
+      {slots.some((s) => s.worn && canAdvance(s.worn, have)) ? (
+        <p className="col-span-2 m-0 text-base text-jade">▲ lên tầng hoặc đột phá được ngay</p>
       ) : null}
     </section>
   );
@@ -339,11 +364,11 @@ function SlotSheet({
   books,
   worn,
   spiritRoot,
-  insight,
+  have,
   busy,
   note,
   onUse,
-  onUpgrade,
+  actsFor,
   onQuality,
   onRemove,
 }: {
@@ -351,11 +376,11 @@ function SlotSheet({
   books: readonly Book[];
   worn: readonly string[];
   spiritRoot: readonly ElementId[];
-  insight: number;
+  have: Have;
   busy: boolean;
   note: React.ReactNode;
   onUse: (b: Book) => void;
-  onUpgrade: (id: string) => void;
+  actsFor: (id: string) => TechniqueActs;
   onQuality: (b: Book) => void;
   onRemove: (id: string) => void;
 }) {
@@ -377,9 +402,9 @@ function SlotSheet({
             t={now}
             named
             spiritRoot={spiritRoot}
-            insight={insight}
+            have={have}
             busy={busy}
-            onUpgrade={() => onUpgrade(now.techniqueId)}
+            acts={actsFor(now.techniqueId)}
           />
           {mine?.scroll ? (
             <Button disabled={busy} onClick={() => onQuality(mine)}>

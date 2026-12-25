@@ -415,6 +415,7 @@ export * from "./realms.ts";
 export * from "./run-rules.ts";
 export * from "./schema.ts";
 export * from "./techniques.ts";
+export * from "./technique-breaks.ts";
 export * from "./alchemy.ts";
 export * from "./meta.ts";
 export * from "./meridians.ts";

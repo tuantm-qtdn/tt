@@ -43,6 +43,7 @@ import {
   type QualityId,
   setOf,
   type TechniqueGrade,
+  techniqueBreakCheck,
   techniqueLayerCost,
   techniqueMasteryGain,
 } from "@tt/shared";
@@ -446,6 +447,18 @@ export class Profile {
         x === t ? { ...x, layer: x.layer + 1, mastery: 0 } : x,
       );
     }
+    // Đột phá công pháp khi đủ điều kiện; trả bằng phần linh thạch còn lại sau Linh mạch.
+    for (const t of this.techniques) {
+      const have = { realmLevel: this.realm, insight: this.insight, stones: this.stones };
+      const { ok, next } = techniqueBreakCheck(t, have);
+      if (!ok || !next) continue;
+      this.insight -= next.insight;
+      this.stones -= next.stones;
+      this.techniques = this.techniques.map((x) =>
+        x === t ? { ...x, rank: (x.rank ?? 0) + 1, path: "a", mastery: 0 } : x,
+      );
+    }
+    this.saved = this.stones;
     for (;;) {
       const pts = meridianPoints(
         this.characterId,

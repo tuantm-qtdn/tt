@@ -1,15 +1,24 @@
 import {
+  type breakResources,
   type ElementId,
+  GAME_DATA,
   type QualityId,
   type Technique,
+  TECHNIQUE_BREAKS,
   TECHNIQUE_GRADES,
+  TECHNIQUE_PATHS,
   TECHNIQUE_RULES,
+  techniqueBreakCheck,
+  type TechniquePath,
+  techniquePath,
+  techniqueSwitchCost,
+  techniqueTitle,
   techniqueLayerCost,
   techniqueMasteryFor,
   techniqueStage,
   type TechniqueView,
 } from "@tt/shared";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { ElementTag } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
@@ -21,6 +30,8 @@ import {
   effectLines,
   gradeRank,
   kindLabel,
+  layerText,
+  pathText,
   qualityOf,
   shortEffect,
   skillOf,
@@ -102,7 +113,7 @@ export function BookRow({
           <ElementTag id={t.element} />
           <Strength t={t} />
           <span className="text-muted">
-            {known ? `tầng ${view.layer}` : "chưa học"}
+            {known ? layerText(view) : "chưa học"}
             {tag ? ` · ${tag}` : ""}
           </span>
         </span>
@@ -137,7 +148,14 @@ export function BookRow({
 export function UnknownRow({ id, spiritRoot }: { id: string; spiritRoot: readonly ElementId[] }) {
   const t = techniqueDef(id);
   if (!t) return null;
-  const view: TechniqueView = { techniqueId: id, quality: "pham", layer: 1, mastery: 0 };
+  const view: TechniqueView = {
+    techniqueId: id,
+    quality: "pham",
+    layer: 1,
+    mastery: 0,
+    rank: 0,
+    path: null,
+  };
   return (
     <div className="flex items-start gap-2">
       <span className="opacity-60">
@@ -156,23 +174,156 @@ export function UnknownRow({ id, spiritRoot }: { id: string; spiritRoot: readonl
   );
 }
 
+/** Thứ đang có để trả cho lên tầng và đột phá. */
+export type Have = ReturnType<typeof breakResources>;
+
+export interface TechniqueActs {
+  readonly upgrade: () => void;
+  readonly breakUp: (path: PathId) => void;
+  readonly switchPath: (path: PathId) => void;
+}
+type PathId = TechniquePath["id"];
+
+/** Một điều kiện đột phá: đủ thì xanh, thiếu thì nói đang có bao nhiêu. */
+function Need({ ok, children, now }: { ok: boolean; children: ReactNode; now: string }) {
+  return (
+    <li className="flex items-baseline justify-between gap-2 leading-tight">
+      <span className={ok ? "text-jade" : "text-text"}>
+        <span aria-hidden="true">{ok ? "✓" : "○"}</span>{" "}
+        <span className="sr-only">{ok ? "Đã đủ:" : "Chưa đủ:"}</span>
+        {children}
+      </span>
+      {ok ? null : <span className="shrink-0 text-base text-muted">{now}</span>}
+    </li>
+  );
+}
+
+/** Ở tầng 9: thanh thuần thục của bậc này, điều kiện, chọn nhánh rồi đột phá. */
+function BreakPanel({
+  t,
+  d,
+  spiritRoot,
+  have,
+  busy,
+  acts,
+}: {
+  t: TechniqueView;
+  d: Technique;
+  spiritRoot: readonly ElementId[];
+  have: Have;
+  busy: boolean;
+  acts: TechniqueActs;
+}) {
+  const [pick, setPick] = useState<PathId | null>(null);
+  const check = techniqueBreakCheck(t, have);
+  const { next, need } = check;
+  const mine = techniquePath(d.kind, t.path);
+  const other = TECHNIQUE_PATHS[d.kind].find((p) => p.id !== t.path);
+  const cost = techniqueSwitchCost(t.rank);
+  const path = t.path ?? pick;
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-2 leading-none">
+          <span className="text-gold">
+            Tầng {t.layer} · {techniqueTitle(t)}
+          </span>
+          <span className="shrink-0 text-base text-muted">
+            {next ? `${vn(Math.min(t.mastery, need))}/${vn(need)}` : "cực hạn"}
+          </span>
+        </div>
+        <ProgressBar value={next ? Math.min(1, t.mastery / need) : 1} label="Thuần thục" />
+      </div>
+
+      {next ? (
+        <section aria-label={`Đột phá ${next.name}`} className="flex flex-col gap-2">
+          <h3 className="m-0 text-xl leading-none text-gold">Đột phá {next.name}</h3>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            <Need ok={check.mastery} now={`${Math.floor((t.mastery / need) * 100)}%`}>
+              Thuần thục đầy thanh, chỉ tăng khi lắp và đi trận
+            </Need>
+            <Need ok={check.realm} now={GAME_DATA.realms[have.realmLevel]?.name ?? ""}>
+              Một tu sĩ đạt {GAME_DATA.realms[next.realmLevel]?.name}
+            </Need>
+            <Need ok={check.insight} now={`có ${vn(have.insight)}`}>
+              {vn(next.insight)} Ngộ đạo
+            </Need>
+            <Need ok={check.stones} now={`có ${vn(have.stones)}`}>
+              {vn(next.stones)} linh thạch
+            </Need>
+          </ul>
+          {mine ? (
+            <p className="m-0 leading-tight">
+              {t.rank + 1 === 2 ? `${mine.name} mạnh thêm: ${pathText(d, mine, 2)}.` : null}
+              {t.rank + 1 === TECHNIQUE_BREAKS.length
+                ? `Lần này mở: ${effectLines({ ...t, rank: t.rank + 1 }, spiritRoot).at(-1)}.`
+                : null}
+            </p>
+          ) : (
+            <div role="group" aria-label="Chọn nhánh" className="grid grid-cols-2 gap-1.5">
+              {TECHNIQUE_PATHS[d.kind].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={pick === p.id}
+                  onClick={() => setPick(p.id)}
+                  className={`px-frame flex min-h-16 flex-col gap-1 p-2 text-left leading-tight ${
+                    pick === p.id ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel-2"
+                  }`}
+                >
+                  <span className="text-lg leading-none text-gold">{p.name}</span>
+                  <span className="text-base leading-tight">{p.desc}</span>
+                  <span className="text-base leading-tight text-jade">{pathText(d, p, 1)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <Button
+            variant="gold"
+            disabled={busy || !check.ok || !path}
+            onClick={() => path && acts.breakUp(path)}
+          >
+            {check.ok && !path ? "Chọn một nhánh ở trên" : `Đột phá ${next.name}`}
+          </Button>
+        </section>
+      ) : null}
+
+      {mine && other ? (
+        <div className="flex flex-col gap-1.5">
+          <p className="m-0 text-base leading-tight text-muted">
+            Đang theo nhánh <span className="text-gold">{mine.name}</span>. Nhánh {other.name}:{" "}
+            {pathText(d, other, t.rank)}.
+          </p>
+          <Button
+            disabled={busy || have.stones < cost}
+            onClick={() => acts.switchPath(other.id)}
+            className="leading-tight"
+          >
+            Đổi sang {other.name} · {vn(cost)} linh thạch
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** Chi tiết một quyển: làm gì, đang mạnh tới đâu, lên tầng thì được thêm gì và tốn bao nhiêu. */
 export function TechniqueInfo({
   t,
   named = false,
   spiritRoot,
-  insight,
+  have,
   busy,
-  onUpgrade,
+  acts,
 }: {
   t: TechniqueView;
   /** Ghi tên quyển, khi tiêu đề bảng là tên ô. */
   named?: boolean;
   spiritRoot: readonly ElementId[];
-  insight: number;
+  have: Have;
   busy: boolean;
   /** Bỏ trống khi chưa học. */
-  onUpgrade?: (() => void) | undefined;
+  acts?: TechniqueActs | undefined;
 }) {
   const d = techniqueDef(t.techniqueId);
   if (!d) return null;
@@ -182,7 +333,8 @@ export function TechniqueInfo({
   const need = max ? 0 : techniqueMasteryFor(t.layer, t.quality);
   const cost = max ? 0 : techniqueLayerCost(t.layer, t.quality, t.mastery);
   const now = effectLines(t, spiritRoot);
-  const next = max || !onUpgrade ? [] : effectLines({ ...t, layer: t.layer + 1 }, spiritRoot);
+  const next = max || !acts ? [] : effectLines({ ...t, layer: t.layer + 1 }, spiritRoot);
+  const { insight } = have;
   const rank = techniqueStage(t.layer).rank;
   const nextStage = TECHNIQUE_RULES.stages[rank];
   return (
@@ -229,30 +381,29 @@ export function TechniqueInfo({
         ) : null}
       </div>
 
-      {onUpgrade ? (
+      {acts && max ? (
+        <BreakPanel t={t} d={d} spiritRoot={spiritRoot} have={have} busy={busy} acts={acts} />
+      ) : null}
+      {acts && !max ? (
         <div className="flex flex-col gap-1.5">
           <div className="flex justify-between leading-none">
             <span className="text-gold">
               Tầng {t.layer}/{TECHNIQUE_RULES.maxLayer}
             </span>
             <span className="text-base text-muted">
-              {max ? "cao nhất" : `thành thục ${vn(t.mastery)}/${vn(need)}`}
+              thuần thục {vn(t.mastery)}/{vn(need)}
             </span>
           </div>
-          <ProgressBar value={max ? 1 : t.mastery / need} label="Thành thục" />
-          {max ? null : (
-            <>
-              <p className="m-0 text-base text-muted">
-                Lắp rồi đi trận thì tự đầy. Không muốn chờ thì dùng Ngộ đạo.
-              </p>
-              <Button variant="gold" disabled={busy || insight < cost} onClick={onUpgrade}>
-                <span className="inline-flex items-center gap-1.5">
-                  Lên tầng {t.layer + 1} · <SmallIcon icon="ngo-dao" /> {vn(cost)}
-                  {insight < cost ? ` (có ${vn(insight)})` : ""}
-                </span>
-              </Button>
-            </>
-          )}
+          <ProgressBar value={t.mastery / need} label="Thuần thục" />
+          <p className="m-0 text-base text-muted">
+            Lắp rồi đi trận thì tự đầy. Không muốn chờ thì dùng Ngộ đạo.
+          </p>
+          <Button variant="gold" disabled={busy || insight < cost} onClick={acts.upgrade}>
+            <span className="inline-flex items-center gap-1.5">
+              Lên tầng {t.layer + 1} · <SmallIcon icon="ngo-dao" /> {vn(cost)}
+              {insight < cost ? ` (có ${vn(insight)})` : ""}
+            </span>
+          </Button>
         </div>
       ) : null}
     </section>

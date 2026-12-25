@@ -162,6 +162,13 @@
       "when": 1798125002652,
       "tag": "0022_little_jocasta",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798190636233,
+      "tag": "0023_dot_pha_cong_phap",
+      "breakpoints": true
     }
   ]
 }
