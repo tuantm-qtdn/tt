@@ -52,6 +52,9 @@ function choose(w: World, skill: BotSkill): [number, number] {
   if (mech?.kind === "soulPillar" && hz.spotLeft > 0) want(hz.spotX, hz.spotY, 5);
   if (mech?.kind === "fog")
     for (let k = 0; k < hz.poolCount; k++) want(hz.poolX[k] ?? 0, hz.poolY[k] ?? 0, 2);
+  if (mech?.kind === "breath" && hz.air < mech.maxSec * 0.7)
+    for (let k = 0; k < hz.poolCount; k++)
+      want(hz.poolX[k] ?? 0, hz.poolY[k] ?? 0, hz.air < mech.maxSec * 0.35 ? 12 : 3);
   const gl = Math.hypot(gx, gy) || 1;
 
   const speed = w.moveSpeed;
@@ -110,6 +113,15 @@ function choose(w: World, skill: BotSkill): [number, number] {
         const over = Math.hypot(x - hz.spotX, y - hz.spotY) - mech.radius * 0.6;
         if (over > 0) score -= 4 + over / 10;
       }
+      if (mech?.kind === "sunWheel" && skill !== "kem") {
+        const inside = mech.width / 2 + 10 - hz.beamGap(x, y, s);
+        if (inside > 0) score -= 4 + inside / 4;
+      }
+      if (mech?.kind === "gears" && skill !== "kem")
+        for (let k = 0; k < hz.poolCount; k++) {
+          const inside = mech.radius + 8 - hz.gearGap(k, x, y, s);
+          if (inside > 0) score -= 4 + inside / 6;
+        }
       if (mech?.kind === "blackHole" && hz.spotLeft > 0) {
         const d = Math.hypot(x - hz.spotX, y - hz.spotY);
         if (d < mech.core * 3) score -= 10 * (1 - d / (mech.core * 3));

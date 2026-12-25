@@ -84,6 +84,7 @@ const FOUNTAIN: Decor = { key: "fountain", scale: 0.8 };
 const DRIP: Decor = { key: "drip", scale: 0.8 };
 const PLASMA: Decor = { key: "plasma-ball", scale: 0.6 };
 const BIRD: Decor = { key: "bird", scale: 0.7, fly: 46 };
+const FISH: Decor = { key: "fish-school", scale: 0.6, fly: 6 };
 const BUTTERFLY: Decor = { key: "butterfly", scale: 0.35, fly: 10 };
 
 /** Cảnh vật động của từng giới, chỉ để nhìn: không cản đường và nhạt hơn yêu thú. */
@@ -103,6 +104,9 @@ export const ZONE_DECOR: Readonly<Record<string, readonly Decor[]>> = {
   "thien-kiep-dai": [PLASMA, BRAZIER],
   "thai-co-sa-mac": [CAMPFIRE, BIRD],
   "hon-don-hai": [FOUNTAIN, PLASMA],
+  "thien-quang-dien": [CANDLE, BUTTERFLY],
+  "thien-co-thanh": [BRAZIER, PLASMA],
+  "quy-khu-tham-uyen": [FISH, FOUNTAIN],
 };
 const DECOR_CELL = 300;
 const DECOR_POOL = 9;

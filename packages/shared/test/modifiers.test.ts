@@ -86,11 +86,12 @@ describe("hitDamage", () => {
       }
   });
 
-  it("bốn giới mang hệ mới, boss cùng hệ với giới, và có công pháp khắc rơi trước đó", () => {
+  it("năm giới mang hệ mới, boss cùng hệ với giới, và có công pháp khắc rơi trước đó", () => {
     const aspects = GAME_DATA.zones.flatMap((z) => (z.aspect ? [[z.id, z.aspect]] : []));
     expect(Object.fromEntries(aspects)).toEqual({
       "cuu-u-minh-phu": "am",
       "hu-khong-loan-luu": "am",
+      "thien-quang-dien": "quang",
       "thien-kiep-dai": "quang",
       "hon-don-hai": "hon-don",
     });

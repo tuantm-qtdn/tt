@@ -15,6 +15,8 @@ const PILLAR_FAR = 620;
 const CRUSH_SEC = 0.25;
 /** Đại trận chỉ thiêu yêu thú quanh người chơi trong tầm này. */
 const SHELTER_REACH = 500;
+/** Bánh răng thứ hai trở đi lăn lệch người chơi tối đa ngần này. */
+const GEAR_SPREAD = 190;
 
 /**
  * Cơ chế riêng của từng giới (mục 1.8, T28). Chạy chung bước cố định với World,
@@ -62,8 +64,18 @@ export class Hazards {
   /** Giây còn báo trước; hết thì chém. */
   laneWarn = 0;
   laneFly = 0;
+  // Quang luân: tâm ở (spotX, spotY)
+  wheelAngle = 0;
+  wheelDir = 1;
+  // Bánh răng: vị trí ở poolX, poolY; poolLife là giây còn lăn
+  readonly gearAngle = new Float32Array(POOL_CAPACITY);
+  /** Giây còn báo trước của đợt bánh răng. */
+  gearWarn = 0;
+  // Biển sâu
+  air = 0;
   private readonly fxLightning: number;
   private readonly fxRevive: number;
+  private readonly fxBubbles: number;
 
   constructor(
     private readonly w: World,
@@ -72,13 +84,16 @@ export class Hazards {
     this.mech = w.zone.mechanic;
     this.fxLightning = w.fxIndex("lightning-strike");
     this.fxRevive = w.fxIndex("hon-day");
+    this.fxBubbles = w.fxIndex("bubbles");
     const m = this.mech;
     if (m?.kind === "tide") this.tideRadius = m.maxRadius;
     if (m?.kind === "lava" || m?.kind === "lightning") this.timer = m.everySec;
     if (m?.kind === "tribulation") this.timer = m.everySec;
     if (m?.kind === "swordLanes" || m?.kind === "soulPillar") this.timer = m.everySec;
     if (m?.kind === "shelter" || m?.kind === "blackHole") this.timer = m.everySec;
+    if (m?.kind === "sunWheel" || m?.kind === "gears") this.timer = m.everySec;
     if (m?.kind === "fog") this.sight = m.sight;
+    if (m?.kind === "breath") this.air = m.maxSec;
   }
 
   /**
@@ -93,6 +108,8 @@ export class Hazards {
     const m = this.mech;
     if (m?.kind === "poisonPools" || m?.kind === "quicksand")
       return Math.min(POOL_CAPACITY, m.count);
+    if (m?.kind === "gears") return Math.min(POOL_CAPACITY, m.count);
+    if (m?.kind === "breath") return Math.min(POOL_CAPACITY, m.bubbles);
     return m?.kind === "fog" ? Math.min(POOL_CAPACITY, m.lamps) : 0;
   }
 
@@ -130,6 +147,35 @@ export class Hazards {
     const half = (m.lanes - 1) / 2;
     const lane = Math.max(-half, Math.min(half, Math.round(across / m.spacing + half) - half));
     return Math.abs(across - lane * m.spacing);
+  }
+
+  /** Khoảng cách từ (x, y) tới giữa tia quang gần nhất sau `ahead` giây; vô cực khi không có. */
+  beamGap(x: number, y: number, ahead = 0): number {
+    const m = this.mech;
+    if (m?.kind !== "sunWheel" || this.spotLeft <= 0) return Infinity;
+    const dx = x - this.spotX;
+    const dy = y - this.spotY;
+    const d = Math.hypot(dx, dy);
+    if (d > m.reach) return Infinity;
+    const step = TAU / m.arms;
+    const turn = Math.atan2(dy, dx) - this.wheelAngle - this.wheelDir * m.spin * ahead;
+    const off = Math.abs(turn - Math.round(turn / step) * step);
+    return off < Math.PI / 2 ? d * Math.sin(off) : d;
+  }
+
+  /** Khoảng cách từ (x, y) tới bánh răng thứ k sau `ahead` giây; lúc báo trước là tới đường lăn. */
+  gearGap(k: number, x: number, y: number, ahead = 0): number {
+    const m = this.mech;
+    const life = this.poolLife[k] ?? 0;
+    if (m?.kind !== "gears" || life <= 0) return Infinity;
+    const cos = Math.cos(this.gearAngle[k] ?? 0);
+    const sin = Math.sin(this.gearAngle[k] ?? 0);
+    const dx = x - (this.poolX[k] ?? 0);
+    const dy = y - (this.poolY[k] ?? 0);
+    const along = dx * cos + dy * sin;
+    const from = this.gearWarn > 0 ? 0 : m.speed * ahead;
+    const at = Math.max(from, Math.min(this.gearWarn > 0 ? m.length : from, along));
+    return Math.hypot(along - at, dy * cos - dx * sin);
   }
 
   /** Đặt điểm của giới cách người chơi `distance`, tránh vật cản để luôn tới được. */
@@ -410,10 +456,7 @@ export class Hazards {
           }
         }
         if (d < m.core) w.drainHp(w.maxHp * m.dps * dt);
-        // Nghiền từng nhịp để yêu thú chớp trắng theo nhịp, không trắng xóa suốt.
-        this.crushIn -= dt;
-        const crush = this.crushIn <= 0;
-        if (crush) this.crushIn += CRUSH_SEC;
+        const crush = this.crushNow(dt);
         w.eachMonster((i, x, y, r) => {
           const mx = this.spotX - x;
           const my = this.spotY - y;
@@ -428,10 +471,104 @@ export class Hazards {
         });
         break;
       }
+      case "sunWheel": {
+        if (this.spotLeft <= 0) {
+          this.timer -= dt;
+          if (this.timer > 0) break;
+          this.timer += m.everySec;
+          this.placeSpot(m.distance);
+          this.spotLeft = m.warnSec + m.lifeSec;
+          this.wheelDir = this.rng.chance(0.5) ? 1 : -1;
+          // Người chơi ở giữa hai tia lúc trụ mọc lên.
+          this.wheelAngle =
+            Math.atan2(w.py - this.spotY, w.px - this.spotX) + Math.PI / Math.max(1, m.arms);
+          w.notice = "Trụ quang mọc lên!";
+          break;
+        }
+        this.spotLeft -= dt;
+        if (this.spotLeft > m.lifeSec) break;
+        this.wheelAngle += this.wheelDir * m.spin * dt;
+        const half = m.width / 2;
+        if (w.invuln <= 0 && this.beamGap(w.px, w.py) < half) w.hurtPlayer(this.damage(m.damage));
+        if (this.crushNow(dt))
+          w.eachMonster((i, x, y, r) => {
+            if (this.beamGap(x, y) < half + r) w.chipMonster(i, m.monsterDps * CRUSH_SEC);
+          });
+        break;
+      }
+      case "gears": {
+        if (this.gearWarn > 0) {
+          this.gearWarn -= dt;
+          break;
+        }
+        let rolling = false;
+        const crush = this.crushNow(dt);
+        for (let k = 0; k < this.poolCount; k++) {
+          const life = this.poolLife[k] ?? 0;
+          if (life <= 0) continue;
+          rolling = true;
+          this.poolLife[k] = life - dt;
+          this.poolX[k] = (this.poolX[k] ?? 0) + Math.cos(this.gearAngle[k] ?? 0) * m.speed * dt;
+          this.poolY[k] = (this.poolY[k] ?? 0) + Math.sin(this.gearAngle[k] ?? 0) * m.speed * dt;
+          if (w.invuln <= 0 && this.gearGap(k, w.px, w.py) < m.radius)
+            w.hurtPlayer(this.damage(m.damage));
+          if (crush)
+            w.eachMonster((i, x, y, r) => {
+              if (this.gearGap(k, x, y) < m.radius + r) w.chipMonster(i, m.monsterDps * CRUSH_SEC);
+            });
+        }
+        this.timer -= dt;
+        if (this.timer > 0 || rolling) break;
+        this.timer = m.everySec;
+        this.gearWarn = m.delay;
+        for (let k = 0; k < this.poolCount; k++) {
+          // Bánh đầu nhắm ngay chỗ đứng, các bánh sau lăn quanh đó.
+          const a = this.rng.float(0, TAU);
+          const t = this.rng.float(0, TAU);
+          const d = k === 0 ? 0 : this.rng.float(70, GEAR_SPREAD);
+          this.gearAngle[k] = a;
+          this.poolX[k] = w.px + Math.cos(t) * d - (Math.cos(a) * m.length) / 2;
+          this.poolY[k] = w.py + Math.sin(t) * d - (Math.sin(a) * m.length) / 2;
+          this.poolLife[k] = m.length / m.speed;
+        }
+        break;
+      }
+      case "breath": {
+        this.air = Math.max(0, this.air - dt);
+        for (let k = 0; k < this.poolCount; k++) {
+          const life = (this.poolLife[k] ?? 0) - dt;
+          this.poolLife[k] = life;
+          if (life <= 0) {
+            this.placeAround(this.poolX, this.poolY, this.poolLife, k, m.bubbleLifeSec, 150, 320);
+            w.obstacles.resolve(this.poolX[k] ?? 0, this.poolY[k] ?? 0, w.playerRadius);
+            this.poolX[k] = w.obstacles.x;
+            this.poolY[k] = w.obstacles.y;
+            continue;
+          }
+          const r = m.bubbleRadius + w.playerRadius;
+          if (Math.hypot(w.px - (this.poolX[k] ?? 0), w.py - (this.poolY[k] ?? 0)) > r) continue;
+          this.poolLife[k] = 0;
+          this.air = Math.min(m.maxSec, this.air + m.refillSec);
+          w.fx.push(this.fxBubbles, w.px, w.py, 50);
+          w.eachMonster((i, x, y) => {
+            if (Math.hypot(x - w.px, y - w.py) < m.stunRadius) w.stunMonster(i, m.stunSec);
+          });
+        }
+        if (this.air <= 0) w.drainHp(w.maxHp * m.dps * dt);
+        break;
+      }
       case "ice":
       case "reviveOnce":
         break;
     }
+  }
+
+  /** Nghiền yêu thú theo nhịp, để chúng chớp trắng theo nhịp chứ không trắng xóa suốt. */
+  private crushNow(dt: number): boolean {
+    this.crushIn -= dt;
+    if (this.crushIn > 0) return false;
+    this.crushIn += CRUSH_SEC;
+    return true;
   }
 
   /** Tàn binh hồi sinh một lần (Cổ Chiến Trường). Gọi sau khi ô của yêu thú đã được giải phóng. */

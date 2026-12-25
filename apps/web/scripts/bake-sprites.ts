@@ -240,10 +240,13 @@ for (const sheet of ICON_SHEETS) {
     const sprite = sheet.dir ? undefined : sprites.get(key);
     if (!sheet.dir && !sprite) throw new Error(`${sheet.file}: không có hình ${key}`);
     const img = sprite ? compose(sprite) : load(`${sheet.dir}/${key}.png`);
-    if (img.width !== sheet.cell || img.height !== sheet.cell)
+    if (img.width !== sheet.cell || img.height < sheet.cell || (!sprite && img.height > sheet.cell))
       throw new Error(`${sheet.file}, ${key}: cần ${sheet.cell}×${sheet.cell}`);
     const { x, y } = cellAt(sheet, i);
-    over(out, img, x, y);
+    // Hình cao hơn ô (boss có cánh) thì icon lấy phần trên.
+    const cut = blank(sheet.cell, sheet.cell);
+    PNG.bitblt(img, cut, 0, 0, sheet.cell, sheet.cell, 0, 0);
+    over(out, cut, x, y);
   });
   images.set(sheet.file, out);
 }
