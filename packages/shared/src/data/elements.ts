@@ -1,4 +1,4 @@
-import type { ElementId } from "./schema.ts";
+import type { AspectId, CombatElement, ElementId } from "./schema.ts";
 
 export const ELEMENTS: readonly { id: ElementId; name: string; color: string }[] = [
   { id: "kim", name: "Kim", color: "#E5E7EB" },
@@ -8,6 +8,23 @@ export const ELEMENTS: readonly { id: ElementId; name: string; color: string }[]
   { id: "tho", name: "Thổ", color: "#D6A35C" },
 ];
 
+/** Ba hệ ngoài ngũ hành: không có trong linh căn, đồ rơi, linh mạch hay đan lô. */
+export const ASPECTS: readonly { id: AspectId; name: string; color: string }[] = [
+  { id: "quang", name: "Quang", color: "#FDE68A" },
+  { id: "am", name: "Ám", color: "#C084FC" },
+  { id: "hon-don", name: "Hỗn Độn", color: "#F0ABFC" },
+];
+
+/** Tên và màu của mọi hệ. */
+export const elementInfo = (id: CombatElement) =>
+  [...ELEMENTS, ...ASPECTS].find((e) => e.id === id);
+
+/** Hệ dùng khi xét khắc chế: hệ ngoài ngũ hành nếu có, không thì hệ gốc. */
+export const combatElement = (x: {
+  readonly element: ElementId;
+  readonly aspect?: AspectId | undefined;
+}): CombatElement => x.aspect ?? x.element;
+
 /** A khắc B (mục 1.9): Kim khắc Mộc, Mộc khắc Thổ, Thổ khắc Thủy, Thủy khắc Hỏa, Hỏa khắc Kim. */
 export const ELEMENT_COUNTERS: Readonly<Record<ElementId, ElementId>> = {
   kim: "moc",
@@ -15,6 +32,12 @@ export const ELEMENT_COUNTERS: Readonly<Record<ElementId, ElementId>> = {
   tho: "thuy",
   thuy: "hoa",
   hoa: "kim",
+};
+
+/** Quang và Ám khắc lẫn nhau. Hỗn Độn không khắc ai và không ai khắc được. */
+export const ASPECT_CLASHES: Readonly<Partial<Record<CombatElement, AspectId>>> = {
+  quang: "am",
+  am: "quang",
 };
 
 /** A sinh B: Kim sinh Thủy, Thủy sinh Mộc, Mộc sinh Hỏa, Hỏa sinh Thổ, Thổ sinh Kim. */
@@ -30,14 +53,16 @@ export const ELEMENT_GENERATES: Readonly<Record<ElementId, ElementId>> = {
 export const GEAR_ELEMENT = { atkPct: 5, maxPieces: 3 } as const;
 
 /** Hệ của thần thông so với hệ của yêu thú trúng đòn. */
-export const ELEMENT_MULTIPLIER = { counters: 1.25, countered: 0.8 } as const;
+export const ELEMENT_MULTIPLIER = { counters: 1.25, clash: 1.25, countered: 0.8 } as const;
 
 /**
  * Hệ của tu sĩ so với hệ của yêu thú: `dealt` nhân mọi đòn đánh ra (cộng với hệ của thần thông),
  * `taken` nhân đòn của yêu thú đó. Tu sĩ trái hệ vẫn qua được giới, chỉ khó hơn.
+ * `clash` là Quang gặp Ám: đánh đau hơn mà cũng đau hơn.
  */
 export const AFFINITY = {
   counters: { dealt: 1.35, taken: 0.7 },
+  clash: { dealt: 1.35, taken: 1.1 },
   neutral: { dealt: 1, taken: 1 },
   countered: { dealt: 0.9, taken: 1.1 },
 } as const;

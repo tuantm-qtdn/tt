@@ -1,4 +1,4 @@
-import type { RunResult, RunSkillState } from "@tt/shared";
+import type { CombatElement, RunResult, RunSkillState } from "@tt/shared";
 import type { SkillEffect } from "./skill-info.ts";
 
 /** Kênh giữa Phaser và React (mục 2.8): React chỉ đọc ảnh chụp HUD và gửi lệnh, không đụng mô phỏng. */
@@ -45,7 +45,7 @@ export interface LevelUpCard {
   /** Cấp sau khi chọn; 1 là thần thông mới. */
   level: number;
   maxLevel: number;
-  element: string | null;
+  element: CombatElement | null;
   /** Vì sao gặp lựa chọn này: chiêu của tu sĩ, công pháp nào. */
   origin: string | null;
   /** Mã thần thông hoặc bị động đang cầm mà lựa chọn này hợp kích được cùng. */

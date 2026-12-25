@@ -1,6 +1,7 @@
 import type { GameData } from "../data/index.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import type {
+  AspectId,
   ElementId,
   GearStat,
   ProcAct,
@@ -53,6 +54,7 @@ export type ResolvedSecret =
 export type ResolvedProc = TechniqueProc & {
   readonly techniqueId: string;
   readonly element: ElementId;
+  readonly aspect?: AspectId | undefined;
 };
 
 export interface TechniqueEffects {
@@ -254,7 +256,13 @@ function resolveProc(t: Technique, proc: TechniqueProc, mult: number): ResolvedP
     if ("damage" in a) return { ...a, damage: r2(a.damage * k) };
     return "pct" in a ? { ...a, pct: r2(a.pct * k) } : a;
   });
-  return { ...proc, acts, techniqueId: t.id, element: t.element };
+  return {
+    ...proc,
+    acts,
+    techniqueId: t.id,
+    element: t.element,
+    ...(t.aspect ? { aspect: t.aspect } : {}),
+  };
 }
 
 /** Tổng hiệu ứng các công pháp đang lắp (mục 1.6). Công kích đứng đầu danh sách là chủ tu. */

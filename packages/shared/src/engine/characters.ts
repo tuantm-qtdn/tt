@@ -2,7 +2,8 @@ import { REALMS } from "../data/realms.ts";
 import { ZONES } from "../data/zones.ts";
 import type { GameState } from "../contracts/player.ts";
 import { ACTIVE_SKILLS } from "../data/skills.ts";
-import type { ActiveSkill, Character, ElementId } from "../data/schema.ts";
+import { combatElement } from "../data/elements.ts";
+import type { ActiveSkill, Character, CombatElement, ElementId } from "../data/schema.ts";
 
 type Player = NonNullable<GameState["player"]>;
 export type CharacterRow = Player["characters"][number];
@@ -34,6 +35,15 @@ export function characterElement(
   const skill = skills.find((s) => s.id === c.startSkill);
   if (!skill) throw new RangeError(`tu sĩ "${c.id}" không có thần thông khởi đầu`);
   return skill.element;
+}
+
+/** Hệ của tu sĩ khi xét khắc chế: Phật tu là Quang, Ma tu là Ám, còn lại là ngũ hành. */
+export function characterCombatElement(
+  c: Pick<Character, "id" | "startSkill">,
+  skills: readonly ActiveSkill[] = ACTIVE_SKILLS,
+): CombatElement {
+  const skill = skills.find((s) => s.id === c.startSkill);
+  return skill ? combatElement(skill) : characterElement(c, skills);
 }
 
 /** Những gì cần để xét điều kiện mở khóa tu sĩ. */

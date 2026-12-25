@@ -197,7 +197,7 @@ export class Procs {
       if (dx * dx + dy * dy > rr * rr) continue;
       if (stunSec > 0) w.stunMonster(i, stunSec);
       if (slowPct > 0) w.slowMonster(i, slowPct, SLOW_SEC);
-      if (damage > 0) w.sideHit(w.rngProc, i, p.techniqueId, p.element, damage);
+      if (damage > 0) w.sideHit(w.rngProc, i, p.techniqueId, p, damage);
     }
   }
 }

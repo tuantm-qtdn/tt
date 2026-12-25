@@ -146,7 +146,7 @@ export class Pets {
       const dy = (w.my[i] ?? 0) - p.y;
       if (dx * dx + dy * dy > rr * rr) continue;
       if (stun > 0 && t.kind === "stun" && w.rngPet.chance(stun)) w.stunMonster(i, t.sec);
-      w.petHit(i, p.def.id, p.def.element, coefficient);
+      w.petHit(i, p.def.id, p.def, coefficient);
     }
   }
 

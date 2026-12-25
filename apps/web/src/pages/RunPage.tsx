@@ -9,6 +9,7 @@ import {
   TEMPOS,
   towerFloorNo,
   towerStage,
+  combatElement,
 } from "@tt/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -249,7 +250,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     };
   }, [runKey]);
 
-  const opening = zone ? enterWipe(zone.element, run?.mode) : null;
+  const opening = zone ? enterWipe(combatElement(zone), run?.mode) : null;
   useEffect(() => {
     if (opening) preloadFx(opening, "countdown", ...Object.values(EXIT_WIPE));
   }, [opening]);
@@ -331,7 +332,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
                   : hud.tower?.boss === "mid"
                     ? "Phân thân "
                     : ""}
-                {zone ? <SmallIcon icon={`he-${zone.element}`} /> : null} {bossName} · pha{" "}
+                {zone ? <SmallIcon icon={`he-${combatElement(zone)}`} /> : null} {bossName} · pha{" "}
                 {hud.bossPhase}
               </span>
               <ProgressBar value={hud.boss} label="Máu boss" color="#c084fc" />
@@ -410,7 +411,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       {levelUp && !hud?.status ? (
         <LevelUpPanel
           view={levelUp}
-          zoneElement={zone?.element ?? "moc"}
+          zoneElement={zone ? combatElement(zone) : "moc"}
           onChoose={(i) => cmd()?.choose(i)}
           onReroll={() => cmd()?.reroll()}
           onBanish={(i) => cmd()?.banish(i)}

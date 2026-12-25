@@ -1,4 +1,13 @@
-import type { Boss, BossAttack, EliteTrait, ElementId, Monster, Rng, TowerFloor } from "@tt/shared";
+import {
+  type Boss,
+  type BossAttack,
+  combatElement,
+  type CombatElement,
+  type EliteTrait,
+  type Monster,
+  type Rng,
+  type TowerFloor,
+} from "@tt/shared";
 import { BossMoves, type BossSpecial } from "./boss-moves.ts";
 import type { World } from "./world.ts";
 
@@ -59,7 +68,7 @@ export class Encounters {
   bossSpawned = false;
   bossMaxHp = 1;
   bossPhase = 0;
-  private readonly telement: (ElementId | null)[] = Array.from(
+  private readonly telement: (CombatElement | null)[] = Array.from(
     { length: TELEGRAPH_CAPACITY },
     () => null,
   );
@@ -255,11 +264,19 @@ export class Encounters {
           a.delay,
           a.damage * this.bossDamage,
           false,
-          w.zone.element,
+          combatElement(w.zone),
         );
       }
     } else if (a.kind === "nova") {
-      this.telegraph(bx, by, a.radius, a.delay, a.damage * this.bossDamage, true, w.zone.element);
+      this.telegraph(
+        bx,
+        by,
+        a.radius,
+        a.delay,
+        a.damage * this.bossDamage,
+        true,
+        combatElement(w.zone),
+      );
     } else {
       const m = w.monsterTypes.find((x) => x.id === a.monster);
       if (!m) return;
@@ -279,7 +296,7 @@ export class Encounters {
     dmg: number,
     follow: boolean,
     /** Hệ của yêu thú ra đòn; null là cơ chế giới, không tính khắc chế. */
-    element: ElementId | null,
+    element: CombatElement | null,
     monsterFraction = 0,
     fx = -1,
   ): void {
@@ -359,7 +376,7 @@ export class Encounters {
           t.explodeDelay,
           m.damage * t.explodeDamage,
           false,
-          m.element,
+          combatElement(m),
         );
       if (bits & TRAIT_BIT.split) {
         for (let k = 0; k < t.splitCount; k++) {

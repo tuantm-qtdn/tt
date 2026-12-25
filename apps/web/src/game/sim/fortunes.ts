@@ -1,4 +1,4 @@
-import { FORTUNE_RULES as F, type Monster, type Rng } from "@tt/shared";
+import { combatElement, FORTUNE_RULES as F, type Monster, type Rng } from "@tt/shared";
 import type { World } from "./world.ts";
 
 export type FortuneKind = "merchant" | "cave" | "duel";
@@ -260,7 +260,7 @@ export class Fortunes {
         d.strikeDelaySec,
         m.damage * d.strikeDamage,
         false,
-        m.element,
+        combatElement(m),
       );
     }
   }

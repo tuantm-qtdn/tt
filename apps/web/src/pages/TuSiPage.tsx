@@ -14,6 +14,7 @@ import {
   type SheetStat,
   characterElement,
   ELEMENT_COUNTERS,
+  characterCombatElement,
 } from "@tt/shared";
 import { type ReactNode, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -316,7 +317,9 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
 
 function Intro({ c }: { c: Character }) {
   const skill = GAME_DATA.activeSkills.find((s) => s.id === c.startSkill);
-  const el = characterElement(c);
+  const own = characterElement(c);
+  const el = characterCombatElement(c);
+  const foe = counterOf(el);
   return (
     <>
       <p className="m-0 text-muted">{c.desc}</p>
@@ -329,9 +332,23 @@ function Intro({ c }: { c: Character }) {
       </div>
       <p className="m-0">
         <span className="text-muted">Hệ: </span>
-        <ElementTag id={el} /> <span className="text-muted">khắc</span>{" "}
-        <ElementTag id={ELEMENT_COUNTERS[el]} />
-        <span className="text-muted">, sợ</span> <ElementTag id={counterOf(el)} />
+        <ElementTag id={el} />{" "}
+        {el === own ? (
+          <>
+            <span className="text-muted">khắc</span> <ElementTag id={ELEMENT_COUNTERS[own]} />
+            <span className="text-muted">, sợ</span> {foe ? <ElementTag id={foe} /> : null}
+          </>
+        ) : (
+          <>
+            {foe ? (
+              <>
+                <span className="text-muted">khắc lẫn nhau với</span> <ElementTag id={foe} />
+              </>
+            ) : null}
+            <span className="text-muted">, hệ gốc</span> <ElementTag id={own} />
+            <span className="text-muted">: linh căn và đồ có hệ tính theo hệ gốc</span>
+          </>
+        )}
       </p>
       <p className="m-0">
         <span className="text-muted">Thiên phú: </span>

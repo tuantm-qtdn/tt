@@ -499,9 +499,12 @@ apps/web/art/tu-ve/
 - tu-ve/dong-phu/tran-tu.png
 - tu-ve/hoi-huyet-dan.png
 - tu-ve/icon-nho/dao-qua.png
+- tu-ve/icon-nho/he-am.png
 - tu-ve/icon-nho/he-hoa.png
+- tu-ve/icon-nho/he-hon-don.png
 - tu-ve/icon-nho/he-kim.png
 - tu-ve/icon-nho/he-moc.png
+- tu-ve/icon-nho/he-quang.png
 - tu-ve/icon-nho/he-tho.png
 - tu-ve/icon-nho/he-thuy.png
 - tu-ve/icon-nho/linh-thach.png

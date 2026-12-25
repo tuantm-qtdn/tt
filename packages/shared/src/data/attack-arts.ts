@@ -118,6 +118,7 @@ const ARTS: Readonly<Record<ElementId, readonly Art[]>> = {
     },
     {
       id: "phat-quang",
+      aspect: "quang",
       grade: "manh",
       name: "Phật Quang Trừng Phạt",
       book: "Kim Cang Phục Ma Kinh",
@@ -131,6 +132,7 @@ const ARTS: Readonly<Record<ElementId, readonly Art[]>> = {
     },
     {
       id: "dai-nhat",
+      aspect: "quang",
       grade: "cuc",
       name: "Đại Nhật Kim Luân",
       book: "Đại Nhật Như Lai Kinh",
@@ -619,6 +621,7 @@ const ARTS: Readonly<Record<ElementId, readonly Art[]>> = {
     },
     {
       id: "u-minh",
+      aspect: "am",
       grade: "thuong",
       name: "U Minh Bạo",
       book: "U Minh Quyết",
@@ -646,6 +649,7 @@ const ARTS: Readonly<Record<ElementId, readonly Art[]>> = {
     },
     {
       id: "bach-cot",
+      aspect: "am",
       grade: "manh",
       name: "Bạch Cốt Linh",
       book: "Bạch Cốt Ma Kinh",
@@ -728,6 +732,7 @@ export const ATTACK_ART_SKILLS: readonly ActiveSkill[] = rows.map(({ element, ar
     desc: art.desc,
     kind: art.kind,
     element,
+    ...(art.aspect ? { aspect: art.aspect } : {}),
     fx: art.fx,
     ...(art.body ? { body: art.body } : {}),
     ...(art.hit ? { hit: art.hit } : {}),
@@ -752,6 +757,7 @@ export const ATTACK_ART_TECHNIQUES: readonly Technique[] = rows.map(({ element, 
   id: `${art.id}-quyet`,
   kind: "cong-kich",
   element,
+  ...(art.aspect ? { aspect: art.aspect } : {}),
   grade: art.grade,
   name: art.book,
   desc: art.desc,

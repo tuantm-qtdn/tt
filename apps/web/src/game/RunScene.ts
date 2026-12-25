@@ -5,6 +5,7 @@ import {
   type GameData,
   maxLevelOf,
   type ZoneMechanic,
+  combatElement,
 } from "@tt/shared";
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
@@ -49,7 +50,7 @@ import {
   spriteScale,
 } from "./sprite-manifest.ts";
 import { decorFx, EVENT_FX, markOf, WorldFx } from "./world-fx.ts";
-import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
+import { ELEMENT_TINT, projectileTexture, skillTint, summonTexture } from "./visuals.ts";
 import { assetUrl } from "../asset.ts";
 
 const STEP = GAME_DATA.runRules.fixedStep;
@@ -609,7 +610,8 @@ export class RunScene extends Phaser.Scene {
               };
         }
         const fusion = fusionHint(w.skills, c, w.cat);
-        const def = c.kind === "active" ? w.cat.actives.get(c.id) : w.cat.passives.get(c.id);
+        const skill = c.kind === "active" ? w.cat.actives.get(c.id) : undefined;
+        const def = skill ?? w.cat.passives.get(c.id);
         return {
           kind: c.kind,
           id: c.id,
@@ -618,7 +620,7 @@ export class RunScene extends Phaser.Scene {
           effect: skillEffect(w, c.id, c.level, true),
           level: c.level,
           maxLevel: def ? maxLevelOf(def) : 1,
-          element: c.kind === "active" ? (w.cat.actives.get(c.id)?.element ?? null) : null,
+          element: skill ? combatElement(skill) : null,
           fusesWith: fusion && (c.kind === "active" ? fusion.passive : fusion.skill),
           origin: skillOrigin(c.id, w.character.startSkill, w.baseStats),
         };
@@ -1192,7 +1194,7 @@ export class RunScene extends Phaser.Scene {
           this,
           key,
           k * 0.37,
-          ELEMENT_TINT[skill.element],
+          skillTint(skill),
           null,
         ));
         v.update(dt, { x, y, cd: ars.scd[k] ?? 0, target: at(ars.starget[k] ?? -1) });
@@ -1381,7 +1383,7 @@ export class RunScene extends Phaser.Scene {
       const y = ars.ay[a] ?? 0;
       const r = ars.ar[a] ?? 0;
       const k = Math.max(0, (ars.alife[a] ?? 0) / Math.max(0.001, ars.amax[a] ?? 1));
-      const tint = ELEMENT_TINT[skill.element];
+      const tint = skillTint(skill);
       const round = ars.ashape[a] === Shape.Circle;
       const angle = round ? undefined : (ars.aangle[a] ?? 0);
       if (round) {
@@ -1557,7 +1559,12 @@ export class RunScene extends Phaser.Scene {
 }
 
 /** Số sát thương: cam khi thần thông khắc hệ yêu thú, xám khi bị khắc. */
-const MATCHUP_TINT = { counters: 0xff9d3c, neutral: 0xffffff, countered: 0x8b93a3 } as const;
+const MATCHUP_TINT = {
+  counters: 0xff9d3c,
+  clash: 0xff9d3c,
+  neutral: 0xffffff,
+  countered: 0x8b93a3,
+} as const;
 
 const ITEM_TEXTURE: Readonly<Record<number, string>> = {
   [Item.Heal]: "item-heal",

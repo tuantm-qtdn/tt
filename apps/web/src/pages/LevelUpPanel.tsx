@@ -1,4 +1,4 @@
-import { type ElementId, elementMatchup, ELEMENTS, GAME_DATA } from "@tt/shared";
+import { type CombatElement, elementInfo, elementMatchup, GAME_DATA } from "@tt/shared";
 import { useState } from "react";
 import { MATCHUP_CLASS } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
@@ -28,7 +28,7 @@ export function LevelUpPanel({
 }: {
   view: LevelUpView;
   /** Hệ của giới đang đánh, để ghi thần thông nào khắc yêu thú ở đây. */
-  zoneElement: ElementId;
+  zoneElement: CombatElement;
   onChoose: (i: number) => void;
   onReroll: () => void;
   onBanish: (i: number) => void;
@@ -43,7 +43,7 @@ export function LevelUpPanel({
         Cấp trong trận, hết trận là về lại từ đầu
       </p>
       {view.cards.map((c, i) => {
-        const el = ELEMENTS.find((e) => e.id === c.element);
+        const el = c.element ? elementInfo(c.element) : undefined;
         const m = el ? elementMatchup(el.id, zoneElement) : "neutral";
         return (
           <button
@@ -82,7 +82,7 @@ export function LevelUpPanel({
                 {el ? <span style={{ color: el.color }}>{el.name}</span> : null}
                 {m === "neutral" ? null : (
                   <span className={MATCHUP_CLASS[m]}>
-                    {m === "counters" ? "▲ khắc giới này" : "▼ bị giới này khắc"}
+                    {m === "countered" ? "▼ bị giới này khắc" : "▲ khắc giới này"}
                   </span>
                 )}
                 {c.origin ? <span className="text-gold">◆ {c.origin}</span> : null}

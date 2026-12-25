@@ -1,4 +1,5 @@
 import {
+  ASPECTS,
   ELEMENTS,
   FURNACES,
   GAME_DATA,
@@ -106,6 +107,7 @@ export const SMALL_SHEET: IconSheet = {
     "tinh-thiet",
     "dao-qua",
     ...ELEMENTS.map((e) => `he-${e.id}`),
+    ...ASPECTS.map((e) => `he-${e.id}`),
     ...Object.keys(GEAR_STAT_INFO).map((s) => `stat-${s}`),
   ],
 };

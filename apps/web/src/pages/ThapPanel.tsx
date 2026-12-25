@@ -5,6 +5,8 @@ import {
   towerFirstClear,
   towerFloorNo,
   towerUnlocked,
+  combatElement,
+  type CombatElement,
 } from "@tt/shared";
 import type { ReactNode } from "react";
 import type { Player } from "../api/game.tsx";
@@ -14,6 +16,11 @@ import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 
 const ZONES = MAIN_ZONES;
+
+const elementAt = (stage: number): CombatElement => {
+  const zone = ZONES[stage];
+  return zone ? combatElement(zone) : "kim";
+};
 
 export interface TowerRow {
   readonly zoneId: string;
@@ -75,7 +82,7 @@ export function ThapPanel(props: {
       stages={rows.map((r) => ({
         zoneId: r.zoneId,
         boss: ZONES[r.stage]?.boss.id ?? "",
-        element: ZONES[r.stage]?.element ?? "kim",
+        element: elementAt(r.stage),
         name: `Tầng ${towerFloorNo(r.stage, 1)}–${towerFloorNo(r.stage, TOWER.floors)}`,
         done: r.cleared,
         locked: r.open ? null : "Phá trọng dưới để mở",
@@ -90,7 +97,7 @@ export function ThapPanel(props: {
               <span className="text-muted">, boss </span>
               {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
             </p>
-            <ZoneAffinity element={zone.element} characterId={props.characterId} />
+            <ZoneAffinity element={combatElement(zone)} characterId={props.characterId} />
             {zone.mechanicDesc ? <p className="m-0 text-muted">{zone.mechanicDesc}</p> : null}
             {left && left.floors > 0 ? (
               <p className="m-0 flex flex-wrap items-center gap-x-2">
@@ -108,7 +115,7 @@ export function ThapPanel(props: {
       {row && zone ? (
         <span className="flex flex-col gap-1.5">
           <span>
-            <Matchup element={zone.element} characterId={props.characterId} /> ·{" "}
+            <Matchup element={combatElement(zone)} characterId={props.characterId} /> ·{" "}
             <span className={row.cleared ? "text-jade" : ""}>
               {row.cleared ? "đã phá" : `${row.best}/${TOWER.floors} tầng`}
             </span>

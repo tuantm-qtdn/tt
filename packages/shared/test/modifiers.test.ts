@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { GAME_DATA } from "../src/data/index.ts";
-import { characterElement } from "../src/engine/characters.ts";
+import { ASPECTS, combatElement, ELEMENTS, GAME_DATA } from "../src/data/index.ts";
+import { TECHNIQUES_BY_ZONE } from "../src/data/technique-zones.ts";
+import { characterCombatElement, characterElement } from "../src/engine/characters.ts";
 import { Rng } from "../src/engine/rng.ts";
 import {
   effectiveSkillStats,
@@ -72,11 +73,58 @@ describe("hitDamage", () => {
     expect(new Set(GAME_DATA.characters.map((c) => characterElement(c))).size).toBe(5);
   });
 
+  it("Quang và Ám khắc lẫn nhau, không liên quan ngũ hành; Hỗn Độn trung tính với mọi hệ", () => {
+    expect(elementMatchup("quang", "am")).toBe("clash");
+    expect(elementMatchup("am", "quang")).toBe("clash");
+    expect(elementMultiplier("quang", "am")).toBe(1.25);
+    const all = [...ELEMENTS, ...ASPECTS].map((e) => e.id);
+    for (const a of ASPECTS)
+      for (const e of all) {
+        if (elementMatchup(a.id, e) === "clash") continue;
+        expect(elementMatchup(a.id, e), `${a.id} ${e}`).toBe("neutral");
+        expect(elementMatchup(e, a.id), `${e} ${a.id}`).toBe("neutral");
+      }
+  });
+
+  it("bốn giới mang hệ mới, boss cùng hệ với giới, và có công pháp khắc rơi trước đó", () => {
+    const aspects = GAME_DATA.zones.flatMap((z) => (z.aspect ? [[z.id, z.aspect]] : []));
+    expect(Object.fromEntries(aspects)).toEqual({
+      "cuu-u-minh-phu": "am",
+      "hu-khong-loan-luu": "am",
+      "thien-kiep-dai": "quang",
+      "hon-don-hai": "hon-don",
+    });
+    for (const z of GAME_DATA.zones) {
+      const boss = GAME_DATA.monsters.find((m) => m.id === z.boss.id);
+      expect(boss?.aspect, z.name).toBe(z.aspect);
+      if (!z.aspect || z.aspect === "hon-don") continue;
+      const earlier = GAME_DATA.zones.filter((x) => x.tier < z.tier).map((x) => x.id);
+      const books = earlier.flatMap((id) => TECHNIQUES_BY_ZONE[id] ?? []);
+      expect(
+        GAME_DATA.techniques.some(
+          (t) =>
+            t.aspect && elementMatchup(t.aspect, z.aspect!) === "clash" && books.includes(t.id),
+        ),
+        z.name,
+      ).toBe(true);
+    }
+  });
+
+  it("Phật tu là Quang, Ma tu là Ám, hệ gốc giữ nguyên", () => {
+    const of = (id: string) => GAME_DATA.characters.find((c) => c.id === id)!;
+    expect(characterCombatElement(of("phat-tu"))).toBe("quang");
+    expect(characterElement(of("phat-tu"))).toBe("kim");
+    expect(characterCombatElement(of("ma-tu"))).toBe("am");
+    expect(characterElement(of("ma-tu"))).toBe("thuy");
+  });
+
   it("người mới (Kiếm tu, Hỏa pháp tu) luôn có một người không bị giới khắc", () => {
     const start = GAME_DATA.characters.filter((c) => c.unlock.kind === "default");
     for (const z of GAME_DATA.zones)
       expect(
-        start.some((c) => elementMatchup(characterElement(c), z.element) !== "countered"),
+        start.some(
+          (c) => elementMatchup(characterCombatElement(c), combatElement(z)) !== "countered",
+        ),
         z.name,
       ).toBe(true);
   });
