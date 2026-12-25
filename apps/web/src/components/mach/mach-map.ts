@@ -154,6 +154,22 @@ export function nodeAt(
   return best;
 }
 
+/** Lần ngược các nút trước còn thiếu, tới nút gần gốc nhất đang chặn `id`. */
+export function blockerOf(
+  id: string,
+  requires: (id: string) => readonly string[],
+  opened: (id: string) => boolean,
+): string {
+  const missing = requires(id).find((r) => !opened(r));
+  return missing === undefined ? id : blockerOf(missing, requires, opened);
+}
+
+/** Mục đứng sau `current`, hết thì vòng lại đầu; null khi không còn mục nào khác. */
+export function nextIn(ids: readonly string[], current: string): string | null {
+  const next = ids[(ids.indexOf(current) + 1) % ids.length];
+  return next === undefined || next === current ? null : next;
+}
+
 /** Trạng thái chung cho nút có điều kiện "nút trước" và giá. */
 export function nodeState(
   owned: boolean,

@@ -2,12 +2,12 @@ import { GAME_DATA, metaBlocker, metaCost, metaSpent, type MetaNode } from "@tt/
 import { useState } from "react";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { LINH_MACH_MAP } from "../components/mach/linh-mach-map.ts";
-import { type MachNode, nodeState } from "../components/mach/mach-map.ts";
-import { MachLegend, MachView } from "../components/mach/MachView.tsx";
+import { blockerOf, type MachNode, nextIn, nodeState } from "../components/mach/mach-map.ts";
+import { MachBar, MachChip, MachSheet } from "../components/mach/MachSheet.tsx";
+import { type MachHit, MachLegend, MachView } from "../components/mach/MachView.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { Card } from "../components/ui/Card.tsx";
-import { PageHeader } from "../components/ui/PageHeader.tsx";
-import { ProgressBar } from "../components/ui/ProgressBar.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
+import { FullScreen } from "../components/ui/Screen.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { metaEffectText, metaGlyph, metaIcon } from "./meta-text.ts";
 
@@ -16,7 +16,7 @@ const vnd = (n: number) => n.toLocaleString("vi-VN");
 
 const byId = new Map(GAME_DATA.metaNodes.map((m) => [m.id, m]));
 const ROOT = GAME_DATA.metaNodes.find((m) => m.requires.length === 0)?.id ?? "";
-const TOTAL = GAME_DATA.metaNodes.reduce((sum, m) => sum + m.maxLevel, 0);
+const ALL = GAME_DATA.metaNodes.map((m) => m.id);
 const names = (ids: readonly string[]) => ids.map((id) => byId.get(id)?.name ?? id).join(", ");
 
 /** Lý do chưa mua được nút; rỗng là mua được (chưa xét linh thạch). */
@@ -29,192 +29,214 @@ function lockText(m: MetaNode, owned: Player["meta"]): string {
   return m.anyOf ? `${need}. Hoặc đi tắt từ ${names(m.anyOf)}.` : need;
 }
 
+function MetaIcon({ node, zoom }: { node: MetaNode; zoom: 2 | 3 }) {
+  if (node.id === ROOT) return <SmallIcon icon="linh-thach" zoom={zoom} />;
+  const icon = metaIcon(node);
+  return icon ? (
+    <SmallIcon icon={icon} zoom={zoom} />
+  ) : (
+    <span className="text-2xl text-gold">{metaGlyph(node)}</span>
+  );
+}
+
 /** Màn Linh mạch (mục 1.8b, T27): sơ đồ dùng chung cho mọi tu sĩ, mua bằng linh thạch. */
 export function LinhMachPage() {
   const player = usePlayer();
   const { act } = useGame();
   const [sel, setSel] = useState(ROOT);
+  const [near, setNear] = useState(false);
   const [group, setGroup] = useState<number | null>(null);
+  const [hit, setHit] = useState<MachHit | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  if (!player) return null;
+  const [popup, setPopup] = useState<"reset" | "info" | null>(null);
+  const node = byId.get(sel);
+  if (!player || !node) return null;
 
   const stones = player.currencies["linh-thach"] ?? 0;
-  const level = (id: string) => player.meta.find((m) => m.nodeId === id)?.level ?? 0;
-  const nodes: MachNode[] = GAME_DATA.metaNodes.map((m) => {
-    const lv = level(m.id);
+  const levelOf = (id: string) => player.meta.find((m) => m.nodeId === id)?.level ?? 0;
+  const stateOf = (m: MetaNode) => {
     const block = metaBlocker(m, player.meta, GAME_DATA);
-    return {
-      id: m.id,
-      requires: m.requires,
-      anyOf: m.anyOf,
-      label: m.name,
-      badge: `${lv}/${m.maxLevel}`,
-      progress: lv / m.maxLevel,
-      state: nodeState(block === "MAX", block === null, stones >= metaCost(m, lv)),
-    };
-  });
-  const node = byId.get(sel);
+    return nodeState(block === "MAX", block === null, stones >= metaCost(m, levelOf(m.id)));
+  };
+  const nodes: MachNode[] = GAME_DATA.metaNodes.map((m) => ({
+    id: m.id,
+    requires: m.requires,
+    anyOf: m.anyOf,
+    label: m.name,
+    badge: `${levelOf(m.id)}/${m.maxLevel}`,
+    progress: levelOf(m.id) / m.maxLevel,
+    state: stateOf(m),
+  }));
 
-  /** Gửi một lệnh, báo kết quả ở thẻ nút. */
-  const send = (run: () => Promise<string>) => {
-    setBusy(true);
+  const level = levelOf(sel);
+  const max = level >= node.maxLevel;
+  const cost = metaCost(node, level);
+  const locked = lockText(node, player.meta);
+  const now = metaEffectText(node.effect, level);
+
+  const pick = (id: string) => {
+    setSel(id);
     setMsg(null);
-    run()
-      .then(setMsg)
-      .catch((e: unknown) => setMsg(errText(e)))
-      .finally(() => setBusy(false));
   };
-  const buy = (m: MetaNode) =>
-    send(async () => {
-      const r = await act<{ level: number; cost: number }>("/meta/upgrade", { nodeId: m.id });
-      return `Đã lên cấp ${r.level}, trừ ${vnd(r.cost)} linh thạch.`;
-    });
-  const reset = () => {
-    setAsking(false);
-    send(async () => {
-      const r = await act<{ refunded: number }>("/meta/reset");
-      return `Đã tẩy tủy, hoàn ${vnd(r.refunded)} linh thạch.`;
-    });
+  const glideTo = (id: string) => {
+    pick(id);
+    setNear(true);
   };
+  // Trong hình đang xem, rẻ trước.
+  const shown = (group === null ? undefined : LINH_MACH_MAP.groups[group]?.nodes) ?? ALL;
+  const next = nextIn(
+    shown
+      .flatMap((id) => byId.get(id) ?? [])
+      .filter((m) => stateOf(m) === "open")
+      .sort((a, b) => metaCost(a, levelOf(a.id)) - metaCost(b, levelOf(b.id)))
+      .map((m) => m.id),
+    sel,
+  );
+  const blocker = blockerOf(
+    sel,
+    (id) => byId.get(id)?.requires ?? [],
+    (id) => levelOf(id) > 0,
+  );
 
-  const bought = player.meta.reduce((sum, m) => sum + m.level, 0);
+  const buy = async () => {
+    setMsg(null);
+    try {
+      const r = await act<{ level: number; cost: number }>("/meta/upgrade", { nodeId: node.id });
+      setHit((h) => ({
+        no: (h?.no ?? 0) + 1,
+        id: node.id,
+        // Linh khí chỉ chạy tới lúc mới khai mở.
+        from: level > 0 ? null : (node.requires[0] ?? null),
+        text: metaEffectText(node.effect, r.level) || `Cấp ${r.level}`,
+      }));
+      return true;
+    } catch (e) {
+      setMsg(errText(e));
+      return false;
+    }
+  };
+  const reset = () => {
+    setPopup(null);
+    setMsg(null);
+    act<{ refunded: number }>("/meta/reset")
+      .then((r) => setMsg(`Đã tẩy tủy, hoàn ${vnd(r.refunded)} linh thạch.`))
+      .catch((e: unknown) => setMsg(errText(e)));
+  };
 
   return (
-    <div className="flex h-full min-h-[480px] flex-col gap-2 p-3 pb-0">
-      <PageHeader title="Linh mạch">
-        <div className="flex w-16 shrink-0 flex-col gap-1 text-center text-lg leading-none text-muted">
-          {bought}/{TOTAL}
-          <ProgressBar value={bought / TOTAL} label="Linh mạch đã khai" color="var(--color-qi)" />
-        </div>
-        <Button
-          className="px-2! text-lg!"
-          disabled={busy || bought === 0}
-          onClick={() => setAsking(true)}
-        >
-          Tẩy tủy
-        </Button>
-      </PageHeader>
-      {asking ? (
-        <Card className="flex flex-col gap-2 text-lg">
-          <p className="m-0">
-            Trả mọi nút về cấp 0 và nhận lại {vnd(metaSpent(player.meta))} linh thạch?
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={() => setAsking(false)}>Thôi</Button>
-            <Button variant="danger" onClick={reset}>
-              Tẩy tủy
-            </Button>
-          </div>
-        </Card>
-      ) : null}
-      <div role="group" aria-label="Xem hình" className="flex gap-1.5">
+    <FullScreen>
+      <div role="group" aria-label="Xem hình" className="grid h-[58px] shrink-0 grid-cols-5 bg-bar">
         {[null, ...LINH_MACH_MAP.groups.keys()].map((i) => {
           const g = i === null ? undefined : LINH_MACH_MAP.groups[i];
+          const ids = g?.nodes ?? ALL;
           return (
             <button
               key={i}
               type="button"
               aria-pressed={group === i}
-              onClick={() => setGroup(i)}
-              className={`flex h-11 flex-auto flex-col items-center justify-center whitespace-nowrap px-0.5 text-[17px] leading-none ${
-                group === i ? "bg-on text-gold" : "bg-panel text-text"
+              onClick={() => {
+                setGroup(i);
+                setNear(false);
+              }}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 whitespace-nowrap text-lg leading-none ${
+                group === i ? "bg-on text-gold" : "text-text"
               }`}
-              style={{ boxShadow: `inset 0 -3px ${g?.color ?? "var(--color-line)"}` }}
+              style={{ boxShadow: `inset 0 -4px ${g?.color ?? "var(--color-gold)"}` }}
             >
               {g?.name ?? "Tất cả"}
-              {g ? <span className="text-muted">{g.sub}</span> : null}
+              <span className="text-base leading-none text-muted">
+                {ids.reduce((sum, id) => sum + levelOf(id), 0)}/
+                {ids.reduce((sum, id) => sum + (byId.get(id)?.maxLevel ?? 0), 0)}
+              </span>
             </button>
           );
         })}
       </div>
-      <MachView
-        map={LINH_MACH_MAP}
-        nodes={nodes}
-        group={group}
-        rootId={ROOT}
-        selectedId={sel}
-        onSelect={(id) => {
-          setSel(id);
-          setMsg(null);
-        }}
-        renderIcon={(n, size) => {
-          const m = byId.get(n.id);
-          if (!m) return null;
-          const icon = metaIcon(m);
-          return icon ? (
-            <SmallIcon icon={icon} zoom={size > 60 ? 3 : 2} />
-          ) : (
-            <span className="text-2xl text-gold">{metaGlyph(m)}</span>
-          );
-        }}
-      />
-      <MachLegend shortcuts />
-      {node ? (
-        <NodeCard
-          node={node}
-          level={level(node.id)}
-          stones={stones}
-          busy={busy}
-          locked={lockText(node, player.meta)}
-          msg={msg}
-          onBuy={() => buy(node)}
+      <div className="relative min-h-44 flex-1">
+        <MachView
+          map={LINH_MACH_MAP}
+          nodes={nodes}
+          near={near}
+          group={group}
+          hit={hit}
+          rootId={ROOT}
+          selectedId={sel}
+          onSelect={pick}
+          renderIcon={(n, size) => {
+            const m = byId.get(n.id);
+            return m ? <MetaIcon node={m} zoom={size > 60 ? 3 : 2} /> : null;
+          }}
         />
-      ) : null}
-    </div>
-  );
-}
-
-function NodeCard(props: {
-  node: MetaNode;
-  level: number;
-  stones: number;
-  busy: boolean;
-  /** Lý do chưa mua được; rỗng là mua được. */
-  locked: string;
-  msg: string | null;
-  onBuy: () => void;
-}) {
-  const { node, level } = props;
-  const max = level >= node.maxLevel;
-  const cost = metaCost(node, level);
-  const now = metaEffectText(node.effect, level);
-  return (
-    <Card className="flex min-h-36 flex-col gap-1 text-lg">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-2xl text-gold">{node.name}</span>
-        <span className="shrink-0 text-muted">
-          Cấp {level}/{node.maxLevel}
-        </span>
+        <MachBar>
+          <MachChip disabled={player.meta.length === 0} onClick={() => setPopup("reset")}>
+            Tẩy tủy
+          </MachChip>
+          <span className="flex gap-2">
+            <MachChip label="Chú thích sơ đồ" onClick={() => setPopup("info")}>
+              i
+            </MachChip>
+            <MachChip onClick={() => setNear(!near)}>{near ? "Toàn cảnh" : "Lại gần"}</MachChip>
+          </span>
+        </MachBar>
       </div>
-      <p className="m-0">
-        {now || <span className="text-muted">{node.desc}</span>}
-        {max ? null : (
-          <span className="text-jade"> → {metaEffectText(node.effect, level + 1)}</span>
-        )}
-      </p>
-      <div className="mt-auto flex items-center gap-2">
-        <p role="status" className="m-0 min-w-0 flex-1 text-base text-gold">
-          {props.msg ??
-            (props.locked || (max || props.stones >= cost ? "" : "Chưa đủ linh thạch."))}
-        </p>
-        <Button
-          variant="primary"
-          className="flex shrink-0 items-center justify-center gap-1.5 px-3!"
-          disabled={props.busy || max || props.locked !== "" || props.stones < cost}
-          onClick={props.onBuy}
-        >
-          {max ? (
+      <MachSheet
+        icon={<MetaIcon node={node} zoom={3} />}
+        name={node.name}
+        side={`Cấp ${level}/${node.maxLevel}`}
+        effect={
+          <>
+            {now || <span className="text-muted">Chưa mở</span>}
+            {max ? null : (
+              <span className="text-jade"> → {metaEffectText(node.effect, level + 1)}</span>
+            )}
+          </>
+        }
+        note={
+          msg ??
+          (locked ||
+            (max ? "" : stones < cost ? "Chưa đủ linh thạch." : "Giữ nút để nâng liên tục."))
+        }
+        onNext={next ? () => glideTo(next) : null}
+        unlock={
+          locked && blocker !== sel
+            ? { text: "Tới nút cần mở trước", go: () => glideTo(blocker) }
+            : null
+        }
+        run={buy}
+        disabled={max || locked !== "" || stones < cost}
+        action={
+          max ? (
             "Đã tối đa"
           ) : (
             <>
               {level > 0 ? "Nâng" : "Khai mở"} <SmallIcon icon="linh-thach" label="linh thạch" />
               {vnd(cost)}
             </>
-          )}
-        </Button>
-      </div>
-    </Card>
+          )
+        }
+      />
+      <Modal open={popup === "reset"} title="Tẩy tủy" onClose={() => setPopup(null)}>
+        <p className="m-0 mb-4 text-lg">
+          Trả mọi nút về cấp 0 và nhận lại {vnd(metaSpent(player.meta))} linh thạch?
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button onClick={() => setPopup(null)}>Thôi</Button>
+          <Button variant="danger" onClick={reset}>
+            Tẩy tủy
+          </Button>
+        </div>
+      </Modal>
+      <Modal open={popup === "info"} title="Linh mạch" onClose={() => setPopup(null)}>
+        <p className="m-0 mb-3 text-lg">Mua bằng linh thạch, mọi tu sĩ cùng hưởng.</p>
+        <ul className="m-0 mb-4 grid list-none grid-cols-2 gap-1 p-0 text-lg">
+          {LINH_MACH_MAP.groups.map((g) => (
+            <li key={g.name}>
+              <span style={{ color: g.color }}>{g.name}</span>: {g.sub}
+            </li>
+          ))}
+        </ul>
+        <MachLegend shortcuts />
+      </Modal>
+    </FullScreen>
   );
 }

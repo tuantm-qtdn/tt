@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { kinhMachMap, kinhMachName } from "./kinh-mach-map.ts";
 import { LINH_MACH_MAP } from "./linh-mach-map.ts";
 import {
+  blockerOf,
   boxOf,
   fitView,
   lineOf,
@@ -10,6 +11,7 @@ import {
   type MachMap,
   type MachNode,
   MAX_SCALE,
+  nextIn,
   NODE,
   nodeAt,
   nodeState,
@@ -127,5 +129,28 @@ describe("khung nhìn", () => {
     expect(nodeState(false, false, true)).toBe("locked");
     expect(nodeState(false, true, true)).toBe("open");
     expect(nodeState(false, true, false)).toBe("ready");
+  });
+});
+
+describe("đi tới nút kế tiếp", () => {
+  it("lần ngược tới nút gần gốc nhất đang chặn", () => {
+    const need: Record<string, string[]> = { a: [], b: ["a"], c: ["a", "b"], d: ["c"] };
+    const from = (id: string, opened: string[]) =>
+      blockerOf(
+        id,
+        (x) => need[x] ?? [],
+        (x) => opened.includes(x),
+      );
+    expect(from("d", [])).toBe("a");
+    expect(from("d", ["a"])).toBe("b");
+    expect(from("d", ["a", "b", "c"])).toBe("d");
+  });
+
+  it("vòng lại đầu, không chỉ vào chính nút đang chọn", () => {
+    expect(nextIn(["a", "b"], "a")).toBe("b");
+    expect(nextIn(["a", "b"], "b")).toBe("a");
+    expect(nextIn(["a", "b"], "x")).toBe("a");
+    expect(nextIn(["a"], "a")).toBeNull();
+    expect(nextIn([], "a")).toBeNull();
   });
 });

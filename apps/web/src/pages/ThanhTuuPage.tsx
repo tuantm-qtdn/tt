@@ -4,6 +4,7 @@ import {
   type Achievement,
   achievementTitle,
   type AchievementReward,
+  type AchievementTier,
   type AchievementView,
   type ClaimAchievementsResult,
   claimableTiers,
@@ -11,13 +12,14 @@ import {
   tiersReached,
   tierText,
 } from "@tt/shared";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
-import { PageHeader } from "../components/ui/PageHeader.tsx";
-import { Card } from "../components/ui/Card.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
+import { PagedGrid } from "../components/ui/PagedGrid.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
+import { Screen } from "../components/ui/Screen.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { REWARD_KINDS, rewardText } from "./achievement-text.ts";
 
@@ -31,7 +33,7 @@ function ClaimBurst() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-x-0 top-1/3 z-30 flex flex-col items-center"
+      className="pointer-events-none fixed inset-x-0 top-[18%] z-30 flex flex-col items-center"
     >
       {/* Cắt bảng đếm có sẵn trong hiệu ứng: số ở đó không phải số thật. */}
       <Fx name="coin-collect" zoom={2} style={{ clipPath: "inset(36px 0 0 0)" }} />
@@ -45,6 +47,29 @@ function ClaimBurst() {
   );
 }
 
+interface Row {
+  a: Achievement;
+  view: AchievementView;
+  /** Bậc đang hiện: cao nhất đã đạt nếu có thưởng chờ, không thì bậc đang theo đuổi. */
+  at: number;
+  tier: AchievementTier;
+  /** Số bậc đã đạt mà chưa nhận thưởng. */
+  ready: number;
+  finished: boolean;
+  reward: AchievementReward;
+}
+
+function rowOf(a: Achievement, view: AchievementView): Row[] {
+  const reached = tiersReached(a, view.progress);
+  const ready = Math.max(0, reached - view.claimed);
+  const at = Math.min(ready > 0 ? reached - 1 : reached, a.tiers.length - 1);
+  const tier = a.tiers[at];
+  if (!tier) return [];
+  const finished = ready === 0 && reached === a.tiers.length;
+  const reward = ready > 0 ? tierRewards(a, view.claimed, reached) : tier.reward;
+  return [{ a, view, at, tier, ready, finished, reward }];
+}
+
 /** Màn Thành tựu: tiến độ lấy từ GET /state, nhận thưởng qua POST /achievements/claim. */
 export function ThanhTuuPage() {
   const player = usePlayer();
@@ -53,13 +78,30 @@ export function ThanhTuuPage() {
   /** Đếm số lần nhận để hiệu ứng chạy lại từ đầu. */
   const [claims, setClaims] = useState(0);
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
+  const [seen, setSeen] = useState<string | null>(null);
+  // Mở ra thấy ngay nhóm đầu tiên có thưởng chờ.
+  const [group, setGroup] = useState<string>(
+    () =>
+      ACHIEVEMENT_GROUPS.find(
+        (g) =>
+          claimableTiers(
+            (player?.achievements ?? []).filter(
+              (v) => ACHIEVEMENTS.find((a) => a.id === v.id)?.group === g.id,
+            ),
+          ) > 0,
+      )?.id ?? ACHIEVEMENT_GROUPS[0].id,
+  );
   if (!player) return null;
 
   const views = new Map(player.achievements.map((v) => [v.id, v]));
-  const viewOf = (a: Achievement): AchievementView =>
-    views.get(a.id) ?? { id: a.id, progress: 0, claimed: 0 };
+  const rows = ACHIEVEMENTS.flatMap((a) =>
+    rowOf(a, views.get(a.id) ?? { id: a.id, progress: 0, claimed: 0 }),
+  );
+  const waiting = (group: string) =>
+    rows.reduce((sum, r) => sum + (r.a.group === group ? r.ready : 0), 0);
   const ready = claimableTiers(player.achievements);
-  const done = ACHIEVEMENTS.reduce((s, a) => s + tiersReached(a, viewOf(a).progress), 0);
+  const done = rows.reduce((sum, r) => sum + tiersReached(r.a, r.view.progress), 0);
+  const detail = rows.find((r) => r.a.id === seen);
 
   const claim = (id?: string) => {
     setBusy(true);
@@ -72,83 +114,119 @@ export function ThanhTuuPage() {
       .catch((e: unknown) =>
         setMsg({ text: e instanceof Error ? e.message : String(e), error: true }),
       )
-      .finally(() => setBusy(false));
+      .finally(() => {
+        setBusy(false);
+        setSeen(null);
+      });
   };
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <Screen>
       {claims > 0 ? <ClaimBurst key={claims} /> : null}
-      <PageHeader title="Thành tựu">
-        <span className="text-lg text-muted">
-          {done}/{TOTAL_TIERS} mốc
-        </span>
-      </PageHeader>
-      {/* Dính trên đầu để thấy kết quả khi bấm nhận ở cuối danh sách. */}
-      {ready > 0 || msg ? (
-        <div className="sticky top-0 z-10 flex flex-col gap-2 bg-ink py-2">
-          {ready > 0 ? (
-            <Button variant="primary" disabled={busy} onClick={() => claim()}>
-              Nhận tất cả ({ready})
-            </Button>
-          ) : null}
-          {msg ? (
-            <Card className={`text-lg ${msg.error ? "text-[#f87171]" : "text-gold"}`}>
-              <span role="status">{msg.text}</span>
-            </Card>
-          ) : null}
-        </div>
-      ) : null}
-      {ACHIEVEMENT_GROUPS.map((g) => (
-        <section key={g.id} aria-label={g.name} className="flex flex-col gap-2">
-          <h2 className="m-0 text-xl text-muted">{g.name}</h2>
-          {ACHIEVEMENTS.filter((a) => a.group === g.id).map((a) => (
-            <AchievementCard
-              key={a.id}
-              achievement={a}
-              view={viewOf(a)}
-              busy={busy}
-              onClaim={() => claim(a.id)}
-            />
-          ))}
-        </section>
-      ))}
-    </div>
+      <div role="group" aria-label="Nhóm thành tựu" className="grid shrink-0 grid-cols-3 gap-1.5">
+        {ACHIEVEMENT_GROUPS.map((g) => {
+          const n = waiting(g.id);
+          return (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={g.id === group}
+              aria-label={n > 0 ? `${g.name}, ${n} mốc chờ nhận` : g.name}
+              onClick={() => setGroup(g.id)}
+              className={`px-frame relative h-11 whitespace-nowrap text-lg leading-none ${
+                g.id === group ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel text-text"
+              }`}
+            >
+              {g.name}
+              {n > 0 ? <Badge>{n}</Badge> : null}
+            </button>
+          );
+        })}
+      </div>
+      <PagedGrid
+        key={group}
+        label="Thành tựu"
+        list={rows.filter((r) => r.a.group === group)}
+        cols={3}
+        row={112}
+        render={(r) => <Medal key={r.a.id} row={r} onClick={() => setSeen(r.a.id)} />}
+      />
+      <p
+        role="status"
+        className={`m-0 shrink-0 text-center text-lg leading-tight ${
+          msg?.error ? "text-[#f87171]" : msg ? "text-gold" : "text-muted"
+        }`}
+      >
+        {msg?.text ?? `Đã đạt ${done}/${TOTAL_TIERS} mốc`}
+      </p>
+      <Button
+        variant="primary"
+        className="min-h-13 shrink-0"
+        disabled={busy || ready === 0}
+        onClick={() => claim()}
+      >
+        {ready > 0 ? `Nhận tất cả (${ready})` : "Chưa có thưởng chờ nhận"}
+      </Button>
+      <Modal
+        open={detail !== undefined}
+        title={detail ? achievementTitle(detail.a, detail.at + 1) : ""}
+        onClose={() => setSeen(null)}
+      >
+        {detail ? <Detail row={detail} busy={busy} onClaim={() => claim(detail.a.id)} /> : null}
+      </Modal>
+    </Screen>
   );
 }
 
-function AchievementCard(props: {
-  achievement: Achievement;
-  view: AchievementView;
-  busy: boolean;
-  onClaim: () => void;
-}) {
-  const { achievement: a, view } = props;
-  const reached = tiersReached(a, view.progress);
-  const ready = reached > view.claimed;
-  // Có thưởng chờ thì hiện bậc cao nhất đã đạt, không thì bậc đang theo đuổi.
-  const at = Math.min(ready ? reached - 1 : reached, a.tiers.length - 1);
-  const tier = a.tiers[at];
-  if (!tier) return null;
-  const finished = !ready && reached === a.tiers.length;
-  const reward = ready ? tierRewards(a, view.claimed, reached) : tier.reward;
+const Badge = ({ children }: { children: ReactNode }) => (
+  <span
+    aria-hidden
+    className="absolute -right-1 -top-1 min-w-5 bg-cinnabar px-1 text-center text-base leading-5 text-[#fff4d6]"
+  >
+    {children}
+  </span>
+);
+
+/** Một huy chương trong lưới; bấm để xem yêu cầu và phần thưởng. */
+function Medal({ row, onClick }: { row: Row; onClick: () => void }) {
+  const { a, ready, finished } = row;
+  const title = achievementTitle(a, row.at + 1);
   return (
-    <Card className="flex flex-col gap-1 text-lg">
-      <div className="flex items-center gap-3">
-        <SmallIcon icon={a.icon} zoom={2} />
-        <div className="min-w-0 flex-1">
-          <div className={`text-xl ${finished ? "text-jade" : "text-gold"}`}>
-            {achievementTitle(a, at + 1)}
-          </div>
-          <div className="text-muted">{tierText(a, tier)}</div>
-        </div>
-      </div>
-      {finished ? (
+    <button
+      type="button"
+      aria-label={`${title}${ready > 0 ? ", có thưởng chờ nhận" : finished ? ", đã xong" : ""}`}
+      aria-haspopup="dialog"
+      onClick={onClick}
+      className={`px-btn relative flex min-w-0 flex-col items-center justify-center gap-1.5 p-1.5 leading-none text-text ${
+        ready > 0 ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
+      }`}
+    >
+      <SmallIcon icon={a.icon} zoom={2} />
+      <span
+        className={`line-clamp-2 min-h-8 text-center text-base leading-none ${finished ? "text-jade" : ""}`}
+      >
+        {title}
+      </span>
+      <span className="w-full">
+        <ProgressBar value={row.view.progress / row.tier.goal} label={`Tiến độ ${a.name}`} />
+      </span>
+      {ready > 0 ? <Badge>Nhận</Badge> : null}
+    </button>
+  );
+}
+
+function Detail({ row, busy, onClaim }: { row: Row; busy: boolean; onClaim: () => void }) {
+  const { a, view, tier, ready } = row;
+  return (
+    <div className="flex flex-col gap-3 text-lg">
+      <p className="m-0">{tierText(a, tier)}</p>
+      {row.finished ? (
         <span className="text-jade">Đã nhận hết thưởng</span>
       ) : (
         <>
           <ProgressBar value={view.progress / tier.goal} label={`Tiến độ ${a.name}`} />
           <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <RewardView reward={reward} />
+            <RewardView reward={row.reward} />
             {/* Mốc có mô tả riêng (cảnh giới, phẩm chất) thì con số không có nghĩa với người chơi. */}
             {tier.desc ? null : (
               <span className="text-muted">
@@ -156,14 +234,12 @@ function AchievementCard(props: {
               </span>
             )}
           </div>
-          {ready ? (
-            <Button variant="gold" disabled={props.busy} onClick={props.onClaim}>
-              Nhận thưởng
-            </Button>
-          ) : null}
+          <Button variant="gold" disabled={busy || ready === 0} onClick={onClaim}>
+            {ready > 0 ? "Nhận thưởng" : "Chưa đạt"}
+          </Button>
         </>
       )}
-    </Card>
+    </div>
   );
 }
 

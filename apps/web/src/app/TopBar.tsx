@@ -1,6 +1,6 @@
 import { GAME_DATA, meridianPoints, REALMS } from "@tt/shared";
 import { useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, matchPath, useLocation } from "react-router";
 import type { Player } from "../api/game.tsx";
 import { DoiTuSi } from "../components/ui/DoiTuSi.tsx";
 import { CharacterIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -31,6 +31,9 @@ const SUB_TITLES: Readonly<Record<string, string>> = {
   "/them/luyen-dan": "Luyện đan",
   "/them/bao-cac": "Bảo Các",
   "/them/linh-sung": "Linh sủng",
+  "/them/linh-mach": "Linh mạch",
+  "/them/dao-chung": "Đạo chủng",
+  "/them/thanh-tuu": "Thành tựu",
 };
 
 /**
@@ -41,13 +44,16 @@ export function TopBar({ player }: { player: Player }) {
   const me = useSelectedRow(player);
   const { pathname, state } = useLocation();
   const [picking, setPicking] = useState(false);
-  const sub = SUB_TITLES[pathname];
+  const vein = matchPath("/tu-si/:id/kinh-mach", pathname)?.params.id;
+  const sub = vein ? "Kinh mạch" : SUB_TITLES[pathname];
+  // Linh mạch chỉ tiêu linh thạch: hiện một loại tiền, đủ số để so với giá.
+  const exact = pathname === "/them/linh-mach";
   return (
     <header className="flex shrink-0 items-center gap-2 bg-bar px-3 pb-2 pt-[max(8px,var(--mep-tren))] shadow-[inset_0_-2px_var(--color-line)]">
       {sub ? (
         <>
           <Link
-            to={backPath(state)}
+            to={vein ? "/tu-si" : backPath(state)}
             aria-label="Quay lại"
             className="px-btn grid size-10 shrink-0 place-items-center bg-panel pb-1 text-3xl leading-none text-text no-underline"
           >
@@ -84,7 +90,8 @@ export function TopBar({ player }: { player: Player }) {
           </span>
         </button>
       )}
-      {CURRENCIES.map(([code, name]) => {
+      {vein ? <MeridianPoints player={player} id={vein} /> : null}
+      {(vein ? [] : CURRENCIES.slice(0, exact ? 1 : undefined)).map(([code, name]) => {
         const n = player.currencies[code] ?? 0;
         return (
           <span
@@ -93,11 +100,25 @@ export function TopBar({ player }: { player: Player }) {
             className="px-inset flex h-7 shrink-0 items-center gap-1 px-1 text-lg"
           >
             <SmallIcon icon={code} label={name} />
-            {shortNumber(n)}
+            {exact ? n.toLocaleString("vi-VN") : shortNumber(n)}
           </span>
         );
       })}
       <DoiTuSi player={player} open={picking} onClose={() => setPicking(false)} />
     </header>
+  );
+}
+
+/** Kinh mạch mở bằng điểm thông thạo nên thanh trên hiện điểm thay cho tiền. */
+function MeridianPoints({ player, id }: { player: Player; id: string }) {
+  const row = player.characters.find((c) => c.id === id);
+  if (!row) return null;
+  return (
+    <span className="px-inset flex h-7 shrink-0 items-center gap-1.5 px-2 text-lg">
+      <span className="text-muted">Điểm</span>
+      <span className="text-gold">
+        {meridianPoints(id, row.masteryExp, row.meridians, GAME_DATA)}
+      </span>
+    </span>
   );
 }
