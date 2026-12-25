@@ -6,7 +6,8 @@ import {
   type GameData,
   type Look,
   maxLevelOf,
-  outfitOf,
+  outfitsOf,
+  outfitWith,
   PLAIN_LOOK,
   type ZoneMechanic,
   combatElement,
@@ -19,7 +20,14 @@ import { skillEffect } from "./skill-info.ts";
 import { skillOrigin } from "./skill-origin.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
 import { DOLL_ACTIONS, DOLL_FRAME, type DollAction, dollAnim, dollFrames } from "./doll-anim.ts";
-import { lookSheet, phantomTexture } from "./outfit-art.ts";
+import {
+  AURA_IN_RUN,
+  lookSheet,
+  phantomTexture,
+  trailTexture,
+  WING,
+  wingTexture,
+} from "./outfit-art.ts";
 import { PET_FRAME, PET_LOOKS, PET_SHEET } from "./pet-anim.ts";
 import { PetView } from "./pet-view.ts";
 import { type Gait, gaitAt, gaitOf, type Motion } from "./gaits.ts";
@@ -92,6 +100,11 @@ const FALL_SEC = 0.4;
 const PHANTOM_SEC = 1.4;
 /** Bán kính hào quang quanh tu sĩ. */
 const AURA_RADIUS = 26;
+/** Đi chừng này pixel thì để lại một dấu chân, dấu tan sau STEP_SEC giây. */
+const STEP_GAP = 20;
+const STEP_SEC = 0.9;
+/** Số dấu cùng lúc: đủ cho tốc độ chạy nhanh nhất mà dấu cũ đã mờ hẳn. */
+const STEP_POOL = 14;
 /** Cuối trận thần thông nổ liên tục; giãn ra để tay không vung như giật. */
 const ATTACK_GAP_SEC = 0.45;
 /** Mỗi ô đất cạnh này có tối đa một đạo cụ nền. */
@@ -168,6 +181,10 @@ export class RunScene extends Phaser.Scene {
   private legendSlot = -1;
   private legendFired = 0;
   private aura: Phaser.GameObjects.Sprite | null = null;
+  private wing: Phaser.GameObjects.Image | null = null;
+  /** Các dấu chân dùng xoay vòng; `x`, `y` là chỗ để lại dấu gần nhất. */
+  private steps: { img: Phaser.GameObjects.Image; life: number }[] = [];
+  private stepAt = { x: 0, y: 0, next: 0 };
   private playerShadow!: Phaser.GameObjects.Ellipse;
   private ground!: Phaser.GameObjects.TileSprite;
   private ambience: Ambience | null = null;
@@ -274,7 +291,7 @@ export class RunScene extends Phaser.Scene {
     super("run");
     this.look = opts.look ?? PLAIN_LOOK;
     this.doll = lookSheet(opts.characterId, this.look);
-    const weapon = this.look.weapon ? outfitOf(opts.characterId)?.weapon : undefined;
+    const weapon = outfitsOf(opts.characterId).find((o) => o.id === this.look.weapon)?.weapon;
     const own = GAME_DATA.characters.find((c) => c.id === opts.characterId)?.startSkill;
     const start = GAME_DATA.activeSkills.find((s) => s.id === own);
     this.legend = {
@@ -304,6 +321,9 @@ export class RunScene extends Phaser.Scene {
       const key = phantomTexture(this.look.phantom);
       this.load.image(key, assetUrl(`sprites/${key}.png`));
     }
+    const { wing, trail } = this.look;
+    for (const key of [wing && wingTexture(wing), trail && trailTexture(trail)])
+      if (key) this.load.image(key, assetUrl(`sprites/${key}.png`));
     const ground = groundTexture(this.opts.zoneId);
     this.load.image(ground, assetUrl(`sprites/${ground}.png`));
     const kind = GAME_DATA.zones.find((z) => z.id === this.opts.zoneId)?.mechanic?.kind;
@@ -809,17 +829,29 @@ export class RunScene extends Phaser.Scene {
   }
 
   private createOutfit(): void {
-    const { phantom, aura } = this.look;
+    const { phantom, aura, wing, trail } = this.look;
     if (phantom) {
       this.phantom = this.add
         .image(0, 0, phantomTexture(phantom))
         .setOrigin(0.5, 1)
         .setDepth(7)
         .setVisible(false);
-      const weapon = outfitOf(this.opts.characterId)?.weapon.id;
+      const weapon = outfitWith(phantom)?.weapon.id;
       const procs = this.world.baseStats.procs ?? [];
       this.legendSlot = procs.findIndex((p) => p.techniqueId === weapon);
       this.legendFired = this.world.procs.fired[this.legendSlot] ?? 0;
+    }
+    if (wing)
+      this.wing = this.add
+        .image(0, 0, wingTexture(wing))
+        .setDisplayOrigin(16 - WING.ox, 16 - WING.oy)
+        .setDepth(18);
+    if (trail) {
+      this.stepAt = { x: this.world.px, y: this.world.py, next: 0 };
+      this.steps = Array.from({ length: STEP_POOL }, () => ({
+        img: this.add.image(0, 0, trailTexture(trail)).setDepth(2).setVisible(false),
+        life: 0,
+      }));
     }
     const def = aura ? auraById(aura) : undefined;
     if (def) {
@@ -833,6 +865,12 @@ export class RunScene extends Phaser.Scene {
 
   private syncOutfit(dt: number): void {
     const w = this.world;
+    // Cánh khép mở nhẹ, đứng yên cũng đập.
+    this.wing
+      ?.setPosition(w.px, w.py)
+      .setScale(1 - 0.16 * Math.abs(Math.sin(w.t * 5)), 1)
+      .setVisible(!w.dead);
+    this.syncSteps(dt);
     const ph = this.phantom;
     if (ph) {
       const fired = w.procs.fired[this.legendSlot] ?? 0;
@@ -847,13 +885,32 @@ export class RunScene extends Phaser.Scene {
     const def = this.look.aura ? auraById(this.look.aura) : undefined;
     const au = this.aura;
     if (!au || !def || !this.anims.exists(def.fx)) return;
+    const at = AURA_IN_RUN[def.id];
     if (!au.visible) {
-      this.startFx(au, def.fx, AURA_RADIUS);
+      this.startFx(au, def.fx, at?.radius ?? AURA_RADIUS);
       au.play({ key: def.fx, repeat: -1 }).setAlpha(0.8);
     }
     // Vòng dưới chân đặt ở gót, hiệu ứng bay quanh người đặt ngang thân.
     const feet = this.fxOrigin.has(def.fx);
-    au.setPosition(w.px, w.py + (feet ? 14 : 0)).setVisible(!w.dead);
+    au.setPosition(w.px, w.py + (at?.dy ?? (feet ? 14 : 0))).setVisible(!w.dead);
+  }
+
+  private syncSteps(dt: number): void {
+    if (this.steps.length === 0) return;
+    const { px, py } = this.world;
+    const at = this.stepAt;
+    if (Math.hypot(px - at.x, py - at.y) >= STEP_GAP) {
+      const s = this.steps[at.next % this.steps.length];
+      // Dấu đặt ở chỗ vừa rời đi, lệch hai bên theo từng chân.
+      s?.img.setPosition(at.x + (at.next % 2 ? 3 : -3), at.y + 14).setVisible(true);
+      if (s) s.life = STEP_SEC;
+      this.stepAt = { x: px, y: py, next: at.next + 1 };
+    }
+    for (const s of this.steps) {
+      if (s.life <= 0) continue;
+      s.life -= dt;
+      s.img.setAlpha(Math.max(0, s.life / STEP_SEC)).setVisible(s.life > 0);
+    }
   }
 
   private playDoll(action: DollAction): void {

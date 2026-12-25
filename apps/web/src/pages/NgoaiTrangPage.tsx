@@ -1,23 +1,28 @@
 import {
   auraById,
-  type AuraNeed,
-  AURAS,
-  type AuraContext,
-  auraStep,
   type CharacterRow,
   characterRow,
+  cosmeticById,
+  type CosmeticContext,
+  type CosmeticKind,
+  COSMETIC_NAMES,
+  cosmeticLevel,
+  type CosmeticNeed,
+  cosmeticsOf,
+  cosmeticStep,
   difficultyOf,
   GAME_DATA,
   highestRealm,
-  LEGENDARY_LEVEL,
   legendaryStep,
+  type Look,
   lookOf,
-  majorNameAt,
-  type Outfit,
-  outfitOf,
+  unlockNameAt,
+  outfitLevels,
+  outfitsOf,
+  OUTFIT_TIERS,
+  outfitWith,
   phantomById,
   phantomStep,
-  ROBE_LEVEL,
   robeStep,
   type UnlockStep,
   type WearRequest,
@@ -36,13 +41,22 @@ import { homeStyle, Screen } from "../components/ui/Screen.tsx";
 import { CharacterIcon, OutfitIcon } from "../components/ui/SheetIcon.tsx";
 import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { dollAnim, dollFrames } from "../game/doll-anim.ts";
-import { PHANTOM, phantomTexture } from "../game/outfit-art.ts";
+import { PHANTOM, phantomTexture, TRAIL, trailTexture, wingTexture } from "../game/outfit-art.ts";
 import { procText } from "./proc-text.ts";
 
 const RED = "#ff6b57";
 const vn = (n: number) => n.toLocaleString("vi-VN");
 
-type Tab = "robe" | "weapon" | "phantom" | "aura";
+type Tab = "robe" | "weapon" | "phantom" | CosmeticKind;
+const TABS: readonly { id: Tab; name: string }[] = [
+  { id: "robe", name: "Pháp y" },
+  { id: "weapon", name: "Vũ khí" },
+  { id: "phantom", name: "Pháp tướng" },
+  { id: "aura", name: "Hào quang" },
+  { id: "wing", name: "Cánh" },
+  { id: "trail", name: "Vệt chân" },
+];
+const isCosmetic = (t: Tab): t is CosmeticKind => t === "aura" || t === "wing" || t === "trail";
 /** Món đang xem thử ở từng ô; null là tháo ra, bỏ trống là theo đồ đang mặc. */
 type Trying = Partial<Record<Tab, string | null>>;
 
@@ -53,9 +67,16 @@ const AURA_AT: Readonly<Record<string, { zoom: number; bottom: number }>> = {
   "tuyet-vu": { zoom: 1.5, bottom: 0 },
   "loi-quang": { zoom: 2, bottom: 2 },
   "linh-diep": { zoom: 1.5, bottom: 25 },
+  "phat-quang": { zoom: 2, bottom: 82 },
+  "nhat-thuc": { zoom: 2, bottom: 0 },
+  "linh-hoa": { zoom: 2, bottom: 0 },
+  "van-vu": { zoom: 1, bottom: -10 },
+  "linh-ngu": { zoom: 2, bottom: 0 },
 };
+/** Chỗ các dấu chân mẫu so với chân tu sĩ, xa dần thì mờ dần. */
+const STEPS = [34, 66, 98, 130] as const;
 
-function auraNeedText(n: AuraNeed): string {
+function needText(n: CosmeticNeed): string {
   switch (n.kind) {
     case "daoTam":
       return `Hoàn thành ${n.count} thử thách Đạo tâm, tính chung mọi tu sĩ`;
@@ -70,7 +91,7 @@ function auraNeedText(n: AuraNeed): string {
   }
 }
 
-const auraContext = (player: Player): AuraContext => ({
+const cosmeticContext = (player: Player): CosmeticContext => ({
   realmLevel: highestRealm(player),
   daoTam: player.characters.reduce((s, c) => s + c.daoTam.length, 0),
   towerFloor: player.records.towerFloor,
@@ -78,35 +99,36 @@ const auraContext = (player: Player): AuraContext => ({
   spiritStones: player.currencies["linh-thach"] ?? 0,
 });
 
-/** Số món nhận được ngay ở màn này của một tu sĩ. Hào quang mua bằng linh thạch không nhắc. */
-export function outfitsReady(player: Player, row: CharacterRow): number {
-  const set = outfitOf(row.id);
-  if (!set || !row.unlocked) return 0;
+/** Số món nhận được ngay ở từng ô của một tu sĩ. Món mua bằng linh thạch không nhắc. */
+function readyIn(player: Player, row: CharacterRow): Record<Tab, number> {
   const { owned } = row.wardrobe;
-  const ctx = auraContext(player);
-  return (
-    Number(!owned.includes(set.robe.id) && robeStep(row.realmLevel, row.daoTam.length).ready) +
-    Number(
-      !owned.includes(set.weapon.id) &&
-        legendaryStep(row.realmLevel, row.wardrobe, set.weapon.id).ready,
-    ) +
-    set.phantoms.filter((p) => !owned.includes(p.id) && phantomStep(set, row.wardrobe, p.id).ready)
-      .length +
-    AURAS.filter(
-      (a) => a.need.kind !== "buy" && !player.auras.includes(a.id) && auraStep(a, ctx).ready,
-    ).length
-  );
+  const ctx = cosmeticContext(player);
+  const n: Record<Tab, number> = { robe: 0, weapon: 0, phantom: 0, aura: 0, wing: 0, trail: 0 };
+  for (const set of outfitsOf(row.id)) {
+    const add = (tab: Tab, id: string, s: UnlockStep) => {
+      if (s.ready && !owned.includes(id)) n[tab]++;
+    };
+    add("robe", set.robe.id, robeStep(set, row.realmLevel, row.daoTam.length));
+    add("weapon", set.weapon.id, legendaryStep(set, row.realmLevel, row.wardrobe));
+    for (const p of set.phantoms) add("phantom", p.id, phantomStep(set, row.wardrobe, p.id));
+  }
+  for (const kind of ["aura", "wing", "trail"] as const)
+    n[kind] = cosmeticsOf(kind).filter(
+      (c) => c.need.kind !== "buy" && !player.auras.includes(c.id) && cosmeticStep(c, ctx).ready,
+    ).length;
+  return n;
 }
+export const outfitsReady = (player: Player, row: CharacterRow): number =>
+  row.unlocked ? Object.values(readyIn(player, row)).reduce((a, b) => a + b, 0) : 0;
 
-/** Màn Ngoại trang: xem thử, nhận và mặc pháp y, vũ khí truyền thuyết, hào quang. */
+/** Màn Ngoại trang: xem thử, nhận và mặc pháp y, vũ khí truyền thuyết và đồ dùng chung. */
 export function NgoaiTrangPage() {
   const { id = "" } = useParams();
   const player = usePlayer();
   const navigate = useNavigate();
   if (!player) return null;
   const row = characterRow(player, id);
-  const set = outfitOf(id);
-  if (!row.unlocked || !set) return <Navigate to="/tu-si" replace />;
+  if (!row.unlocked || outfitsOf(id).length === 0) return <Navigate to="/tu-si" replace />;
   const ids = GAME_DATA.characters
     .map((c) => c.id)
     .filter((x) => player.characters.some((c) => c.id === x && c.unlocked));
@@ -115,7 +137,7 @@ export function NgoaiTrangPage() {
     selectCharacter(to);
     void navigate(`/tu-si/${to}/ngoai-trang`, { replace: true });
   };
-  return <TuDo key={id} player={player} row={row} set={set} ids={ids} turn={turn} />;
+  return <TuDo key={id} player={player} row={row} ids={ids} turn={turn} />;
 }
 
 interface Info {
@@ -131,13 +153,11 @@ interface Info {
 function TuDo({
   player,
   row,
-  set,
   ids,
   turn,
 }: {
   player: Player;
   row: CharacterRow;
-  set: Outfit;
   ids: readonly string[];
   turn: (step: number) => void;
 }) {
@@ -151,16 +171,20 @@ function TuDo({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Xem thử pháp tướng thì mặc thử luôn cả bộ, vì chỉ đủ bộ mới hiện.
-  const full = trying.phantom ? { robe: set.robe.id, weapon: set.weapon.id } : {};
+  const sets = outfitsOf(id);
+  // Xem thử pháp tướng thì mặc thử luôn cả bộ của nó, vì chỉ đủ bộ mới hiện.
+  const whole = trying.phantom ? outfitWith(trying.phantom) : undefined;
+  const full = whole ? { robe: whole.robe.id, weapon: whole.weapon.id } : {};
   const shown = { ...worn, ...full, ...trying };
   // Bấm xem vũ khí thì luôn cho thấy hình, kể cả khi đang ẩn.
   const look = lookOf(id, { ...shown, hideWeapon: worn.hideWeapon && !trying.weapon });
-  const parts = Number(look.robe) + Number(shown.weapon !== null);
+  const weaponSet = outfitWith(shown.weapon);
+  /** Bộ nêu tên dưới hình: theo pháp y, không mặc thì theo vũ khí. */
+  const set = outfitWith(shown.robe) ?? weaponSet;
+  const parts = Number(shown.robe === set?.robe.id) + Number(shown.weapon === set?.weapon.id);
   const at = shown[tab];
-  const isTrying = (["robe", "weapon", "phantom", "aura"] as const).some(
-    (t) => shown[t] !== worn[t],
-  );
+  const isTrying = TABS.some((t) => shown[t.id] !== worn[t.id]);
+  const ready = readyIn(player, row);
 
   const send = (call: Promise<unknown>, after?: () => void) => {
     setBusy(true);
@@ -175,71 +199,89 @@ function TuDo({
   const wear = (req: WearRequest) => send(act(`/characters/${id}/wardrobe`, req), () => drop(tab));
   const claim = () => {
     if (!at) return;
-    // Nhận hào quang xong thì bật luôn cho tu sĩ này; món khác thì server tự mặc.
-    const done =
-      tab === "aura"
-        ? act(`/auras/${at}/claim`).then(() => act(`/characters/${id}/wardrobe`, { aura: at }))
-        : act(`/characters/${id}/wardrobe/claim`, { itemId: at });
+    // Nhận đồ dùng chung xong thì bật luôn cho tu sĩ này; món khác thì server tự mặc.
+    const done = isCosmetic(tab)
+      ? act(`/auras/${at}/claim`).then(() => act(`/characters/${id}/wardrobe`, { [tab]: at }))
+      : act(`/characters/${id}/wardrobe/claim`, { itemId: at });
     send(done, () => {
       drop(tab);
       setHit((n) => n + 1);
     });
   };
 
-  const owned = at === null || (tab === "aura" ? player.auras : worn.owned).includes(at);
-  const info = describe(tab, at, { player, row, set, owned });
-  const cells: { id: string | null; name: string; face: ReactNode }[] =
-    tab === "robe"
-      ? [
-          { id: null, name: "Áo gốc", face: <CharacterIcon character={id} zoom={1.5} /> },
-          {
-            id: set.robe.id,
-            name: set.name,
-            face: <OutfitIcon item={set.robe.id} zoom={1.5} />,
-          },
-        ]
-      : tab === "weapon"
-        ? [
-            { id: null, name: "Không đeo", face: <PixelIcon name="close" /> },
-            {
-              id: set.weapon.id,
-              name: set.weapon.short,
-              face: <OutfitIcon item={set.weapon.id} zoom={1.5} />,
-            },
-          ]
-        : tab === "phantom"
-          ? [
-              { id: null, name: "Tắt", face: <PixelIcon name="close" /> },
-              ...set.phantoms.map((p) => ({
-                id: p.id,
-                name: p.name,
-                face: (
-                  <img
-                    src={assetUrl(`sprites/${phantomTexture(p.id)}.png`)}
-                    alt=""
-                    className="h-full min-h-0 [image-rendering:pixelated]"
-                  />
-                ),
-              })),
-            ]
-          : [
-              { id: null, name: "Tắt", face: <PixelIcon name="close" /> },
-              ...AURAS.map((a) => ({
-                id: a.id,
-                name: a.name,
-                face: (
-                  <span className="absolute inset-0 overflow-hidden">
-                    <Fx
-                      name={a.fx}
-                      loop
-                      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-                    />
-                  </span>
-                ),
-              })),
-            ];
   const has = (x: string | null) =>
-    x === null || (tab === "aura" ? player.auras : worn.owned).includes(x);
+    x === null || (isCosmetic(tab) ? player.auras : worn.owned).includes(x);
+  const info = describe(tab, at, { player, row, owned: has(at) });
+  const art = (key: string) => (
+    <img
+      src={assetUrl(`sprites/${key}.png`)}
+      alt=""
+      className="h-full min-h-0 object-contain [image-rendering:pixelated]"
+    />
+  );
+  const none = (name: string) => ({ id: null, name, face: <PixelIcon name="close" /> });
+  const listOf: Record<Tab, () => { id: string | null; name: string; face: ReactNode }[]> = {
+    robe: () => [
+      { id: null, name: "Áo gốc", face: <CharacterIcon character={id} zoom={1.5} /> },
+      ...sets.map((o) => ({
+        id: o.robe.id,
+        name: o.name,
+        face: <OutfitIcon item={o.robe.id} zoom={1.5} />,
+      })),
+    ],
+    weapon: () => [
+      none("Không đeo"),
+      ...sets.map((o) => ({
+        id: o.weapon.id,
+        name: o.weapon.short,
+        face: <OutfitIcon item={o.weapon.id} zoom={1.5} />,
+      })),
+    ],
+    phantom: () => [
+      none("Tắt"),
+      ...sets
+        .flatMap((o) => o.phantoms)
+        .map((p) => ({ id: p.id, name: p.name, face: art(phantomTexture(p.id)) })),
+    ],
+    aura: () => [
+      none("Tắt"),
+      ...cosmeticsOf("aura").map((a) => ({
+        id: a.id,
+        name: a.name,
+        face: (
+          <span className="absolute inset-0 overflow-hidden">
+            <Fx
+              name={auraById(a.id)?.fx ?? ""}
+              loop
+              // Mây ở mép trên của hình, để cỡ thật thì trong ô chỉ còn thấy mưa.
+              zoom={a.id === "van-vu" ? 0.5 : 1}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+            />
+          </span>
+        ),
+      })),
+    ],
+    wing: () => [
+      none("Tắt"),
+      ...cosmeticsOf("wing").map((c) => ({ id: c.id, name: c.name, face: art(wingTexture(c.id)) })),
+    ],
+    trail: () => [
+      none("Tắt"),
+      ...cosmeticsOf("trail").map((c) => ({
+        id: c.id,
+        name: c.name,
+        face: (
+          <img
+            src={assetUrl(`sprites/${trailTexture(c.id)}.png`)}
+            alt=""
+            className="[image-rendering:pixelated]"
+            style={{ width: TRAIL.w * 3, height: TRAIL.h * 3 }}
+          />
+        ),
+      })),
+    ],
+  };
+  const cells = listOf[tab]();
   const aura = look.aura ? auraById(look.aura) : undefined;
   const auraAt = aura && AURA_AT[aura.id];
   const auraFx =
@@ -261,7 +303,7 @@ function TuDo({
         className="px-frame relative min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[164px] overflow-hidden"
         style={homeStyle(id, 4, "0a0d1470")}
       >
-        <div className="absolute inset-x-0 bottom-[56px]">
+        <div className="absolute inset-x-0 bottom-[56px] origin-bottom [@media(max-height:700px)]:scale-[0.667]">
           {look.phantom ? (
             <span
               key={`t${hit}`}
@@ -278,15 +320,32 @@ function TuDo({
               }}
             />
           ) : null}
+          {look.trail
+            ? STEPS.map((x, i) => (
+                <img
+                  key={x}
+                  src={assetUrl(`sprites/${trailTexture(look.trail ?? "")}.png`)}
+                  alt=""
+                  className="absolute left-1/2 [image-rendering:pixelated]"
+                  style={{
+                    width: TRAIL.w * 3,
+                    height: TRAIL.h * 3,
+                    marginLeft: x,
+                    bottom: i % 2 ? -10 : -2,
+                    opacity: 1 - i * 0.2,
+                  }}
+                />
+              ))
+            : null}
           {aura?.behind ? auraFx : null}
           <span className="relative mx-auto block w-24">
             <Doll id={id} look={look} hit={hit} />
           </span>
           {aura && !aura.behind ? auraFx : null}
-          {hit && look.weapon ? (
+          {hit && weaponSet && look.weapon ? (
             <Fx
               key={`f${hit}`}
-              name={set.weapon.proc.fx}
+              name={weaponSet.weapon.proc.fx}
               zoom={1.5}
               className="absolute left-1/2 -translate-x-1/2"
               style={{ bottom: -8 }}
@@ -316,16 +375,21 @@ function TuDo({
         ) : null}
         <div className="absolute inset-x-0 bottom-0 flex h-[42px] items-center justify-between gap-1 bg-ink/85 pl-3 pr-1 text-lg leading-none">
           <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
-            <span>
-              {set.name} <span className={parts === 2 ? "text-jade" : "text-muted"}>{parts}/2</span>
-            </span>
-            {!look.phantom ? (
+            {set ? (
+              <span>
+                {set.name}{" "}
+                <span className={parts === 2 ? "text-jade" : "text-muted"}>{parts}/2</span>
+              </span>
+            ) : (
+              <span className="text-muted">Chưa mặc bộ nào</span>
+            )}
+            {look.phantom ? (
+              <span className="text-gold">{phantomById(look.phantom)?.name}</span>
+            ) : parts === 2 ? (
               <span className="text-muted [@media(max-width:389px)]:hidden">
                 chưa bật pháp tướng
               </span>
-            ) : (
-              <span className="text-gold">{phantomById(look.phantom)?.name}</span>
-            )}
+            ) : null}
           </span>
           <button
             type="button"
@@ -337,39 +401,31 @@ function TuDo({
         </div>
       </section>
 
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1.05fr)] gap-1.5">
-        <Slot
-          on={tab === "robe"}
-          name="Pháp y"
-          value={worn.robe ? set.name : "Áo gốc"}
-          onClick={() => setTab("robe")}
-        />
-        <Slot
-          on={tab === "weapon"}
-          legend
-          name="Truyền thuyết"
-          value={worn.weapon ? set.weapon.short : "Trống"}
-          onClick={() => setTab("weapon")}
-        />
-        <Slot
-          on={tab === "phantom"}
-          name="Pháp tướng"
-          value={(worn.phantom && phantomById(worn.phantom)?.name) || "Tắt"}
-          onClick={() => setTab("phantom")}
-        />
-        <Slot
-          on={tab === "aura"}
-          name="Hào quang"
-          value={(worn.aura && auraById(worn.aura)?.name) || "Tắt"}
-          onClick={() => setTab("aura")}
-        />
+      <div role="group" aria-label="Ô ngoại trang" className="flex shrink-0 gap-1">
+        {TABS.map((t) => (
+          <Slot
+            key={t.id}
+            on={tab === t.id}
+            legend={t.id === "weapon"}
+            name={t.name}
+            worn={worn[t.id] !== null}
+            ready={ready[t.id]}
+            onClick={() => setTab(t.id)}
+          />
+        ))}
       </div>
 
       <div
+        // Đổi ô thì cuộn lại từ đầu.
+        key={tab}
         role="group"
         aria-label="Các món"
-        className="grid shrink-0 gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${tab === "aura" ? 6 : 4}, minmax(0,1fr))` }}
+        className="grid shrink-0 snap-x grid-flow-col gap-1.5 overflow-x-auto"
+        style={{
+          gridAutoColumns:
+            // Quá bốn món thì cuộn ngang, chừa món kế ló ra để thấy là còn nữa.
+            cells.length > 4 ? "21.5%" : "calc((100% - 18px) / 4)",
+        }}
       >
         {cells.map((x) => {
           const on = x.id === at;
@@ -388,7 +444,7 @@ function TuDo({
                 {x.face}
               </span>
               <span
-                className={`text-base leading-[20px] ${tab === "aura" ? "tracking-[-1px]" : ""} ${on ? "text-gold" : "text-muted"}`}
+                className={`text-base leading-[20px] ${cells.length > 4 ? "tracking-[-1px]" : ""} ${on ? "text-gold" : "text-muted"}`}
               >
                 {x.name}
               </span>
@@ -467,57 +523,59 @@ function TuDo({
 function describe(
   tab: Tab,
   at: string | null,
-  { player, row, set, owned }: { player: Player; row: CharacterRow; set: Outfit; owned: boolean },
+  { player, row, owned }: { player: Player; row: CharacterRow; owned: boolean },
 ): Info {
+  if (isCosmetic(tab)) {
+    const item = at ? cosmeticById(at) : undefined;
+    const kind = COSMETIC_NAMES[tab];
+    if (!item) return { name: `Tắt ${kind}`, lines: ["Bấm một món để xem thử."], step: null };
+    return {
+      name: item.name,
+      lines: ["Tu sĩ nào cũng dùng được, không cộng chỉ số."],
+      step: owned ? null : cosmeticStep(item, cosmeticContext(player)),
+      opens: `Mở khi có tu sĩ đạt ${unlockNameAt(cosmeticLevel(tab))}`,
+      need: needText(item.need),
+    };
+  }
+  const set = outfitWith(at);
+  if (!at || !set) {
+    const none: Record<typeof tab, [string, string]> = {
+      robe: ["Áo gốc", "Áo lúc nhập môn, có sẵn."],
+      weapon: ["Không đeo", "Ô riêng, không thay vũ khí ở Hành trang."],
+      phantom: ["Tắt pháp tướng", "Bấm một pháp tướng để xem thử."],
+    };
+    return { name: none[tab][0], lines: [none[tab][1]], step: null };
+  }
+  const levels = outfitLevels(set);
   if (tab === "robe") {
-    if (!at) return { name: "Áo gốc", lines: ["Áo lúc nhập môn, có sẵn."], step: null };
-    const step = robeStep(row.realmLevel, row.daoTam.length);
+    const step = robeStep(set, row.realmLevel, row.daoTam.length);
     return {
       name: set.robe.name,
       lines: owned ? [set.robe.desc, "Chỉ đổi hình, không cộng chỉ số."] : [set.robe.desc],
       step: owned ? null : step,
-      opens: `Mở khi đạt ${majorNameAt(ROBE_LEVEL)}`,
+      opens: `Mở khi đạt ${unlockNameAt(levels.robe)}`,
       need: `Xong ${step.need} thử thách Đạo tâm`,
     };
   }
   if (tab === "weapon") {
-    if (!at)
-      return {
-        name: "Không đeo",
-        lines: ["Ô riêng, không thay vũ khí ở Hành trang."],
-        step: null,
-      };
+    const { weapon } = set;
+    const zone = GAME_DATA.zones.find((z) => z.id === weapon.huntZone)?.name;
+    const from = difficultyOf(OUTFIT_TIERS[set.tier].shardsFrom)?.name ?? "";
     return {
-      name: set.weapon.name,
-      lines: owned
-        ? [`${procText(set.weapon.proc)}.`, set.weapon.look]
-        : [`${procText(set.weapon.proc)}.`],
-      step: owned ? null : legendaryStep(row.realmLevel, row.wardrobe, set.weapon.id),
-      opens: `Mở khi đạt ${majorNameAt(LEGENDARY_LEVEL)}`,
-      need: "Mảnh từ boss Tâm ma trở lên",
+      name: weapon.name,
+      lines: owned ? [`${procText(weapon.proc)}.`, weapon.look] : [`${procText(weapon.proc)}.`],
+      step: owned ? null : legendaryStep(set, row.realmLevel, row.wardrobe),
+      opens: `Mở khi đạt ${unlockNameAt(levels.weapon)}`,
+      need: zone ? `Mảnh ở ${zone}, ${from} trở lên` : `Mảnh từ boss ${from} trở lên`,
     };
   }
-  if (tab === "phantom") {
-    const p = at ? phantomById(at) : undefined;
-    if (!p)
-      return { name: "Tắt pháp tướng", lines: ["Bấm một pháp tướng để xem thử."], step: null };
-    const step = phantomStep(set, row.wardrobe, p.id);
-    return {
-      name: p.name,
-      lines: ["Hiện sau lưng khi mặc đủ bộ."],
-      step: owned ? null : step,
-      opens: "Mở khi có đủ hai món",
-      need: `Mặc đủ bộ, hạ boss ${difficultyOf(p.from)?.name ?? ""} trở lên`,
-    };
-  }
-  const aura = at ? auraById(at) : undefined;
-  if (!aura) return { name: "Tắt hào quang", lines: ["Bấm một hào quang để xem thử."], step: null };
+  const p = phantomById(at);
   return {
-    name: aura.name,
-    lines: ["Tu sĩ nào cũng dùng được, không cộng chỉ số."],
-    step: owned ? null : auraStep(aura, auraContext(player)),
-    opens: `Mở khi có tu sĩ đạt ${majorNameAt(ROBE_LEVEL)}`,
-    need: auraNeedText(aura.need),
+    name: p?.name ?? "",
+    lines: [`Hiện sau lưng khi mặc đủ bộ ${set.name}.`],
+    step: owned ? null : phantomStep(set, row.wardrobe, at),
+    opens: "Mở khi có đủ hai món",
+    need: `Mặc đủ bộ, hạ boss ${difficultyOf(p?.from ?? "")?.name ?? ""} trở lên`,
   };
 }
 
@@ -565,7 +623,7 @@ function Doll({
   hit,
 }: {
   id: string;
-  look: { robe: boolean; weapon: boolean };
+  look: Pick<Look, "robe" | "weapon" | "wing">;
   hit: number;
 }) {
   const [f, setF] = useState(0);
@@ -596,33 +654,41 @@ function Doll({
   return <WornCharacter character={id} look={look} frame={f} zoom={3} />;
 }
 
+/** Một ô ngoại trang: chấm xanh là đang mặc, số là món nhận được ngay. */
 function Slot({
   on,
   legend,
   name,
-  value,
+  worn,
+  ready,
   onClick,
 }: {
   on: boolean;
-  legend?: boolean;
+  legend: boolean;
   name: string;
-  value: string;
+  worn: boolean;
+  ready: number;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       aria-pressed={on}
+      aria-label={`${name}${worn ? ", đang mặc" : ""}${ready ? `, nhận được ${ready}` : ""}`}
       onClick={onClick}
-      className={`px-btn flex h-[56px] items-center gap-0.5 px-1 text-left leading-none ${on ? "bg-on" : "bg-panel"}`}
+      className={`px-btn relative flex h-[44px] flex-auto items-center justify-center whitespace-nowrap px-0.5 pb-0.5 text-base leading-none tracking-[-1px] ${on ? "bg-on text-gold" : legend ? "bg-panel text-[#ff8f7f]" : "bg-panel"}`}
       style={{
         ["--px-c" as string]: legend ? RED : on ? "var(--color-gold)" : "var(--color-line)",
       }}
     >
-      <span className="flex min-w-0 flex-col gap-1 whitespace-nowrap text-base leading-none tracking-[-0.8px]">
-        <span className={legend ? "text-[#ff8f7f]" : "text-muted"}>{name}</span>
-        <span className="truncate">{value}</span>
-      </span>
+      {name}
+      {ready ? (
+        <span className="absolute -right-0.5 -top-1 bg-gold px-1 text-base leading-4 text-[#2b1d05]">
+          {ready}
+        </span>
+      ) : worn ? (
+        <span className="absolute bottom-1 left-1/2 h-1 w-3 -translate-x-1/2 bg-jade" />
+      ) : null}
     </button>
   );
 }

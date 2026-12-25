@@ -9,7 +9,7 @@ import {
   type ItemView,
   type Look,
   lookOf,
-  outfitOf,
+  outfitsOf,
   PLAIN_LOOK,
   masteryExpFor,
   masteryLevel,
@@ -125,9 +125,14 @@ function Portrait({
     >
       <Arrow dir={-1} label="Tu sĩ trước" onClick={() => turn(-1)} />
       <div className="flex min-w-0 flex-col items-center gap-1 text-center leading-none">
-        <h1 className="m-0 text-[26px] font-normal leading-none text-gold">{c.name}</h1>
-        <TierBadge c={c} />
-        <span className={dim ? "brightness-[.35] grayscale" : ""}>
+        {/* Tên ở góc như màn Ngoại trang, để cánh và vũ khí dài không che chữ. */}
+        <div className="absolute left-2.5 top-2 z-10 flex flex-col items-start gap-1 [text-shadow:2px_2px_0_#000,-1px_0_0_#000,0_-1px_0_#000]">
+          <h1 className="m-0 text-[26px] font-normal leading-none text-gold">{c.name}</h1>
+          <TierBadge c={c} />
+        </div>
+        <span
+          className={`origin-bottom [@media(max-height:700px)]:scale-[.8] ${dim ? "brightness-[.35] grayscale" : ""}`}
+        >
           <WornCharacter character={c.id} look={look} zoom={3} />
         </span>
         {children}
@@ -192,7 +197,7 @@ function Unlocked({
         corner={
           <IconButton
             label="Ngoại trang"
-            icon={<OutfitIcon item={outfitOf(c.id)?.robe.id ?? ""} />}
+            icon={<OutfitIcon item={outfitsOf(c.id)[0]?.robe.id ?? ""} />}
             badge={outfitsReady(player, row)}
             onClick={() => void navigate(`/tu-si/${c.id}/ngoai-trang`)}
           />

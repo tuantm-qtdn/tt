@@ -75,7 +75,7 @@ export const players = pgTable("players", {
     .default(sql`'[]'::jsonb`),
   /** Đan lô đang dùng (data/alchemy.ts). */
   furnaceId: text("furnace_id").notNull().default("lo-dat-nung"),
-  /** Hào quang đã nhận (data/wardrobe.ts), dùng chung cho mọi tu sĩ. */
+  /** Hào quang, cánh và vệt chân đã nhận (COSMETICS), dùng chung cho mọi tu sĩ. */
   auras: jsonb("auras")
     .$type<string[]>()
     .notNull()

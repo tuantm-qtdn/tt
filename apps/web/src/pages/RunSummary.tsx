@@ -16,7 +16,7 @@ import {
   type RunResult,
   playSecOf,
   type ModeRules,
-  WARDROBE_RULES,
+  shardsToForge,
   validateRunResult,
   setOf,
   legendaryById,
@@ -304,7 +304,7 @@ function ServerRewards({
           <OutfitIcon item={o.shards.weaponId} />
           <span>
             {o.shards.qty} mảnh {legendaryById(o.shards.weaponId)?.name} ({o.shards.total}/
-            {WARDROBE_RULES.weaponShards})
+            {shardsToForge(o.shards.weaponId)})
           </span>
         </p>
       ) : null}

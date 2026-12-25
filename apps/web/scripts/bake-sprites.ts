@@ -8,11 +8,21 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { OUTFITS } from "@tt/shared";
+import { outfitsOf, TRAILS, WINGS } from "@tt/shared";
 import { PNG } from "pngjs";
 import { DOLL_ACTIONS, DOLL_FRAME, dollAnim, DOLLS, dollSheet } from "../src/game/doll-anim.ts";
 import { PET_ACTIONS, PET_COLUMNS, PET_FRAME, PET_LOOKS, PET_SHEET } from "../src/game/pet-anim.ts";
-import { DRESSED, lookSheet, OUTFIT_ART, PHANTOM, phantomTexture } from "../src/game/outfit-art.ts";
+import {
+  dresses,
+  lookSheet,
+  OUTFIT_ART,
+  PHANTOM,
+  phantomTexture,
+  TRAIL,
+  trailTexture,
+  WING,
+  wingTexture,
+} from "../src/game/outfit-art.ts";
 import { cellAt, ICON_SHEETS, sheetRows } from "../src/game/icon-sheets.ts";
 import {
   characterSprite,
@@ -59,6 +69,13 @@ function load(path: string): PNG {
   const file = join(ART, path);
   if (!existsSync(file)) throw new Error(`thiếu hình gốc: apps/web/art/${path}`);
   return decode(readFileSync(file));
+}
+
+/** Hình ngoại trang phải đúng cỡ, vì màn trận và giao diện đặt nó theo cỡ đó. */
+function sized(name: string, { w, h }: { w: number; h: number }): PNG {
+  const img = load(`tu-ve/ngoai-trang/${name}.png`);
+  if (img.width !== w || img.height !== h) throw new Error(`${name}: cần ${w}×${h}`);
+  return img;
 }
 
 const blank = (width: number, height: number) => new PNG({ width, height });
@@ -219,44 +236,46 @@ for (const id of DOLLS) {
   bake(dollSheet(id), layers);
 
   // Ngoại trang: pháp y thay áo, tóc, mũ, áo choàng; vũ khí truyền thuyết thay đồ trên tay.
-  const set = OUTFITS.find((o) => o.characterId === id);
-  const art = set && OUTFIT_ART[set.id];
-  if (!set || !art) throw new Error(`tu sĩ ${id} chưa có hình ngoại trang`);
-  const part = (kind: string, file: string, [ox, oy]: readonly [number, number] = [0, 0]) => ({
-    path: `player/${kind}/${file}`,
-    img: load(`tu-ve/ngoai-trang/${set.id}/${file}.png`),
-    ox,
-    oy,
-  });
   const inHand = (l: DollLayer) => /player\/hand[12]\//.test(l.path);
-  const under = layers.filter((l) =>
-    (art.legs ? /player\/(base|legs)\// : /player\/base\//).test(l.path),
+  const worn = new Map(
+    outfitsOf(id).map((set) => {
+      const art = OUTFIT_ART[set.id];
+      if (!art) throw new Error(`bộ ${set.id} chưa có hình`);
+      const part = (kind: string, file: string, [ox, oy]: readonly [number, number] = [0, 0]) => ({
+        path: `player/${kind}/${file}`,
+        img: load(`tu-ve/ngoai-trang/${set.id}/${file}.png`),
+        ox,
+        oy,
+      });
+      const under = layers.filter((l) =>
+        (art.legs ? /player\/(base|legs)\// : /player\/base\//).test(l.path),
+      );
+      const kind = (hand: string) => (art.upright ? `${hand}/misc` : hand);
+      const robe: readonly DollLayer[] = [
+        part("cloak", "cloak", art.cloak),
+        ...under,
+        part("body", "body"),
+        part("hair", "hair", art.hair),
+      ];
+      const weapon: readonly DollLayer[] = [
+        part(kind(art.hand), "weapon", art.weapon),
+        ...(art.weapon2
+          ? [part(kind(art.hand === "hand1" ? "hand2" : "hand1"), "weapon2", art.weapon2)]
+          : []),
+      ];
+      return [set.id, { robe, weapon }] as const;
+    }),
   );
-  const robe = [
-    part("cloak", "cloak", art.cloak),
-    ...under,
-    part("body", "body"),
-    part("hair", "hair", art.hair),
-  ];
-  const kind = (hand: string) => (art.upright ? `${hand}/misc` : hand);
-  const weapon = [
-    part(kind(art.hand), "weapon", art.weapon),
-    ...(art.weapon2
-      ? [part(kind(art.hand === "hand1" ? "hand2" : "hand1"), "weapon2", art.weapon2)]
-      : []),
-  ];
-  for (const look of DRESSED)
+  for (const look of dresses(id))
     bake(lookSheet(id, look), [
-      ...(look.robe ? robe : layers.filter((l) => !inHand(l))),
-      ...(look.weapon ? weapon : layers.filter(inHand)),
+      ...(worn.get(look.robe ?? "")?.robe ?? layers.filter((l) => !inHand(l))),
+      ...(worn.get(look.weapon ?? "")?.weapon ?? layers.filter(inHand)),
     ]);
-  for (const p of set.phantoms) {
-    const img = load(`tu-ve/ngoai-trang/phap-tuong/${p.id}.png`);
-    if (img.width !== PHANTOM.w || img.height !== PHANTOM.h)
-      throw new Error(`pháp tướng ${p.id}: cần ${PHANTOM.w}×${PHANTOM.h}`);
-    images.set(`${phantomTexture(p.id)}.png`, img);
-  }
+  for (const p of outfitsOf(id).flatMap((o) => o.phantoms))
+    images.set(`${phantomTexture(p.id)}.png`, sized(`phap-tuong/${p.id}`, PHANTOM));
 }
+for (const w of WINGS) images.set(`${wingTexture(w.id)}.png`, sized(`canh/${w.id}`, WING));
+for (const t of TRAILS) images.set(`${trailTexture(t.id)}.png`, sized(`vet-chan/${t.id}`, TRAIL));
 
 // Linh sủng và linh thú triệu hồi: chung một ảnh, mỗi con một hàng.
 {

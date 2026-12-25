@@ -7,6 +7,8 @@ export const Wardrobe = z.object({
   robe: Id.nullable().default(null),
   weapon: Id.nullable().default(null),
   aura: Id.nullable().default(null),
+  wing: Id.nullable().default(null),
+  trail: Id.nullable().default(null),
   /** Pháp tướng đang bật; null là tắt. Chỉ hiện khi mặc đủ pháp y và vũ khí. */
   phantom: Id.nullable().default(null),
   /** Vẫn có tác dụng vũ khí truyền thuyết nhưng giữ hình vũ khí thường. */
@@ -27,6 +29,8 @@ export const WearRequest = z.object({
   robe: Id.nullable().optional(),
   weapon: Id.nullable().optional(),
   aura: Id.nullable().optional(),
+  wing: Id.nullable().optional(),
+  trail: Id.nullable().optional(),
   phantom: Id.nullable().optional(),
   hideWeapon: z.boolean().optional(),
 });

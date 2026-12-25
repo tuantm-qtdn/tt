@@ -360,7 +360,16 @@ canvas {
     filter: brightness(1.5);
   }
 }
+.canh {
+  animation: canh 1.3s steps(6) infinite;
+}
+@keyframes canh {
+  50% {
+    transform: scaleX(0.84);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .canh,
   .phap-tuong,
   .phap-tuong.bung {
     animation: none;
