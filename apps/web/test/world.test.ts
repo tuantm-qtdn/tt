@@ -372,7 +372,7 @@ describe("Quang và Ám khắc lẫn nhau", () => {
 describe("công pháp trong trận", () => {
   const stats = computeStats(
     {
-      realmLevel: 20,
+      realmLevel: 33,
       buffs: [],
       spiritRoot: ["kim"],
       techniques: [
@@ -426,7 +426,7 @@ describe("nhánh đột phá trong trận", () => {
   const slot = (path: "a" | "b" | null) => {
     const book = { techniqueId: "phan-thien-hoa-dien", quality: "pham" as const, layer: 9 };
     const techniques = [path ? { ...book, rank: 1, path } : { ...book }];
-    const stats = computeStats({ realmLevel: 20, buffs: [], techniques }, GAME_DATA);
+    const stats = computeStats({ realmLevel: 33, buffs: [], techniques }, GAME_DATA);
     const w = new World({ ...START, stats });
     const at = w.skills.actives.findIndex((x) => x.id === skill);
     return { w, st: w.arsenal.slotStats[at]!, own: w.arsenal.slotStats[0]! };

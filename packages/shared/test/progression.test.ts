@@ -4,6 +4,7 @@ import {
   Rng,
   SPIRIT_ROOT_WEIGHTS,
   gainCultivation,
+  realmLevelOf,
   CHARACTERS,
   characterElement,
   ELEMENTS,
@@ -14,26 +15,41 @@ import {
 } from "../src/index.ts";
 
 describe("cảnh giới", () => {
-  it("có 41 bậc, Luyện Khí 9 tầng rồi 8 cảnh giới 4 giai", () => {
-    expect(REALMS).toHaveLength(41);
+  it("có 81 bậc, 9 cảnh giới đều 9 tầng", () => {
+    expect(REALMS).toHaveLength(81);
     expect(REALMS[0]?.name).toBe("Luyện Khí tầng 1");
     expect(REALMS[8]?.name).toBe("Luyện Khí tầng 9");
-    expect(REALMS[9]?.name).toBe("Trúc Cơ Sơ kỳ");
-    expect(REALMS[40]?.name).toBe("Độ Kiếp Đại viên mãn");
+    expect(REALMS[9]?.name).toBe("Trúc Cơ tầng 1");
+    expect(REALMS[80]?.name).toBe("Độ Kiếp tầng 9");
   });
 
   it("chỉ bậc đầu của đại cảnh giới cần đột phá, tỉ lệ gốc giảm từ 90% xuống 40%", () => {
     const gates = REALMS.filter((r) => r.breakthrough);
-    expect(gates.map((r) => r.level)).toEqual([9, 13, 17, 21, 25, 29, 33, 37]);
-    expect(gates[0]?.breakthrough).toEqual({ pill: "truc-co-dan", baseChance: 0.9 });
+    expect(gates.map((r) => r.level)).toEqual([9, 18, 27, 36, 45, 54, 63, 72]);
+    expect(gates[0]?.breakthrough).toEqual({
+      pill: "truc-co-dan",
+      baseChance: 0.9,
+      failExpLoss: 0.2,
+    });
     expect(gates.at(-1)?.breakthrough?.baseChance).toBe(0.4);
+  });
+
+  it("realmLevelOf trỏ đúng tầng, tầng không có thì báo lỗi", () => {
+    expect(REALMS[realmLevelOf("ket-dan", 5)]?.name).toBe("Kết Đan tầng 5");
+    expect(realmLevelOf("do-kiep", 9)).toBe(80);
+    expect(() => realmLevelOf("ket-dan", 10)).toThrow();
   });
 
   it("tổng tu vi tới đỉnh vài triệu, vẫn là số nguyên an toàn", () => {
     const total = REALMS.reduce((sum, r) => sum + r.expToNext, 0);
     expect(total).toBeGreaterThan(1_000_000);
     expect(total).toBeLessThan(10_000_000);
-    expect(REALMS[0]?.expToNext).toBe(300);
+    expect(REALMS[0]?.expToNext).toBe(450);
+  });
+
+  it("tầng sau luôn cần nhiều tu vi hơn tầng trước, trừ đỉnh", () => {
+    for (let i = 1; i < REALMS.length - 1; i++)
+      expect(REALMS[i]!.expToNext, REALMS[i]!.name).toBeGreaterThan(REALMS[i - 1]!.expToNext);
   });
 });
 
@@ -99,7 +115,7 @@ it("có sẵn Kiếm tu và Hỏa pháp tu", () => {
 describe("cộng tu vi", () => {
   const exp = (l: number) => REALMS[l]?.expToNext ?? 0;
 
-  it("tự lên giai nhỏ, mang phần dư sang bậc sau", () => {
+  it("tự lên tầng, mang phần dư sang bậc sau", () => {
     const g = gainCultivation(0, 0, exp(0) + exp(1) + 5, REALMS);
     expect(g).toEqual({
       realmLevel: 2,
@@ -121,7 +137,7 @@ describe("cộng tu vi", () => {
   });
 
   it("bậc cuối không lên nữa", () => {
-    expect(gainCultivation(40, 0, 50, REALMS)).toMatchObject({ realmLevel: 40, wasted: 50 });
+    expect(gainCultivation(80, 0, 50, REALMS)).toMatchObject({ realmLevel: 80, wasted: 50 });
   });
 
   it("không nhận tu vi âm", () => {

@@ -1,3 +1,4 @@
+import { realmLevelOf } from "./realms.ts";
 import type { ElementId, GearStat, TechniqueKind, TechniqueProc } from "./schema.ts";
 
 /**
@@ -15,9 +16,27 @@ export interface TechniqueBreak {
 }
 
 export const TECHNIQUE_BREAKS: readonly TechniqueBreak[] = [
-  { name: "Nhập Vi", masteryMult: 1, realmLevel: 17, insight: 30, stones: 10_000 },
-  { name: "Hóa Cảnh", masteryMult: 3, realmLevel: 25, insight: 80, stones: 40_000 },
-  { name: "Thông Thần", masteryMult: 7, realmLevel: 33, insight: 180, stones: 120_000 },
+  {
+    name: "Nhập Vi",
+    masteryMult: 1,
+    realmLevel: realmLevelOf("nguyen-anh", 1),
+    insight: 30,
+    stones: 10_000,
+  },
+  {
+    name: "Hóa Cảnh",
+    masteryMult: 3,
+    realmLevel: realmLevelOf("luyen-hu", 1),
+    insight: 80,
+    stones: 40_000,
+  },
+  {
+    name: "Thông Thần",
+    masteryMult: 7,
+    realmLevel: realmLevelOf("dai-thua", 1),
+    insight: 180,
+    stones: 120_000,
+  },
 ];
 
 export const TECHNIQUE_BREAK_RULES = {

@@ -24,6 +24,7 @@ import {
   MAX_ENHANCE,
   QUALITIES,
   REALMS,
+  STAGES_PER_MAJOR,
   RUN_REWARDS,
   RUN_RULES,
   SPEED_PER_TIER,
@@ -267,6 +268,7 @@ const TIERS = Object.entries(CHARACTER_TIERS).map(([id, t]) => ({
 function CanhGioi() {
   const b = BREAKTHROUGH_RULES;
   const gates = REALMS.filter((r) => r.breakthrough);
+  const first = gates[0];
   return (
     <>
       <P>
@@ -276,7 +278,7 @@ function CanhGioi() {
       </P>
       <P>
         <B>Tu vi</B> nhận sau mỗi trận theo thời gian sống, số tinh anh, boss và cấp giới. Đủ tu vi
-        thì tự lên bậc nhỏ, chỉ số gốc tăng theo.
+        thì tự lên tầng, chỉ số gốc tăng theo. Mỗi cảnh giới có {STAGES_PER_MAJOR} tầng.
       </P>
       <P>
         <B>Linh căn</B> nhân tu vi nhận được:{" "}
@@ -304,9 +306,10 @@ function CanhGioi() {
         càng cao càng mạnh. Đều cần Lôi Âm Thảo, chỉ rơi từ boss và tinh anh.
       </P>
       <P>
-        Thất bại thì mất đan, mất {pct(b.failExpLoss)} tu vi và bị Tâm ma: sát thương{" "}
-        {b.heartDemon.damagePct}% trong {b.heartDemon.minutes} phút (giờ thật), chỉ với tu sĩ đó.
-        Uống {stackName(CLEANSE_PILL)} để xóa ngay.
+        Thất bại thì mất đan, mất {pct(first?.breakthrough?.failExpLoss ?? 0)} tu vi tầng 9 ở lần
+        lên {first?.majorName}, {pct(gates.at(-1)?.breakthrough?.failExpLoss ?? 0)} ở các lần sau,
+        và bị Tâm ma: sát thương {b.heartDemon.damagePct}% trong {b.heartDemon.minutes} phút (giờ
+        thật), chỉ với tu sĩ đó. Uống {stackName(CLEANSE_PILL)} để xóa ngay.
       </P>
       <P>
         <B>Đạo chủng:</B> mỗi lần lên đại cảnh giới phải chọn một trong ba năng lực, thiên về Công,

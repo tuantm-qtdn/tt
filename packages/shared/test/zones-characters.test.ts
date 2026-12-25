@@ -73,7 +73,7 @@ describe("đủ 10 tu sĩ và các giới (T28)", () => {
 
   it("tháp mở Ngự thú sư; bậc cao cộng cả sinh lực lẫn công", () => {
     const su = CHARACTERS.find((c) => c.id === "ngu-thu-su")!;
-    expect(characterUnlock(su, { realmLevel: 40, towerFloor: 59 }).met).toBe(false);
+    expect(characterUnlock(su, { realmLevel: 80, towerFloor: 59 }).met).toBe(false);
     expect(characterUnlock(su, { realmLevel: 0, towerFloor: 60 }).met).toBe(true);
     const at = (characterId: string) =>
       computeStats({ characterId, realmLevel: 9, buffs: [] }, GAME_DATA);

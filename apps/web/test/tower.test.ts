@@ -105,7 +105,7 @@ describe("leo tháp", () => {
   });
 
   it("chạy lại từ nhật ký ra đúng tầng và đúng máu", () => {
-    const strong = { ...start, stats: computeStats({ realmLevel: 20, buffs: [] }, GAME_DATA) };
+    const strong = { ...start, stats: computeStats({ realmLevel: 33, buffs: [] }, GAME_DATA) };
     const w = new World(strong);
     const rec = new Recorder(newLog("x", strong));
     for (let s = 0; s < 60 * 45 && !w.ended; s++) {

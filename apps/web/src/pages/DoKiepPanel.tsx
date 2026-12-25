@@ -106,7 +106,7 @@ export function DoKiepPanel({ realmLevel, cultivationExp, stacks, characterId }:
   };
 
   const chance = target && breakthroughChance(target, best ?? "pham", supports);
-  const risk = breakthroughRisk(cultivationExp, supports);
+  const risk = target && breakthroughRisk(target, cultivationExp, supports);
   const full = chance !== null && chance >= BREAKTHROUGH_RULES.maxChance;
 
   return (
@@ -174,8 +174,8 @@ export function DoKiepPanel({ realmLevel, cultivationExp, stacks, characterId }:
             );
           })}
           <p className="m-0 text-base text-muted">
-            Thất bại: mất {fmt(risk.lostExp)} tu vi
-            {risk.heartDemon
+            Thất bại: mất {fmt(risk?.lostExp ?? 0)} tu vi
+            {risk?.heartDemon
               ? `, Tâm ma ${BREAKTHROUGH_RULES.heartDemon.damagePct}% sát thương trong ${BREAKTHROUGH_RULES.heartDemon.minutes} phút`
               : ", không bị Tâm ma"}
             . Đan đã uống đều mất. <Link to="/them/luyen-dan">Luyện thêm đan ›</Link>

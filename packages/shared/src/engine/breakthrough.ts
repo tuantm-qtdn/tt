@@ -74,12 +74,15 @@ export function breakthroughChance(
 
 /** Tu vi mất nếu thất bại, và có bị Tâm ma không. */
 export function breakthroughRisk(
+  target: Realm,
   cultivationExp: number,
   supports: readonly SupportPill[] = [],
 ): { lostExp: number; heartDemon: boolean } {
   const guard = supportTotal(supports, "guard");
   return {
-    lostExp: Math.floor(round(cultivationExp * BREAKTHROUGH_RULES.failExpLoss * (1 - guard))),
+    lostExp: Math.floor(
+      round(cultivationExp * (target.breakthrough?.failExpLoss ?? 0) * (1 - guard)),
+    ),
     heartDemon: guard === 0,
   };
 }
@@ -96,7 +99,7 @@ export interface BreakthroughOutcome {
 
 /**
  * Đột phá đại cảnh giới. Gọi khi `breakthroughTarget` khác null và đã có đan; đan mất dù
- * thành hay bại. Thành công: lên bậc mới, tu vi về 0. Thất bại: mất 20% tu vi, bị Tâm ma
+ * thành hay bại. Thành công: lên bậc mới, tu vi về 0. Thất bại: mất một phần tu vi, bị Tâm ma
  * (đan hỗ trợ có `guard` thì đỡ).
  */
 export function breakthrough(
@@ -123,7 +126,7 @@ export function breakthrough(
     };
   }
   const r = BREAKTHROUGH_RULES;
-  const { lostExp, heartDemon } = breakthroughRisk(state.cultivationExp, state.supports);
+  const { lostExp, heartDemon } = breakthroughRisk(target, state.cultivationExp, state.supports);
   return {
     success: false,
     chance,

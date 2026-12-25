@@ -578,15 +578,21 @@ export const Realm = z.object({
   level: z.number().int().min(0),
   major: Id,
   majorName: z.string().min(1),
-  /** Tầng hoặc giai trong đại cảnh giới, đếm từ 0. */
+  /** Tầng trong đại cảnh giới, đếm từ 0. */
   stage: z.number().int().min(0),
   name: z.string().min(1),
   /** Tu vi cần để lên bậc kế; 0 ở bậc cuối. */
   expToNext: z.number().int().min(0),
   /** Nhân vào máu và công gốc của trận. */
   statMultiplier: z.number().positive(),
-  /** Có giá trị khi tới bậc này phải đột phá: cần đan nào, tỉ lệ gốc bao nhiêu. */
-  breakthrough: z.object({ pill: Id, baseChance: z.number().min(0).max(1) }).nullable(),
+  /** Có giá trị khi tới bậc này phải đột phá: cần đan nào, tỉ lệ gốc, phần tu vi mất nếu thất bại. */
+  breakthrough: z
+    .object({
+      pill: Id,
+      baseChance: z.number().min(0).max(1),
+      failExpLoss: z.number().min(0).max(1),
+    })
+    .nullable(),
 });
 export type Realm = z.infer<typeof Realm>;
 

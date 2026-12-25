@@ -9,7 +9,7 @@ const { player } = GameState.parse({
     version: 1,
     currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
     characters: [
-      { id: "kiem-tu", unlocked: true, realmLevel: 40, cultivationExp: 0, masteryExp: 0 },
+      { id: "kiem-tu", unlocked: true, realmLevel: 80, cultivationExp: 0, masteryExp: 0 },
       { id: "hoa-phap-tu", unlocked: true, realmLevel: 0, cultivationExp: 0, masteryExp: 0 },
     ],
     zones: ["thanh-van-son", "van-doc-trach"].map((zoneId) => ({

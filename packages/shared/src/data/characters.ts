@@ -1,3 +1,4 @@
+import { realmLevelOf } from "./realms.ts";
 import type { Character, CharacterTierId } from "./schema.ts";
 
 /** `power` là % cộng vào cả sinh lực lẫn công sau khi đã tính mọi nguồn khác. */
@@ -10,7 +11,7 @@ export const CHARACTER_TIERS: Readonly<
   thien: { name: "Thiên", power: 45 },
 };
 
-/** 10 tu sĩ (mục 1.8b). Bậc cảnh giới: Trúc Cơ 9, Kết Đan 13, Nguyên Anh 17, Hóa Thần 21. */
+/** 10 tu sĩ (mục 1.8b). */
 export const CHARACTERS: readonly Character[] = [
   {
     id: "kiem-tu",
@@ -40,7 +41,7 @@ export const CHARACTERS: readonly Character[] = [
     startSkill: "ba-the-quyen",
     talent: { kind: "tank", hpPct: 15, damageTakenPct: 5 },
     talentDesc: "Sinh lực +15%, giảm 5% sát thương nhận.",
-    unlock: { kind: "realm", level: 9 },
+    unlock: { kind: "realm", level: realmLevelOf("truc-co", 1) },
   },
   {
     id: "loi-tu",
@@ -50,7 +51,7 @@ export const CHARACTERS: readonly Character[] = [
     startSkill: "chuong-tam-loi",
     talent: { kind: "stun", chance: 10, sec: 0.6 },
     talentDesc: "Mỗi đòn trúng có 10% làm choáng yêu thú.",
-    unlock: { kind: "realm", level: 13 },
+    unlock: { kind: "realm", level: realmLevelOf("ket-dan", 1) },
   },
   {
     id: "phu-tu",
@@ -70,7 +71,7 @@ export const CHARACTERS: readonly Character[] = [
     startSkill: "khon-sat-tran",
     talent: { kind: "stat", stat: "duration", value: 60 },
     talentDesc: "Thời lượng +60%.",
-    unlock: { kind: "realm", level: 21 },
+    unlock: { kind: "realm", level: realmLevelOf("hoa-than", 1) },
   },
   {
     id: "dan-tu",

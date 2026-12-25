@@ -113,7 +113,7 @@ describe("học và lên tầng", () => {
 
 describe("đột phá sau tầng 9", () => {
   const t = { layer: 9, mastery: 0, quality: "linh" as const, rank: 0 };
-  const rich = { realmLevel: 40, insight: 1e6, stones: 1e9 };
+  const rich = { realmLevel: 80, insight: 1e6, stones: 1e9 };
 
   it("lần sau khó hơn lần trước ở mọi điều kiện", () => {
     for (let i = 1; i < TECHNIQUE_BREAKS.length; i++)
@@ -127,7 +127,7 @@ describe("đột phá sau tầng 9", () => {
     const full = { ...t, mastery: need };
     expect(techniqueBreakCheck(full, rich).ok).toBe(true);
     expect(techniqueBreakCheck({ ...t, mastery: need - 1 }, rich).ok).toBe(false);
-    expect(techniqueBreakCheck(full, { ...rich, realmLevel: 16 }).ok).toBe(false);
+    expect(techniqueBreakCheck(full, { ...rich, realmLevel: 26 }).ok).toBe(false);
     expect(techniqueBreakCheck(full, { ...rich, insight: 29 }).ok).toBe(false);
     expect(techniqueBreakCheck(full, { ...rich, stones: 9_999 }).ok).toBe(false);
     expect(techniqueBreakCheck({ ...full, layer: 8 }, rich).next).toBeNull();
@@ -202,7 +202,7 @@ describe("hiệu ứng công pháp", () => {
   it("công kích đứng đầu là chủ tu, còn lại là phụ tu; bí thuật thành bị động có sẵn", () => {
     const s = computeStats(
       {
-        realmLevel: 20,
+        realmLevel: 33,
         buffs: [],
         spiritRoot: ["kim"],
         techniques: [

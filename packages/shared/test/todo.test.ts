@@ -60,7 +60,7 @@ describe("việc làm được ngay", () => {
     const rich = { "linh-thach": 1e9, "ngo-dao": 0, "tinh-thiet": 0 };
     expect(metaToBuy(player({ currencies: rich }), GAME_DATA)).toBeGreaterThan(0);
     expect(daoSeedsToPick(player(), GAME_DATA)).toBe(0);
-    expect(daoSeedsToPick(player({}, { realmLevel: 13 }), GAME_DATA)).toBe(2);
+    expect(daoSeedsToPick(player({}, { realmLevel: 18 }), GAME_DATA)).toBe(2);
   });
 
   it("Công pháp: ô trống, bí tịch học được, lên tầng", () => {
