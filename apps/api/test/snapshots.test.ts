@@ -253,4 +253,17 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
           : { realmLevel: 0, cultivationExp: 0, daoSeeds: [], techniques: [] },
       );
   });
+
+  it("bản save từ khi cảnh giới có 4 giai: đổi sang tầng, không mất tu vi", async () => {
+    const save = (await call("GET", "/export")).json().data;
+    save.version = 1;
+    const row = save.tables.characters.find(
+      (c: { character_id: string }) => c.character_id === "kiem-tu",
+    );
+    // Kết Đan Trung kỳ, đầy 3000 trên 4860.
+    Object.assign(row, { realm_level: 14, cultivation_exp: "3000" });
+    expect((await call("POST", "/import", save)).statusCode).toBe(200);
+    const kiem = (await state()).characters.find((c: { id: string }) => c.id === "kiem-tu");
+    expect(kiem).toMatchObject({ realmLevel: 21, cultivationExp: 570 });
+  });
 });

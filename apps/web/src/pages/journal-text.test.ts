@@ -29,7 +29,7 @@ describe("Nhật ký", () => {
 
   it("đột phá, kỷ lục, đồ hiếm", () => {
     expect(journalLine(e("cultivation.breakthrough", { realmAfter: 9 }))?.text).toBe(
-      "Độ kiếp thành công, lên Trúc Cơ Sơ kỳ!",
+      "Độ kiếp thành công, lên Trúc Cơ tầng 1!",
     );
     expect(journalLine(e("cultivation.dao_seed", { seedId: "sat-dan" }))?.text).toBe(
       "Ngưng tụ Đạo chủng Sát Đan.",

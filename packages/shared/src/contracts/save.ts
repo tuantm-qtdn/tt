@@ -1,7 +1,10 @@
 import { z } from "zod";
 
-/** Phiên bản định dạng save. Tăng khi đổi cách đóng gói; cột mới thêm sau vẫn khôi phục được. */
-export const SAVE_VERSION = 1;
+/**
+ * Phiên bản định dạng save. Tăng khi đổi cách đóng gói hoặc ý nghĩa dữ liệu; cột mới thêm sau vẫn
+ * khôi phục được. Bản 2: mỗi cảnh giới 9 tầng, bản 1 được đổi lúc khôi phục.
+ */
+export const SAVE_VERSION = 2;
 export const SNAPSHOT_KEEP = 14;
 /** Bản sao lưu trước khi chơi lại giữ riêng, không bị bản tự động hằng ngày đẩy đi. */
 export const RESET_SNAPSHOT_KEEP = 3;

@@ -165,7 +165,7 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
     expect(await qty("ho-mach-dan", "pham")).toBe(0);
   });
 
-  it("thành công: lên Trúc Cơ Sơ kỳ, tu vi về 0, chỉ số tăng", async () => {
+  it("thành công: lên Trúc Cơ tầng 1, tu vi về 0, chỉ số tăng", async () => {
     await toBottleneck();
     const before = pills((await state()).stacks)[0]!.qty;
     call.nextSeed(seedFor(true, 0.9));
@@ -200,7 +200,7 @@ describe.skipIf(!DATABASE_URL)("đột phá qua server", () => {
   });
 
   it("hồ sơ lên cao từ trước khi có Đạo chủng: chọn bù từng cảnh giới rồi mới vào trận được", async () => {
-    await database.db.update(characters).set({ realmLevel: 17, daoSeeds: [] });
+    await database.db.update(characters).set({ realmLevel: 27, daoSeeds: [] });
     const enter = () => call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "kiem-tu" });
     for (const seedId of ["ban-thach-dao-co", "bao-dan", "than-thuc"]) {
       expect((await enter()).json()).toMatchObject({ error: { code: "DAO_SEED_PENDING" } });

@@ -5,6 +5,7 @@ import {
   Rng,
   breakthrough,
   breakthroughChance,
+  breakthroughRisk,
   breakthroughTarget,
   computeStats,
   nextGate,
@@ -23,12 +24,12 @@ export function seedFor(success: boolean, chance: number): string {
 
 describe("đột phá", () => {
   it("chỉ đột phá được khi đầy tu vi ở bậc ngay trước đại cảnh giới", () => {
-    expect(breakthroughTarget(8, full, REALMS)?.name).toBe("Trúc Cơ Sơ kỳ");
+    expect(breakthroughTarget(8, full, REALMS)?.name).toBe("Trúc Cơ tầng 1");
     expect(breakthroughTarget(8, full - 1, REALMS)).toBeNull();
     expect(breakthroughTarget(7, 99_999, REALMS)).toBeNull();
-    expect(breakthroughTarget(40, 99_999, REALMS)).toBeNull();
+    expect(breakthroughTarget(80, 99_999, REALMS)).toBeNull();
     expect(nextGate(0, REALMS)?.level).toBe(9);
-    expect(nextGate(9, REALMS)?.level).toBe(13);
+    expect(nextGate(9, REALMS)?.level).toBe(18);
   });
 
   it("tỉ lệ cộng 5% mỗi bậc phẩm đan, tối đa 95%", () => {
@@ -36,7 +37,7 @@ describe("đột phá", () => {
     expect(breakthroughChance(truc, "pham")).toBe(0.9);
     expect(breakthroughChance(truc, "linh")).toBeCloseTo(0.95);
     expect(breakthroughChance(truc, "huyen")).toBe(0.95);
-    expect(breakthroughChance(REALMS[37]!, "linh")).toBeCloseTo(0.45);
+    expect(breakthroughChance(REALMS[72]!, "linh")).toBeCloseTo(0.45);
   });
 
   it("thành công với seed cố định: lên Trúc Cơ, tu vi về 0", () => {
@@ -61,8 +62,16 @@ describe("đột phá", () => {
     expect(out.buffs).toEqual([{ code: "tam-ma", value: -20, minutes: 30 }]);
   });
 
+  it("từ Kết Đan trở đi, thất bại mất 60% tu vi tầng 9", () => {
+    const exp = REALMS[17]!.expToNext;
+    expect(breakthroughRisk(REALMS[18]!, exp)).toEqual({
+      lostExp: Math.floor(exp * 0.6),
+      heartDemon: true,
+    });
+  });
+
   it("đan hỗ trợ cộng tỉ lệ theo phẩm, vẫn tối đa 95%", () => {
-    const doKiep = REALMS[37]!;
+    const doKiep = REALMS[72]!;
     const supports = [
       { code: "ngung-than-dan", quality: "pham" },
       { code: "ti-loi-dan", quality: "linh" },

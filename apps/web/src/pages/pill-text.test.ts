@@ -14,7 +14,7 @@ describe("mô tả đan", () => {
     expect(pillEffectText(r("phong-hanh-dan"), "pham", 1.5)).toBe("2 trận kế tiếp: Tốc +12%");
     expect(pillEffectText(r("truc-co-dan"), "pham")).toMatch(/độ kiếp/);
     expect(pillEffectText(r("truc-co-dan"), "huyen")).toMatch(/\+10%/);
-    expect(pillEffectText(r("tu-khi-dan"), "linh")).toMatch(/3,9%/);
+    expect(pillEffectText(r("tu-khi-dan"), "linh")).toMatch(/7,8%/);
     expect(pillEffectText(r("ti-loi-dan"), "linh")).toBe("Tỉ lệ độ kiếp +12%");
   });
 });
