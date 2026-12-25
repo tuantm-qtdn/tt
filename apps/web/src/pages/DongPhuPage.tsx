@@ -11,6 +11,7 @@ import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { skyAt, Weather } from "../components/ui/Fx.tsx";
 import { CharacterIcon, ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { homeStyle } from "../components/ui/Screen.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
 import { DoKiepPanel } from "./DoKiepPanel.tsx";
@@ -19,7 +20,6 @@ import { HuongDanCard } from "./HuongDanPage.tsx";
 import { carriedPets } from "./LinhSungPage.tsx";
 import { modeName } from "./mode-text.ts";
 import { RerollRoot, RootView } from "../components/ui/SpiritRoot.tsx";
-import { assetUrl } from "../asset.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmt = (n: number) => n.toLocaleString("vi-VN");
@@ -31,15 +31,7 @@ export function DongPhuPage() {
   if (!player) return null;
   return (
     <div className="flex flex-col">
-      <div
-        className="relative h-[240px] shrink-0 bg-no-repeat"
-        style={{
-          backgroundImage: `url(${assetUrl("sprites/scene-dong-phu.png")})`,
-          backgroundSize: "1536px 384px",
-          backgroundPosition: "center -72px",
-          imageRendering: "pixelated",
-        }}
-      >
+      <div className="relative h-[240px] shrink-0 bg-no-repeat" style={homeStyle(me.id)}>
         <Residents player={player} characterId={me.id} />
         <Weather name={skyAt(new Date().getHours())} />
         <nav aria-label="Hệ thống" className="absolute right-3 top-3 flex gap-2">
@@ -74,7 +66,7 @@ export function DongPhuPage() {
   );
 }
 
-/** Chỗ đứng tính từ giữa banner, khớp với tấm đệm trong ảnh nền phóng 3 lần. */
+/** Chỗ đứng tính từ giữa banner, khớp với đài tròn trong ảnh nền phóng 3 lần. */
 const PET_SPOTS = ["left-[calc(50%+60px)]", "left-[calc(50%-162px)]"] as const;
 
 /** Tu sĩ đang chọn ngồi giữa động phủ, cạnh linh sủng sẽ theo vào trận. */

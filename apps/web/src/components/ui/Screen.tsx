@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { assetUrl } from "../../asset.ts";
+import { homeScene } from "../../game/sprite-manifest.ts";
 
 /**
  * Màn vừa khít phần giữa thanh trên và thanh dưới, không phải cuộn. Máy quá thấp để chứa hết thì
@@ -9,11 +10,21 @@ export const Screen = ({ children }: { children: ReactNode }) => (
   <div className="flex h-full flex-col gap-2 px-3 pt-3">{children}</div>
 );
 
-/** Nền động phủ mờ cho khung lớn của tu sĩ, linh sủng. `x` là chỗ bắt đầu cắt ảnh. */
+/** Nền động phủ mờ cho khung lớn của linh sủng. `x` là chỗ bắt đầu cắt ảnh. */
 export const hallStyle = (x: number): CSSProperties => ({
   backgroundImage: `linear-gradient(#0a0d14c4, #0a0d14c4), url(${assetUrl("sprites/scene-dong-phu.png")})`,
   backgroundSize: "auto, 1536px 384px",
   backgroundPosition: `0 0, ${x}px -100px`,
+  imageRendering: "pixelated",
+});
+
+/** Nền động phủ riêng của tu sĩ, ảnh gốc 160×112. `dim` làm tối bớt để chữ đặt trên nền dễ đọc. */
+export const homeStyle = (characterId: string, zoom = 3, dim = "0a0d1400"): CSSProperties => ({
+  backgroundColor: "var(--color-ink)",
+  backgroundImage: `linear-gradient(#${dim}, #${dim}), url(${assetUrl(`sprites/${homeScene(characterId)}.png`)})`,
+  backgroundSize: `auto, ${160 * zoom}px ${112 * zoom}px`,
+  backgroundPosition: "center",
+  backgroundRepeat: "no-repeat",
   imageRendering: "pixelated",
 });
 

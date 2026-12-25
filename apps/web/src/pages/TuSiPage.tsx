@@ -30,7 +30,7 @@ import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { RerollRoot, RootDetail, RootView } from "../components/ui/SpiritRoot.tsx";
-import { hallStyle, IconButton, Screen } from "../components/ui/Screen.tsx";
+import { homeStyle, IconButton, Screen } from "../components/ui/Screen.tsx";
 import { CharacterIcon, ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { fmtPart, fmtSheet, SHEET_STAT_INFO, SOURCE_NAME } from "./sheet-text.ts";
@@ -109,7 +109,7 @@ function Portrait({
     <section
       aria-label={c.name}
       className="px-frame flex min-h-[150px] flex-1 items-center justify-between px-2"
-      style={hallStyle(-900)}
+      style={homeStyle(c.id, 4, "0a0d14a6")}
     >
       <Arrow dir={-1} label="Tu sĩ trước" onClick={() => turn(-1)} />
       <div className="flex min-w-0 flex-col items-center gap-1 text-center leading-none">
