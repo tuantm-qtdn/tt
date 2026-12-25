@@ -34,6 +34,8 @@ const SUB_TITLES: Readonly<Record<string, string>> = {
   "/them/linh-mach": "Linh mạch",
   "/them/dao-chung": "Đạo chủng",
   "/them/thanh-tuu": "Thành tựu",
+  "/them/ky-luc": "Kỷ lục",
+  "/them/nhat-ky": "Nhật ký",
 };
 
 /**

@@ -1,9 +1,10 @@
 import { GAME_DATA, type RecordsView, towerFloorNo, towerStage } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
-import { PageHeader } from "../components/ui/PageHeader.tsx";
-import { Card } from "../components/ui/Card.tsx";
+import { PagedGrid } from "../components/ui/PagedGrid.tsx";
+import { Screen } from "../components/ui/Screen.tsx";
 import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
+import { TabRow } from "../components/ui/TabRow.tsx";
 import { modeName } from "./mode-text.ts";
 
 /** 75 giây ra "1:15", 3725 ra "1:02:05". */
@@ -19,10 +20,17 @@ const zoneName = (id: string) => GAME_DATA.zones.find((z) => z.id === id)?.name 
 const charName = (id: string) => GAME_DATA.characters.find((c) => c.id === id)?.name ?? id;
 const vn = (n: number) => n.toLocaleString("vi-VN");
 
+const TABS = [
+  { id: "chung", name: "Chung" },
+  { id: "gioi", name: "Theo giới" },
+  { id: "tu-si", name: "Theo tu sĩ" },
+] as const;
+
 /** Màn Kỷ lục (mục 2.7): GET /records theo giới, chế độ, tu sĩ. */
 export function KyLucPage() {
   const [rec, setRec] = useState<RecordsView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("chung");
   useEffect(() => {
     api<RecordsView>("GET", "/records")
       .then(setRec)
@@ -30,77 +38,122 @@ export function KyLucPage() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <PageHeader title="Kỷ lục" />
-      {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
+    <Screen>
+      <TabRow label="Loại kỷ lục" tabs={TABS} value={tab} onChange={setTab} />
       {!rec ? (
-        error ? null : (
-          <p className="m-0 text-lg text-muted">Đang tải…</p>
-        )
+        <p role="status" className={`m-0 text-lg ${error ? "text-[#f87171]" : "text-muted"}`}>
+          {error ?? "Đang tải…"}
+        </p>
+      ) : tab === "chung" ? (
+        <Totals totals={rec.totals} />
+      ) : tab === "tu-si" ? (
+        <PagedGrid
+          key={tab}
+          label="Theo tu sĩ"
+          list={rec.characters}
+          cols={1}
+          row={78}
+          render={(c) => <CharacterRecord key={c.characterId} rec={c} />}
+        />
+      ) : rec.zones.length === 0 ? (
+        <p className="m-0 text-lg text-muted">Chưa có trận nào.</p>
       ) : (
-        <>
-          <Card className="grid grid-cols-2 gap-x-3 text-lg">
-            <span className="text-muted">Số trận</span>
-            <span className="text-right">{vn(rec.totals.runs)}</span>
-            <span className="text-muted">Trận thắng</span>
-            <span className="text-right">{vn(rec.totals.wins)}</span>
-            <span className="text-muted">Yêu thú đã diệt</span>
-            <span className="text-right">{vn(rec.totals.kills)}</span>
-            <span className="text-muted">Tinh anh đã diệt</span>
-            <span className="text-right">{vn(rec.totals.elitesKilled)}</span>
-            <span className="text-muted">Lò đan đã luyện</span>
-            <span className="text-right">{vn(rec.totals.crafts)}</span>
-            <span className="text-muted">Thời gian chơi</span>
-            <span className="text-right">{fmtDuration(rec.totals.playSec)}</span>
-          </Card>
-
-          <section aria-label="Theo giới" className="flex flex-col gap-2">
-            <h2 className="m-0 text-xl text-muted">Theo giới</h2>
-            {rec.zones.length === 0 ? (
-              <p className="m-0 text-lg text-muted">Chưa có trận nào.</p>
-            ) : (
-              rec.zones.map((z) => (
-                <Card key={`${z.zoneId}-${z.mode}`} className="flex flex-col text-lg">
-                  <span>
-                    <span className="text-gold">{zoneName(z.zoneId)}</span>{" "}
-                    <span className="text-muted">· {modeName(z.mode)}</span>
-                    {z.cleared ? (
-                      <span className="text-jade">
-                        {z.mode === "leo-thap" ? " · đã phá trọng" : " · đã phá đảo"}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-muted">
-                    {z.mode === "leo-thap" && z.bestFloor
-                      ? `Cao nhất tầng ${towerFloorNo(towerStage(GAME_DATA.zones, z.zoneId), z.bestFloor)} · `
-                      : ""}
-                    {z.bestTimeSec !== null
-                      ? `${z.mode === "vo-tan" ? "Sống lâu nhất" : "Nhanh nhất"} ${fmtDuration(z.bestTimeSec)} · `
-                      : ""}
-                    Nhiều nhất {vn(z.bestKills)} yêu thú
-                  </span>
-                </Card>
-              ))
-            )}
-          </section>
-
-          <section aria-label="Theo tu sĩ" className="flex flex-col gap-2">
-            <h2 className="m-0 text-xl text-muted">Theo tu sĩ</h2>
-            {rec.characters.map((c) => (
-              <Card key={c.characterId} className="flex items-center gap-3 text-lg">
-                <CharacterIcon character={c.characterId} zoom={2} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-gold">{charName(c.characterId)}</div>
-                  <div className="text-base text-muted">
-                    {vn(c.runs)} trận · thắng {vn(c.wins)} · cấp cao nhất {c.bestLevel} · nhiều nhất{" "}
-                    {vn(c.bestKills)} yêu thú · lâu nhất {fmtDuration(c.longestSec)}
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </section>
-        </>
+        <PagedGrid
+          key={tab}
+          label="Theo giới"
+          list={rec.zones}
+          cols={1}
+          row={78}
+          render={(z) => <ZoneRecord key={`${z.zoneId}-${z.mode}`} rec={z} />}
+        />
       )}
+    </Screen>
+  );
+}
+
+function Totals({ totals: t }: { totals: RecordsView["totals"] }) {
+  const cells = [
+    ["Số trận", vn(t.runs)],
+    ["Trận thắng", vn(t.wins)],
+    ["Yêu thú đã diệt", vn(t.kills)],
+    ["Tinh anh đã diệt", vn(t.elitesKilled)],
+    ["Lò đan đã luyện", vn(t.crafts)],
+    ["Thời gian chơi", fmtDuration(t.playSec)],
+  ] as const;
+  return (
+    <dl className="m-0 grid grid-cols-2 gap-2">
+      {cells.map(([name, value]) => (
+        <div
+          key={name}
+          className="px-frame flex h-24 flex-col-reverse items-center justify-center gap-2 bg-panel"
+        >
+          <dt className="text-lg leading-none text-muted">{name}</dt>
+          <dd className="m-0 text-3xl leading-none text-gold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const ROW = "px-frame flex min-w-0 items-center gap-3 bg-panel px-3 text-lg leading-tight";
+
+function ZoneRecord({ rec: z }: { rec: RecordsView["zones"][number] }) {
+  const tower = z.mode === "leo-thap";
+  return (
+    <div className={`${ROW} justify-between`}>
+      <div className="min-w-0">
+        <div className="truncate text-xl leading-tight text-gold">{zoneName(z.zoneId)}</div>
+        <div className="truncate text-muted">{modeName(z.mode)}</div>
+        {z.cleared ? (
+          <div className="text-base leading-tight text-jade">
+            {tower ? "Đã phá trọng" : "Đã phá đảo"}
+          </div>
+        ) : null}
+      </div>
+      <div className="shrink-0 text-right">
+        {tower && z.bestFloor ? (
+          <div>
+            <span className="text-muted">Tầng </span>
+            {towerFloorNo(towerStage(GAME_DATA.zones, z.zoneId), z.bestFloor)}
+          </div>
+        ) : null}
+        {z.bestTimeSec !== null ? (
+          <div>
+            <span className="text-muted">{z.mode === "vo-tan" ? "Lâu nhất" : "Nhanh nhất"} </span>
+            {fmtDuration(z.bestTimeSec)}
+          </div>
+        ) : null}
+        <div>
+          <span className="text-muted">Diệt </span>
+          {vn(z.bestKills)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CharacterRecord({ rec: c }: { rec: RecordsView["characters"][number] }) {
+  const best = [
+    ["Cấp cao nhất", vn(c.bestLevel)],
+    ["Diệt", vn(c.bestKills)],
+    ["Lâu nhất", fmtDuration(c.longestSec)],
+  ] as const;
+  return (
+    <div className={ROW}>
+      <CharacterIcon character={c.characterId} zoom={2} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-xl leading-tight text-gold">{charName(c.characterId)}</div>
+        <div className="text-muted">{vn(c.runs)} trận</div>
+        <div className="text-muted">Thắng {vn(c.wins)}</div>
+      </div>
+      <div className="shrink-0 text-right">
+        {best.map(([name, value]) => (
+          <div key={name}>
+            <span className="text-muted">{name} </span>
+            {value}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
