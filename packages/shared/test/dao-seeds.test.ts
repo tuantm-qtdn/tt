@@ -21,19 +21,19 @@ describe("Đạo chủng", () => {
   it("nợ một lần chọn cho mỗi đại cảnh giới đã qua, cũ nhất trước", () => {
     expect(majors([], 8)).toEqual([]);
     expect(majors([], 9)).toEqual(["truc-co"]);
-    expect(majors([], 17)).toEqual(["truc-co", "ket-dan", "nguyen-anh"]);
-    expect(majors(["kiem-y-dao-co", "bao-dan"], 17)).toEqual(["nguyen-anh"]);
+    expect(majors([], 27)).toEqual(["truc-co", "ket-dan", "nguyen-anh"]);
+    expect(majors(["kiem-y-dao-co", "bao-dan"], 27)).toEqual(["nguyen-anh"]);
   });
 
   it("chỉ tính Đạo chủng của cảnh giới đã tới, mỗi cảnh giới một cái, bỏ mã lạ", () => {
     const all = ["kiem-y-dao-co", "dan-khi-dao-co", "bao-dan", "khong-co"];
     expect(activeDaoSeeds(all, 9, GAME_DATA).map((s) => s.id)).toEqual(["kiem-y-dao-co"]);
-    expect(activeDaoSeeds(all, 13, GAME_DATA)).toHaveLength(2);
+    expect(activeDaoSeeds(all, 18, GAME_DATA)).toHaveLength(2);
   });
 
   it("vào chỉ số trận; phần làm mới, cấm, chọn sẵn, thưởng cộng vào đúng trường", () => {
     const of = (daoSeeds: string[]) =>
-      computeStats({ realmLevel: 40, buffs: [], daoSeeds }, GAME_DATA);
+      computeStats({ realmLevel: 80, buffs: [], daoSeeds }, GAME_DATA);
     const base = of([]);
     const s = of(["than-thuc", "can-khon-gioi", "thuan-thien", "thien-dao"]);
     expect(s.daoSeeds).toHaveLength(4);

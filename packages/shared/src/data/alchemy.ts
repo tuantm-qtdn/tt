@@ -252,7 +252,7 @@ export const RECIPES: readonly Recipe[] = [
       { herb: "hoang-tinh", qty: 1 },
     ],
     // `max` khoảng 10%, 15%, 20% tu vi một trận thắng ở Kết Đan, Hóa Thần, Hợp Thể.
-    effect: { kind: "cultivation", pct: 3, max: 60 },
+    effect: { kind: "cultivation", pct: 6, max: 60 },
   },
   {
     id: "ngung-nguyen-dan",
@@ -264,7 +264,7 @@ export const RECIPES: readonly Recipe[] = [
       { herb: "tu-van-diep", qty: 2 },
       { herb: "huyet-sam", qty: 2 },
     ],
-    effect: { kind: "cultivation", pct: 4.5, max: 270 },
+    effect: { kind: "cultivation", pct: 9, max: 270 },
   },
   {
     id: "thai-thanh-dan",
@@ -276,7 +276,7 @@ export const RECIPES: readonly Recipe[] = [
       { herb: "cuu-chuyen-tham", qty: 2 },
       { herb: "long-tu-thao", qty: 2 },
     ],
-    effect: { kind: "cultivation", pct: 6, max: 800 },
+    effect: { kind: "cultivation", pct: 12, max: 800 },
   },
   // Đột phá đan
   bt("truc-co-dan", "Trúc Cơ Đan", 2, [

@@ -56,7 +56,7 @@ export function DevUiPage() {
         <Button onClick={() => setOpen(true)}>Mở hộp thoại</Button>
       </Card>
       <Modal open={open} title="Đột phá thành công" onClose={() => setOpen(false)}>
-        Trúc Cơ · Trung kỳ. Chiến lực tăng thêm 1.240.
+        Trúc Cơ tầng 3. Chiến lực tăng thêm 1.240.
       </Modal>
     </div>
   );

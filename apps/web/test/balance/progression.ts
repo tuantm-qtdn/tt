@@ -288,7 +288,7 @@ export class Profile {
   /** Uống tu vi đan rồi đột phá nếu đã tới bình cảnh và luyện được đan. */
   private advance(): void {
     const next = REALMS.find((x) => x.level > this.realm && x.breakthrough);
-    const near = next && next.level - this.realm <= 2 ? (next.breakthrough?.pill ?? null) : null;
+    const near = next && next.level - this.realm <= 5 ? (next.breakthrough?.pill ?? null) : null;
     this.stash.fuseHerbs(next?.breakthrough?.pill);
     const toNext = REALMS[this.realm]?.expToNext ?? 0;
     if (toNext > 0 && !breakthroughTarget(this.realm, this.exp, REALMS)) {
@@ -302,9 +302,10 @@ export class Profile {
       this.exp = g.cultivationExp;
     }
     if (!breakthroughTarget(this.realm, this.exp, REALMS)) return;
-    const pill = REALMS[this.realm + 1]?.breakthrough?.pill;
+    const target = REALMS[this.realm + 1];
+    const pill = target?.breakthrough?.pill;
     const quality = pill ? this.stash.breakthroughPill(this.rng, pill) : null;
-    if (!quality) return;
+    if (!target || !quality) return;
     const supports = this.stash.supportPills(this.rng);
     const b = breakthrough(
       this.rng,
@@ -318,7 +319,7 @@ export class Profile {
     );
     this.realm = b.realmLevel;
     this.exp = b.cultivationExp;
-    if (!b.success && breakthroughRisk(this.exp, supports).heartDemon) this.heartDemon = 2;
+    if (!b.success && breakthroughRisk(target, this.exp, supports).heartDemon) this.heartDemon = 2;
   }
 
   /**

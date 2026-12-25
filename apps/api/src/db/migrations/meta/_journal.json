@@ -169,6 +169,13 @@
       "when": 1798190636233,
       "tag": "0023_dot_pha_cong_phap",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798200221303,
+      "tag": "0024_chin_tang",
+      "breakpoints": true
     }
   ]
 }

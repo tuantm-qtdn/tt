@@ -10,6 +10,7 @@ import {
 } from "@tt/shared";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
+import { saveToNineStages } from "../db/nine-stages.ts";
 import { splitCultivation } from "../db/split-cultivation.ts";
 import { eventLog, players, runs, snapshots } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
@@ -211,7 +212,8 @@ export async function autoSnapshot(db: Db, now: number, log?: (e: unknown) => vo
 }
 
 /** Ghi đè dữ liệu người chơi bằng bản save. Không xóa dòng players (cascade sẽ xóa snapshot). */
-async function overwrite(tx: Tx, playerId: string, save: SaveData): Promise<void> {
+async function overwrite(tx: Tx, playerId: string, saved: SaveData): Promise<void> {
+  const save = saveToNineStages(saved);
   const [active] = await tx
     .select({ id: runs.id })
     .from(runs)

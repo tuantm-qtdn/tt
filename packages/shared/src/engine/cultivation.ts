@@ -12,7 +12,7 @@ export interface CultivationGain {
 }
 
 /**
- * Cộng tu vi và tự lên giai nhỏ (mục 1.3). Dừng ở bậc cần đột phá: tu vi đầy tới expToNext
+ * Cộng tu vi và tự lên tầng (mục 1.3). Dừng ở bậc cần đột phá: tu vi đầy tới expToNext
  * rồi thôi tích, phần dư bỏ đi, để người chơi phải đột phá chứ không dồn tu vi vô hạn.
  */
 export function gainCultivation(

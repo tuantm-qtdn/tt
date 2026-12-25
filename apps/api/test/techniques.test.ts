@@ -107,7 +107,7 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       .set({ mastery: need })
       .where(eq(techniques.techniqueId, id));
     expect(code(await go("a"))).toBe("BREAK_NOT_READY");
-    await database.db.update(characters).set({ realmLevel: 17 });
+    await database.db.update(characters).set({ realmLevel: 27 });
     expect(code(await go())).toBe("BAD_REQUEST");
     await call("POST", "/dev/grant", { currencies: { "ngo-dao": 100, "linh-thach": 9_999 } });
     expect(code(await go("a"))).toBe("NOT_ENOUGH_CURRENCY");
