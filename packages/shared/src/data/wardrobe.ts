@@ -1,10 +1,14 @@
 import type { ProcAct, TechniqueProc } from "./schema.ts";
 import { DIFFICULTIES } from "./difficulties.ts";
 
-/** Pháp tướng hiện sau lưng khi mặc đủ pháp y và vũ khí của bộ. */
+/**
+ * Pháp tướng hiện sau lưng khi mặc đủ pháp y và vũ khí của bộ. Có đủ hai món thì mở; nhận được khi mặc
+ * đủ bộ hạ WARDROBE_RULES.phantomBosses boss từ bậc độ khó `from` trở lên.
+ */
 export interface Phantom {
   readonly id: string;
   readonly name: string;
+  readonly from: string;
 }
 
 /**
@@ -44,6 +48,8 @@ export const WARDROBE_RULES = {
   shardsByDifficulty: [3, 4, 5, 6],
   /** Cứ lên ngần này cấp giới thì thêm một mảnh. */
   tiersPerExtraShard: 3,
+  /** Số boss phải hạ khi mặc đủ bộ để nhận một pháp tướng. */
+  phantomBosses: 10,
 } as const;
 
 if (WARDROBE_RULES.shardsByDifficulty.length !== DIFFICULTIES.length)
@@ -85,8 +91,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("kiem-tran", strike(8, 60, 22)),
     },
     phantoms: [
-      { id: "tinh-long", name: "Tinh Long" },
-      { id: "kiem-luan", name: "Kiếm Luân" },
+      { id: "tinh-long", name: "Tinh Long", from: "tam-ma" },
+      { id: "kiem-luan", name: "Kiếm Luân", from: "thien-phat" },
     ],
   },
   {
@@ -106,7 +112,7 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Cầu lửa đổi sang màu kim diễm.",
       proc: legend("fire-burst", { do: "rush", count: 2, length: 260, radius: 50, damage: 19 }),
     },
-    phantoms: [{ id: "kim-o", name: "Kim Ô" }],
+    phantoms: [{ id: "kim-o", name: "Kim Ô", from: "tam-ma" }],
   },
   {
     id: "long-tuong",
@@ -125,7 +131,7 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Quyền phong đổi sang màu kim.",
       proc: legend("earth-stomp", blast(210, 26, 1.2)),
     },
-    phantoms: [{ id: "kim-quyen", name: "Kim Quyền" }],
+    phantoms: [{ id: "kim-quyen", name: "Kim Quyền", from: "tam-ma" }],
   },
   {
     id: "tu-tieu",
@@ -144,7 +150,7 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Sét đổi sang màu kim quang.",
       proc: legend("lightning-strike", strike(9, 50, 6)),
     },
-    phantoms: [{ id: "loi-co", name: "Lôi Cổ" }],
+    phantoms: [{ id: "loi-co", name: "Lôi Cổ", from: "tam-ma" }],
   },
   {
     id: "thien-thu",
@@ -163,7 +169,7 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Phù ném ra viền son đỏ.",
       proc: legend("big-explosion", strike(1, 140, 17)),
     },
-    phantoms: [{ id: "dai-phu", name: "Đại Phù" }],
+    phantoms: [{ id: "dai-phu", name: "Đại Phù", from: "tam-ma" }],
   },
   {
     id: "thai-cuc",
@@ -189,7 +195,7 @@ export const OUTFITS: readonly Outfit[] = [
         pull: 60,
       }),
     },
-    phantoms: [{ id: "bat-quai", name: "Bát Quái" }],
+    phantoms: [{ id: "bat-quai", name: "Bát Quái", from: "tam-ma" }],
   },
   {
     id: "bach-thao",
@@ -215,7 +221,7 @@ export const OUTFITS: readonly Outfit[] = [
         pull: 0,
       }),
     },
-    phantoms: [{ id: "than-dinh", name: "Thần Đỉnh" }],
+    phantoms: [{ id: "than-dinh", name: "Thần Đỉnh", from: "tam-ma" }],
   },
   {
     id: "cuu-vi",
@@ -234,7 +240,7 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Linh thú triệu hồi ánh màu hồ linh.",
       proc: legend("claw-swipe", { do: "rush", count: 7, length: 200, radius: 32, damage: 60 }),
     },
-    phantoms: [{ id: "cuu-vi-ho", name: "Cửu Vĩ Hồ" }],
+    phantoms: [{ id: "cuu-vi-ho", name: "Cửu Vĩ Hồ", from: "tam-ma" }],
   },
   {
     id: "kim-than",
@@ -253,7 +259,7 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Hào quang đổi sang màu bạch kim.",
       proc: legend("holy-pillar", blast(210, 34), { do: "shove", radius: 210, distance: 70 }),
     },
-    phantoms: [{ id: "thien-thu", name: "Thiên Thủ" }],
+    phantoms: [{ id: "thien-thu", name: "Thiên Thủ", from: "tam-ma" }],
   },
   {
     id: "huyet-ma",
@@ -272,7 +278,7 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Vuốt máu đổi sang màu huyết nguyệt.",
       proc: legend("scythe-reap", blast(200, 16)),
     },
-    phantoms: [{ id: "xich-nguyet", name: "Xích Nguyệt" }],
+    phantoms: [{ id: "xich-nguyet", name: "Xích Nguyệt", from: "tam-ma" }],
   },
 ];
 
@@ -337,4 +343,6 @@ export const outfitOf = (characterId: string): Outfit | undefined =>
   OUTFITS.find((o) => o.characterId === characterId);
 export const legendaryById = (id: string): Outfit["weapon"] | undefined =>
   OUTFITS.find((o) => o.weapon.id === id)?.weapon;
+export const phantomById = (id: string): Phantom | undefined =>
+  OUTFITS.flatMap((o) => o.phantoms).find((p) => p.id === id);
 export const auraById = (id: string): Aura | undefined => AURAS.find((a) => a.id === id);

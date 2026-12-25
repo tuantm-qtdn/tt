@@ -6,6 +6,7 @@ import {
   legendaryById,
   type Outfit,
   outfitOf,
+  type Phantom,
   WARDROBE_RULES,
 } from "../data/wardrobe.ts";
 
@@ -47,6 +48,37 @@ export const legendaryStep = (
   weaponId: string,
 ): UnlockStep =>
   step(realmLevel >= LEGENDARY_LEVEL, wardrobe.shards[weaponId] ?? 0, WARDROBE_RULES.weaponShards);
+
+const wearsSet = (set: Outfit | undefined, w: Pick<Wardrobe, "robe" | "weapon">): boolean =>
+  set !== undefined && w.robe === set.robe.id && w.weapon === set.weapon.id;
+
+/** Có đủ pháp y và vũ khí của bộ thì pháp tướng mở. */
+export const phantomStep = (
+  set: Outfit,
+  wardrobe: Pick<Wardrobe, "owned" | "deeds">,
+  phantomId: string,
+): UnlockStep =>
+  step(
+    [set.robe.id, set.weapon.id].every((x) => wardrobe.owned.includes(x)),
+    wardrobe.deeds[phantomId] ?? 0,
+    WARDROBE_RULES.phantomBosses,
+  );
+
+/** Các pháp tướng được tính thêm một boss khi hạ boss ở `mode` với đồ đang mặc. */
+export function phantomsAdvanced(
+  characterId: string,
+  w: Pick<Wardrobe, "robe" | "weapon" | "owned" | "deeds">,
+  mode: string,
+): readonly Phantom[] {
+  const set = outfitOf(characterId);
+  if (!set || !wearsSet(set, w)) return [];
+  const modes = DIFFICULTIES.map((d) => d.mode as string);
+  const at = modes.indexOf(mode);
+  return set.phantoms.filter((p) => {
+    const s = phantomStep(set, w, p.id);
+    return at >= modes.indexOf(p.from) && at >= 0 && s.open && !s.ready && !w.owned.includes(p.id);
+  });
+}
 
 export interface AuraContext {
   /** Cảnh giới cao nhất trong các tu sĩ đã mở. */
@@ -94,7 +126,7 @@ export const activeLegendary = (w: Pick<Wardrobe, "weapon" | "owned">): string |
 export interface Look {
   readonly robe: boolean;
   readonly weapon: boolean;
-  /** Mã pháp tướng; null khi chưa đủ bộ. */
+  /** Mã pháp tướng; null khi không bật hoặc chưa mặc đủ bộ. */
   readonly phantom: string | null;
   readonly aura: string | null;
 }
@@ -107,11 +139,11 @@ export function lookOf(
   const o: Outfit | undefined = outfitOf(characterId);
   const robe = o !== undefined && w.robe === o.robe.id;
   const weapon = o !== undefined && w.weapon === o.weapon.id;
-  const phantom = o?.phantoms.find((p) => p.id === w.phantom) ?? o?.phantoms[0];
+  const phantom = o?.phantoms.find((p) => p.id === w.phantom);
   return {
     robe,
     weapon: weapon && !w.hideWeapon,
-    phantom: robe && weapon ? (phantom?.id ?? null) : null,
+    phantom: wearsSet(o, w) ? (phantom?.id ?? null) : null,
     aura: w.aura,
   };
 }

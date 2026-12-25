@@ -61,6 +61,7 @@ const practiceLook = (id: string): Look => {
     ...EMPTY_WARDROBE,
     robe: set?.robe.id ?? null,
     weapon: set?.weapon.id ?? null,
+    phantom: set?.phantoms[0].id ?? null,
     aura: query().get("hao"),
   });
 };

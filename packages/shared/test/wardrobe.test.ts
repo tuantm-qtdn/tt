@@ -12,6 +12,8 @@ import {
   lookOf,
   OUTFITS,
   outfitOf,
+  phantomsAdvanced,
+  phantomStep,
   PlayerRunStatsSchema,
   REALMS,
   ROBE_LEVEL,
@@ -27,7 +29,7 @@ describe("dữ liệu ngoại trang", () => {
     expect(OUTFITS.map((o) => o.characterId).sort()).toEqual(
       GAME_DATA.characters.map((c) => c.id).sort(),
     );
-    const ids = OUTFITS.flatMap((o) => [o.robe.id, o.weapon.id]);
+    const ids = OUTFITS.flatMap((o) => [o.robe.id, o.weapon.id, ...o.phantoms.map((p) => p.id)]);
     const taken = [
       ...GAME_DATA.techniques,
       ...GAME_DATA.gearTemplates,
@@ -36,8 +38,6 @@ describe("dữ liệu ngoại trang", () => {
     ].map((x) => x.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.filter((id) => taken.includes(id))).toEqual([]);
-    const phantoms = OUTFITS.flatMap((o) => o.phantoms.map((p) => p.id));
-    expect(new Set(phantoms).size).toBe(phantoms.length);
   });
 
   it("hiệu ứng của vũ khí và hào quang có trong FX_MANIFEST", () => {
@@ -87,6 +87,31 @@ describe("mở rồi còn phải xong điều kiện", () => {
     expect(auraStep(snow, { ...ctx, zones: easy }).ready).toBe(false);
   });
 
+  it("pháp tướng: có đủ hai món mới mở, mặc đủ bộ hạ đủ boss mới nhận", () => {
+    const need = WARDROBE_RULES.phantomBosses;
+    const full = {
+      robe: sword.robe.id,
+      weapon: sword.weapon.id,
+      owned: [sword.robe.id, sword.weapon.id],
+      deeds: { "tinh-long": need - 1 },
+    };
+    expect(
+      phantomStep(sword, { owned: [sword.robe.id], deeds: { "tinh-long": need } }, "tinh-long"),
+    ).toMatchObject({ open: false, ready: false });
+    expect(phantomStep(sword, full, "tinh-long")).toMatchObject({ open: true, ready: false });
+    expect(phantomStep(sword, { ...full, deeds: { "tinh-long": need } }, "tinh-long").ready).toBe(
+      true,
+    );
+    const gain = (w: Partial<typeof full>, mode: string) =>
+      phantomsAdvanced("kiem-tu", { ...full, ...w }, mode).map((p) => p.id);
+    expect(gain({}, "thuong")).toEqual([]);
+    expect(gain({}, "leo-thap")).toEqual([]);
+    expect(gain({}, "tam-ma")).toEqual(["tinh-long"]);
+    expect(gain({}, "thien-phat")).toEqual(["tinh-long", "kiem-luan"]);
+    expect(gain({ deeds: { "tinh-long": need } }, "hon-don")).toEqual(["kiem-luan"]);
+    expect(gain({ weapon: "" }, "hon-don")).toEqual([]);
+  });
+
   it("mảnh chỉ rơi ở bốn bậc độ khó, khó hơn hoặc giới cao hơn thì nhiều hơn", () => {
     expect(["thuong", "vo-tan", "leo-thap", "ngay", "tu-tao"].map((m) => shardsFor(m, 9))).toEqual([
       0, 0, 0, 0, 0,
@@ -98,7 +123,12 @@ describe("mở rồi còn phải xong điều kiện", () => {
 });
 
 describe("mặc ngoại trang", () => {
-  const worn = { ...EMPTY_WARDROBE, robe: sword.robe.id, weapon: sword.weapon.id };
+  const worn = {
+    ...EMPTY_WARDROBE,
+    robe: sword.robe.id,
+    weapon: sword.weapon.id,
+    phantom: "tinh-long",
+  };
 
   it("pháp tướng cần đủ hai món, ẩn hình vũ khí vẫn tính", () => {
     expect(lookOf("kiem-tu", worn)).toMatchObject({ weapon: true, phantom: "tinh-long" });
@@ -108,6 +138,7 @@ describe("mặc ngoại trang", () => {
       phantom: "tinh-long",
     });
     expect(lookOf("kiem-tu", { ...worn, robe: null }).phantom).toBeNull();
+    expect(lookOf("kiem-tu", { ...worn, phantom: null }).phantom).toBeNull();
     expect(lookOf("ma-tu", worn)).toMatchObject({ robe: false, weapon: false, phantom: null });
   });
 

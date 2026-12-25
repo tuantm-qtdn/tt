@@ -9,6 +9,9 @@ import {
   legendaryStep,
   majorNameAt,
   outfitOf,
+  type PhantomDeed,
+  phantomsAdvanced,
+  phantomStep,
   ROBE_LEVEL,
   robeStep,
   shardsFor,
@@ -50,8 +53,10 @@ export async function wear(db: Db, characterId: string, req: WearRequest): Promi
     if (req.robe) need(req.robe === set?.robe.id && now.owned.includes(req.robe));
     if (req.weapon) need(req.weapon === set?.weapon.id && now.owned.includes(req.weapon));
     if (req.aura) need(p.auras.includes(req.aura));
-    if (req.phantom && !set?.phantoms.some((x) => x.id === req.phantom))
-      throw new AppError("BAD_REQUEST", 400, "Tu sĩ này không có pháp tướng đó");
+    if (req.phantom)
+      need(
+        set?.phantoms.some((x) => x.id === req.phantom) === true && now.owned.includes(req.phantom),
+      );
     const next: Wardrobe = {
       ...now,
       ...(req.robe !== undefined ? { robe: req.robe } : {}),
@@ -66,7 +71,7 @@ export async function wear(db: Db, characterId: string, req: WearRequest): Promi
   });
 }
 
-/** POST /characters/:id/wardrobe/claim: nhận pháp y hoặc đúc vũ khí, xong thì mặc luôn. */
+/** POST /characters/:id/wardrobe/claim: nhận pháp y, pháp tướng hoặc đúc vũ khí, xong thì mặc luôn. */
 export async function claimOutfit(db: Db, characterId: string, itemId: string): Promise<Wardrobe> {
   return db.transaction(async (tx) => {
     const p = await lockPlayer(tx);
@@ -74,17 +79,22 @@ export async function claimOutfit(db: Db, characterId: string, itemId: string): 
     const now = wardrobeOf(row.wardrobe);
     const set = outfitOf(characterId);
     const isRobe = itemId === set?.robe.id;
-    if (!set || (!isRobe && itemId !== set.weapon.id))
+    const phantom = set?.phantoms.find((x) => x.id === itemId);
+    if (!set || (!isRobe && !phantom && itemId !== set.weapon.id))
       throw new AppError("BAD_REQUEST", 400, `Tu sĩ này không có ngoại trang "${itemId}"`);
     if (now.owned.includes(itemId)) throw new AppError("OUTFIT_OWNED", 409, "Đã có món này");
     const step = isRobe
       ? robeStep(row.realmLevel, doneDao(row.daoHeart).length)
-      : legendaryStep(row.realmLevel, now, itemId);
+      : phantom
+        ? phantomStep(set, now, itemId)
+        : legendaryStep(row.realmLevel, now, itemId);
     if (!step.open)
       throw new AppError(
         "OUTFIT_LOCKED",
         403,
-        `Mở khi tu sĩ đạt ${majorNameAt(isRobe ? ROBE_LEVEL : LEGENDARY_LEVEL)}`,
+        phantom
+          ? "Mở khi có đủ pháp y và vũ khí của bộ"
+          : `Mở khi tu sĩ đạt ${majorNameAt(isRobe ? ROBE_LEVEL : LEGENDARY_LEVEL)}`,
       );
     if (!step.ready)
       throw new AppError(
@@ -92,7 +102,9 @@ export async function claimOutfit(db: Db, characterId: string, itemId: string): 
         409,
         isRobe
           ? `Cần xong ${step.need} thử thách Đạo tâm (đang có ${step.have})`
-          : `Cần ${step.need} mảnh (đang có ${step.have})`,
+          : phantom
+            ? `Cần mặc đủ bộ hạ ${step.need} boss (đã hạ ${step.have})`
+            : `Cần ${step.need} mảnh (đang có ${step.have})`,
       );
     const { [itemId]: left = 0, ...others } = now.shards;
     const next: Wardrobe = {
@@ -100,20 +112,22 @@ export async function claimOutfit(db: Db, characterId: string, itemId: string): 
       owned: [...now.owned, itemId],
       ...(isRobe
         ? { robe: itemId }
-        : {
-            weapon: itemId,
-            hideWeapon: false,
-            shards:
-              left > WARDROBE_RULES.weaponShards
-                ? { ...others, [itemId]: left - WARDROBE_RULES.weaponShards }
-                : others,
-          }),
+        : phantom
+          ? { phantom: itemId }
+          : {
+              weapon: itemId,
+              hideWeapon: false,
+              shards:
+                left > WARDROBE_RULES.weaponShards
+                  ? { ...others, [itemId]: left - WARDROBE_RULES.weaponShards }
+                  : others,
+            }),
     };
     await updateCharacter(tx, p.id, characterId, { wardrobe: next });
     await bump(tx, p);
     await tx.insert(eventLog).values({
       playerId: p.id,
-      type: isRobe ? "outfit.claimed" : "legendary.forged",
+      type: isRobe ? "outfit.claimed" : phantom ? "phantom.claimed" : "legendary.forged",
       payload: { characterId, itemId },
     });
     return next;
@@ -192,6 +206,27 @@ export function dropShards(
   return {
     drop: { weaponId: weapon.id, qty, total },
     wardrobe: { ...now, shards: { ...now.shards, [weapon.id]: total } },
+  };
+}
+
+/** Boss hạ được khi mặc đủ bộ tính vào các pháp tướng chưa nhận. Trả kèm tủ đồ mới để ghi lại. */
+export function countDeeds(
+  row: { characterId: string; wardrobe: unknown },
+  mode: string,
+): { deeds: PhantomDeed[]; wardrobe: Wardrobe } | null {
+  const now = wardrobeOf(row.wardrobe);
+  const deeds = phantomsAdvanced(row.characterId, now, mode).map((x) => ({
+    id: x.id,
+    have: (now.deeds[x.id] ?? 0) + 1,
+    need: WARDROBE_RULES.phantomBosses,
+  }));
+  if (deeds.length === 0) return null;
+  return {
+    deeds,
+    wardrobe: {
+      ...now,
+      deeds: { ...now.deeds, ...Object.fromEntries(deeds.map((d) => [d.id, d.have])) },
+    },
   };
 }
 

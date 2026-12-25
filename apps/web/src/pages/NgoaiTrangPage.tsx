@@ -15,6 +15,8 @@ import {
   majorNameAt,
   type Outfit,
   outfitOf,
+  phantomById,
+  phantomStep,
   ROBE_LEVEL,
   robeStep,
   type UnlockStep,
@@ -40,7 +42,7 @@ import { procText } from "./proc-text.ts";
 const RED = "#ff6b57";
 const vn = (n: number) => n.toLocaleString("vi-VN");
 
-type Tab = "robe" | "weapon" | "aura";
+type Tab = "robe" | "weapon" | "phantom" | "aura";
 /** Món đang xem thử ở từng ô; null là tháo ra, bỏ trống là theo đồ đang mặc. */
 type Trying = Partial<Record<Tab, string | null>>;
 
@@ -88,6 +90,8 @@ export function outfitsReady(player: Player, row: CharacterRow): number {
       !owned.includes(set.weapon.id) &&
         legendaryStep(row.realmLevel, row.wardrobe, set.weapon.id).ready,
     ) +
+    set.phantoms.filter((p) => !owned.includes(p.id) && phantomStep(set, row.wardrobe, p.id).ready)
+      .length +
     AURAS.filter(
       (a) => a.need.kind !== "buy" && !player.auras.includes(a.id) && auraStep(a, ctx).ready,
     ).length
@@ -147,13 +151,16 @@ function TuDo({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const shown = { ...worn, ...trying };
+  // Xem thử pháp tướng thì mặc thử luôn cả bộ, vì chỉ đủ bộ mới hiện.
+  const full = trying.phantom ? { robe: set.robe.id, weapon: set.weapon.id } : {};
+  const shown = { ...worn, ...full, ...trying };
   // Bấm xem vũ khí thì luôn cho thấy hình, kể cả khi đang ẩn.
   const look = lookOf(id, { ...shown, hideWeapon: worn.hideWeapon && !trying.weapon });
   const parts = Number(look.robe) + Number(shown.weapon !== null);
   const at = shown[tab];
-  const isTrying = (["robe", "weapon", "aura"] as const).some((t) => shown[t] !== worn[t]);
-  const phantom = set.phantoms.find((p) => p.id === worn.phantom) ?? set.phantoms[0];
+  const isTrying = (["robe", "weapon", "phantom", "aura"] as const).some(
+    (t) => shown[t] !== worn[t],
+  );
 
   const send = (call: Promise<unknown>, after?: () => void) => {
     setBusy(true);
@@ -168,7 +175,7 @@ function TuDo({
   const wear = (req: WearRequest) => send(act(`/characters/${id}/wardrobe`, req), () => drop(tab));
   const claim = () => {
     if (!at) return;
-    // Nhận hào quang xong thì bật luôn cho tu sĩ này; pháp y và vũ khí thì server tự mặc.
+    // Nhận hào quang xong thì bật luôn cho tu sĩ này; món khác thì server tự mặc.
     const done =
       tab === "aura"
         ? act(`/auras/${at}/claim`).then(() => act(`/characters/${id}/wardrobe`, { aura: at }))
@@ -200,22 +207,37 @@ function TuDo({
               face: <OutfitIcon item={set.weapon.id} zoom={1.5} />,
             },
           ]
-        : [
-            { id: null, name: "Tắt", face: <PixelIcon name="close" /> },
-            ...AURAS.map((a) => ({
-              id: a.id,
-              name: a.name,
-              face: (
-                <span className="absolute inset-0 overflow-hidden">
-                  <Fx
-                    name={a.fx}
-                    loop
-                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        : tab === "phantom"
+          ? [
+              { id: null, name: "Tắt", face: <PixelIcon name="close" /> },
+              ...set.phantoms.map((p) => ({
+                id: p.id,
+                name: p.name,
+                face: (
+                  <img
+                    src={assetUrl(`sprites/${phantomTexture(p.id)}.png`)}
+                    alt=""
+                    className="h-full min-h-0 [image-rendering:pixelated]"
                   />
-                </span>
-              ),
-            })),
-          ];
+                ),
+              })),
+            ]
+          : [
+              { id: null, name: "Tắt", face: <PixelIcon name="close" /> },
+              ...AURAS.map((a) => ({
+                id: a.id,
+                name: a.name,
+                face: (
+                  <span className="absolute inset-0 overflow-hidden">
+                    <Fx
+                      name={a.fx}
+                      loop
+                      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    />
+                  </span>
+                ),
+              })),
+            ];
   const has = (x: string | null) =>
     x === null || (tab === "aura" ? player.auras : worn.owned).includes(x);
   const aura = look.aura ? auraById(look.aura) : undefined;
@@ -298,19 +320,11 @@ function TuDo({
               {set.name} <span className={parts === 2 ? "text-jade" : "text-muted"}>{parts}/2</span>
             </span>
             {!look.phantom ? (
-              <span className="text-muted [@media(max-width:389px)]:hidden">đủ 2: pháp tướng</span>
-            ) : set.phantoms.length > 1 ? (
-              <button
-                type="button"
-                disabled={busy}
-                aria-label={`Pháp tướng ${phantom.name}, bấm để đổi`}
-                onClick={() => wear({ phantom: around(set.phantoms, phantom, 1).id })}
-                className="px-btn h-[34px] bg-panel px-2 pb-1 text-lg leading-none text-gold"
-              >
-                {phantom.name} ⇄
-              </button>
+              <span className="text-muted [@media(max-width:389px)]:hidden">
+                chưa bật pháp tướng
+              </span>
             ) : (
-              <span className="text-gold">{phantom.name}</span>
+              <span className="text-gold">{phantomById(look.phantom)?.name}</span>
             )}
           </span>
           <button
@@ -323,26 +337,26 @@ function TuDo({
         </div>
       </section>
 
-      <div className="grid shrink-0 grid-cols-[minmax(0,1.05fr)_minmax(0,1.3fr)_minmax(0,1.05fr)] gap-1.5">
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1.05fr)] gap-1.5">
         <Slot
           on={tab === "robe"}
           name="Pháp y"
           value={worn.robe ? set.name : "Áo gốc"}
           onClick={() => setTab("robe")}
-        >
-          {worn.robe ? <OutfitIcon item={worn.robe} /> : <CharacterIcon character={id} />}
-        </Slot>
+        />
         <Slot
           on={tab === "weapon"}
           legend
           name="Truyền thuyết"
           value={worn.weapon ? set.weapon.short : "Trống"}
           onClick={() => setTab("weapon")}
-        >
-          <span className={worn.weapon ? "contents" : "opacity-30 brightness-0 invert"}>
-            <OutfitIcon item={set.weapon.id} />
-          </span>
-        </Slot>
+        />
+        <Slot
+          on={tab === "phantom"}
+          name="Pháp tướng"
+          value={(worn.phantom && phantomById(worn.phantom)?.name) || "Tắt"}
+          onClick={() => setTab("phantom")}
+        />
         <Slot
           on={tab === "aura"}
           name="Hào quang"
@@ -483,6 +497,19 @@ function describe(
       need: "Mảnh từ boss Tâm ma trở lên",
     };
   }
+  if (tab === "phantom") {
+    const p = at ? phantomById(at) : undefined;
+    if (!p)
+      return { name: "Tắt pháp tướng", lines: ["Bấm một pháp tướng để xem thử."], step: null };
+    const step = phantomStep(set, row.wardrobe, p.id);
+    return {
+      name: p.name,
+      lines: ["Hiện sau lưng khi mặc đủ bộ."],
+      step: owned ? null : step,
+      opens: "Mở khi có đủ hai món",
+      need: `Mặc đủ bộ, hạ boss ${difficultyOf(p.from)?.name ?? ""} trở lên`,
+    };
+  }
   const aura = at ? auraById(at) : undefined;
   if (!aura) return { name: "Tắt hào quang", lines: ["Bấm một hào quang để xem thử."], step: null };
   return {
@@ -575,14 +602,12 @@ function Slot({
   name,
   value,
   onClick,
-  children,
 }: {
   on: boolean;
   legend?: boolean;
   name: string;
   value: string;
   onClick: () => void;
-  children?: ReactNode;
 }) {
   return (
     <button
@@ -594,7 +619,6 @@ function Slot({
         ["--px-c" as string]: legend ? RED : on ? "var(--color-gold)" : "var(--color-line)",
       }}
     >
-      {children}
       <span className="flex min-w-0 flex-col gap-1 whitespace-nowrap text-base leading-none tracking-[-0.8px]">
         <span className={legend ? "text-[#ff8f7f]" : "text-muted"}>{name}</span>
         <span className="truncate">{value}</span>

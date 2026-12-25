@@ -119,12 +119,38 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
     expect(armed.stats.procs).toContainEqual(expect.objectContaining({ techniqueId: SWORD }));
     expect(armed.outcome.shards).toBeNull();
     // Ẩn hình vẫn có tác dụng, tháo ra thì hết.
-    expect(await wear({ hideWeapon: true, phantom: "kiem-luan" })).toBe(200);
+    expect(await wear({ hideWeapon: true })).toBe(200);
     expect((await fight("tam-ma")).stats.procs).toHaveLength(1);
     expect(await wear({ weapon: null })).toBe(200);
     expect((await fight("tam-ma")).stats.procs).toHaveLength(0);
-    expect((await me()).wardrobe).toMatchObject({ owned: [ROBE, SWORD], phantom: "kiem-luan" });
-    expect(await wear({ phantom: "kim-o" })).toBe("BAD_REQUEST");
+    expect((await me()).wardrobe).toMatchObject({ owned: [ROBE, SWORD] });
+  });
+
+  it("pháp tướng: mặc đủ bộ hạ đủ boss mới nhận, Kiếm Luân cần Thiên phạt trở lên", async () => {
+    const need = WARDROBE_RULES.phantomBosses;
+    expect(await claim("tinh-long")).toBe("OUTFIT_NOT_READY");
+    expect(await wear({ phantom: "tinh-long" })).toBe("OUTFIT_NOT_OWNED");
+    // Trận trước đã tháo vũ khí nên không tính thêm.
+    const before = (await me()).wardrobe;
+    expect((await fight("tam-ma")).outcome.phantoms).toEqual([]);
+    expect((await me()).wardrobe.deeds).toEqual(before.deeds);
+    await set({
+      wardrobe: {
+        ...before,
+        weapon: SWORD,
+        deeds: { "tinh-long": need - 1, "kiem-luan": need - 1 },
+      },
+    });
+    expect((await fight("tam-ma")).outcome.phantoms).toEqual([
+      { id: "tinh-long", have: need, need },
+    ]);
+    expect((await fight("tam-ma")).outcome.phantoms).toEqual([]);
+    expect(await claim("tinh-long")).toBe(200);
+    expect(await claim("tinh-long")).toBe("OUTFIT_OWNED");
+    expect(await claim("kiem-luan")).toBe("OUTFIT_NOT_READY");
+    expect(await claim("kim-o")).toBe("BAD_REQUEST");
+    expect((await me()).wardrobe).toMatchObject({ phantom: "tinh-long" });
+    expect(await wear({ phantom: null })).toBe(200);
   });
 
   it("hào quang: mua một lần, trừ đúng tiền; khôi phục bản cũ hơn thì hoàn cả hai", async () => {
@@ -149,7 +175,7 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
     const back = await state();
     expect(back.currencies["linh-thach"]).toBe(70_000);
     expect(back.auras).toEqual([]);
-    expect((await me()).wardrobe).toMatchObject({ aura: null, owned: [ROBE, SWORD] });
+    expect((await me()).wardrobe).toMatchObject({ aura: null, owned: [ROBE, SWORD, "tinh-long"] });
   });
 
   it("file save từ trước khi có ngoại trang vẫn nhập được, coi như chưa có gì", async () => {

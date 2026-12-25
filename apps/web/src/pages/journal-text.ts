@@ -6,6 +6,7 @@ import {
   auraById,
   furnaceById,
   legendaryById,
+  phantomById,
   OUTFITS,
   GAME_DATA,
   TECHNIQUE_BREAKS,
@@ -273,6 +274,14 @@ export function journalLine(e: JournalEntry): JournalLine | null {
         tone: "gold",
       };
     }
+    case "phantom.claimed":
+      return {
+        text: withName(
+          p.characterId,
+          `Nhận pháp tướng ${phantomById(str(p.itemId))?.name ?? str(p.itemId)}.`,
+        ),
+        tone: "gold",
+      };
     case "legendary.forged":
       return {
         text: withName(

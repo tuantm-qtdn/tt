@@ -20,6 +20,7 @@ import {
   validateRunResult,
   setOf,
   legendaryById,
+  phantomById,
 } from "@tt/shared";
 import { ElementTag } from "../components/ui/Affinity.tsx";
 import { Link, useNavigate } from "react-router";
@@ -307,6 +308,11 @@ function ServerRewards({
           </span>
         </p>
       ) : null}
+      {o.phantoms.map((d) => (
+        <p key={d.id} className="m-0 text-xl text-gold">
+          Pháp tướng {phantomById(d.id)?.name}: {d.have}/{d.need} boss
+        </p>
+      ))}
       {o.firstClear ? (
         <p className="m-0 text-xl text-gold">
           Lần đầu phá đảo độ khó này: +{o.firstClear.spiritStones} linh thạch, +
