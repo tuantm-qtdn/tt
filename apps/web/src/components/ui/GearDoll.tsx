@@ -45,13 +45,11 @@ export function SlotFace({ slot, item }: { slot: GearSlot; item: ItemView | unde
  */
 export function GearDoll({
   worn,
-  selected,
   better,
   onPick,
   children,
 }: {
   worn: readonly ItemView[];
-  selected: GearSlot | "";
   better: ReadonlySet<GearSlot>;
   onPick: (slot: GearSlot) => void;
   children: ReactNode;
@@ -61,19 +59,15 @@ export function GearDoll({
       {slots.map((s) => {
         const item = worn.find((i) => i.slot === s.id);
         const color = QUALITIES.find((q) => q.id === item?.quality)?.color;
-        const on = selected === s.id;
         return (
           <button
             key={s.id}
             type="button"
-            aria-pressed={on}
             aria-label={`${s.name}: ${item ? `đang mặc ${nameOf(item)}` : "trống"}${
               better.has(s.id) ? ", có món tốt hơn" : ""
             }`}
             onClick={() => onPick(s.id)}
-            className={`flex w-[114px] items-center gap-1.5 ${mirror ? "flex-row-reverse text-right" : "text-left"} ${
-              on ? "bg-on outline-2 outline-gold" : ""
-            }`}
+            className={`flex w-[114px] items-center gap-1.5 ${mirror ? "flex-row-reverse text-right" : "text-left"}`}
           >
             <span className="relative w-12 shrink-0">
               <SlotFace slot={s.id} item={item} />
@@ -84,7 +78,7 @@ export function GearDoll({
               ) : null}
             </span>
             <span className="flex min-w-0 flex-1 flex-col whitespace-nowrap text-base leading-none">
-              <span className={on ? "text-gold" : "text-muted"}>{s.name}</span>
+              <span className="text-muted">{s.name}</span>
               <span className="mt-1" style={{ color }}>
                 {item ? shortMain(item) : "Trống"}
               </span>
