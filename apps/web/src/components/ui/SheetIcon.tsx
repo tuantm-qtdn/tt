@@ -6,6 +6,7 @@ import {
   CHARACTER_SHEET,
   type IconSheet,
   ITEM_SHEET,
+  OUTFIT_SHEET,
   PET_SHEET,
   sheetRows,
   SKILL_SHEET,
@@ -78,6 +79,11 @@ export const BossIcon = ({ boss, ...rest }: IconProps & { boss: string }) => (
 /** Linh sủng theo mã, hoặc trứng (PET_EGG), 34×34. */
 export const PetIcon = ({ pet, ...rest }: IconProps & { pet: string }) => (
   <SheetIcon sheet={PET_SHEET} id={PETS.find((p) => p.id === pet)?.sprite ?? pet} {...rest} />
+);
+
+/** Pháp y hoặc vũ khí truyền thuyết 32×32, theo mã trong OUTFITS. */
+export const OutfitIcon = ({ item, ...rest }: IconProps & { item: string }) => (
+  <SheetIcon sheet={OUTFIT_SHEET} id={item} {...rest} />
 );
 
 /** Icon 16×16: tài nguyên, `he-<mã hệ>`, `stat-<mã chỉ số>`. */

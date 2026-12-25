@@ -3,7 +3,10 @@ import {
   achievementTitle,
   CHESTS,
   ELEMENTS,
+  auraById,
   furnaceById,
+  legendaryById,
+  OUTFITS,
   GAME_DATA,
   TECHNIQUE_BREAKS,
   TECHNIQUE_PATHS,
@@ -102,6 +105,9 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       const extra = [
         rare.length > 0 ? `Đồ hiếm: ${rare.join(", ")}` : "",
         p.furnace ? `Đan lô mới: ${furnaceById(str(p.furnace))?.name ?? ""}` : "",
+        p.shards
+          ? `${num(obj(p.shards).qty)} mảnh ${legendaryById(str(obj(p.shards).weaponId))?.name ?? ""}`
+          : "",
         p.recipe ? `Đan phương mới: ${stackName(str(p.recipe))}` : "",
         dao.length > 0 ? `Đạo tâm: ${dao.join(", ")}` : "",
         num(p.levelsGained) > 0 ? `Lên ${realm(p.realmAfter)}` : "",
@@ -260,6 +266,23 @@ export function journalLine(e: JournalEntry): JournalLine | null {
         detail: names.join(", "),
       };
     }
+    case "outfit.claimed": {
+      const robe = OUTFITS.find((o) => o.robe.id === p.itemId)?.robe;
+      return {
+        text: withName(p.characterId, `Nhận pháp y ${robe?.name ?? str(p.itemId)}.`),
+        tone: "gold",
+      };
+    }
+    case "legendary.forged":
+      return {
+        text: withName(
+          p.characterId,
+          `Đúc thành vũ khí truyền thuyết ${legendaryById(str(p.itemId))?.name ?? str(p.itemId)}!`,
+        ),
+        tone: "gold",
+      };
+    case "aura.claimed":
+      return { text: `Nhận hào quang ${auraById(str(p.id))?.name ?? str(p.id)}.`, tone: "gold" };
     case "save.restored":
       return { text: "Khôi phục dữ liệu từ bản sao lưu.", tone: "gold" };
     case "save.imported":

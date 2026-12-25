@@ -10,6 +10,7 @@ import { meridianStats } from "./meridians.ts";
 import { activeDaoSeeds } from "./dao-seeds.ts";
 import { daoStats } from "./dao-tam.ts";
 import { gearElementBonus, setEffects } from "./gear-sets.ts";
+import { legendaryById } from "../data/wardrobe.ts";
 import { metaEffects, type OwnedMeta } from "./meta.ts";
 import {
   type EquippedTechnique,
@@ -111,6 +112,8 @@ export interface StatsInput {
   readonly daoSeeds?: readonly string[];
   /** Linh sủng mang theo (carriedPets). */
   readonly pets?: readonly RunPet[];
+  /** Vũ khí truyền thuyết đang đeo (activeLegendary). */
+  readonly legendary?: string | null;
 }
 
 /** Buff không phải đan cộng vào chỉ số nào. Buff đan tra trong đan phương. */
@@ -243,6 +246,7 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   const power = 1 + (character ? CHARACTER_TIERS[character.tier].power : 0) / 100;
   const own = character ? characterElement(character, data.activeSkills) : input.element;
   const sameElement = 1 + gearElementBonus(input.gear ?? [], own).atkPct / 100;
+  const legendary = input.legendary ? legendaryById(input.legendary) : undefined;
   // Nhân vào công chứ không cộng vào damagePct, để +10% luôn đúng là +10% dù đồ cộng bao nhiêu.
   const root =
     character && input.rootAffinity !== false
@@ -280,7 +284,13 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
       meta.revivePct > 0
         ? [...tech.secrets, { kind: "revive", hpPct: meta.revivePct }]
         : tech.secrets,
-    procs: [...tech.procs, ...sets.procs],
+    procs: [
+      ...tech.procs,
+      ...sets.procs,
+      ...(legendary
+        ? [{ ...legendary.proc, techniqueId: legendary.id, element: own ?? ("kim" as const) }]
+        : []),
+    ],
     skillBoosts: tech.skillBoosts,
     extraRerolls: meta.rerolls + dao.rerolls,
     extraBanishes: meta.banishes + dao.banishes,

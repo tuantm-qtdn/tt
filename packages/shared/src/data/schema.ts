@@ -744,6 +744,28 @@ export const ProcAct = z.discriminatedUnion("do", [
   z.object({ do: z.literal("haste"), pct: z.number().positive(), sec: z.number().positive() }),
   z.object({ do: z.literal("might"), pct: z.number().positive(), sec: z.number().positive() }),
   z.object({ do: z.literal("magnet") }),
+  /** Lao từ người tới `count` yêu thú ngẫu nhiên, trúng mọi con trên đường dài `length`. */
+  z.object({
+    do: z.literal("rush"),
+    count: z.number().int().min(1),
+    length: z.number().positive(),
+    radius: ProcRadius,
+    damage: z.number().positive(),
+  }),
+  /**
+   * Vùng nằm lại `sec` giây ở chỗ một yêu thú, mỗi nửa giây gây `damage`; `pull` là tốc độ hút yêu
+   * thú vào tâm, pixel mỗi giây.
+   */
+  z.object({
+    do: z.literal("pool"),
+    radius: ProcRadius,
+    damage: z.number().positive(),
+    sec: z.number().positive(),
+    slowPct: z.number().min(0).max(90).default(0),
+    pull: z.number().min(0).default(0),
+  }),
+  /** Đẩy yêu thú quanh người ra xa; boss không bị đẩy. */
+  z.object({ do: z.literal("shove"), radius: ProcRadius, distance: z.number().positive() }),
   /** Dịch chuyển theo hướng đang đi, bất tử trong chốc lát. */
   z.object({ do: z.literal("dash"), distance: z.number().positive() }),
 ]);

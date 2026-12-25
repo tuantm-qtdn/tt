@@ -30,6 +30,7 @@ import { ownedMeta } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
 import { playerRecords } from "./characters.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
+import { wardrobeOf } from "./wardrobe.ts";
 import { newSpiritRoot, spiritRootOf } from "./spirit-root.ts";
 
 /** Seed do server sinh cho mọi lệnh có ngẫu nhiên (mục 2.3). */
@@ -128,6 +129,7 @@ export async function loadState(db: Db): Promise<GameState> {
           fought: false,
           meridians: [],
           daoHeart: {},
+          wardrobe: {},
         })),
       ]
         .map((c) => ({
@@ -141,6 +143,7 @@ export async function loadState(db: Db): Promise<GameState> {
           spiritRoot: c.unlocked ? viewRoot(c, p) : null,
           meridians: openedMeridians(c.meridians),
           daoTam: doneDao(c.daoHeart),
+          wardrobe: wardrobeOf(c.wardrobe),
         }))
         .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99)),
       zones: zones.map((z) => ({
@@ -163,6 +166,7 @@ export async function loadState(db: Db): Promise<GameState> {
       pets,
       meta,
       records,
+      auras: p.auras,
       achievements,
       stacks: stackRows
         .map((x) => ({ code: x.code, quality: QualityIdSchema.parse(x.quality), qty: x.qty }))

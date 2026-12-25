@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { QualityIdSchema } from "./common.ts";
+import { ShardDrop } from "./wardrobe.ts";
 import { ElementId, Id, RunStat, SecretEffect, TechniqueProc } from "../data/schema.ts";
 import { ItemView } from "./items.ts";
 import { RunPet } from "./pets.ts";
@@ -227,6 +228,8 @@ export const RunOutcome = z.object({
     .default([]),
   /** Điểm thành thục mỗi công pháp đang lắp nhận được. */
   masteryGain: z.number().int().min(0).default(0),
+  /** Mảnh vũ khí truyền thuyết boss rơi. */
+  shards: ShardDrop.nullable().default(null),
   /** Leo tháp: tầng tính từ chân tháp và thưởng vượt tầng lần đầu (đã cộng trong rewards). */
   tower: z
     .object({

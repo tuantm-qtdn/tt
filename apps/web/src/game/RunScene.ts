@@ -1,9 +1,13 @@
 import {
+  auraById,
   FX_MANIFEST,
   fusionHint,
   GAME_DATA,
   type GameData,
+  type Look,
   maxLevelOf,
+  outfitOf,
+  PLAIN_LOOK,
   type ZoneMechanic,
 } from "@tt/shared";
 import * as Phaser from "phaser";
@@ -13,14 +17,8 @@ import { DIGIT_CELL, drawFog, drawVignette, FOG_HOLE, makeDigits } from "./art.t
 import { skillEffect } from "./skill-info.ts";
 import { skillOrigin } from "./skill-origin.ts";
 import type { HudSnapshot, LevelUpView, RunBridge } from "./bridge.ts";
-import {
-  DOLL_ACTIONS,
-  DOLL_FRAME,
-  type DollAction,
-  dollAnim,
-  dollFrames,
-  dollSheet,
-} from "./doll-anim.ts";
+import { DOLL_ACTIONS, DOLL_FRAME, type DollAction, dollAnim, dollFrames } from "./doll-anim.ts";
+import { lookSheet, phantomTexture } from "./outfit-art.ts";
 import { PET_FRAME, PET_LOOKS, PET_SHEET } from "./pet-anim.ts";
 import { PetView } from "./pet-view.ts";
 import { type Gait, gaitAt, gaitOf, type Motion } from "./gaits.ts";
@@ -63,6 +61,8 @@ export interface RunSceneOptions {
   zoneId: string;
   /** Chỉ nạp động tác của tu sĩ này. */
   characterId: string;
+  /** Ngoại trang đang mặc; chỉ đổi hình. Bỏ trống là hình gốc. */
+  look?: Look;
   /** Dựng World theo kích thước khung nhìn (trận mới) hoặc từ nhật ký (chơi tiếp). */
   prepare: (viewW: number, viewH: number) => { world: World; recorder: Recorder | null };
   /** Lưu nhật ký; chỉ có ở trận qua server. */
@@ -87,6 +87,10 @@ const HURT_SEC = 0.2;
 /** Mất máu liên tục (độc, dung nham) thì lâu lâu mới giật mình một lần. */
 const HURT_GAP_SEC = 0.8;
 const FALL_SEC = 0.4;
+/** Pháp tướng hiện lên rồi tan trong chừng này giây mỗi lần vũ khí truyền thuyết ra chiêu. */
+const PHANTOM_SEC = 1.4;
+/** Bán kính hào quang quanh tu sĩ. */
+const AURA_RADIUS = 26;
 /** Cuối trận thần thông nổ liên tục; giãn ra để tay không vung như giật. */
 const ATTACK_GAP_SEC = 0.45;
 /** Mỗi ô đất cạnh này có tối đa một đạo cụ nền. */
@@ -151,6 +155,17 @@ export class RunScene extends Phaser.Scene {
   private input2!: MoveInput;
   private player!: Phaser.GameObjects.Sprite;
   private playerFeel = { hp: 0, casts: 0, hurt: 0, nextHurt: 0, nextAttack: 0, fall: 0 };
+  private readonly look: Look;
+  /** Dải động tác của tu sĩ theo ngoại trang. */
+  private readonly doll: string;
+  /** Màu của vũ khí truyền thuyết và những hiệu ứng, thần thông đổi sang màu đó. */
+  private readonly legend: { tint: number; fx: ReadonlySet<string>; skills: ReadonlySet<string> };
+  private phantom: Phaser.GameObjects.Image | null = null;
+  private phantomLife = 0;
+  /** Vị trí vũ khí truyền thuyết trong danh sách công pháp tự phát và số lần đã phát. */
+  private legendSlot = -1;
+  private legendFired = 0;
+  private aura: Phaser.GameObjects.Sprite | null = null;
   private playerShadow!: Phaser.GameObjects.Ellipse;
   private ground!: Phaser.GameObjects.TileSprite;
   private ambience: Ambience | null = null;
@@ -253,6 +268,18 @@ export class RunScene extends Phaser.Scene {
     private readonly bridge: RunBridge,
   ) {
     super("run");
+    this.look = opts.look ?? PLAIN_LOOK;
+    this.doll = lookSheet(opts.characterId, this.look);
+    const weapon = this.look.weapon ? outfitOf(opts.characterId)?.weapon : undefined;
+    const own = GAME_DATA.characters.find((c) => c.id === opts.characterId)?.startSkill;
+    const start = GAME_DATA.activeSkills.find((s) => s.id === own);
+    this.legend = {
+      tint: weapon?.tint ?? 0xffffff,
+      fx: new Set(
+        weapon ? [weapon.proc.fx, start?.fx, start?.body].filter((k) => !!k).map(String) : [],
+      ),
+      skills: new Set(weapon && own ? [own] : []),
+    };
   }
 
   preload(): void {
@@ -261,8 +288,7 @@ export class RunScene extends Phaser.Scene {
       frameWidth: ALCHEMY_SHEET.cell,
       frameHeight: ALCHEMY_SHEET.cell,
     });
-    const doll = dollSheet(this.opts.characterId);
-    this.load.spritesheet(doll, assetUrl(`sprites/${doll}.png`), {
+    this.load.spritesheet(this.doll, assetUrl(`sprites/${this.doll}.png`), {
       frameWidth: DOLL_FRAME.w,
       frameHeight: DOLL_FRAME.h,
     });
@@ -270,6 +296,10 @@ export class RunScene extends Phaser.Scene {
       frameWidth: PET_FRAME.w,
       frameHeight: PET_FRAME.h,
     });
+    if (this.look.phantom) {
+      const key = phantomTexture(this.look.phantom);
+      this.load.image(key, assetUrl(`sprites/${key}.png`));
+    }
     const ground = groundTexture(this.opts.zoneId);
     this.load.image(ground, assetUrl(`sprites/${ground}.png`));
     const kind = GAME_DATA.zones.find((z) => z.id === this.opts.zoneId)?.mechanic?.kind;
@@ -446,6 +476,7 @@ export class RunScene extends Phaser.Scene {
     this.fortune = this.add.image(0, 0, ATLAS, "fortune-cave").setVisible(false).setDepth(6);
     this.playerShadow = this.add.ellipse(0, 0, 24, 9, 0x000000, 0.45).setDepth(8);
     this.createDoll(this.opts.characterId);
+    this.createOutfit();
     this.playerFeel.hp = w.hp;
     this.playerFeel.casts = w.arsenal.casts;
     cam.startFollow(this.player, true);
@@ -755,7 +786,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private createDoll(id: string): void {
-    const sheet = dollSheet(id);
+    const sheet = this.doll;
     for (const action of DOLL_ACTIONS) {
       const key = `${sheet}-${action}`;
       if (this.anims.exists(key)) continue;
@@ -772,8 +803,56 @@ export class RunScene extends Phaser.Scene {
     this.playDoll("idle");
   }
 
+  private createOutfit(): void {
+    const { phantom, aura } = this.look;
+    if (phantom) {
+      this.phantom = this.add
+        .image(0, 0, phantomTexture(phantom))
+        .setOrigin(0.5, 1)
+        .setDepth(7)
+        .setVisible(false);
+      const weapon = outfitOf(this.opts.characterId)?.weapon.id;
+      const procs = this.world.baseStats.procs ?? [];
+      this.legendSlot = procs.findIndex((p) => p.techniqueId === weapon);
+      this.legendFired = this.world.procs.fired[this.legendSlot] ?? 0;
+    }
+    const def = aura ? auraById(aura) : undefined;
+    if (def) {
+      this.needFx([def.fx]);
+      this.aura = this.add
+        .sprite(0, 0, ATLAS, "gem")
+        .setDepth(def.behind ? 19 : 21)
+        .setVisible(false);
+    }
+  }
+
+  private syncOutfit(dt: number): void {
+    const w = this.world;
+    const ph = this.phantom;
+    if (ph) {
+      const fired = w.procs.fired[this.legendSlot] ?? 0;
+      if (fired !== this.legendFired) this.phantomLife = PHANTOM_SEC;
+      this.legendFired = fired;
+      this.phantomLife = Math.max(0, this.phantomLife - dt);
+      const k = this.phantomLife / PHANTOM_SEC;
+      ph.setVisible(k > 0 && !w.dead)
+        .setPosition(w.px, w.py + 6 - (1 - k) * 6)
+        .setAlpha(Math.min(0.85, k * 1.6));
+    }
+    const def = this.look.aura ? auraById(this.look.aura) : undefined;
+    const au = this.aura;
+    if (!au || !def || !this.anims.exists(def.fx)) return;
+    if (!au.visible) {
+      this.startFx(au, def.fx, AURA_RADIUS);
+      au.play({ key: def.fx, repeat: -1 }).setAlpha(0.8);
+    }
+    // Vòng dưới chân đặt ở gót, hiệu ứng bay quanh người đặt ngang thân.
+    const feet = this.fxOrigin.has(def.fx);
+    au.setPosition(w.px, w.py + (feet ? 14 : 0)).setVisible(!w.dead);
+  }
+
   private playDoll(action: DollAction): void {
-    this.player.play(`${dollSheet(this.opts.characterId)}-${action}`, true);
+    this.player.play(`${this.doll}-${action}`, true);
   }
 
   /** Chọn động tác: ngã, trúng đòn, ra chiêu, rồi mới tới đi và đứng. */
@@ -917,6 +996,8 @@ export class RunScene extends Phaser.Scene {
   private startFx(s: Phaser.GameObjects.Sprite, key: string, radius: number, angle?: number): void {
     const [ox, oy] = this.fxOrigin.get(key) ?? [0.5, 0.5];
     s.play(key).setOrigin(ox, oy).setFlipY(false).setRotation(0);
+    if (this.legend.fx.has(key)) s.setTint(this.legend.tint);
+    else if (s.isTinted) s.clearTint();
     const reach = this.fxInfo.get(key)?.reach;
     s.setScale(reach ? Math.min(3, Math.max(0.25, radius / reach)) : fitScale(s, radius));
     if (angle !== undefined && FX.get(key)?.directional) aim(s, angle, oy);
@@ -1195,6 +1276,7 @@ export class RunScene extends Phaser.Scene {
           ELEMENT_TINT[skill.element],
           null,
         ));
+        if (this.legend.skills.has(skill.id)) v.dye(this.legend.tint);
         v.update(dt, { x, y, cd: ars.scd[k] ?? 0, target: at(ars.starget[k] ?? -1) });
       }
       s.setVisible(body !== null);
@@ -1248,6 +1330,7 @@ export class RunScene extends Phaser.Scene {
     const w = this.world;
     const ars = w.arsenal;
     this.syncPlayer(dt);
+    this.syncOutfit(dt);
     this.syncCorpses(dt);
     const cam = this.cameras.main;
     this.ground.setTilePosition(cam.scrollX, cam.scrollY);
@@ -1352,6 +1435,8 @@ export class RunScene extends Phaser.Scene {
         else s.setTexture(ATLAS, tex).setOrigin(0.5).setScale(1).setFlipY(false);
         this.projTex[p] = tex;
       }
+      if (this.legend.skills.has(skill.id)) s.setTint(this.legend.tint);
+      else if (s.isTinted) s.clearTint();
       if (body) s.setFrame(body, false, false);
       const lift = ars.pmode[p] === Mode.Arc ? (ars.plift[p] ?? 0) : 0;
       s.setPosition(ars.px[p] ?? 0, (ars.py[p] ?? 0) - lift);

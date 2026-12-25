@@ -5,6 +5,7 @@ import {
   GEAR_STAT_INFO,
   HERBS,
   RECIPES,
+  OUTFITS,
   PET_EGG,
   PETS,
 } from "@tt/shared";
@@ -110,6 +111,15 @@ export const SMALL_SHEET: IconSheet = {
   ],
 };
 
+/** Pháp y và vũ khí truyền thuyết, theo mã trong OUTFITS. */
+export const OUTFIT_SHEET: IconSheet = {
+  file: "outfits.png",
+  dir: "tu-ve/ngoai-trang/icon",
+  cell: 32,
+  columns: 5,
+  keys: OUTFITS.flatMap((o) => [o.robe.id, o.weapon.id]),
+};
+
 export const ICON_SHEETS: readonly IconSheet[] = [
   ITEM_SHEET,
   SKILL_SHEET,
@@ -119,6 +129,7 @@ export const ICON_SHEETS: readonly IconSheet[] = [
   ALCHEMY_SHEET,
   PET_SHEET,
   SMALL_SHEET,
+  OUTFIT_SHEET,
 ];
 
 /** Vị trí (pixel gốc) của ô thứ i. */

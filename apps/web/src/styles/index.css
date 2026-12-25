@@ -340,3 +340,29 @@ canvas {
     animation: none;
   }
 }
+
+/* Pháp tướng sau lưng tu sĩ ở màn Ngoại trang: thở nhẹ, bừng lên khi ra chiêu. */
+.phap-tuong {
+  opacity: 0.82;
+  animation: phap-tuong 3.2s steps(8) infinite;
+}
+.phap-tuong.bung {
+  animation: phap-tuong-bung 0.9s steps(9);
+}
+@keyframes phap-tuong {
+  50% {
+    opacity: 0.64;
+  }
+}
+@keyframes phap-tuong-bung {
+  30% {
+    opacity: 1;
+    filter: brightness(1.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phap-tuong,
+  .phap-tuong.bung {
+    animation: none;
+  }
+}

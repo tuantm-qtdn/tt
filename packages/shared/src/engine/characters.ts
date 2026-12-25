@@ -1,5 +1,6 @@
 import { REALMS } from "../data/realms.ts";
 import { ZONES } from "../data/zones.ts";
+import { EMPTY_WARDROBE } from "../contracts/wardrobe.ts";
 import type { GameState } from "../contracts/player.ts";
 import { ACTIVE_SKILLS } from "../data/skills.ts";
 import type { ActiveSkill, Character, ElementId } from "../data/schema.ts";
@@ -20,6 +21,7 @@ export const characterRow = (player: Pick<Player, "characters">, id: string): Ch
     spiritRoot: null,
     meridians: [],
     daoTam: [],
+    wardrobe: EMPTY_WARDROBE,
   };
 
 /** Cảnh giới cao nhất trong các tu sĩ đã mở, dùng cho thứ chung như học công pháp, mở tu sĩ mới. */

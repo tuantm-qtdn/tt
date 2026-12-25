@@ -1,4 +1,9 @@
 import {
+  characterRow,
+  EMPTY_WARDROBE,
+  type Look,
+  lookOf,
+  outfitOf,
   type ActiveRun,
   computeStats,
   GAME_DATA,
@@ -13,7 +18,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client.ts";
-import { useGame } from "../api/game.tsx";
+import { useGame, usePlayer } from "../api/game.tsx";
 import { savedTempo, saveTempo } from "../app/tempo-choice.ts";
 import { audio } from "../audio/audio.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
@@ -45,6 +50,19 @@ const fmtTime = (sec: number) => {
 /** Chơi thử (không lưu) vào thẳng giới đầu bằng tu sĩ đầu. */
 const PRACTICE_ZONE = "thanh-van-son";
 const PRACTICE_CHARACTER = "kiem-tu";
+/** Chơi thử tu sĩ khác bằng &tusi=<mã tu sĩ>. */
+const practiceCharacter = (): string =>
+  GAME_DATA.characters.find((c) => c.id === query().get("tusi"))?.id ?? PRACTICE_CHARACTER;
+/** &bo là mặc đủ bộ ngoại trang của tu sĩ, &hao=<mã hào quang> là bật hào quang. */
+const practiceLook = (id: string): Look => {
+  const set = query().has("bo") ? outfitOf(id) : undefined;
+  return lookOf(id, {
+    ...EMPTY_WARDROBE,
+    robe: set?.robe.id ?? null,
+    weapon: set?.weapon.id ?? null,
+    aura: query().get("hao"),
+  });
+};
 /** Chơi thử giới khác bằng ?practice&gioi=<mã giới>. */
 const practiceZone = (): string =>
   GAME_DATA.zones.find((z) => z.id === query().get("gioi"))?.id ?? PRACTICE_ZONE;
@@ -66,8 +84,12 @@ const practiceStats = () => {
     quality: "linh" as const,
     level: 1,
   }));
-  if (startSkills.length + techniques.length + pets.length === 0) return {};
-  const stats = computeStats({ realmLevel: 0, buffs: [], techniques, pets }, GAME_DATA);
+  const legendary = query().has("bo") ? (outfitOf(practiceCharacter())?.weapon.id ?? null) : null;
+  if (startSkills.length + techniques.length + pets.length === 0 && !legendary) return {};
+  const stats = computeStats(
+    { realmLevel: 0, buffs: [], techniques, pets, legendary, characterId: practiceCharacter() },
+    GAME_DATA,
+  );
   return { stats: { ...stats, startSkills: [...stats.startSkills, ...startSkills] } };
 };
 const DT = GAME_DATA.runRules.fixedStep;
@@ -123,11 +145,12 @@ const FALL_MS = 900;
 
 function RunScreen({ run }: { run: ActiveRun | null }) {
   const { refresh } = useGame();
+  const player = usePlayer();
   const navigate = useNavigate();
   // Bảng thử nghiệm chỉ có khi chơi thử, vì lệnh dev làm trận không chạy lại được từ nhật ký.
   const showDev = !run && (import.meta.env.DEV || query().has("dev"));
   const zoneId = run?.zoneId ?? practiceZone();
-  const characterId = run?.characterId ?? PRACTICE_CHARACTER;
+  const characterId = run?.characterId ?? practiceCharacter();
   const zone = GAME_DATA.zones.find((z) => z.id === zoneId);
   const bossId = zone?.boss.id;
   const bossName = GAME_DATA.monsters.find((m) => m.id === bossId)?.name ?? "Boss";
@@ -215,6 +238,9 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         const opts: RunSceneOptions = {
           zoneId,
           characterId,
+          look: run
+            ? lookOf(characterId, characterRow(player ?? { characters: [] }, characterId).wardrobe)
+            : practiceLook(characterId),
           prepare: (viewW, viewH) => {
             if (resume) return { world: replay(resume, DT), recorder: new Recorder(resume) };
             const start = {

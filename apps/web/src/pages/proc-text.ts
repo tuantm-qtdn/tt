@@ -31,6 +31,18 @@ function actText(a: ProcAct): string {
       const where = a.do === "blast" ? "quanh người" : `giáng xuống ${a.count} chỗ`;
       return `${where} ${parts.join(", ")}`;
     }
+    case "rush":
+      return `lao ${a.count} đường xuyên bầy, gây ${num(a.damage * 100)}% công`;
+    case "pool":
+      return [
+        `tạo một vùng ${num(a.sec)} giây, mỗi giây gây ${num(a.damage * 200)}% công`,
+        a.slowPct > 0 ? `làm chậm ${a.slowPct}%` : "",
+        a.pull > 0 ? "hút yêu thú vào giữa" : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+    case "shove":
+      return "đẩy lùi yêu thú quanh người";
     case "heal":
       return `hồi ${num(a.pct)}% sinh lực`;
     case "shield":

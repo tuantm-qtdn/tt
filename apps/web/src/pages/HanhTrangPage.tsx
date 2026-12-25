@@ -1,4 +1,6 @@
 import {
+  characterRow,
+  lookOf,
   AFFIXES,
   characterSheet,
   ENHANCE_MAIN_PER_LEVEL,
@@ -27,6 +29,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { bestGear } from "../api/best-gear.ts";
 import { api } from "../api/client.ts";
+import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
 import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
@@ -122,6 +125,7 @@ export function HanhTrangPage() {
   );
 
   if (!player) return null;
+  const look = lookOf(characterId, characterRow(player, characterId).wardrobe);
   const tier = (i: ItemView) => quality(i.quality)?.tier ?? 0;
   const power = (i: ItemView) => powers?.of.get(i.id) ?? 0;
   const bag = (items ?? [])
@@ -220,7 +224,10 @@ export function HanhTrangPage() {
                 Đang mặc {worn.length}/{GEAR_SLOTS.length}
               </p>
             </div>
-            <CharacterIcon character={characterId} zoom={3} />
+            {/* Vũ khí truyền thuyết cao hơn đầu nên vẽ nhỏ lại, chừa chỗ cho hai dòng chữ ở trên. */}
+            <span className={look.weapon ? "mb-1 mt-7 leading-none" : "contents"}>
+              <WornCharacter character={characterId} look={look} zoom={look.weapon ? 2 : 3} />
+            </span>
             <GearSetButton worn={worn} onClick={() => setSetsOpen(true)} />
             <div className="flex w-full flex-col gap-1.5">
               <p className="m-0 text-lg leading-none text-gold">

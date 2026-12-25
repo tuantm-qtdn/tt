@@ -49,6 +49,12 @@ export class PetView {
     this.body = image(18);
   }
 
+  /** Nhuộm màu thân, dùng cho linh thú của tu sĩ đeo vũ khí truyền thuyết. */
+  dye(tint: number): this {
+    this.body.setTint(tint);
+    return this;
+  }
+
   update(dt: number, p: PetInput): void {
     const m = this.motion;
     const from = { x: m.x, y: m.y };

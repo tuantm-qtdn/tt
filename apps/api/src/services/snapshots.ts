@@ -226,7 +226,8 @@ async function overwrite(tx: Tx, playerId: string, saved: SaveData): Promise<voi
     );
   // Dòng players: cập nhật các cột có trong bản save (bản cũ thiếu cột mới thì giữ nguyên).
   // Bản save trước khi có Đạo chủng: coi như chưa chọn, để người chơi chọn theo cảnh giới của bản đó.
-  const pRow = { dao_seeds: [], ...save.tables.players[0] };
+  // Bản save trước khi có hào quang cũng vậy: linh thạch đã trả quay về thì hào quang mua bằng nó mất theo.
+  const pRow = { dao_seeds: [], auras: [], ...save.tables.players[0] };
   const pCols = (await columnsOf(tx, "players")).filter(
     (c) => c !== "id" && c !== OWNER_COLUMN && c in pRow,
   );

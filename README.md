@@ -35,7 +35,7 @@ Giao diện:
 pnpm dev:web      # http://localhost:5173, xem UI kit ở /dev/ui
 ```
 
-Web gọi API qua proxy `/api` của Vite, nên cần chạy cả `pnpm dev:api`. Mở `/run?practice` để chơi thử một trận không cần đăng nhập, không lưu gì; thêm `&gioi=<mã giới>` để thử giới khác.
+Web gọi API qua proxy `/api` của Vite, nên cần chạy cả `pnpm dev:api`. Mở `/run?practice` để chơi thử một trận không cần đăng nhập, không lưu gì; thêm `&gioi=<mã giới>` để thử giới khác, `&tusi=<mã tu sĩ>&bo` để mặc đủ ngoại trang của một tu sĩ, `&hao=<mã hào quang>` để bật hào quang.
 
 Hiệu ứng pixel (pixelfx, MIT, ghim theo commit):
 

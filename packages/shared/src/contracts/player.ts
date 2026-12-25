@@ -6,6 +6,7 @@ import { CurrencyCode } from "./common.ts";
 import { ActiveRun, BuffView, StackView } from "./runs.ts";
 import { PetView } from "./pets.ts";
 import { TechniqueView } from "./techniques.ts";
+import { EMPTY_WARDROBE, Wardrobe } from "./wardrobe.ts";
 
 export const LoginRequest = z.object({ password: z.string().min(1).max(200) });
 export type LoginRequest = z.infer<typeof LoginRequest>;
@@ -58,6 +59,8 @@ export const GameState = z.object({
           meridians: z.array(Id).default([]),
           /** Thử thách Đạo tâm đã hoàn thành. */
           daoTam: z.array(Id).default([]),
+          /** Ngoại trang: đang mặc, đã nhận, mảnh vũ khí truyền thuyết. */
+          wardrobe: Wardrobe.default(EMPTY_WARDROBE),
         }),
       ),
       zones: z.array(
@@ -99,6 +102,8 @@ export const GameState = z.object({
           }),
         )
         .default([]),
+      /** Hào quang đã nhận, dùng chung cho mọi tu sĩ. */
+      auras: z.array(Id).default([]),
       /** Tiến độ và số bậc đã nhận của mọi thành tựu, theo thứ tự ACHIEVEMENTS. */
       achievements: z.array(AchievementView).default([]),
     })

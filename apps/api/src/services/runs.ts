@@ -63,6 +63,7 @@ import { equippedTechniques, trainTechniques } from "./techniques.ts";
 import { ownedMeta } from "./meta.ts";
 import { listPets } from "./pets.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
+import { dropShards, legendaryOf } from "./wardrobe.ts";
 
 const catalog = makeCatalog(GAME_DATA);
 
@@ -250,6 +251,7 @@ export async function startRun(
         meridians: { characterId: req.characterId, opened: openedMeridians(ch.meridians) },
         daoTam: { characterId: req.characterId, done: doneDao(ch.daoHeart) },
         spiritRoot: spiritRootOf(ch, p).elements,
+        legendary: legendaryOf(ch.wardrobe),
       },
       GAME_DATA,
     );
@@ -481,6 +483,7 @@ export async function endRun(
             newZone,
           )
         : null;
+    const shards = result?.bossKilled ? dropShards(chRow, run.mode, baseZone.tier) : null;
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
     // Đan đột phá giờ luyện ở Luyện đan; trận cho bí tịch và thảo dược.
     const drops = [
@@ -513,6 +516,7 @@ export async function endRun(
       firstClear,
       furnace: newZone ? (furnaceOfZone(run.zoneId)?.id ?? null) : null,
       recipe,
+      shards: shards?.drop ?? null,
       daoTam: completed.map((c) => ({ id: c.id, name: c.name, insight: c.reward.insight })),
       tower,
     };
@@ -529,6 +533,7 @@ export async function endRun(
     await updateCharacter(tx, p.id, run.characterId, {
       realmLevel: gain.realmLevel,
       cultivationExp: String(gain.cultivationExp),
+      ...(shards ? { wardrobe: shards.wardrobe } : {}),
     });
     await tx
       .update(players)

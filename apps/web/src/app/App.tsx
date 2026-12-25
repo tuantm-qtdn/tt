@@ -9,6 +9,7 @@ import { LuyenDanPage } from "../pages/LuyenDanPage.tsx";
 import { LinhMachPage } from "../pages/LinhMachPage.tsx";
 import { LinhSungPage } from "../pages/LinhSungPage.tsx";
 import { KinhMachPage } from "../pages/KinhMachPage.tsx";
+import { NgoaiTrangPage } from "../pages/NgoaiTrangPage.tsx";
 import { KyLucPage } from "../pages/KyLucPage.tsx";
 import { XepHangPage } from "../pages/XepHangPage.tsx";
 import { BaoCacPage } from "../pages/BaoCacPage.tsx";
@@ -50,6 +51,7 @@ export function App() {
             <Route path="them/nhat-ky" element={<NhatKyPage />} />
             <Route path="them/cai-dat" element={<CaiDatPage />} />
             <Route path="tu-si/:id/kinh-mach" element={<KinhMachPage />} />
+            <Route path="tu-si/:id/ngoai-trang" element={<NgoaiTrangPage />} />
             <Route path="dev/ui" element={<DevUiPage />} />
             <Route path="dev/fx" element={<DevFxPage />} />
             <Route path="dev/sprites" element={<DevSpritesPage />} />
