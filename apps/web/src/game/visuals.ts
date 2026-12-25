@@ -1,4 +1,4 @@
-import type { ActiveSkill, ElementId } from "@tt/shared";
+import { type ActiveSkill, combatElement, type CombatElement, type ElementId } from "@tt/shared";
 
 /**
  * Hình đạn cho từng thần thông. Mặc định suy ra từ kiểu đòn và hệ, nên thêm thần thông mới
@@ -29,10 +29,14 @@ export function projectileTexture(skill: ActiveSkill): string {
 export const summonTexture = (skill: ActiveSkill): string =>
   skill.id === "cuu-vi-thien-ho" ? "cuu-vi-ho" : "linh-ho";
 
-export const ELEMENT_TINT: Readonly<Record<ElementId, number>> = {
+export const ELEMENT_TINT: Readonly<Record<CombatElement, number>> = {
   kim: 0xf3d98b,
   moc: 0x7cc048,
   thuy: 0x58b4ec,
   hoa: 0xf2701f,
   tho: 0xb88a52,
+  quang: 0xffe9a3,
+  am: 0xa05ae0,
+  "hon-don": 0xe07ad6,
 };
+export const skillTint = (skill: ActiveSkill): number => ELEMENT_TINT[combatElement(skill)];

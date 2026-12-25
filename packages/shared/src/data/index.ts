@@ -209,7 +209,8 @@ export function checkGameData(data: GameData): string[] {
       const sk = skills.get(t.skill);
       if (!sk) errors.push(`${t.id}: không có thần thông "${t.skill}"`);
       else if (!sk.technique) errors.push(`${t.id}: "${t.skill}" phải có technique = true`);
-      else if (sk.element !== t.element) errors.push(`${t.id}: "${t.skill}" khác hệ công pháp`);
+      else if (sk.element !== t.element || sk.aspect !== t.aspect)
+        errors.push(`${t.id}: "${t.skill}" khác hệ công pháp`);
       techniqueSkills.add(t.skill);
     }
     if (t.secret?.kind === "passive" && !passives.has(t.secret.passive))

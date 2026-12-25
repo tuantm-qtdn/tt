@@ -1,7 +1,11 @@
 import {
   AFFINITY,
+  ASPECT_CLASHES,
+  characterCombatElement,
   characterElement,
+  type CombatElement,
   ELEMENT_COUNTERS,
+  elementInfo,
   type ElementId,
   elementMatchup,
   ELEMENTS,
@@ -11,8 +15,8 @@ import {
 import { SmallIcon } from "./SheetIcon.tsx";
 
 /** Tên hệ kèm hình và màu, dùng ở mọi chỗ nhắc tới ngũ hành. */
-export function ElementTag({ id }: { id: ElementId }) {
-  const el = ELEMENTS.find((e) => e.id === id);
+export function ElementTag({ id }: { id: CombatElement }) {
+  const el = elementInfo(id);
   return (
     <span className="whitespace-nowrap" style={{ color: el?.color }}>
       <SmallIcon icon={`he-${id}`} /> {el?.name}
@@ -20,13 +24,20 @@ export function ElementTag({ id }: { id: ElementId }) {
   );
 }
 
-/** Hệ khắc được hệ này. */
-export const counterOf = (id: ElementId): ElementId =>
-  ELEMENTS.find((e) => ELEMENT_COUNTERS[e.id] === id)?.id ?? id;
+/** Hệ khắc được hệ này; Hỗn Độn thì không có. */
+export const counterOf = (id: CombatElement): CombatElement | null =>
+  ASPECT_CLASHES[id] ?? ELEMENTS.find((e) => ELEMENT_COUNTERS[e.id] === id)?.id ?? null;
 
+/** Hệ gốc của tu sĩ, dùng cho linh căn và đồ có hệ. */
 export const elementOf = (characterId: string): ElementId | null => {
   const c = GAME_DATA.characters.find((x) => x.id === characterId);
   return c ? characterElement(c) : null;
+};
+
+/** Hệ của tu sĩ khi xét khắc chế. */
+export const combatElementOf = (characterId: string): CombatElement | null => {
+  const c = GAME_DATA.characters.find((x) => x.id === characterId);
+  return c ? characterCombatElement(c) : null;
 };
 
 const pct = (mult: number) => {
@@ -40,13 +51,24 @@ export const affinityText = (m: Exclude<Matchup, "neutral">): string =>
 
 export const MATCHUP_CLASS = {
   counters: "text-jade",
+  clash: "text-gold",
   neutral: "text-muted",
   countered: "text-[#ff8f85]",
 } as const;
 
-/** Hệ của giới trong một dòng, kèm ▲ khi tu sĩ khắc giới này hoặc ▼ khi bị khắc. */
-export function Matchup({ element, characterId }: { element: ElementId; characterId: string }) {
-  const own = elementOf(characterId);
+/** Dấu cạnh tên khi hệ tu sĩ có liên quan tới hệ của giới. */
+export const MATCHUP_MARK = { counters: "▲", clash: "◆", countered: "▼" } as const;
+
+const SHORT = { counters: "bạn khắc", clash: "khắc lẫn nhau", countered: "bạn bị khắc" } as const;
+const LONG = {
+  counters: "khắc hệ này",
+  clash: "và hệ này khắc lẫn nhau",
+  countered: "bị khắc",
+} as const;
+
+/** Hệ của giới trong một dòng, kèm ▲ khi tu sĩ khắc giới này, ▼ khi bị khắc, ◆ khi khắc lẫn nhau. */
+export function Matchup({ element, characterId }: { element: CombatElement; characterId: string }) {
+  const own = combatElementOf(characterId);
   const m = own ? elementMatchup(own, element) : "neutral";
   return (
     <>
@@ -54,7 +76,7 @@ export function Matchup({ element, characterId }: { element: ElementId; characte
       {m === "neutral" ? null : (
         <span className={`whitespace-nowrap ${MATCHUP_CLASS[m]}`}>
           {" "}
-          · {m === "counters" ? "▲ bạn khắc" : "▼ bạn bị khắc"}
+          · {MATCHUP_MARK[m]} {SHORT[m]}
         </span>
       )}
     </>
@@ -66,13 +88,13 @@ export function ZoneAffinity({
   element,
   characterId,
 }: {
-  element: ElementId;
+  element: CombatElement;
   characterId: string;
 }) {
   const c = GAME_DATA.characters.find((x) => x.id === characterId);
   const best = counterOf(element);
-  const fit = GAME_DATA.characters.filter((x) => characterElement(x) === best);
-  const m = c ? elementMatchup(characterElement(c), element) : "neutral";
+  const fit = GAME_DATA.characters.filter((x) => characterCombatElement(x) === best);
+  const m = c ? elementMatchup(characterCombatElement(c), element) : "neutral";
   return (
     <div className="flex flex-col gap-0.5">
       <p className="m-0">
@@ -82,13 +104,17 @@ export function ZoneAffinity({
         <p className={`m-0 ${MATCHUP_CLASS[m]}`}>
           {m === "neutral"
             ? `${c.name} không khắc cũng không bị khắc`
-            : `${c.name} ${m === "counters" ? "khắc hệ này" : "bị khắc"}: ${affinityText(m)}`}
+            : `${c.name} ${LONG[m]}: ${affinityText(m)}`}
         </p>
       ) : null}
-      <p className="m-0">
-        <span className="text-muted">Khắc giới này: thần thông</span> <ElementTag id={best} />
-        <span className="text-muted">, tu sĩ</span> {fit.map((x) => x.name).join(", ")}
-      </p>
+      {best ? (
+        <p className="m-0">
+          <span className="text-muted">Khắc giới này: thần thông</span> <ElementTag id={best} />
+          <span className="text-muted">, tu sĩ</span> {fit.map((x) => x.name).join(", ")}
+        </p>
+      ) : (
+        <p className="m-0 text-muted">Không hệ nào khắc được giới này, cũng không ai bị khắc</p>
+      )}
     </div>
   );
 }

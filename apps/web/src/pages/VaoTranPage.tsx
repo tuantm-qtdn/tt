@@ -9,6 +9,7 @@ import {
   type RunMode,
   ZONE_LADDER,
   setOfZone,
+  combatElement,
 } from "@tt/shared";
 import { type ReactNode, useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
@@ -108,7 +109,7 @@ export function VaoTranPage() {
   const stages = zones.map((z) => ({
     zoneId: z.id,
     boss: z.boss.id,
-    element: z.element,
+    element: combatElement(z),
     name: z.name,
     done: cleared(z.id),
     locked: lockOf(z),
@@ -189,7 +190,7 @@ export function VaoTranPage() {
                 <span className="text-muted">Boss </span>
                 {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
               </p>
-              <ZoneAffinity element={zone.element} characterId={characterId} />
+              <ZoneAffinity element={combatElement(zone)} characterId={characterId} />
               <p className="m-0">
                 Rơi trang bị bộ {setOfZone(zone.id, GAME_DATA)?.name}
                 {zone.element ? (
@@ -202,7 +203,7 @@ export function VaoTranPage() {
             </>
           }
         >
-          <Matchup element={zone.element} characterId={characterId} /> ·{" "}
+          <Matchup element={combatElement(zone)} characterId={characterId} /> ·{" "}
           {mode === "vo-tan" ? "không giới hạn giờ" : `${minutes} phút`}
         </StagePicker>
       ) : null}
@@ -273,7 +274,7 @@ export function VaoTranPage() {
         player={player}
         open={panel === "tu-si"}
         onClose={() => setPanel(null)}
-        against={target?.element}
+        against={target ? combatElement(target) : undefined}
       />
       <Modal open={panel === "luc-chien"} title="Lực chiến từ đâu" onClose={() => setPanel(null)}>
         {panel === "luc-chien" && summary ? (
@@ -307,7 +308,7 @@ function DailyCard({ daily, about }: { daily: DailyView | null; about: ReactNode
       >
         <span className="flex flex-col gap-1.5">
           <span>
-            {ch?.name} · <Matchup element={zone.element} characterId={daily.characterId} />
+            {ch?.name} · <Matchup element={combatElement(zone)} characterId={daily.characterId} />
           </span>
           <span className="text-gold">
             {rulesText(daily.completed ? { ...daily.rules, rewardMult: 1 } : daily.rules).join(
@@ -320,7 +321,7 @@ function DailyCard({ daily, about }: { daily: DailyView | null; about: ReactNode
       <Modal open={open} title="Thử thách ngày" onClose={() => setOpen(false)}>
         <div className="flex flex-col gap-2 text-lg leading-tight">
           {about}
-          <ZoneAffinity element={zone.element} characterId={daily.characterId} />
+          <ZoneAffinity element={combatElement(zone)} characterId={daily.characterId} />
           {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
           {daily.completed ? (
             <p className="m-0 text-jade">

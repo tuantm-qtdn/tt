@@ -173,6 +173,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     desc: "Hào quang vàng quanh người, đốt và đẩy lùi yêu thú.",
     kind: "aura",
     element: "kim",
+    aspect: "quang",
     fx: "divine-shield",
     base: { damage: 0.3, cooldown: 0.5, amount: 1, area: 72, speed: 0, duration: 0, pierce: 99 },
     upgrades: [
@@ -192,6 +193,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     desc: "Vuốt máu chém vào yêu thú gần nhất ở tầm gần.",
     kind: "explosion",
     element: "thuy",
+    aspect: "am",
     fx: "claw-swipe",
     base: { damage: 2.0, cooldown: 1.4, amount: 1, area: 36, speed: 0, duration: 0, pierce: 99 },
     upgrades: [

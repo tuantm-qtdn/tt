@@ -1,4 +1,4 @@
-import { type Boss, BOSS_MOVES, type BossMoveId, type Rng } from "@tt/shared";
+import { type Boss, BOSS_MOVES, type BossMoveId, combatElement, type Rng } from "@tt/shared";
 import type { World } from "./world.ts";
 
 export const SHAPE_CAPACITY = 72;
@@ -909,7 +909,7 @@ export class BossMoves {
       const flying = s.vx !== 0 || s.vy !== 0;
       if (flying) s.spent = s.spin === 0;
       if (s.slow > 0) this.slowLeft = s.slow;
-      w.hurtPlayer(s.touch, false, w.zone.element);
+      w.hurtPlayer(s.touch, false, combatElement(w.zone));
     }
   }
 
@@ -940,7 +940,7 @@ export class BossMoves {
       this.rooted = 0.8;
     }
     if (this.depth(s, w.px, w.py) > 0) {
-      if (s.burst > 0) w.hurtPlayer(s.burst, true, w.zone.element);
+      if (s.burst > 0) w.hurtPlayer(s.burst, true, combatElement(w.zone));
       if (s.slow > 0 && s.burst > 0) this.slowLeft = s.slow;
       if (s.push > 0) {
         const d = Math.hypot(w.px - s.x, w.py - s.y) || 1;

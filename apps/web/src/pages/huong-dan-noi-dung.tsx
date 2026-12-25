@@ -2,7 +2,6 @@ import {
   CLEANSE_PILL,
   stackName,
   CHARACTER_TIERS,
-  characterElement,
   ALCHEMY_RULES,
   BOSS_MOVES,
   FORTUNE_RULES,
@@ -41,6 +40,9 @@ import {
   GEAR_ELEMENT,
   SET_FOUR,
   SET_TWO,
+  ASPECTS,
+  characterCombatElement,
+  combatElement,
 } from "@tt/shared";
 import { setSteps, setZones } from "./gear-set-text.ts";
 import type { ReactNode } from "react";
@@ -215,19 +217,43 @@ function NguHanh() {
         ))}
       </ul>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {ELEMENTS.map((e) => (
+        {ELEMENTS.filter((e) =>
+          GAME_DATA.characters.some((c) => characterCombatElement(c) === e.id),
+        ).map((e) => (
           <li key={e.id}>
             <ElementTag id={e.id} />:{" "}
             {GAME_DATA.characters
-              .filter((c) => characterElement(c) === e.id)
+              .filter((c) => characterCombatElement(c) === e.id)
               .map((c) => c.name)
               .join(", ")}
           </li>
         ))}
       </ul>
       <P>
-        Màn Vào trận ghi hệ của từng giới và đánh dấu ▲ tu sĩ hợp, ▼ tu sĩ bị khắc. Bị khắc vẫn qua
-        được: lấy thần thông, công pháp và linh sủng hệ khắc giới đó để bù.
+        <B>Ngoài ngũ hành:</B> <ElementTag id="quang" /> và <ElementTag id="am" /> khắc lẫn nhau:{" "}
+        {affinityText("clash")}. <ElementTag id="hon-don" /> không khắc ai và không ai khắc được. Ba
+        hệ này không liên quan tới năm hệ trên.
+      </P>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {ASPECTS.filter((a) => a.id !== "hon-don").map((a) => (
+          <li key={a.id}>
+            <ElementTag id={a.id} />:{" "}
+            {[
+              ...GAME_DATA.characters.filter((c) => characterCombatElement(c) === a.id),
+              ...GAME_DATA.techniques.filter((t) => t.aspect === a.id),
+            ]
+              .map((x) => x.name)
+              .join(", ")}
+          </li>
+        ))}
+      </ul>
+      <P>
+        <B>Hệ gốc:</B> tu sĩ và công pháp hệ Quang, Ám vẫn có một hệ gốc trong ngũ hành. Linh căn,
+        linh mạch và đồ có hệ tính theo hệ gốc; giới hệ mới cũng rơi đồ theo hệ gốc của giới.
+      </P>
+      <P>
+        Màn Vào trận ghi hệ của từng giới và đánh dấu ▲ tu sĩ hợp, ▼ tu sĩ bị khắc, ◆ khắc lẫn nhau.
+        Bị khắc vẫn qua được: lấy thần thông, công pháp và linh sủng hệ khắc giới đó để bù.
       </P>
     </>
   );
@@ -526,7 +552,7 @@ function CacGioi() {
             <B>
               {z.tier}. {z.name}
             </B>
-            <ElementTag id={z.element} />
+            <ElementTag id={combatElement(z)} />
           </span>
           <span className="text-muted">
             {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
@@ -654,7 +680,7 @@ export const GUIDE: readonly GuideSection[] = [
   { id: "bat-dau", title: "Bắt đầu từ đâu", inRun: false, body: BatDau },
   { id: "trong-tran", title: "Trong trận", inRun: true, body: TrongTran },
   { id: "dung-hop", title: "Hợp kích thần thông", inRun: true, body: DungHop },
-  { id: "ngu-hanh", title: "Ngũ hành tương khắc", inRun: true, body: NguHanh },
+  { id: "ngu-hanh", title: "Hệ và tương khắc", inRun: true, body: NguHanh },
   { id: "canh-gioi", title: "Tu vi và độ kiếp", inRun: false, body: CanhGioi },
   { id: "trang-bi", title: "Trang bị", inRun: false, body: TrangBi },
   { id: "cong-phap", title: "Công pháp", inRun: false, body: CongPhap },

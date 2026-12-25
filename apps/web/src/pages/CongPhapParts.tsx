@@ -17,6 +17,7 @@ import {
   techniqueMasteryFor,
   techniqueStage,
   type TechniqueView,
+  combatElement,
 } from "@tt/shared";
 import { type ReactNode, useState } from "react";
 import { ElementTag } from "../components/ui/Affinity.tsx";
@@ -110,7 +111,7 @@ export function BookRow({
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-lg leading-none">{t.name}</span>
         <span className="flex flex-wrap items-center gap-x-2 text-base leading-tight">
-          <ElementTag id={t.element} />
+          <ElementTag id={combatElement(t)} />
           <Strength t={t} />
           <span className="text-muted">
             {known ? layerText(view) : "chưa học"}
@@ -164,7 +165,7 @@ export function UnknownRow({ id, spiritRoot }: { id: string; spiritRoot: readonl
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-base leading-tight">
         <span className="text-lg leading-none">{t.name}</span>
         <span className="flex flex-wrap items-center gap-x-2">
-          <ElementTag id={t.element} />
+          <ElementTag id={combatElement(t)} />
           <Strength t={t} />
           <span className="text-muted">{kindLabel(t.kind)}</span>
         </span>
@@ -344,7 +345,12 @@ export function TechniqueInfo({
         <div className="flex min-w-0 flex-col gap-1 leading-tight">
           {named ? <span className="text-xl leading-none">{d.name}</span> : null}
           <span className="flex flex-wrap items-center gap-x-3">
-            <ElementTag id={d.element} />
+            <ElementTag id={combatElement(d)} />
+            {d.aspect ? (
+              <span className="text-muted">
+                gốc <ElementTag id={d.element} />
+              </span>
+            ) : null}
             <span style={{ color: q?.color }}>{q?.name}</span>
           </span>
           <span className="flex items-center gap-2 text-muted">
