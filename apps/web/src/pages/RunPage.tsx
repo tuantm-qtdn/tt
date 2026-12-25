@@ -3,6 +3,7 @@ import {
   computeStats,
   GAME_DATA,
   maxLevelOf,
+  PETS,
   type RunOutcome,
   type RunResult,
   TEMPOS,
@@ -49,7 +50,7 @@ const practiceZone = (): string =>
   GAME_DATA.zones.find((z) => z.id === query().get("gioi"))?.id ?? PRACTICE_ZONE;
 /**
  * Chơi thử xem thần thông bằng ?practice&chieu=<mã,mã>: có sẵn ở cấp tối đa từ đầu trận;
- * &quyen=<mã,mã> là lắp công pháp đó. */
+ * &quyen=<mã,mã> là lắp công pháp đó, &sung=<mã,mã> là mang linh sủng đó. */
 const practiceStats = () => {
   const ids = query().get("chieu")?.split(",") ?? [];
   const startSkills = GAME_DATA.activeSkills
@@ -59,8 +60,14 @@ const practiceStats = () => {
   const techniques = GAME_DATA.techniques
     .filter((t) => books.includes(t.id))
     .map((t) => ({ techniqueId: t.id, quality: "linh" as const, layer: 5 }));
-  if (startSkills.length + techniques.length === 0) return {};
-  const stats = computeStats({ realmLevel: 0, buffs: [], techniques }, GAME_DATA);
+  const petIds = query().get("sung")?.split(",") ?? [];
+  const pets = PETS.filter((p) => petIds.includes(p.id)).map((p) => ({
+    id: p.id,
+    quality: "linh" as const,
+    level: 1,
+  }));
+  if (startSkills.length + techniques.length + pets.length === 0) return {};
+  const stats = computeStats({ realmLevel: 0, buffs: [], techniques, pets }, GAME_DATA);
   return { stats: { ...stats, startSkills: [...stats.startSkills, ...startSkills] } };
 };
 const DT = GAME_DATA.runRules.fixedStep;
