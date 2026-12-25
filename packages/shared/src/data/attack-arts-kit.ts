@@ -1,9 +1,11 @@
-import type { SkillKind, SkillRider, TechniqueGrade } from "./schema.ts";
+import type { AspectId, SkillKind, SkillRider, TechniqueGrade } from "./schema.ts";
 
 /** Một chiêu cùng công pháp dạy nó. */
 export interface Art {
   /** Mã thần thông; mã công pháp là `<id>-quyet`. */
   id: string;
+  /** Hệ ngoài ngũ hành của chiêu và công pháp. */
+  aspect?: AspectId;
   grade: TechniqueGrade;
   /** Tên thần thông và tên công pháp. */
   name: string;

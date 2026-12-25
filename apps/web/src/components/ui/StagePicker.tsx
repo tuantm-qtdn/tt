@@ -1,4 +1,4 @@
-import { type ElementId, ELEMENTS } from "@tt/shared";
+import { type CombatElement, elementInfo } from "@tt/shared";
 import { type ReactNode, useState } from "react";
 import { groundTexture } from "../../game/sprite-manifest.ts";
 import { assetUrl } from "../../asset.ts";
@@ -13,7 +13,7 @@ export interface Stage {
   /** Mã giới, cũng là khóa ảnh nền. */
   readonly zoneId: string;
   readonly boss: string;
-  readonly element: ElementId;
+  readonly element: CombatElement;
   readonly name: string;
   readonly done: boolean;
   /** Lý do chưa vào được; null là vào được. */
@@ -147,7 +147,7 @@ export function StagePicker({
               <button
                 key={s.zoneId}
                 type="button"
-                aria-label={`${s.name}, hệ ${ELEMENTS.find((e) => e.id === s.element)?.name}${s.locked ? `, ${s.locked}` : s.done ? ", đã phá đảo" : ""}`}
+                aria-label={`${s.name}, hệ ${elementInfo(s.element)?.name}${s.locked ? `, ${s.locked}` : s.done ? ", đã phá đảo" : ""}`}
                 aria-pressed={s.zoneId === cur.zoneId}
                 onClick={() => {
                   onChange(s.zoneId);

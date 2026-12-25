@@ -1,7 +1,7 @@
 import type { Matchup } from "@tt/shared";
 
 /** Khắc chế của đòn trúng, để tô màu số sát thương. */
-const MATCHUPS: readonly Matchup[] = ["neutral", "counters", "countered"];
+const MATCHUPS: readonly Matchup[] = ["neutral", "counters", "clash", "countered"];
 
 /**
  * Hàng đợi vòng cho sự kiện vẽ (hiệu ứng, số sát thương). Mô phỏng ghi, Phaser đọc rồi xả mỗi frame.

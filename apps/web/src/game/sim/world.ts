@@ -1,6 +1,8 @@
 import {
   AFFINITY,
-  characterElement,
+  characterCombatElement,
+  combatElement,
+  type CombatElement,
   damageAfterArmor,
   elementMatchup,
   type ElementId,
@@ -78,6 +80,9 @@ const LIFESTEAL_PER_SEC = 0.05;
 /** Trạng thái một viên linh khí. */
 const Gem = { Free: 0, Idle: 1, Flying: 2 } as const;
 
+/** Thứ có hệ gốc, có thể kèm hệ ngoài ngũ hành. */
+type Elemental = Parameters<typeof combatElement>[0];
+
 /**
  * Mô phỏng trận survivors, chạy theo bước cố định và không phụ thuộc Phaser (mục 2.8).
  * Mọi thực thể nằm trong mảng cấp phát sẵn (struct of arrays); một bước không tạo object mới.
@@ -93,7 +98,7 @@ export class World {
   readonly cat: Catalog;
   readonly character: Character;
   /** Hệ của tu sĩ: khắc hay bị khắc với từng yêu thú. */
-  readonly element: ElementId;
+  readonly element: CombatElement;
   private readonly rngSpawn: Rng;
   readonly rngMisc: Rng;
   readonly rngCombat: Rng;
@@ -272,7 +277,7 @@ export class World {
     const character = data.characters.find((c) => c.id === start.characterId);
     if (!character) throw new RangeError(`không có tu sĩ "${start.characterId}"`);
     this.character = character;
-    this.element = characterElement(character, data.activeSkills);
+    this.element = characterCombatElement(character, data.activeSkills);
     this.cat = makeCatalog(data);
     const root = Rng.fromSeed(start.seed);
     this.rngSpawn = root.fork("spawn");
@@ -486,13 +491,13 @@ export class World {
       atk: this.baseStats.atk,
       coefficient: st.damage,
       monsterDef: m.def,
-      skillElement: skill.element,
-      monsterElement: m.element,
+      skillElement: combatElement(skill),
+      monsterElement: combatElement(m),
       crit: this.talentFirstCrit && !this.firstHitDone ? 100 : this.baseStats.crit,
       critDmg: this.baseStats.critDmg,
       extra:
         this.hitExtra(skill.element) *
-        AFFINITY[elementMatchup(this.element, m.element)].dealt *
+        AFFINITY[elementMatchup(this.element, combatElement(m))].dealt *
         (m.tier === "normal"
           ? 1
           : (1 + this.baseStats.bossDamage / 100) *
@@ -517,7 +522,7 @@ export class World {
       y - m.radius,
       damage,
       crit,
-      elementMatchup(skill.element, m.element),
+      elementMatchup(combatElement(skill), combatElement(m)),
     );
     if (skill.rider) this.ride(i, skill, damage, m.tier === "boss");
     if (skill.hit) {
@@ -593,24 +598,24 @@ export class World {
   }
 
   /** Linh sủng đánh trúng yêu thú i. */
-  petHit(i: number, petId: string, element: ElementId, coefficient: number): void {
-    this.sideHit(this.rngPet, i, petId, element, coefficient);
+  petHit(i: number, petId: string, by: Elemental, coefficient: number): void {
+    this.sideHit(this.rngPet, i, petId, by, coefficient);
   }
 
   /** Đòn không phải thần thông của tu sĩ: không hút máu, không kích thiên phú. */
-  sideHit(rng: Rng, i: number, source: string, element: ElementId, coefficient: number): void {
+  sideHit(rng: Rng, i: number, source: string, by: Elemental, coefficient: number): void {
     const m = this.monsterTypes[this.mtype[i] ?? 0];
     if (!this.malive[i] || !m) return;
     const { damage: raw, crit } = hitDamage(rng, {
       atk: this.baseStats.atk,
       coefficient: coefficient * Math.max(0, 1 + this.mods.might / 100),
       monsterDef: m.def,
-      skillElement: element,
-      monsterElement: m.element,
+      skillElement: combatElement(by),
+      monsterElement: combatElement(m),
       crit: this.baseStats.crit,
       critDmg: this.baseStats.critDmg,
       extra:
-        (1 + (this.baseStats.elementDamage[element] ?? 0) / 100) *
+        (1 + (this.baseStats.elementDamage[by.element] ?? 0) / 100) *
         (m.tier === "normal" ? 1 : 1 + this.baseStats.bossDamage / 100) *
         (1 + this.pace.damagePct / 100),
     });
@@ -622,7 +627,7 @@ export class World {
       (this.my[i] ?? 0) - m.radius,
       damage,
       crit,
-      elementMatchup(element, m.element),
+      elementMatchup(combatElement(by), combatElement(m)),
     );
     if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
   }
@@ -1013,7 +1018,7 @@ export class World {
         const cy = this.py - y;
         const r = pr + m.radius;
         if (cx * cx + cy * cy < r * r)
-          this.hurtPlayer(m.damage * (this.mdmg[i] ?? 1), false, m.element);
+          this.hurtPlayer(m.damage * (this.mdmg[i] ?? 1), false, combatElement(m));
       }
     }
   }
@@ -1022,7 +1027,7 @@ export class World {
    * Người chơi trúng đòn. Đòn có vùng báo trước trúng cả khi đang bất tử ngắn.
    * `element` là hệ của yêu thú ra đòn; null với cơ chế giới, không tính khắc chế.
    */
-  hurtPlayer(dmg: number, telegraphed = false, element: ElementId | null = null): void {
+  hurtPlayer(dmg: number, telegraphed = false, element: CombatElement | null = null): void {
     if (this.status) return;
     if (!telegraphed && this.invuln > 0) return;
     this.invuln = this.data.runRules.player.invulnSec;

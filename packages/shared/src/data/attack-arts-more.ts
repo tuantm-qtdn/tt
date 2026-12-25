@@ -512,6 +512,7 @@ export const MORE_ARTS: Readonly<Record<ElementId, readonly Art[]>> = {
     },
     {
       id: "hac-viem",
+      aspect: "am",
       grade: "manh",
       name: "Hắc Viêm",
       book: "Hắc Viêm Ma Điển",

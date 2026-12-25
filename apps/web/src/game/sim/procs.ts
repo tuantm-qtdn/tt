@@ -296,7 +296,7 @@ export class Procs {
       const my = (w.my[i] ?? 0) - w.py;
       const along = Math.min(length, Math.max(0, mx * dx + my * dy));
       if (Math.hypot(mx - dx * along, my - dy * along) > r + w.monsterRadius(i)) continue;
-      w.sideHit(w.rngProc, i, p.techniqueId, p.element, damage);
+      w.sideHit(w.rngProc, i, p.techniqueId, p, damage);
     }
   }
 
@@ -320,7 +320,7 @@ export class Procs {
       if (dx * dx + dy * dy > rr * rr) continue;
       if (stunSec > 0) w.stunMonster(i, stunSec);
       if (slowPct > 0) w.slowMonster(i, slowPct, SLOW_SEC);
-      if (damage > 0) w.sideHit(w.rngProc, i, p.techniqueId, p.element, damage);
+      if (damage > 0) w.sideHit(w.rngProc, i, p.techniqueId, p, damage);
     }
   }
 }

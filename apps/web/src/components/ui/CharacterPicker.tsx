@@ -1,7 +1,7 @@
 import { CHARACTER_TIERS, characterRow, GAME_DATA, REALMS } from "@tt/shared";
 import type { Player } from "../../api/game.tsx";
 import { selectCharacter, useSelectedCharacter } from "../../app/selected-character.ts";
-import { elementOf, ElementTag } from "./Affinity.tsx";
+import { combatElementOf, ElementTag } from "./Affinity.tsx";
 import { CharacterIcon } from "./SheetIcon.tsx";
 
 /** Hàng tu sĩ đã mở khóa. Mỗi tu sĩ tu luyện riêng, nên chọn ở đây là đổi cho mọi màn. */
@@ -31,7 +31,7 @@ export function CharacterPicker({ player }: { player: Player }) {
       {def ? (
         <p className="m-0 px-1 text-lg leading-tight">
           <span className="text-gold">{def.name}</span>{" "}
-          <ElementTag id={elementOf(def.id) ?? "kim"} />
+          <ElementTag id={combatElementOf(def.id) ?? "kim"} />
           <span className="text-muted">
             {" "}
             · bậc {CHARACTER_TIERS[def.tier].name} ·{" "}

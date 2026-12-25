@@ -1,5 +1,12 @@
-import { ELEMENT_COUNTERS, ELEMENT_MULTIPLIER } from "../../data/elements.ts";
-import type { ActiveSkill, Character, ElementId, RunStat, SkillStats } from "../../data/schema.ts";
+import { ASPECT_CLASHES, ELEMENT_COUNTERS, ELEMENT_MULTIPLIER } from "../../data/elements.ts";
+import type {
+  ActiveSkill,
+  Character,
+  CombatElement,
+  ElementId,
+  RunStat,
+  SkillStats,
+} from "../../data/schema.ts";
 import type { Rng } from "../rng.ts";
 import { skillStatsAt } from "../skill-stats.ts";
 import type { SkillBoost } from "../techniques.ts";
@@ -74,16 +81,18 @@ export function effectiveSkillStats(
   };
 }
 
-/** `mine` khắc `theirs`, bị khắc, hay không liên quan. */
-export type Matchup = "counters" | "neutral" | "countered";
+/** `mine` khắc `theirs`, khắc lẫn nhau, bị khắc, hay không liên quan. */
+export type Matchup = "counters" | "clash" | "neutral" | "countered";
 
-export function elementMatchup(mine: ElementId, theirs: ElementId): Matchup {
-  if (ELEMENT_COUNTERS[mine] === theirs) return "counters";
-  if (ELEMENT_COUNTERS[theirs] === mine) return "countered";
+export function elementMatchup(mine: CombatElement, theirs: CombatElement): Matchup {
+  if (ASPECT_CLASHES[mine] === theirs) return "clash";
+  const counters: Partial<Record<CombatElement, ElementId>> = ELEMENT_COUNTERS;
+  if (counters[mine] === theirs) return "counters";
+  if (counters[theirs] === mine) return "countered";
   return "neutral";
 }
 
-export function elementMultiplier(attacker: ElementId, defender: ElementId): number {
+export function elementMultiplier(attacker: CombatElement, defender: CombatElement): number {
   const m = elementMatchup(attacker, defender);
   return m === "neutral" ? 1 : ELEMENT_MULTIPLIER[m];
 }
@@ -93,8 +102,8 @@ export interface HitInput {
   /** Hệ số đã gồm bonus sát thương (từ effectiveSkillStats). */
   readonly coefficient: number;
   readonly monsterDef: number;
-  readonly skillElement: ElementId;
-  readonly monsterElement: ElementId;
+  readonly skillElement: CombatElement;
+  readonly monsterElement: CombatElement;
   /** % */
   readonly crit: number;
   /** % */

@@ -1,6 +1,7 @@
 import {
   AFFINITY,
   ELEMENT_MULTIPLIER,
+  type CombatElement,
   type ElementId,
   GAME_DATA,
   computeStats,
@@ -334,6 +335,37 @@ describe("khắc chế theo hệ tu sĩ", () => {
     expect(duel("hoa").dealt / base).toBeCloseTo(
       ELEMENT_MULTIPLIER.countered * AFFINITY.countered.dealt,
     );
+  });
+});
+
+describe("Quang và Ám khắc lẫn nhau", () => {
+  const stats = { ...computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA), crit: 0, dodge: 0 };
+  const phatTu = () =>
+    new World({ ...START, zoneId: "cuu-u-minh-phu", characterId: "phat-tu", stats });
+
+  it("Phật tu nhận đòn của yêu thú Ám đau hơn", () => {
+    const taken = (element: CombatElement | null) => {
+      const w = phatTu();
+      w.hurtPlayer(10, true, element);
+      return w.maxHp - w.hp;
+    };
+    expect(taken("am")).toBeCloseTo(taken(null) * AFFINITY.clash.taken);
+    expect(taken("hoa")).toBeCloseTo(taken(null));
+  });
+
+  it("Phật tu đánh yêu thú Ám đau hơn, Hỗn Độn thì bình thường", () => {
+    /** Sát thương một đòn, đã bỏ phần thủ của yêu thú. */
+    const dealt = (id: string) => {
+      const w = phatTu();
+      const type = w.monsterTypes.find((m) => m.id === id)!;
+      // Máu nhỏ để Float32 không nuốt mất sát thương.
+      const i = w.addMonster(type, w.px + 50, w.py, 10_000 / type.hp);
+      const before = w.mhp[i] ?? 0;
+      w.hitMonster(i, 0, 0);
+      return (before - (w.mhp[i] ?? 0)) * (1 + type.def / 100);
+    };
+    const ratio = dealt("du-hon") / dealt("tinh-nhuc");
+    expect(ratio).toBeCloseTo(ELEMENT_MULTIPLIER.clash * AFFINITY.clash.dealt, 2);
   });
 });
 

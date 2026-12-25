@@ -1,4 +1,4 @@
-import type { ElementId } from "@tt/shared";
+import type { CombatElement } from "@tt/shared";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { assetUrl } from "../../asset.ts";
 
@@ -190,14 +190,17 @@ export function Weather({ name }: { name: string }) {
 }
 
 /** Màn mở ra khi vào trận, theo hệ của giới; vài chế độ có kiểu riêng. */
-const ENTER: Readonly<Record<ElementId, string>> = {
+const ENTER: Readonly<Record<CombatElement, string>> = {
   kim: "slash-wipe",
   moc: "iris",
   thuy: "pixel-dissolve",
   hoa: "burn-away",
   tho: "shatter-wipe",
+  quang: "slash-wipe",
+  am: "iris",
+  "hon-don": "glitch-wipe",
 };
-export const enterWipe = (element: ElementId, mode: string | undefined): string =>
+export const enterWipe = (element: CombatElement, mode: string | undefined): string =>
   mode === "leo-thap" ? "blinds" : mode === "ngay" ? "glitch-wipe" : ENTER[element];
 
 /** Màn khép lại khi hết trận; giữa hiệu ứng là lúc màn tối hẳn. */

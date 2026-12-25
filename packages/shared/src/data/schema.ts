@@ -7,6 +7,15 @@ export const Id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "id dạng kebab-
 export const ElementId = z.enum(["kim", "moc", "thuy", "hoa", "tho"]);
 export type ElementId = z.infer<typeof ElementId>;
 
+/**
+ * Hệ ngoài ngũ hành. Thứ mang hệ này vẫn giữ `element` làm hệ gốc cho linh căn, linh mạch, đồ có hệ
+ * và đan lô; chỉ khắc chế trong trận và chữ hiện ra là theo `aspect`.
+ */
+export const AspectId = z.enum(["quang", "am", "hon-don"]);
+export type AspectId = z.infer<typeof AspectId>;
+/** Hệ dùng khi xét khắc chế. */
+export type CombatElement = ElementId | AspectId;
+
 /** Kiểu đòn trong trận (T08 viết một hệ thống cho mỗi kiểu). */
 export const SkillKind = z.enum([
   "homing", // phi kiếm đuổi mục tiêu
@@ -79,6 +88,8 @@ export const ActiveSkill = z
     desc: z.string().min(1),
     kind: SkillKind,
     element: ElementId,
+    /** Hệ ngoài ngũ hành, dùng thay `element` khi xét khắc chế. */
+    aspect: AspectId.optional(),
     /**
      * Khóa trong FX_MANIFEST cho hiệu ứng chính (bảng mục 5.3): chỗ nổ với explosion, arc, lightning;
      * vùng hoặc hào quang với đòn có duration; thân linh thú với summon; tia trúng với homing.
@@ -148,6 +159,8 @@ export const Monster = z.object({
   name: z.string().min(1),
   tier: MonsterTier,
   element: ElementId,
+  /** Hệ ngoài ngũ hành, dùng thay `element` khi xét khắc chế. */
+  aspect: AspectId.optional(),
   hp: z.number().positive(),
   /** Sát thương mỗi lần chạm. */
   damage: z.number().min(0),
@@ -329,6 +342,8 @@ export const Zone = z.object({
   id: Id,
   name: z.string().min(1),
   element: ElementId,
+  /** Hệ ngoài ngũ hành, dùng thay `element` khi xét khắc chế. */
+  aspect: AspectId.optional(),
   /** Cấp giới, nhân vào tu vi sau trận (mục 1.3). */
   tier: z.number().int().min(1),
   /** Bậc cảnh giới L tối thiểu để vào. */
@@ -815,6 +830,8 @@ export const Technique = z
     desc: z.string().min(1),
     kind: TechniqueKind,
     element: ElementId,
+    /** Hệ ngoài ngũ hành, dùng thay `element` khi xét khắc chế. */
+    aspect: AspectId.optional(),
     grade: TechniqueGrade,
     /** Chỉ số cộng vào computeStats ở tầng 1, Phàm phẩm. */
     stats: z.partialRecord(GearStat, z.number().positive()).default({}),

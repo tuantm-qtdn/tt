@@ -1,4 +1,12 @@
-import type { Boss, ElementId, EliteTrait, Monster, Zone, ZoneMechanic } from "./schema.ts";
+import type {
+  AspectId,
+  Boss,
+  ElementId,
+  EliteTrait,
+  Monster,
+  Zone,
+  ZoneMechanic,
+} from "./schema.ts";
 import { BOSS_SPECIALS } from "./boss-moves.ts";
 import { REALMS, realmLevelOf } from "./realms.ts";
 import { WAVE_CURVE } from "./wave-curve.ts";
@@ -26,6 +34,8 @@ interface Spec {
   id: string;
   name: string;
   element: ElementId;
+  /** Hệ của cả giới khi khắc chế, trừ yêu thú ghi hệ riêng. `element` vẫn là hệ của đồ rơi. */
+  aspect?: AspectId;
   tier: number;
   unlockRealm: number;
   durationSec: number;
@@ -196,6 +206,7 @@ const SPECS: Spec[] = [
     id: "hu-khong-loan-luu",
     name: "Hư Không Loạn Lưu",
     element: "tho",
+    aspect: "am",
     tier: 10,
     unlockRealm: realmLevelOf("dai-thua", 1),
     durationSec: 900,
@@ -205,7 +216,7 @@ const SPECS: Spec[] = [
       ["hu-anh", "Hư ảnh"],
       ["khong-gian-xoay", "Không gian xoáy"],
       ["nhan-ma", "Nhãn ma", "hoa"],
-      ["anh-ma", "Ảnh ma", "thuy"],
+      ["anh-ma", "Ảnh ma"],
       ["phe-hon", "Phệ hồn"],
     ],
     elites: [
@@ -223,6 +234,7 @@ const SPECS: Spec[] = [
     id: "thien-kiep-dai",
     name: "Thiên Kiếp Đài",
     element: "kim",
+    aspect: "quang",
     tier: 13,
     unlockRealm: realmLevelOf("do-kiep", 1),
     durationSec: 1200,
@@ -294,6 +306,7 @@ const SPECS: Spec[] = [
     id: "cuu-u-minh-phu",
     name: "Cửu U Minh Phủ",
     element: "thuy",
+    aspect: "am",
     tier: 9,
     unlockRealm: realmLevelOf("hop-the", 5),
     durationSec: 900,
@@ -443,6 +456,7 @@ const SPECS: Spec[] = [
     id: "hon-don-hai",
     name: "Hỗn Độn Hải",
     element: "thuy",
+    aspect: "hon-don",
     tier: 15,
     unlockRealm: realmLevelOf("do-kiep", 7),
     durationSec: 1200,
@@ -495,6 +509,7 @@ const DAMAGE_BY_TIER = [
 export const SPEED_PER_TIER = 0.02;
 const hpScale = (s: Spec) => HP_BY_TIER[s.tier - 1] ?? 1;
 const dmgScale = (s: Spec) => DAMAGE_BY_TIER[s.tier - 1] ?? 1;
+const aspectOf = (s: Spec) => (s.aspect ? { aspect: s.aspect } : {});
 const r1 = (v: number) => Math.round(v);
 
 function scaled(
@@ -516,6 +531,7 @@ export const ZONE_PACK_MONSTERS: readonly Monster[] = SPECS.flatMap((s) => [
     name,
     tier: "normal" as const,
     element: el ?? s.element,
+    ...(el ? {} : aspectOf(s)),
     ...scaled(s, ROLE[ROLES[i] ?? "basic"]),
   })),
   ...s.elites.map(([id, name], i) => ({
@@ -523,9 +539,17 @@ export const ZONE_PACK_MONSTERS: readonly Monster[] = SPECS.flatMap((s) => [
     name,
     tier: "elite" as const,
     element: s.element,
+    ...aspectOf(s),
     ...scaled(s, i === 0 ? ELITE_A : ELITE_B),
   })),
-  { id: s.boss[0], name: s.boss[1], tier: "boss" as const, element: s.element, ...scaled(s, BOSS) },
+  {
+    id: s.boss[0],
+    name: s.boss[1],
+    tier: "boss" as const,
+    element: s.element,
+    ...aspectOf(s),
+    ...scaled(s, BOSS),
+  },
 ]);
 
 /** Đợt sinh theo khuôn Thanh Vân Sơn, kéo giãn theo thời lượng giới. */
@@ -585,6 +609,7 @@ export const ZONE_PACK: readonly Zone[] = SPECS.map((s) => {
     id: s.id,
     name: s.name,
     element: s.element,
+    ...aspectOf(s),
     tier: s.tier,
     unlockRealm: s.unlockRealm,
     durationSec: s.durationSec,
