@@ -389,6 +389,28 @@ describe("công pháp trong trận", () => {
   });
 });
 
+describe("nhánh đột phá trong trận", () => {
+  const skill = "liet-diem-phan-thien";
+  const slot = (path: "a" | "b" | null) => {
+    const book = { techniqueId: "phan-thien-hoa-dien", quality: "pham" as const, layer: 9 };
+    const techniques = [path ? { ...book, rank: 1, path } : { ...book }];
+    const stats = computeStats({ realmLevel: 20, buffs: [], techniques }, GAME_DATA);
+    const w = new World({ ...START, stats });
+    const at = w.skills.actives.findIndex((x) => x.id === skill);
+    return { w, st: w.arsenal.slotStats[at]!, own: w.arsenal.slotStats[0]! };
+  };
+
+  it("chỉ đổi chiêu của quyển, không đổi chiêu khác", () => {
+    const plain = slot(null);
+    const wide = slot("a");
+    const single = slot("b");
+    expect(wide.st.area / plain.st.area).toBeCloseTo(1.15);
+    expect(single.st.damage / plain.st.damage).toBeCloseTo(1.1);
+    expect(single.w.boostOf(skill)?.bossPct).toBe(20);
+    expect(wide.own).toEqual(plain.own);
+  });
+});
+
 describe("Linh mạch trong trận", () => {
   it("thêm lượt làm mới và cấm", () => {
     const base = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);

@@ -2,6 +2,7 @@ import { ELEMENT_COUNTERS, ELEMENT_MULTIPLIER } from "../../data/elements.ts";
 import type { ActiveSkill, Character, ElementId, RunStat, SkillStats } from "../../data/schema.ts";
 import type { Rng } from "../rng.ts";
 import { skillStatsAt } from "../skill-stats.ts";
+import type { SkillBoost } from "../techniques.ts";
 import type { Catalog } from "./catalog.ts";
 import type { RunSkillState } from "./state.ts";
 
@@ -43,7 +44,8 @@ const MAX_COOLDOWN_REDUCTION = 0.6;
 
 /**
  * Chỉ số thật của một thần thông trong trận: cấp + bị động + thiên phú tu sĩ.
- * `runLevel` là cấp trong trận, dùng cho thiên phú như của Kiếm tu.
+ * `runLevel` là cấp trong trận, dùng cho thiên phú như của Kiếm tu; `boost` là nhánh đột phá của
+ * công pháp mang thần thông này.
  */
 export function effectiveSkillStats(
   skill: ActiveSkill,
@@ -51,9 +53,10 @@ export function effectiveSkillStats(
   mods: RunModifiers,
   character?: Character,
   runLevel = 1,
+  boost?: SkillBoost,
 ): SkillStats {
   const s = skillStatsAt(skill, level);
-  let amount = s.amount + mods.amount;
+  let amount = s.amount + mods.amount + (boost?.amount ?? 0);
   const t = character?.talent;
   if (t?.kind === "amountPerLevels" && character?.startSkill === skill.id) {
     amount += Math.floor(runLevel / t.every) * t.amount;
@@ -61,10 +64,10 @@ export function effectiveSkillStats(
   const pet =
     t?.kind === "summonPerLevel" && skill.kind === "summon" ? (t.pct * runLevel) / 100 : 0;
   return {
-    damage: s.damage * (1 + mods.might / 100) * (1 + pet),
+    damage: s.damage * (1 + mods.might / 100) * (1 + pet) * (1 + (boost?.damagePct ?? 0) / 100),
     cooldown: s.cooldown * (1 - Math.min(MAX_COOLDOWN_REDUCTION, mods.cooldown / 100)),
     amount,
-    area: s.area * (1 + mods.area / 100),
+    area: s.area * (1 + mods.area / 100) * (1 + (boost?.areaPct ?? 0) / 100),
     speed: s.speed,
     duration: s.duration * (1 + mods.duration / 100),
     pierce: s.pierce,

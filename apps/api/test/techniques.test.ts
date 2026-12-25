@@ -1,7 +1,14 @@
-import { GAME_DATA, Rng, type RunResult, computeRunRewards, scrollCode } from "@tt/shared";
+import {
+  GAME_DATA,
+  Rng,
+  type RunResult,
+  computeRunRewards,
+  scrollCode,
+  techniqueMasteryFor,
+} from "@tt/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { characters, currencies, runs } from "../src/db/schema.ts";
+import { characters, currencies, runs, techniques } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
 import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
@@ -46,6 +53,8 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       quality: "pham",
       layer: 1,
       mastery: 0,
+      rank: 0,
+      path: null,
     });
     const s = await state();
     expect(s.techniques).toHaveLength(1);
@@ -83,6 +92,40 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     expect(code(await call("POST", "/techniques/canh-kim-quyet/upgrade"))).toBe(
       "TECHNIQUE_NOT_LEARNED",
     );
+  });
+
+  it("đột phá: đủ thuần thục, cảnh giới, tài nguyên; giữ tầng 9, chọn và đổi nhánh", async () => {
+    const id = "hau-tho-quyet";
+    const go = (path?: string) => call("POST", `/techniques/${id}/breakthrough`, { path });
+    const need = techniqueMasteryFor(9, "linh", 0);
+    expect(code(await go("a"))).toBe("BREAK_NOT_READY");
+    expect(code(await call("POST", `/techniques/${id}/path`, { path: "b" }))).toBe(
+      "BREAK_NOT_READY",
+    );
+    await database.db
+      .update(techniques)
+      .set({ mastery: need })
+      .where(eq(techniques.techniqueId, id));
+    expect(code(await go("a"))).toBe("BREAK_NOT_READY");
+    await database.db.update(characters).set({ realmLevel: 17 });
+    expect(code(await go())).toBe("BAD_REQUEST");
+    await call("POST", "/dev/grant", { currencies: { "ngo-dao": 100, "linh-thach": 9_999 } });
+    expect(code(await go("a"))).toBe("NOT_ENOUGH_CURRENCY");
+    // Thiếu linh thạch thì Ngộ đạo cũng không bị trừ.
+    expect((await state()).currencies["ngo-dao"]).toBe(100);
+    await call("POST", "/dev/grant", { currencies: { "linh-thach": 16_000 } });
+    expect((await go("a")).json().data.technique).toMatchObject({
+      layer: 9,
+      mastery: 0,
+      rank: 1,
+      path: "a",
+    });
+    expect((await state()).currencies).toMatchObject({ "ngo-dao": 70, "linh-thach": 6_000 });
+    const swap = await call("POST", `/techniques/${id}/path`, { path: "b" });
+    expect(swap.json().data.technique).toMatchObject({ rank: 1, path: "b" });
+    expect((await state()).currencies["linh-thach"]).toBe(1_000);
+    expect(code(await go())).toBe("BREAK_NOT_READY");
+    await database.db.update(characters).set({ realmLevel: 4 });
   });
 
   it("không lắp quá số ô mỗi loại", async () => {
@@ -175,6 +218,7 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       techniqueId: "phan-thien-hoa-dien",
       layerBefore: 1,
       layerAfter: 2,
+      full: false,
     });
     const known = (await state()).techniques as { techniqueId: string }[];
     expect(known.find((t) => t.techniqueId === "phan-thien-hoa-dien")).toMatchObject({

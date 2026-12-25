@@ -35,6 +35,7 @@ import {
   type RunResult,
   runModifiers,
   type RunSkillState,
+  type SkillBoost,
   type SkillStats,
   spawnBudget,
   TOWER,
@@ -428,11 +429,23 @@ export class World {
       skills.push(def ?? null);
       stats.push(
         def && owned
-          ? effectiveSkillStats(def, owned.level, mods, this.character, this.level)
+          ? effectiveSkillStats(
+              def,
+              owned.level,
+              mods,
+              this.character,
+              this.level,
+              this.boostOf(def.id),
+            )
           : null,
       );
     }
     this.arsenal.setSlots(skills, stats);
+  }
+
+  /** Nhánh đột phá của công pháp mang thần thông này. */
+  boostOf(skillId: string): SkillBoost | undefined {
+    return this.baseStats.skillBoosts?.find((b) => b.id === skillId);
   }
 
   fxIndex(key: string): number {
@@ -480,7 +493,10 @@ export class World {
       extra:
         this.hitExtra(skill.element) *
         AFFINITY[elementMatchup(this.element, m.element)].dealt *
-        (m.tier === "normal" ? 1 : 1 + this.baseStats.bossDamage / 100),
+        (m.tier === "normal"
+          ? 1
+          : (1 + this.baseStats.bossDamage / 100) *
+            (1 + (this.boostOf(skill.id)?.bossPct ?? 0) / 100)),
     });
     this.firstHitDone = true;
     const crit = hit.crit;

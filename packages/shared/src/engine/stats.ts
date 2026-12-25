@@ -15,6 +15,7 @@ import {
   type EquippedTechnique,
   type ResolvedProc,
   type ResolvedSecret,
+  type SkillBoost,
   techniqueEffects,
 } from "./techniques.ts";
 
@@ -51,6 +52,8 @@ export interface PlayerRunStats {
   readonly secrets: readonly ResolvedSecret[];
   /** Công pháp và hiệu ứng bộ 4 món, tự kích hoạt trong trận. */
   readonly procs: readonly ResolvedProc[];
+  /** Nhánh đột phá của công pháp công kích, đổi riêng thần thông của quyển. */
+  readonly skillBoosts?: readonly SkillBoost[] | undefined;
   /** Linh mạch: thêm lượt làm mới, cấm trong trận. */
   readonly extraRerolls: number;
   readonly extraBanishes: number;
@@ -278,6 +281,7 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
         ? [...tech.secrets, { kind: "revive", hpPct: meta.revivePct }]
         : tech.secrets,
     procs: [...tech.procs, ...sets.procs],
+    skillBoosts: tech.skillBoosts,
     extraRerolls: meta.rerolls + dao.rerolls,
     extraBanishes: meta.banishes + dao.banishes,
     extraChoices: meta.choices + dao.choices,

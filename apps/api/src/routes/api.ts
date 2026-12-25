@@ -4,6 +4,8 @@ import {
   BreakthroughRequest,
   EquipTechniqueRequest,
   SwapTechniqueRequest,
+  BreakTechniqueRequest,
+  SwitchPathRequest,
   FRESH_HEADER,
   ChooseDaoSeedRequest,
   CreatePlayerRequest,
@@ -79,6 +81,8 @@ import {
 } from "../services/snapshots.ts";
 import { endRun, getDaily, startRun } from "../services/runs.ts";
 import {
+  breakTechnique,
+  switchTechniquePath,
   equipTechnique,
   learnTechnique,
   setMainTechnique,
@@ -428,6 +432,14 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       });
       api.post<{ Params: { id: string } }>("/techniques/:id/upgrade", async (req) => {
         return ok(await upgradeTechnique(deps.db, techniqueParam(req.params.id)));
+      });
+      api.post<{ Params: { id: string } }>("/techniques/:id/breakthrough", async (req) => {
+        const { path } = parse(BreakTechniqueRequest, req.body);
+        return ok(await breakTechnique(deps.db, techniqueParam(req.params.id), path));
+      });
+      api.post<{ Params: { id: string } }>("/techniques/:id/path", async (req) => {
+        const { path } = parse(SwitchPathRequest, req.body);
+        return ok(await switchTechniquePath(deps.db, techniqueParam(req.params.id), path));
       });
 
       api.post("/alchemy/craft", async (req) => {

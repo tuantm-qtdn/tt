@@ -5,6 +5,8 @@ import {
   ELEMENTS,
   furnaceById,
   GAME_DATA,
+  TECHNIQUE_BREAKS,
+  TECHNIQUE_PATHS,
   type JournalEntry,
   PETS,
   QUALITIES,
@@ -148,6 +150,16 @@ export function journalLine(e: JournalEntry): JournalLine | null {
     case "technique.upgraded": {
       const t = GAME_DATA.techniques.find((x) => x.id === p.techniqueId);
       return { text: `${t?.name ?? ""} lên tầng ${num(p.to)}.`, tone: "text" };
+    }
+    case "technique.breakthrough": {
+      const t = GAME_DATA.techniques.find((x) => x.id === p.techniqueId);
+      const name = TECHNIQUE_BREAKS[num(p.rank) - 1]?.name ?? "";
+      return { text: `${t?.name ?? ""} đột phá tới ${name}.`, tone: "gold" };
+    }
+    case "technique.path": {
+      const t = GAME_DATA.techniques.find((x) => x.id === p.techniqueId);
+      const path = t && TECHNIQUE_PATHS[t.kind].find((x) => x.id === p.path);
+      return { text: `${t?.name ?? ""} đổi sang nhánh ${path?.name ?? ""}.`, tone: "text" };
     }
     case "alchemy.crafted": {
       const req = obj(p.req);

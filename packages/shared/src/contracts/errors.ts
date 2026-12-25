@@ -36,6 +36,7 @@ export const ERROR_CODES = [
   "NO_SCROLL",
   "SLOT_FULL",
   "MAX_LAYER",
+  "BREAK_NOT_READY",
   "NOT_ENOUGH_HERBS",
   "NO_FURNACE",
   "RECIPE_UNKNOWN",

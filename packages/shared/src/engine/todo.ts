@@ -5,7 +5,12 @@ import { breakthroughTarget, nextGate } from "./breakthrough.ts";
 import type { CharacterRow } from "./characters.ts";
 import { pendingDaoSeeds } from "./dao-seeds.ts";
 import { metaBlocker, metaCost } from "./meta.ts";
-import { scrollTechnique, techniqueLayerCost, wornTechniques } from "./techniques.ts";
+import {
+  scrollTechnique,
+  techniqueBreakCheck,
+  techniqueLayerCost,
+  wornTechniques,
+} from "./techniques.ts";
 import { QUALITIES, type QualityId } from "../data/qualities.ts";
 
 /** Các việc người chơi làm được ngay, để giao diện báo mà không phải mở từng màn. */
@@ -66,6 +71,13 @@ export const daoSeedsToPick = (player: Player, data: GameData): number =>
     .filter((c) => c.unlocked)
     .reduce((n, c) => n + pendingDaoSeeds(c.daoSeeds, c.realmLevel, data).length, 0);
 
+/** Thứ người chơi đang có để xét đột phá công pháp; công pháp học chung nên lấy tu sĩ cao nhất. */
+export const breakResources = (player: Player) => ({
+  realmLevel: Math.max(0, ...player.characters.filter((c) => c.unlocked).map((c) => c.realmLevel)),
+  insight: player.currencies["ngo-dao"] ?? 0,
+  stones: player.currencies["linh-thach"] ?? 0,
+});
+
 /** Việc ở màn Công pháp cho một tu sĩ. */
 export function techniquesToDo(player: Player, row: CharacterRow, data: GameData) {
   const kindOf = (id: string) => data.techniques.find((t) => t.id === id)?.kind;
@@ -92,5 +104,7 @@ export function techniquesToDo(player: Player, row: CharacterRow, data: GameData
       t.layer < TECHNIQUE_RULES.maxLayer &&
       techniqueLayerCost(t.layer, t.quality, t.mastery) <= insight,
   ).length;
-  return { /** Ô trống lắp được ngay. */ empty, /** Bí tịch nên học. */ learn, upgrade };
+  const have = breakResources(player);
+  const breaks = worn.filter((t) => techniqueBreakCheck(t, have).ok).length;
+  return { /** Ô trống lắp được ngay. */ empty, /** Bí tịch nên học. */ learn, upgrade, breaks };
 }

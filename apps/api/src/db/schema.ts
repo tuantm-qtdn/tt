@@ -268,6 +268,9 @@ export const techniques = pgTable(
     layer: integer("layer").notNull().default(1),
     /** Điểm thành thục đã tích trong tầng này. */
     mastery: integer("mastery").notNull().default(0),
+    /** Số lần đột phá sau tầng 9 và nhánh đã chọn ("a" hoặc "b"). */
+    rank: integer("rank").notNull().default(0),
+    path: text("path"),
     equipped: boolean("equipped").notNull().default(false),
     learnedAt: timestamp("learned_at", { withTimezone: true }).notNull().defaultNow(),
   },

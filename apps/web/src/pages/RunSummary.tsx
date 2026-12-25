@@ -308,13 +308,21 @@ function ServerRewards({
       ))}
       {o.techniques.length > 0 ? (
         <p className="m-0 text-xl">
-          Thành thục công pháp <span className="text-jade">+{o.masteryGain}</span>
+          Thuần thục công pháp <span className="text-jade">+{o.masteryGain}</span>
           {o.techniques
             .filter((t) => t.layerAfter > t.layerBefore)
             .map((t) => (
               <span key={t.techniqueId} className="block text-gold">
                 {GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.name} lên tầng{" "}
                 {t.layerAfter}
+              </span>
+            ))}
+          {o.techniques
+            .filter((t) => t.full)
+            .map((t) => (
+              <span key={t.techniqueId} className="block text-gold">
+                {GAME_DATA.techniques.find((x) => x.id === t.techniqueId)?.name} đã đầy thuần thục,
+                xem điều kiện đột phá ở màn Công pháp
               </span>
             ))}
         </p>

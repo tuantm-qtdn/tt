@@ -44,6 +44,7 @@ export function upgradesFor(player: Player, id: string, items: readonly ItemView
     t.empty > 0 ? `${t.empty} ô trống` : "",
     t.learn > 0 ? `${t.learn} bí tịch` : "",
     t.upgrade > 0 ? `${t.upgrade} lên tầng` : "",
+    t.breaks > 0 ? `${t.breaks} đột phá` : "",
   ].filter(Boolean);
   if (learn.length > 0)
     out.push({ source: "techniques", to: "/cong-phap", text: learn.join(", ") });
