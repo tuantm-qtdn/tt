@@ -10,6 +10,15 @@ export const Screen = ({ children }: { children: ReactNode }) => (
   <div className="flex h-full flex-col gap-2 px-3 pt-3">{children}</div>
 );
 
+/** Như `Screen` nhưng tràn sát mép màn và sát thanh dưới, không chừa lề (khung ngoài chừa 24 px đáy). */
+export const FullScreen = ({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) => <div className={`-mb-6 flex h-[calc(100%+24px)] flex-col ${className}`}>{children}</div>;
+
 /** Nền động phủ mờ cho khung lớn của linh sủng. `x` là chỗ bắt đầu cắt ảnh. */
 export const hallStyle = (x: number): CSSProperties => ({
   backgroundImage: `linear-gradient(#0a0d14c4, #0a0d14c4), url(${assetUrl("sprites/scene-dong-phu.png")})`,

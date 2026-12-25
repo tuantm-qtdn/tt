@@ -246,3 +246,97 @@ canvas {
     var(--goc) 100% 100% / 2px 12px;
   background-repeat: no-repeat;
 }
+
+/* Khung nhìn lướt tới nút vừa chọn. */
+.mach-luot {
+  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+/* Quầng sáng nhấp nháy quanh nút mở được; chỉ đổi độ mờ cho nhẹ máy. */
+.mach-sang {
+  box-shadow:
+    0 0 0 4px var(--color-jade),
+    0 0 0 12px #4fd8a03d;
+  animation: mach-sang 1.1s steps(6) infinite alternate;
+}
+@keyframes mach-sang {
+  from {
+    opacity: 0.25;
+  }
+}
+/* Hạt linh khí chạy theo đường nối tới nút vừa mở. */
+.mach-khi {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--color-qi);
+  box-shadow:
+    0 0 0 4px #7dd3fc66,
+    0 0 0 9px #7dd3fc33;
+}
+.mach-no {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  opacity: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px var(--color-gold),
+    inset 0 0 0 4px var(--color-qi);
+  animation: mach-no 0.55s steps(9);
+}
+@keyframes mach-no {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+/* Giữ chữ đúng cỡ dù sơ đồ đang phóng hay thu. */
+.mach-chu {
+  position: absolute;
+  top: -44px;
+  transform: scale(var(--thu, 1));
+}
+.mach-bay {
+  position: absolute;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: 20px;
+  color: var(--color-jade);
+  background: #0a0d14cc;
+  opacity: 0;
+  animation: mach-bay 1s steps(16);
+}
+@keyframes mach-bay {
+  0% {
+    transform: translate(-50%, 0);
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -64px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mach-luot {
+    transition: none;
+  }
+  .mach-sang,
+  .mach-no,
+  .mach-bay {
+    animation: none;
+  }
+}

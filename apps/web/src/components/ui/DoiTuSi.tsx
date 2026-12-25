@@ -22,11 +22,14 @@ export function DoiTuSi({
   open,
   onClose,
   against,
+  onPick,
 }: {
   player: Player;
   open: boolean;
   onClose: () => void;
   against?: ElementId | undefined;
+  /** Gọi thêm khi đổi sang một tu sĩ đã mở khóa. */
+  onPick?: (id: string) => void;
 }) {
   const id = useSelectedCharacter(player);
   const navigate = useNavigate();
@@ -38,6 +41,7 @@ export function DoiTuSi({
       return;
     }
     selectCharacter(to);
+    onPick?.(to);
     if (pathname === "/tu-si" && search) void navigate("/tu-si", { replace: true });
   };
   return (
