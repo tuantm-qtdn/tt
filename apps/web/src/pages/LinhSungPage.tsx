@@ -506,12 +506,17 @@ function Feeding(props: { def: Pet; view: PetView; player: Player; busy: boolean
   );
 }
 
-/** Dòng linh sủng ở màn Vào trận: tu sĩ này sẽ mang con nào. */
-export function PetRow({ pets, characterId }: { pets: readonly PetView[]; characterId: string }) {
+/** Linh sủng sẽ theo tu sĩ này vào trận; con phụ chỉ tính với Ngự thú sư. */
+export const carriedPets = (pets: readonly PetView[], characterId: string): PetView[] => {
   const n = petSlots(characterId, GAME_DATA);
-  const carried = pets
+  return pets
     .filter((p) => p.slot !== null && p.slot <= n)
     .sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
+};
+
+/** Dòng linh sủng ở màn Vào trận: tu sĩ này sẽ mang con nào. */
+export function PetRow({ pets, characterId }: { pets: readonly PetView[]; characterId: string }) {
+  const carried = carriedPets(pets, characterId);
   return (
     <Link
       to="/them/linh-sung"
