@@ -483,10 +483,12 @@ export async function endRun(
             newZone,
           )
         : null;
-    const shards = result?.bossKilled ? dropShards(chRow, run.mode, baseZone.tier) : null;
-    // Đúc xong vũ khí mới mặc đủ bộ được, nên một trận không vừa rơi mảnh vừa tính pháp tướng.
-    const deeds = result?.bossKilled ? countDeeds(chRow, run.mode) : null;
-    const wardrobe = (shards ?? deeds)?.wardrobe;
+    const shards = result?.bossKilled ? dropShards(chRow, run.mode, baseZone) : null;
+    // Mặc đủ bộ này đi gom mảnh bộ kia thì một trận có cả hai, nên tính nối tiếp nhau.
+    const deeds = result?.bossKilled
+      ? countDeeds({ ...chRow, wardrobe: shards?.wardrobe ?? chRow.wardrobe }, run.mode)
+      : null;
+    const wardrobe = (deeds ?? shards)?.wardrobe;
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
     // Đan đột phá giờ luyện ở Luyện đan; trận cho bí tịch và thảo dược.
     const drops = [

@@ -3,7 +3,8 @@ import {
   achievementTitle,
   CHESTS,
   ELEMENTS,
-  auraById,
+  COSMETIC_NAMES,
+  cosmeticById,
   furnaceById,
   legendaryById,
   phantomById,
@@ -290,8 +291,13 @@ export function journalLine(e: JournalEntry): JournalLine | null {
         ),
         tone: "gold",
       };
-    case "aura.claimed":
-      return { text: `Nhận hào quang ${auraById(str(p.id))?.name ?? str(p.id)}.`, tone: "gold" };
+    case "aura.claimed": {
+      const item = cosmeticById(str(p.id));
+      return {
+        text: `Nhận ${COSMETIC_NAMES[item?.kind ?? "aura"]} ${item?.name ?? str(p.id)}.`,
+        tone: "gold",
+      };
+    }
     case "save.restored":
       return { text: "Khôi phục dữ liệu từ bản sao lưu.", tone: "gold" };
     case "save.imported":

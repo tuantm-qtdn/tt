@@ -70,7 +70,7 @@ import { claimPet, equipPet, feed, fusePet, hatchEggs } from "../services/pets.t
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
 import { claimAchievements } from "../services/achievements.ts";
-import { claimAura, claimOutfit, wear } from "../services/wardrobe.ts";
+import { claimCosmetic, claimOutfit, wear } from "../services/wardrobe.ts";
 import { openChest } from "../services/shop.ts";
 import { getJournal } from "../services/journal.ts";
 import {
@@ -492,7 +492,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         return ok(await claimOutfit(deps.db, id, parse(ClaimOutfitRequest, req.body).itemId));
       });
       api.post("/auras/:id/claim", async (req) =>
-        ok(await claimAura(deps.db, parse(z.object({ id: Id }), req.params).id)),
+        ok(await claimCosmetic(deps.db, parse(z.object({ id: Id }), req.params).id)),
       );
 
       const petId = (params: unknown) => parse(z.object({ id: Id }), params).id;

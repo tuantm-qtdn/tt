@@ -1,4 +1,4 @@
-import type { Look } from "@tt/shared";
+import { type Look, outfitsOf } from "@tt/shared";
 import { dollSheet } from "./doll-anim.ts";
 
 type Offset = readonly [x: number, y: number];
@@ -39,21 +39,47 @@ export const OUTFIT_ART: Readonly<Record<string, OutfitArt>> = {
   "cuu-vi": { hand: "hand1", cloak: [-4, -2], hair: [0, -4], weapon: [-8, -20] },
   "kim-than": { hand: "hand1", cloak: [-6, -8], hair: [0, -1], weapon: [-8, -20] },
   "huyet-ma": { hand: "hand1", weapon: [-16, -20] },
+  "bach-hac": { hand: "hand1", hair: [0, -1], weapon: [-11, -19] },
+  "luu-ly": { hand: "hand1", hair: [0, -1], weapon: [-12, -20] },
+  "huyen-vu": { hand: "hand1", upright: true, legs: true, hair: [0, -1], weapon: [-7, 3] },
+  "thanh-loi": { hand: "hand2", hair: [0, -2], weapon: [10, -16] },
+  "mac-van": { hand: "hand2", upright: true, hair: [0, -1], weapon: [19, 4] },
+  "cuu-cung": { hand: "hand1", hair: [0, -1], weapon: [-12, -20] },
+  "kim-thiem": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-9, -3] },
+  "thuong-lang": { hand: "hand1", hair: [0, -4], weapon: [-10, -8] },
+  "minh-vuong": { hand: "hand1", hair: [0, -3], weapon: [-13, -12] },
+  "bach-cot": { hand: "hand1", hair: [0, -1], weapon: [-14, -20] },
 };
 
-/** Các cách mặc có dải động tác riêng, ngoài hình gốc. */
-export const DRESSED: readonly Pick<Look, "robe" | "weapon">[] = [
-  { robe: true, weapon: false },
-  { robe: false, weapon: true },
-  { robe: true, weapon: true },
-];
+type Dress = Pick<Look, "robe" | "weapon">;
+
+/** Các cách mặc của tu sĩ có dải động tác riêng, ngoài hình gốc. Áo và vũ khí khác bộ vẫn mặc chung được. */
+export function dresses(id: string): readonly Dress[] {
+  const sets = [null, ...outfitsOf(id).map((o) => o.id)];
+  return sets
+    .flatMap((robe) => sets.map((weapon) => ({ robe, weapon })))
+    .filter((d) => d.robe !== null || d.weapon !== null);
+}
 
 /** Dải động tác của tu sĩ theo đồ đang hiện. */
-export const lookSheet = (id: string, look: Pick<Look, "robe" | "weapon">): string =>
-  look.robe || look.weapon
-    ? `${dollSheet(id)}-${look.robe ? "y" : ""}${look.weapon ? "k" : ""}`
-    : dollSheet(id);
+export const lookSheet = (id: string, { robe, weapon }: Dress): string =>
+  robe || weapon ? `${dollSheet(id)}-${robe ?? "goc"}-${weapon ?? "goc"}` : dollSheet(id);
 
 export const phantomTexture = (id: string): string => `phap-tuong-${id}`;
 /** Cỡ ảnh pháp tướng. */
 export const PHANTOM = { w: 112, h: 104 } as const;
+
+export const wingTexture = (id: string): string => `canh-${id}`;
+/** Cỡ ảnh cánh và chỗ góc trên trái của nó trên hình gốc 32×32. */
+export const WING = { w: 72, h: 56, ox: -20, oy: -22 } as const;
+export const trailTexture = (id: string): string => `vet-${id}`;
+/** Cỡ ảnh một dấu chân. */
+export const TRAIL = { w: 16, h: 12 } as const;
+
+/** Hào quang trong trận: bán kính và độ lệch dọc so với tâm người. Không ghi ở đây thì theo mặc định. */
+export const AURA_IN_RUN: Readonly<Record<string, { radius: number; dy: number }>> = {
+  "nhat-thuc": { radius: 40, dy: -18 },
+  "linh-hoa": { radius: 42, dy: 14 },
+  "van-vu": { radius: 38, dy: 2 },
+  "linh-ngu": { radius: 40, dy: 0 },
+};

@@ -1,9 +1,16 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { computeStats, GAME_DATA, OUTFITS } from "@tt/shared";
+import { computeStats, GAME_DATA, OUTFITS, outfitWith, TRAILS, WINGS } from "@tt/shared";
 import { describe, expect, it } from "vitest";
-import { DRESSED, lookSheet, OUTFIT_ART, phantomTexture } from "../src/game/outfit-art.ts";
+import {
+  dresses,
+  lookSheet,
+  OUTFIT_ART,
+  phantomTexture,
+  trailTexture,
+  wingTexture,
+} from "../src/game/outfit-art.ts";
 import { World } from "../src/game/sim/world.ts";
 
 const DT = GAME_DATA.runRules.fixedStep;
@@ -27,9 +34,11 @@ function arena(characterId: string, legendary: string) {
   return w;
 }
 
+const setOf = (weaponId: string) => outfitWith(weaponId)!;
+
 describe("vũ khí truyền thuyết trong trận", () => {
   it.each(OUTFITS.map((o) => [o.weapon.name, o] as const))(
-    "%s tự phát mỗi 8 giây và gây sát thương",
+    "%s tự phát mỗi 8 giây, có đòn thì gây sát thương",
     (_, o) => {
       const w = arena(o.characterId, o.weapon.id);
       for (; w.t < 7.9;) {
@@ -43,7 +52,8 @@ describe("vũ khí truyền thuyết trong trận", () => {
         w.step(DT, 0, 0);
       }
       expect(w.procs.fired[0]).toBe(1);
-      expect(w.damageBySkill.get(o.weapon.id)).toBeGreaterThan(0);
+      const hits = o.weapon.proc.acts.some((a) => "damage" in a && a.damage > 0);
+      if (hits) expect(w.damageBySkill.get(o.weapon.id)).toBeGreaterThan(0);
       expect(w.fx.count + w.selfFx.count).toBeGreaterThan(0);
     },
   );
@@ -54,7 +64,7 @@ describe("vũ khí truyền thuyết trong trận", () => {
   };
 
   it("Cửu Hoàn Tích Trượng đẩy yêu thú ra xa", () => {
-    const o = OUTFITS.find((x) => x.characterId === "phat-tu")!;
+    const o = setOf("cuu-hoan-tich-truong");
     const w = arena(o.characterId, o.weapon.id);
     w.step(DT, 0, 0);
     const before = spread(w);
@@ -62,8 +72,25 @@ describe("vũ khí truyền thuyết trong trận", () => {
     expect(spread(w)).toBeGreaterThan(before + 40);
   });
 
+  it("Huyền Vũ Thuẫn dựng khiên, Càn Khôn Đỉnh hồi máu, hai cây trợ lực tăng sát thương", () => {
+    const fire = (weaponId: string) => {
+      const w = arena(setOf(weaponId).characterId, weaponId);
+      w.step(DT, 0, 0);
+      w.hp = w.maxHp / 2;
+      w.procs.update(8, 0, 0);
+      return w;
+    };
+    expect(fire("huyen-vu-thuan").procs.shieldRatio).toBeGreaterThan(0.1);
+    const dinh = fire("can-khon-dinh");
+    expect(dinh.hp).toBeGreaterThan(dinh.maxHp / 2);
+    expect(dinh.procs.might).toBeGreaterThan(0);
+    const dich = fire("khieu-nguyet-dich");
+    expect(dich.procs.might).toBeGreaterThan(0);
+    expect(dich.procs.speed).toBeGreaterThan(1);
+  });
+
   it("Hà Đồ Bàn hút yêu thú vào giữa vùng", () => {
-    const o = OUTFITS.find((x) => x.characterId === "tran-tu")!;
+    const o = setOf("ha-do-ban");
     const w = arena(o.characterId, o.weapon.id);
     w.step(DT, 0, 0);
     /** Khoảng cách trung bình tới tâm của cả bầy. */
@@ -85,10 +112,18 @@ describe("hình ngoại trang", () => {
     for (const o of OUTFITS) {
       expect(OUTFIT_ART[o.id], o.id).toBeDefined();
       const files = [
-        ...DRESSED.map((l) => lookSheet(o.characterId, l)),
+        ...dresses(o.characterId).map((l) => lookSheet(o.characterId, l)),
         ...o.phantoms.map((p) => phantomTexture(p.id)),
       ];
       for (const f of files) expect(existsSync(join(SPRITES, `${f}.png`)), f).toBe(true);
     }
+  });
+
+  it("cánh và vệt chân nào cũng có hình", () => {
+    const files = [
+      ...WINGS.map((w) => wingTexture(w.id)),
+      ...TRAILS.map((t) => trailTexture(t.id)),
+    ];
+    for (const f of files) expect(existsSync(join(SPRITES, `${f}.png`)), f).toBe(true);
   });
 });

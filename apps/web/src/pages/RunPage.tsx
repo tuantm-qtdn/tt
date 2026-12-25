@@ -3,7 +3,7 @@ import {
   EMPTY_WARDROBE,
   type Look,
   lookOf,
-  outfitOf,
+  outfitsOf,
   type ActiveRun,
   computeStats,
   GAME_DATA,
@@ -54,15 +54,20 @@ const PRACTICE_CHARACTER = "kiem-tu";
 /** Chơi thử tu sĩ khác bằng &tusi=<mã tu sĩ>. */
 const practiceCharacter = (): string =>
   GAME_DATA.characters.find((c) => c.id === query().get("tusi"))?.id ?? PRACTICE_CHARACTER;
-/** &bo là mặc đủ bộ ngoại trang của tu sĩ, &hao=<mã hào quang> là bật hào quang. */
+/** &bo là mặc đủ bộ ngoại trang đầu của tu sĩ, &bo=2 là bộ thứ hai. */
+const practiceSet = (id: string) =>
+  query().has("bo") ? outfitsOf(id)[Number(query().get("bo") || 1) - 1] : undefined;
+/** &hao=, &canh=, &vet= kèm mã là bật hào quang, cánh, vệt chân. */
 const practiceLook = (id: string): Look => {
-  const set = query().has("bo") ? outfitOf(id) : undefined;
+  const set = practiceSet(id);
   return lookOf(id, {
     ...EMPTY_WARDROBE,
     robe: set?.robe.id ?? null,
     weapon: set?.weapon.id ?? null,
     phantom: set?.phantoms[0].id ?? null,
     aura: query().get("hao"),
+    wing: query().get("canh"),
+    trail: query().get("vet"),
   });
 };
 /** Chơi thử giới khác bằng ?practice&gioi=<mã giới>. */
@@ -86,7 +91,7 @@ const practiceStats = () => {
     quality: "linh" as const,
     level: 1,
   }));
-  const legendary = query().has("bo") ? (outfitOf(practiceCharacter())?.weapon.id ?? null) : null;
+  const legendary = practiceSet(practiceCharacter())?.weapon.id ?? null;
   if (startSkills.length + techniques.length + pets.length === 0 && !legendary) return {};
   const stats = computeStats(
     { realmLevel: 0, buffs: [], techniques, pets, legendary, characterId: practiceCharacter() },

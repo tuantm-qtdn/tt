@@ -1,8 +1,9 @@
 import {
   daoSeedGates,
   GAME_DATA,
-  LEGENDARY_LEVEL,
-  ROBE_LEVEL,
+  OUTFIT_TIERS,
+  outfitLevels,
+  outfitWith,
   type RunMode,
   type RunResult,
   shardsFor,
@@ -16,6 +17,9 @@ import { DATABASE_URL, freshDatabase } from "./helpers/db.ts";
 
 const ROBE = "tinh-ha-kiem-bao";
 const SWORD = "tram-tinh-kiem";
+const CRANE = "hac-minh-kiem";
+const { robe: ROBE_LEVEL, weapon: LEGENDARY_LEVEL } = outfitLevels(outfitWith(ROBE)!);
+const FORGE = OUTFIT_TIERS[1].weaponShards;
 
 const victory: RunResult = {
   status: "victory",
@@ -74,13 +78,13 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
     expect(await claim("kim-o-diem-bao")).toBe("BAD_REQUEST");
   });
 
-  const fight = async (mode: RunMode) => {
+  const fight = async (mode: RunMode, zoneId = "thanh-van-son") => {
     const run = await call("POST", "/runs", {
-      zoneId: "thanh-van-son",
+      zoneId,
       characterId: "kiem-tu",
       mode,
     });
-    expect(run.statusCode).toBe(201);
+    expect(run.statusCode, run.body).toBe(201);
     const { id, stats } = run.json().data;
     const end = await call("POST", `/runs/${id}/finish`, { result: victory });
     expect(end.statusCode).toBe(200);
@@ -109,9 +113,9 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
   it("đúc vũ khí: đủ mảnh mới được, đeo vào thì trận có chiêu, đúc rồi thì hết rơi mảnh", async () => {
     expect(await claim(SWORD)).toBe("OUTFIT_NOT_READY");
     const before = (await me()).wardrobe;
-    await set({ wardrobe: { ...before, shards: { [SWORD]: WARDROBE_RULES.weaponShards - 1 } } });
+    await set({ wardrobe: { ...before, shards: { [SWORD]: FORGE - 1 } } });
     const { outcome } = await fight("tam-ma");
-    expect(outcome.shards).toMatchObject({ qty: 1, total: WARDROBE_RULES.weaponShards });
+    expect(outcome.shards).toMatchObject({ qty: 1, total: FORGE });
     expect(await claim(SWORD)).toBe(200);
     expect((await me()).wardrobe).toMatchObject({ weapon: SWORD, shards: {} });
 
@@ -176,6 +180,56 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
     expect(back.currencies["linh-thach"]).toBe(70_000);
     expect(back.auras).toEqual([]);
     expect((await me()).wardrobe).toMatchObject({ aura: null, owned: [ROBE, SWORD, "tinh-long"] });
+  });
+
+  it("cánh: Nguyên Anh mới mở, nhận xong chỉ đeo được ở ô cánh", async () => {
+    await database.db
+      .update(currencies)
+      .set({ amount: "150000" })
+      .where(eq(currencies.code, "linh-thach"));
+    await set({ realmLevel: LEGENDARY_LEVEL - 1 });
+    expect(await code("/auras/hac-vu/claim")).toBe("OUTFIT_LOCKED");
+    await set({ realmLevel: LEGENDARY_LEVEL });
+    expect(await code("/auras/hac-vu/claim")).toBe(200);
+    expect((await state()).currencies["linh-thach"]).toBe(30_000);
+    expect(await wear({ aura: "hac-vu" })).toBe("OUTFIT_NOT_OWNED");
+    expect(await wear({ trail: "sinh-lien" })).toBe("OUTFIT_NOT_OWNED");
+    expect(await wear({ wing: "hac-vu" })).toBe(200);
+    expect((await me()).wardrobe).toMatchObject({ wing: "hac-vu", aura: null, trail: null });
+  });
+
+  it("bộ thứ hai: mảnh rơi ở nơi săn, vẫn tính pháp tướng bộ đang mặc, đúc rồi đổi qua lại được", async () => {
+    const hunt = outfitWith(CRANE)!.weapon.huntZone!;
+    const { playerId } = (await database.db.select().from(characters))[0]!;
+    await database.db
+      .insert(zoneProgress)
+      .values(
+        GAME_DATA.zones.flatMap((z) =>
+          (["thuong", "tam-ma", "tuyet-dia"] as const)
+            .filter((mode) => z.id !== "thanh-van-son" || mode !== "thuong")
+            .map((mode) => ({ playerId, zoneId: z.id, mode, cleared: true })),
+        ),
+      )
+      .onConflictDoNothing();
+    const before = (await me()).wardrobe;
+    await set({
+      realmLevel: outfitLevels(outfitWith(CRANE)!).weapon,
+      wardrobe: { ...before, robe: ROBE, weapon: SWORD, deeds: { "kiem-luan": 0 } },
+    });
+    const { outcome } = await fight("thien-phat", hunt);
+    expect(outcome.shards).toMatchObject({ weaponId: CRANE });
+    expect(outcome.phantoms).toMatchObject([{ id: "kiem-luan", have: 1 }]);
+    // Cả hai tiến độ đều được lưu, không cái nào đè cái nào.
+    const after = (await me()).wardrobe;
+    expect(after.shards[CRANE]).toBe(outcome.shards.qty);
+    expect(after.deeds["kiem-luan"]).toBe(1);
+
+    expect(await claim(CRANE)).toBe("OUTFIT_NOT_READY");
+    await set({ wardrobe: { ...after, shards: { [CRANE]: OUTFIT_TIERS[2].weaponShards } } });
+    expect(await claim(CRANE)).toBe(200);
+    expect((await fight("tam-ma")).stats.procs).toMatchObject([{ techniqueId: CRANE }]);
+    expect(await wear({ weapon: SWORD })).toBe(200);
+    expect((await fight("tam-ma")).stats.procs).toMatchObject([{ techniqueId: SWORD }]);
   });
 
   it("file save từ trước khi có ngoại trang vẫn nhập được, coi như chưa có gì", async () => {
