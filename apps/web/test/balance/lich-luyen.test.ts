@@ -50,7 +50,7 @@ describe("độ dài hành trình", () => {
   });
 
   // Chưa tính các trận thua ở giới mới, nên thấp hơn cả hành trình (khoảng 280 giờ nếu chỉ chơi Lịch luyện).
-  it("riêng thời gian lên cảnh giới để mở đủ 15 giới là 200 tới 300 giờ", () => {
+  it("riêng thời gian lên cảnh giới để mở đủ 18 giới là 200 tới 300 giờ", () => {
     const hours = (profiles.at(-1)?.playedSec ?? 0) / 3600;
     expect(hours).toBeGreaterThanOrEqual(200);
     expect(hours).toBeLessThanOrEqual(300);

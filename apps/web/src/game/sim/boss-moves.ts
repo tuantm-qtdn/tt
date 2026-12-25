@@ -120,6 +120,9 @@ const BORROWED: readonly BossMoveId[] = [
   "niet-ban",
   "cuu-loi",
   "loc-cat",
+  "luc-duc",
+  "ep-tuong",
+  "hai-ba",
 ];
 
 /**
@@ -779,6 +782,128 @@ export class BossMoves {
           fx: "khe-khong-gian",
         });
         return 3;
+      case "nhat-thuc":
+        this.rooted = 1.7;
+        // Vành rộng quanh boss: chỉ sát chân boss là an toàn.
+        this.add({
+          kind: Shape.Ring,
+          x: bx,
+          y: by,
+          r: 215,
+          half: 130,
+          warn: 1.7,
+          burst: d * 1.1,
+          follow: "boss",
+          fx: "holy-smite",
+          color: 0xfde68a,
+        });
+        return 2.4;
+      case "luc-duc": {
+        const dir = this.rng.chance(0.5) ? 1 : -1;
+        this.rooted = 6;
+        // Người chơi bắt đầu ở giữa hai tia.
+        for (let k = 0; k < 4; k++)
+          this.add({
+            kind: Shape.Rect,
+            x: bx,
+            y: by,
+            r: 330,
+            half: 12,
+            angle: a + (k + 0.5) * (TAU / 4),
+            warn: 1.3,
+            live: 4.5,
+            spin: dir * 0.5,
+            touch: d * 0.9,
+            fx: "holy-smite",
+            color: 0xfde68a,
+          });
+        return 6.2;
+      }
+      case "phi-luan":
+        this.rooted = 1;
+        for (let n = 0; n < 4; n++)
+          this.after(n * 0.6, () => {
+            const t = this.toPlayer;
+            this.add({
+              x: this.bx,
+              y: this.by,
+              r: 24,
+              warn: 0.8,
+              live: 2.4,
+              vx: Math.cos(t) * 235,
+              vy: Math.sin(t) * 235,
+              touch: d * 0.9,
+              fx: "kiem-tran",
+              color: 0xcbd5e1,
+            });
+          });
+        return 3.4;
+      case "ep-tuong": {
+        const t = this.rng.float(0, Math.PI);
+        const ux = Math.cos(t);
+        const uy = Math.sin(t);
+        for (const side of [-1, 1]) {
+          // Hai khe lệch nhau nên phải qua từng bức một.
+          const gap = this.rng.float(20, 80) * side;
+          for (const end of [-1, 1]) {
+            const from = gap + end * 46;
+            this.add({
+              kind: Shape.Rect,
+              x: px + ux * side * 230 - uy * from,
+              y: py + uy * side * 230 + ux * from,
+              r: 260,
+              half: 15,
+              angle: t + (end * Math.PI) / 2,
+              warn: 1.2,
+              live: 4,
+              vx: -ux * side * 105,
+              vy: -uy * side * 105,
+              touch: d,
+              fx: "gai-da",
+              color: 0x94a3b8,
+            });
+          }
+        }
+        return 4.6;
+      }
+      case "xuc-tu":
+        for (let n = 0; n < 5; n++)
+          this.after(n * 0.55, () => {
+            const t = this.rng.float(0, TAU);
+            this.add({
+              kind: Shape.Rect,
+              x: w.px - Math.cos(t) * 170,
+              y: w.py - Math.sin(t) * 170,
+              r: 340,
+              half: 20,
+              angle: t,
+              warn: 1,
+              burst: d * 0.9,
+              fx: "splash",
+            });
+          });
+        return 3.8;
+      case "hai-ba":
+        this.rooted = 5;
+        for (let n = 0; n < 3; n++)
+          this.add({
+            kind: Shape.Ring,
+            x: bx,
+            y: by,
+            r: 40,
+            half: 11,
+            angle: a + this.rng.float(-0.9, 0.9),
+            gap: 0.5,
+            wait: n * 1.2,
+            warn: 1,
+            live: 2.6,
+            grow: 115,
+            touch: d * 0.9,
+            slow: 1,
+            fx: "hit-spark-bang",
+            color: 0x38bdf8,
+          });
+        return 5.2;
       case "muon-chieu":
         return 0;
     }

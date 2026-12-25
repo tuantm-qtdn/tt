@@ -2,7 +2,7 @@ import type * as Phaser from "phaser";
 
 /** Không khí của giới: hoa rơi, sương, tàn lửa, tuyết, mưa, dông, sao băng, bụi cát. */
 export type AmbienceKind =
-  "petals" | "fog" | "embers" | "snow" | "rain" | "storm" | "stars" | "dust";
+  "petals" | "fog" | "embers" | "snow" | "rain" | "storm" | "stars" | "dust" | "bubbles" | "motes";
 
 interface Look {
   count: number;
@@ -78,6 +78,26 @@ const LOOKS: Readonly<Record<AmbienceKind, Look>> = {
     h: 1,
     colors: [0xe8c98a, 0xb8925a],
     alpha: 0.45,
+  },
+  bubbles: {
+    count: 24,
+    vx: 4,
+    vy: -26,
+    sway: 9,
+    w: 3,
+    h: 3,
+    colors: [0xbae6fd, 0x7dd3fc],
+    alpha: 0.55,
+  },
+  motes: {
+    count: 24,
+    vx: 5,
+    vy: -12,
+    sway: 12,
+    w: 2,
+    h: 2,
+    colors: [0xfef3c7, 0xfde68a],
+    alpha: 0.8,
   },
   stars: {
     count: 12,
