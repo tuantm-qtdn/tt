@@ -331,7 +331,8 @@ function TrangBi() {
       </P>
       <P>
         <B>Bộ trang bị</B> gồm {SET_FOUR} món, tên bộ ghi ở góc ô đồ. Mặc đủ {SET_TWO} món thì tăng
-        chỉ số, đủ {SET_FOUR} món thì có thêm hiệu ứng trong trận. Mỗi giới rơi đúng một bộ:
+        chỉ số, đủ {SET_FOUR} món thì có thêm hiệu ứng trong trận. Chạm icon bộ cạnh tu sĩ ở Hành
+        trang để xem bộ đang dùng. Mỗi giới rơi đúng một bộ:
       </P>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {GAME_DATA.gearSets.map((s) => (

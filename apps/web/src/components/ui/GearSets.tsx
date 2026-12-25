@@ -16,6 +16,7 @@ import {
 } from "@tt/shared";
 import { setSteps, setZones } from "../../pages/gear-set-text.ts";
 import { ElementTag, elementOf } from "./Affinity.tsx";
+import { Button } from "./Button.tsx";
 import { Modal } from "./Modal.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
 import { Segmented } from "./Segmented.tsx";
@@ -68,29 +69,8 @@ function piecesOf(set: GearSet, items: readonly ItemView[], characterId: string)
   });
 }
 
-/** Một dòng nói bộ đang cho gì và cần gì nữa. */
-function progressText(set: GearSet, pieces: readonly PieceState[]): string {
-  const count = pieces.filter((p) => p.state === "worn").length;
-  const two = setSteps(set)[0];
-  if (count >= SET_FOUR) return `Đủ bộ: ${two?.text}, và hiệu ứng 4 món`;
-  const names = (state: PieceState["state"]) =>
-    pieces.filter((p) => p.state === state).map((p) => p.piece.name);
-  const now = two && count >= two.need ? `${two.text}. ` : `Đủ 2 món: ${two?.text}. `;
-  const bag = names("bag");
-  const lack = [...names("missing"), ...names("other")];
-  return (
-    now +
-    [
-      bag.length > 0 ? `Trong túi có ${bag.join(", ")}` : "",
-      lack.length > 0 ? `Còn thiếu ${lack.join(", ")}` : "",
-    ]
-      .filter(Boolean)
-      .join(". ")
-  );
-}
-
 /** Đồ cùng hệ tu sĩ: đang có mấy món, cộng bao nhiêu, đi đâu để săn. */
-export function ElementGearNote({
+function ElementGearNote({
   worn,
   characterId,
 }: {
@@ -117,45 +97,64 @@ export function ElementGearNote({
   );
 }
 
-/** Các bộ đang mặc dở, ngay dưới hình nhân: bốn hình nhỏ, món thiếu là bóng đen. */
-export function GearSetPanel({
+/** Icon nhỏ ở hình nhân: món của bộ đang mặc nhiều nhất kèm số món, bấm vào xem các bộ đang dùng. */
+export function GearSetButton({
+  worn,
+  onClick,
+}: {
+  worn: readonly ItemView[];
+  onClick: () => void;
+}) {
+  const top = wornSets(worn, GAME_DATA)[0];
+  const icon = top
+    ? worn.find((i) => setOf(i.templateId, GAME_DATA) === top.set)?.templateId
+    : setPieces(GAME_DATA.gearSets[0]?.id ?? "", GAME_DATA)[0]?.id;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Bộ đang dùng: ${top ? `${top.set.name} ${top.count}/${SET_FOUR}` : "chưa có"}`}
+      className="px-frame flex min-h-11 items-center gap-1.5 bg-panel px-2 text-lg leading-none"
+      style={{ ["--px-c" as string]: top ? setColor(top.set.id) : undefined }}
+    >
+      <span className={top ? "" : "opacity-40 brightness-0 invert"}>
+        <ItemIcon item={icon ?? ""} />
+      </span>
+      <span style={{ color: top ? setColor(top.set.id) : undefined }}>
+        {top?.count ?? 0}/{SET_FOUR}
+      </span>
+    </button>
+  );
+}
+
+/** Các bộ tu sĩ đang mặc và phần cộng của từng bộ, kèm đồ cùng hệ. */
+export function WornSetsModal({
   items,
   characterId,
   onOpen,
+  onClose,
 }: {
   items: readonly ItemView[];
   characterId: string;
   onOpen: (setId: string) => void;
+  onClose: () => void;
 }) {
-  const sets = wornSets(
-    items.filter((i) => i.equippedBy === characterId),
-    GAME_DATA,
-  );
+  const worn = items.filter((i) => i.equippedBy === characterId);
+  const sets = wornSets(worn, GAME_DATA);
   return (
-    <section aria-label="Bộ trang bị" className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between">
-        <h2 className="m-0 text-xl font-normal leading-none text-gold">Bộ trang bị</h2>
-        <button
-          type="button"
-          className="min-h-11 bg-transparent px-1 text-lg text-muted"
-          onClick={() => onOpen(sets[0]?.set.id ?? GAME_DATA.gearSets[0]?.id ?? "")}
-        >
-          Xem cả {GAME_DATA.gearSets.length} bộ ›
-        </button>
-      </div>
-      {sets.length === 0 ? (
-        <p className="m-0 text-lg leading-tight text-muted">
-          Chưa mặc món nào thuộc bộ. Mặc đủ 2 hoặc 4 món cùng bộ thì có thêm hiệu ứng.
-        </p>
-      ) : null}
-      {sets.map(({ set, count }) => {
-        const pieces = piecesOf(set, items, characterId);
-        return (
+    <Modal open title="Bộ đang dùng" onClose={onClose}>
+      <div className="flex flex-col gap-3 text-lg">
+        {sets.length === 0 ? (
+          <p className="m-0 leading-tight text-muted">
+            Chưa mặc món nào thuộc bộ. Mặc đủ 2 hoặc 4 món cùng bộ thì có thêm hiệu ứng.
+          </p>
+        ) : null}
+        {sets.map(({ set, count }) => (
           <button
             key={set.id}
             type="button"
             onClick={() => onOpen(set.id)}
-            className="px-frame flex flex-col gap-1 bg-panel p-2 text-left"
+            className="px-frame flex flex-col gap-2 bg-panel-2 p-2 text-left"
           >
             <span className="flex w-full items-center gap-1.5">
               <span
@@ -167,15 +166,19 @@ export function GearSetPanel({
                   {count}/{SET_FOUR}
                 </span>
               </span>
-              {pieces.map((p) => (
+              {piecesOf(set, items, characterId).map((p) => (
                 <PieceIcon key={p.piece.id} {...p} />
               ))}
             </span>
-            <span className="text-base leading-tight text-muted">{progressText(set, pieces)}</span>
+            <SetSteps set={set} count={count} />
           </button>
-        );
-      })}
-    </section>
+        ))}
+        <ElementGearNote worn={worn} characterId={characterId} />
+        <Button onClick={() => onOpen(sets[0]?.set.id ?? GAME_DATA.gearSets[0]?.id ?? "")}>
+          Xem cả {GAME_DATA.gearSets.length} bộ
+        </Button>
+      </div>
+    </Modal>
   );
 }
 
@@ -205,17 +208,17 @@ function PieceIcon({ piece, state }: PieceState) {
 /** Hai mốc hiệu ứng; mốc đã đạt sáng lên. */
 export function SetSteps({ set, count }: { set: GearSet; count: number }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0 leading-tight">
+    <span className="flex flex-col gap-1 leading-tight">
       {setSteps(set).map((s) => {
         const on = count >= s.need;
         return (
-          <li key={s.need} className={`flex gap-2 ${on ? "text-jade" : "text-muted"}`}>
+          <span key={s.need} className={`flex gap-2 ${on ? "text-jade" : "text-muted"}`}>
             <span className="shrink-0 whitespace-nowrap">{s.need} món</span>
             <span>{s.text}</span>
-          </li>
+          </span>
         );
       })}
-    </ul>
+    </span>
   );
 }
 
