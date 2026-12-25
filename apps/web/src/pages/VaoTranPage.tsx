@@ -10,7 +10,7 @@ import {
   ZONE_LADDER,
   setOfZone,
 } from "@tt/shared";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { api } from "../api/client.ts";
 import { usePlayer } from "../api/game.tsx";
@@ -19,14 +19,17 @@ import { useSheet } from "../api/sheet.ts";
 import { useStartRun } from "../api/start-run.ts";
 import { readLastRun } from "../app/last-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
-import { ElementTag, ZoneAffinity } from "../components/ui/Affinity.tsx";
+import { shortNumber } from "../app/TopBar.tsx";
+import { ElementTag, Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
-import { LucChienBar } from "../components/ui/LucChien.tsx";
+import { DoiTuSi } from "../components/ui/DoiTuSi.tsx";
+import { LucChienTable } from "../components/ui/LucChien.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
+import { InfoButton, Screen } from "../components/ui/Screen.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
-import { StagePicker } from "../components/ui/StagePicker.tsx";
-import { DoKhoPicker, playableLevel } from "./DoKhoPicker.tsx";
+import { StageCard, StagePicker } from "../components/ui/StagePicker.tsx";
+import { DoKhoPicker, levelLock, playableLevel } from "./DoKhoPicker.tsx";
 import { PetRow } from "./LinhSungPage.tsx";
 import { MODES, rulesText, times } from "./mode-text.ts";
 import { TamMa } from "./TamMa.tsx";
@@ -63,6 +66,7 @@ export function VaoTranPage() {
   );
   const [towerPick, setTowerPick] = useState<string | null>(null);
   const [daily, setDaily] = useState<DailyView | null>(null);
+  const [panel, setPanel] = useState<"tu-si" | "luc-chien" | null>(null);
   const [custom, setCustom] = useState<CustomRules>(
     last?.custom ?? { hpMult: 1, speedMult: 1, densityMult: 1, durationSec: 600 },
   );
@@ -106,61 +110,84 @@ export function VaoTranPage() {
     boss: z.boss.id,
     element: z.element,
     name: z.name,
-    note: `Bậc ${z.tier}/${ZONE_LADDER.length} · ${mode === "vo-tan" ? "Không giới hạn giờ" : `${Math.round((mode === "tu-tao" ? custom.durationSec : z.durationSec) / 60)} phút`}${cleared(z.id) ? " · đã phá đảo" : ""}`,
     done: cleared(z.id),
     locked: lockOf(z),
   }));
   const rules = mode === "ngay" ? [] : rulesText(modeRules(mode, custom));
+  const towerOpen = towerRows(player.zones).some((r) => r.zoneId === towerZone && r.open);
+  /** Bậc đang xem còn khóa thì nút Bắt đầu ghi luôn cách mở. */
+  const lock =
+    mode === "thuong" && zone && lockOf(zone) === null
+      ? levelLock(level, zone.id, player.zones)
+      : null;
   const ready =
     mode === "ngay"
       ? daily !== null
       : mode === "leo-thap"
-        ? characterId !== "" &&
-          towerRows(player.zones).some((r) => r.zoneId === towerZone && r.open)
-        : characterId !== "" &&
-          zone !== undefined &&
+        ? towerOpen
+        : zone !== undefined &&
           lockOf(zone) === null &&
           difficultyUnlocked(runMode, zone.id, player.zones);
+  const minutes = Math.round(
+    (mode === "tu-tao" ? custom.durationSec : (zone?.durationSec ?? 0)) / 60,
+  );
+  const about = (
+    <>
+      <p className="m-0 text-muted">{MODES.find((m) => m.id === mode)?.desc}</p>
+      {rules.length > 0 ? <p className="m-0 text-gold">{rules.join(" · ")}</p> : null}
+    </>
+  );
 
   return (
-    <div className="flex min-h-full flex-col gap-3 p-3 pb-0">
+    <Screen>
       <h1 className="sr-only">Vào trận</h1>
-      <section aria-label="Chế độ" className="flex flex-col gap-2">
-        <div className="grid grid-cols-3 gap-1.5">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              aria-pressed={m.id === mode}
-              onClick={() => setMode(m.id)}
-              className={`px-frame flex h-[62px] flex-col items-center justify-center whitespace-nowrap text-base leading-none ${
-                m.id === mode ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel"
-              }`}
-            >
-              <ItemIcon item={m.icon} />
-              {m.name}
-            </button>
-          ))}
-        </div>
-        <p className="m-0 text-lg text-muted">{MODES.find((m) => m.id === mode)?.desc}</p>
-        {rules.length > 0 ? <p className="m-0 text-lg text-gold">{rules.join(" · ")}</p> : null}
-      </section>
+      <div role="group" aria-label="Chế độ" className="grid shrink-0 grid-cols-5 gap-1.5">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            aria-label={m.name}
+            aria-pressed={m.id === mode}
+            onClick={() => setMode(m.id)}
+            className={`px-frame flex h-[58px] min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-base leading-none tracking-[-0.5px] ${
+              m.id === mode ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel"
+            }`}
+          >
+            <ItemIcon item={m.icon} />
+            {m.short}
+          </button>
+        ))}
+      </div>
 
       {mode === "ngay" ? (
-        <DailyCard daily={daily} />
+        <DailyCard daily={daily} about={about} />
       ) : mode === "leo-thap" ? (
         <ThapPanel
           zones={player.zones}
           characterId={characterId}
           value={towerZone}
           onChange={setTowerPick}
+          about={about}
         />
-      ) : (
-        <StagePicker label="Giới" stages={stages} value={zoneId} onChange={pickZone}>
-          {zone ? (
+      ) : zone ? (
+        <StagePicker
+          label="Chọn giới"
+          allLabel={`${zones.length} giới`}
+          stages={stages}
+          value={zoneId}
+          onChange={pickZone}
+          tag={
             <>
-              <p className="m-0 text-muted">
-                Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
+              Bậc {zone.tier}/{zones.length}
+              {cleared(zone.id) ? <span className="text-jade"> · đã phá đảo</span> : null}
+            </>
+          }
+          info={
+            <>
+              {about}
+              <p className="m-0">
+                <span className="text-muted">Boss </span>
+                {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
               </p>
               <ZoneAffinity element={zone.element} characterId={characterId} />
               <p className="m-0">
@@ -172,138 +199,205 @@ export function VaoTranPage() {
                 ) : null}
               </p>
               {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
-              {mode === "thuong" && lockOf(zone) === null ? (
-                <DoKhoPicker
-                  zones={player.zones}
-                  zoneId={zone.id}
-                  value={level}
-                  onChange={setLevel}
-                />
-              ) : null}
             </>
-          ) : null}
+          }
+        >
+          <Matchup element={zone.element} characterId={characterId} /> ·{" "}
+          {mode === "vo-tan" ? "không giới hạn giờ" : `${minutes} phút`}
         </StagePicker>
-      )}
+      ) : null}
+
+      {mode === "thuong" && zone && lockOf(zone) === null ? (
+        <DoKhoPicker zones={player.zones} zoneId={zone.id} value={level} onChange={setLevel} />
+      ) : null}
       {mode === "tu-tao" ? <CustomForm value={custom} onChange={setCustom} /> : null}
 
-      {mode === "ngay" ? null : (
-        <section aria-label="Tu sĩ" className="px-frame flex flex-col gap-2 bg-panel p-2">
-          <CharacterPicker player={player} against={target?.element} />
-          <CharacterNote id={characterId} />
-          {summary ? <LucChienBar {...summary} /> : null}
-        </section>
-      )}
-
-      <PetRow
-        pets={player.pets}
-        characterId={mode === "ngay" ? (daily?.characterId ?? "") : characterId}
-      />
-
-      <div className="sticky -bottom-6 -mb-6 mt-auto flex flex-col gap-2 bg-ink pb-7 pt-2">
-        <TamMa characterId={mode === "ngay" ? (daily?.characterId ?? "") : characterId} />
-        {error ? (
-          <p role="alert" className="m-0 text-lg text-[#ff8f85]">
-            {error}
-          </p>
-        ) : null}
-        <Button
-          variant="danger"
-          className="min-h-13 text-2xl"
-          disabled={busy || !ready}
-          onClick={start}
-        >
-          Bắt đầu
-        </Button>
+      <div
+        className={`grid shrink-0 gap-1.5 ${mode === "ngay" ? "" : "grid-cols-[1fr_1.1fr_1.1fr]"}`}
+      >
+        {mode === "ngay" ? null : (
+          <button
+            type="button"
+            aria-label={`Tu sĩ ${GAME_DATA.characters.find((c) => c.id === characterId)?.name}, bấm để đổi`}
+            aria-haspopup="dialog"
+            onClick={() => setPanel("tu-si")}
+            className="px-btn flex h-[54px] min-w-0 items-center gap-1 whitespace-nowrap bg-panel px-1 text-left text-base leading-none"
+          >
+            <CharacterIcon character={characterId} />
+            <span>
+              Tu sĩ
+              <span className="mt-0.5 block text-gold">Đổi ⇄</span>
+            </span>
+          </button>
+        )}
+        <PetRow
+          pets={player.pets}
+          characterId={mode === "ngay" ? (daily?.characterId ?? "") : characterId}
+        />
+        {mode === "ngay" ? null : (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!summary}
+            onClick={() => setPanel("luc-chien")}
+            className="px-btn flex h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap bg-panel text-base leading-none"
+          >
+            <span className="text-gold">
+              Lực chiến {summary ? shortNumber(summary.sheet.power) : "…"}
+            </span>
+            {summary && summary.upgrades.length > 0 ? (
+              <span className="text-jade">▲ {summary.upgrades.length} chỗ nâng</span>
+            ) : (
+              <span className="text-muted">Xem ›</span>
+            )}
+          </button>
+        )}
       </div>
-    </div>
-  );
-}
 
-function CharacterNote({ id }: { id: string }) {
-  const def = GAME_DATA.characters.find((c) => c.id === id);
-  if (!def) return null;
-  const skill = GAME_DATA.activeSkills.find((s) => s.id === def.startSkill);
-  return (
-    <p className="m-0 px-1 text-lg text-muted">
-      {skill?.name} · {def.talentDesc}
-    </p>
-  );
-}
-
-function DailyCard({ daily }: { daily: DailyView | null }) {
-  if (!daily) return <Card className="text-lg text-muted">Đang bốc thử thách hôm nay…</Card>;
-  const zone = GAME_DATA.zones.find((z) => z.id === daily.zoneId);
-  const ch = GAME_DATA.characters.find((c) => c.id === daily.characterId);
-  return (
-    <Card className="flex flex-col gap-2 text-lg">
-      <div className="flex items-center gap-3">
-        <CharacterIcon character={daily.characterId} zoom={2} />
-        <div>
-          <div className="text-2xl text-gold">
-            {zone?.name} · {ch?.name}
-          </div>
-          <div className="text-muted">Ngày {daily.date.split("-").reverse().join("/")}</div>
-        </div>
-      </div>
-      <p className="m-0">
-        {rulesText(daily.completed ? { ...daily.rules, rewardMult: 1 } : daily.rules).join(" · ")}
-      </p>
-      {zone ? <ZoneAffinity element={zone.element} characterId={daily.characterId} /> : null}
-      {daily.completed ? (
-        <p className="m-0 text-jade">
-          Hôm nay đã hoàn thành. Chơi lại vẫn được, thưởng như thường.
+      <TamMa characterId={mode === "ngay" ? (daily?.characterId ?? "") : characterId} />
+      {error ? (
+        <p role="alert" className="m-0 shrink-0 text-lg leading-none text-[#ff8f85]">
+          {error}
         </p>
       ) : null}
-    </Card>
+      <Button
+        variant="danger"
+        className={`min-h-13 shrink-0 leading-none ${lock ? "px-1! text-lg" : "text-2xl"}`}
+        disabled={busy || !ready}
+        onClick={start}
+      >
+        {lock ?? "Bắt đầu"}
+      </Button>
+
+      <DoiTuSi
+        player={player}
+        open={panel === "tu-si"}
+        onClose={() => setPanel(null)}
+        against={target?.element}
+      />
+      <Modal open={panel === "luc-chien"} title="Lực chiến từ đâu" onClose={() => setPanel(null)}>
+        {panel === "luc-chien" && summary ? (
+          <LucChienTable {...summary} characterId={characterId} />
+        ) : null}
+      </Modal>
+    </Screen>
   );
 }
 
-const SLIDERS: readonly {
+function DailyCard({ daily, about }: { daily: DailyView | null; about: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const zone = GAME_DATA.zones.find((z) => z.id === daily?.zoneId);
+  if (!daily || !zone)
+    return (
+      <Card className="grid min-h-[176px] flex-1 place-items-center text-lg text-muted">
+        Đang bốc thử thách hôm nay…
+      </Card>
+    );
+  const ch = GAME_DATA.characters.find((c) => c.id === daily.characterId);
+  return (
+    <>
+      <StageCard
+        zoneId={zone.id}
+        boss={zone.boss.id}
+        name={zone.name}
+        locked={false}
+        tag={`Ngày ${daily.date.split("-").reverse().join("/")}`}
+        actions={<InfoButton label="Chi tiết thử thách hôm nay" onClick={() => setOpen(true)} />}
+        prev={<CharacterIcon character={daily.characterId} zoom={2} />}
+      >
+        <span className="flex flex-col gap-1.5">
+          <span>
+            {ch?.name} · <Matchup element={zone.element} characterId={daily.characterId} />
+          </span>
+          <span className="text-gold">
+            {rulesText(daily.completed ? { ...daily.rules, rewardMult: 1 } : daily.rules).join(
+              " · ",
+            )}
+          </span>
+          {daily.completed ? <span className="text-jade">Hôm nay đã hoàn thành</span> : null}
+        </span>
+      </StageCard>
+      <Modal open={open} title="Thử thách ngày" onClose={() => setOpen(false)}>
+        <div className="flex flex-col gap-2 text-lg leading-tight">
+          {about}
+          <ZoneAffinity element={zone.element} characterId={daily.characterId} />
+          {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
+          {daily.completed ? (
+            <p className="m-0 text-jade">
+              Hôm nay đã hoàn thành. Chơi lại vẫn được, thưởng như thường.
+            </p>
+          ) : null}
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+/** Mức chọn sẵn của Tự tạo, đi từng nấc bằng nút − và +. */
+const STEPS: readonly {
   key: keyof CustomRules;
   label: string;
-  min: number;
-  max: number;
-  step: number;
+  values: readonly number[];
   fmt: (v: number) => string;
 }[] = [
-  { key: "hpMult", label: "Máu yêu thú", min: 0.25, max: 5, step: 0.25, fmt: times },
-  { key: "speedMult", label: "Tốc độ yêu thú", min: 0.5, max: 2, step: 0.1, fmt: times },
-  { key: "densityMult", label: "Mật độ", min: 0.25, max: 5, step: 0.25, fmt: times },
+  {
+    key: "hpMult",
+    label: "Máu yêu thú",
+    values: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5],
+    fmt: times,
+  },
+  {
+    key: "speedMult",
+    label: "Tốc độ",
+    values: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.4, 1.6, 1.8, 2],
+    fmt: times,
+  },
+  {
+    key: "densityMult",
+    label: "Mật độ",
+    values: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5],
+    fmt: times,
+  },
   {
     key: "durationSec",
     label: "Thời lượng",
-    min: 60,
-    max: 1800,
-    step: 60,
+    values: [1, 2, 3, 5, 8, 10, 12, 15, 20, 25, 30].map((m) => m * 60),
     fmt: (v) => `${v / 60} phút`,
   },
 ];
 
 function CustomForm(props: { value: CustomRules; onChange: (v: CustomRules) => void }) {
   return (
-    <Card className="flex flex-col gap-3 text-lg">
-      {SLIDERS.map((s) => (
-        <label key={s.key} className="flex flex-col gap-1">
-          <span className="flex justify-between">
-            <span>{s.label}</span>
-            <span className="text-gold">{s.fmt(props.value[s.key])}</span>
-          </span>
-          <input
-            type="range"
-            min={s.min}
-            max={s.max}
-            step={s.step}
-            value={props.value[s.key]}
-            onChange={(e) =>
-              props.onChange({
-                ...props.value,
-                [s.key]: Math.round(Number(e.target.value) * 100) / 100,
-              })
-            }
-            className="min-h-11 accent-[var(--color-jade)]"
-          />
-        </label>
-      ))}
-    </Card>
+    <div className="grid shrink-0 grid-cols-2 gap-1.5">
+      {STEPS.map((s) => {
+        const v = props.value[s.key];
+        // Trận trước có thể nhớ một mức nằm giữa hai nấc.
+        const less = s.values.findLast((x) => x < v);
+        const more = s.values.find((x) => x > v);
+        const button = (to: number | undefined, sign: string, label: string) => (
+          <button
+            type="button"
+            aria-label={`${label} ${s.label.toLowerCase()}`}
+            disabled={to === undefined}
+            onClick={() => {
+              if (to !== undefined) props.onChange({ ...props.value, [s.key]: to });
+            }}
+            className="px-btn size-11 shrink-0 bg-panel-2 pb-1 text-2xl leading-none disabled:opacity-35"
+          >
+            {sign}
+          </button>
+        );
+        return (
+          <div key={s.key} className="px-frame flex min-w-0 items-center justify-between bg-panel">
+            {button(less, "−", "Giảm")}
+            <span className="whitespace-nowrap text-center text-base leading-none tracking-[-0.5px] text-muted">
+              {s.label}
+              <span className="mt-0.5 block text-lg leading-none text-gold">{s.fmt(v)}</span>
+            </span>
+            {button(more, "+", "Tăng")}
+          </div>
+        );
+      })}
+    </div>
   );
 }

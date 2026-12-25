@@ -6,8 +6,9 @@ import {
   towerFloorNo,
   towerUnlocked,
 } from "@tt/shared";
+import type { ReactNode } from "react";
 import type { Player } from "../api/game.tsx";
-import { ZoneAffinity } from "../components/ui/Affinity.tsx";
+import { Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
@@ -50,44 +51,45 @@ export function ThapPanel(props: {
   characterId: string;
   value: string;
   onChange: (zoneId: string) => void;
+  /** Mô tả chế độ, đặt đầu bảng chi tiết. */
+  about: ReactNode;
 }) {
   const rows = towerRows(props.zones);
   const row = rows.find((r) => r.zoneId === props.value);
   const zone = row ? ZONES[row.stage] : undefined;
   const left = row && zone ? towerFirstClear(zone, row.best, TOWER.floors) : null;
   return (
-    <div className="flex flex-col gap-2">
-      <p className="m-0 flex justify-between text-lg text-muted">
-        <span>Tháp Cửu Trọng</span>
-        <span className="text-gold">
-          Tầng cao nhất {towerTop(rows)}/{ZONES.length * TOWER.floors}
-        </span>
-      </p>
-      <StagePicker
-        label="Trọng tháp"
-        value={props.value}
-        onChange={props.onChange}
-        stages={rows.map((r) => ({
-          zoneId: r.zoneId,
-          boss: ZONES[r.stage]?.boss.id ?? "",
-          element: ZONES[r.stage]?.element ?? "kim",
-          name: `Tầng ${towerFloorNo(r.stage, 1)}–${towerFloorNo(r.stage, TOWER.floors)}`,
-          note: ZONES[r.stage]?.name ?? "",
-          done: r.cleared,
-          locked: r.open ? null : "Phá trọng dưới để mở",
-        }))}
-      >
-        {row?.open && zone ? (
+    <StagePicker
+      label="Tháp Cửu Trọng"
+      allLabel={`${rows.length} trọng`}
+      tag={
+        <>
+          Cao nhất{" "}
+          <span className="text-gold">
+            {towerTop(rows)}/{ZONES.length * TOWER.floors}
+          </span>
+        </>
+      }
+      value={props.value}
+      onChange={props.onChange}
+      stages={rows.map((r) => ({
+        zoneId: r.zoneId,
+        boss: ZONES[r.stage]?.boss.id ?? "",
+        element: ZONES[r.stage]?.element ?? "kim",
+        name: `Tầng ${towerFloorNo(r.stage, 1)}–${towerFloorNo(r.stage, TOWER.floors)}`,
+        done: r.cleared,
+        locked: r.open ? null : "Phá trọng dưới để mở",
+      }))}
+      info={
+        zone ? (
           <>
-            <p className="m-0 flex justify-between">
-              <span className="text-muted">
-                Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
-              </span>
-              <span className={row.cleared ? "text-jade" : ""}>
-                {row.cleared ? "Đã phá" : `${row.best}/${TOWER.floors} tầng`}
-              </span>
+            {props.about}
+            <p className="m-0">
+              <span className="text-muted">Trọng này theo </span>
+              {zone.name}
+              <span className="text-muted">, boss </span>
+              {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
             </p>
-            <ProgressBar value={row.best / TOWER.floors} label={`Tiến độ trọng ${row.stage + 1}`} />
             <ZoneAffinity element={zone.element} characterId={props.characterId} />
             {zone.mechanicDesc ? <p className="m-0 text-muted">{zone.mechanicDesc}</p> : null}
             {left && left.floors > 0 ? (
@@ -100,8 +102,20 @@ export function ThapPanel(props: {
               </p>
             ) : null}
           </>
-        ) : null}
-      </StagePicker>
-    </div>
+        ) : null
+      }
+    >
+      {row && zone ? (
+        <span className="flex flex-col gap-1.5">
+          <span>
+            <Matchup element={zone.element} characterId={props.characterId} /> ·{" "}
+            <span className={row.cleared ? "text-jade" : ""}>
+              {row.cleared ? "đã phá" : `${row.best}/${TOWER.floors} tầng`}
+            </span>
+          </span>
+          <ProgressBar value={row.best / TOWER.floors} label={`Tiến độ trọng ${row.stage + 1}`} />
+        </span>
+      ) : null}
+    </StagePicker>
   );
 }

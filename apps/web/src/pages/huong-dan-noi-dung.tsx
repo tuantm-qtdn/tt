@@ -502,8 +502,8 @@ function ManhLen() {
         <B>Đạo tâm:</B> mỗi tu sĩ có 5 thử thách, xong thì được Ngộ đạo và chỉ số vĩnh viễn.
       </li>
       <li>
-        <B>Chỉ số:</B> tab Tu sĩ, mục Sức mạnh cho biết lực chiến đến từ đâu và còn nâng được chỗ
-        nào; mục Chỉ số ghi từng dòng.
+        <B>Chỉ số:</B> ở tab Tu sĩ, bấm số Lực chiến để biết nó đến từ đâu và còn nâng được chỗ nào;
+        bấm bảng chỉ số để xem nguồn của từng dòng. Đổi tu sĩ ở góc trái thanh trên.
       </li>
       <li>
         <B>Tu sĩ mới:</B> xem điều kiện ở tab Tu sĩ, đủ thì bấm Mở khóa. Bậc càng cao càng khó mở và

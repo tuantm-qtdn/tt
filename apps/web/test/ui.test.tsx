@@ -1,13 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GAME_DATA, QUALITIES } from "@tt/shared";
+import { DIFFICULTIES, GAME_DATA, QUALITIES } from "@tt/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SHORTCUTS } from "../src/app/menu.ts";
 import { TABS } from "../src/app/tabs.ts";
+import { around } from "../src/components/ui/Arrow.tsx";
+import { gridRows } from "../src/components/ui/PagedGrid.tsx";
 import { QualityBadge } from "../src/components/ui/QualityBadge.tsx";
 import { Shine, starCount } from "../src/components/ui/Shine.tsx";
+import { levelLock } from "../src/pages/DoKhoPicker.tsx";
 import { ITEM_SHEET } from "../src/game/icon-sheets.ts";
 
 describe("QualityBadge", () => {
@@ -62,5 +65,33 @@ describe("thanh điều hướng", () => {
       "Hành trang",
       "Công pháp",
     ]);
+  });
+});
+
+describe("màn không cuộn", () => {
+  it("lưới lật trang chỉ xếp số hàng vừa chỗ trống", () => {
+    for (let height = 60; height <= 700; height += 7) {
+      const { rows, high } = gridRows(height, 56);
+      expect(rows).toBeGreaterThanOrEqual(1);
+      expect(high).toBeGreaterThanOrEqual(56);
+      expect(rows * high + (rows - 1) * 6).toBeLessThanOrEqual(height);
+    }
+  });
+
+  it("hết chỗ vẫn giữ một hàng đủ cao để bấm", () => {
+    expect(gridRows(0, 56)).toEqual({ rows: 1, high: 56 });
+  });
+
+  it("nút ‹ › vòng lại ở hai đầu danh sách", () => {
+    expect(around(["a", "b", "c"], "c", 1)).toBe("a");
+    expect(around(["a", "b", "c"], "a", -1)).toBe("c");
+  });
+
+  it("bậc khó còn khóa thì nói rõ phải phá đảo bậc nào", () => {
+    const zone = GAME_DATA.zones[0]?.id ?? "";
+    const [first] = DIFFICULTIES;
+    if (!first) throw new Error("chưa có bậc khó");
+    expect(levelLock("thuong", zone, [])).toBeNull();
+    expect(levelLock(first.mode, zone, [])).toBe("Phá đảo Lịch luyện ở giới này để mở");
   });
 });

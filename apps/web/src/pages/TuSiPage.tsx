@@ -5,9 +5,7 @@ import {
   characterRow,
   characterUnlock,
   highestRealm,
-  REALMS,
   GAME_DATA,
-  GEAR_SLOTS,
   type ItemView,
   masteryExpFor,
   masteryLevel,
@@ -17,24 +15,25 @@ import {
   characterElement,
   ELEMENT_COUNTERS,
 } from "@tt/shared";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { type ReactNode, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
 import { useSheet } from "../api/sheet.ts";
 import { selectCharacter, useSelectedCharacter } from "../app/selected-character.ts";
 import { counterOf, ElementTag } from "../components/ui/Affinity.tsx";
+import { Arrow, around } from "../components/ui/Arrow.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
-import { SlotFace } from "../components/ui/GearDoll.tsx";
 import { LucChienTable } from "../components/ui/LucChien.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
+import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { RerollRoot, RootDetail, RootView } from "../components/ui/SpiritRoot.tsx";
-import { Segmented } from "../components/ui/Segmented.tsx";
-import { CharacterIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { hallStyle, IconButton, Screen } from "../components/ui/Screen.tsx";
+import { CharacterIcon, ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { fmtPart, fmtSheet, SHEET_STAT_INFO, SOURCE_NAME } from "./sheet-text.ts";
-import { assetUrl } from "../asset.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -56,71 +55,75 @@ export function masteryView(
   };
 }
 
-type View = "power" | "stats" | "talent" | "dao";
+const NAMES = GAME_DATA.characters.map((c) => c.id);
+/** Chỉ số hiện sẵn trên màn; đủ hết nằm trong bảng Chỉ số. */
+const SHOWN = SHEET_STATS.slice(0, 14);
 
-/** Màn Tu sĩ (mục 1.8b, 2.7): chọn tu sĩ, đồ đang mặc, chỉ số, thiên phú, đạo tâm, kinh mạch. */
+/** Màn Tu sĩ (mục 1.8b, 2.7): hình, lực chiến, chỉ số; phần còn lại mở bằng nút. */
 export function TuSiPage() {
   const player = usePlayer();
   const { items, error } = useInventory();
   const selected = useSelectedCharacter(player);
-  // Tu sĩ chưa mở khóa chỉ xem được, không chọn được, nên giữ riêng.
-  const [peek, setPeek] = useState<string | null>(null);
+  // Tu sĩ chưa mở khóa chỉ xem được, không chọn được, nên nằm ở ?xem=<mã>.
+  const [params, setParams] = useSearchParams();
   if (!player) return null;
-  const c = GAME_DATA.characters.find((x) => x.id === (peek ?? selected));
-  if (!c) return null;
   const isUnlocked = (id: string) => player.characters.some((x) => x.id === id && x.unlocked);
-  const pick = (id: string) => {
+  const peek = params.get("xem");
+  const c = GAME_DATA.characters.find(
+    (x) => x.id === (peek && !isUnlocked(peek) && NAMES.includes(peek) ? peek : selected),
+  );
+  if (!c) return null;
+  const show = (id: string) => {
     if (isUnlocked(id)) {
       selectCharacter(id);
-      setPeek(null);
-    } else setPeek(id);
+      setParams({}, { replace: true });
+    } else setParams({ xem: id }, { replace: true });
   };
+  const turn = (step: number) => show(around(NAMES, c.id, step));
 
   return (
-    <div className="flex flex-col gap-3 p-3">
-      <div role="group" aria-label="Chọn tu sĩ" className="grid grid-cols-5 gap-1.5">
-        {GAME_DATA.characters.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            aria-label={`${x.name}${isUnlocked(x.id) ? "" : ", chưa mở khóa"}`}
-            aria-pressed={x.id === c.id}
-            onClick={() => pick(x.id)}
-            className={`px-frame grid h-12 place-items-center ${
-              x.id === c.id ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
-            }`}
-          >
-            <span className={isUnlocked(x.id) ? "" : "brightness-[.35] grayscale"}>
-              <CharacterIcon character={x.id} />
-            </span>
-          </button>
-        ))}
-      </div>
-      {error ? <Card className="text-lg text-[#f87171]">{error}</Card> : null}
+    <Screen>
+      {error ? <p className="m-0 text-lg leading-none text-[#f87171]">{error}</p> : null}
       {isUnlocked(c.id) ? (
-        <Unlocked key={c.id} c={c} player={player} items={items} />
+        <Unlocked key={c.id} c={c} player={player} items={items} turn={turn} />
       ) : (
-        <Locked key={c.id} c={c} player={player} onUnlocked={() => pick(c.id)} />
+        <Locked key={c.id} c={c} player={player} turn={turn} onUnlocked={() => show(c.id)} />
       )}
-    </div>
+    </Screen>
   );
 }
 
-const Portrait = ({ c, dim = false }: { c: Character; dim?: boolean }) => (
-  <div
-    className="px-frame grid h-[136px] w-full place-items-center"
-    style={{
-      backgroundImage: `linear-gradient(#0a0d1499, #0a0d1499), url(${assetUrl("sprites/scene-dong-phu.png")})`,
-      backgroundSize: "auto, 1024px 256px",
-      backgroundPosition: "0 0, -600px -76px",
-      imageRendering: "pixelated",
-    }}
-  >
-    <span className={dim ? "brightness-[.35] grayscale" : ""}>
-      <CharacterIcon character={c.id} zoom={4} />
-    </span>
-  </div>
-);
+/** Khung lớn: hình tu sĩ giữa hai nút chuyển người. */
+function Portrait({
+  c,
+  dim = false,
+  turn,
+  children,
+}: {
+  c: Character;
+  dim?: boolean;
+  turn: (step: number) => void;
+  children?: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={c.name}
+      className="px-frame flex min-h-[150px] flex-1 items-center justify-between px-2"
+      style={hallStyle(-900)}
+    >
+      <Arrow dir={-1} label="Tu sĩ trước" onClick={() => turn(-1)} />
+      <div className="flex min-w-0 flex-col items-center gap-1 text-center leading-none">
+        <h1 className="m-0 text-[26px] font-normal leading-none text-gold">{c.name}</h1>
+        <TierBadge c={c} />
+        <span className={dim ? "brightness-[.35] grayscale" : ""}>
+          <CharacterIcon character={c.id} zoom={3} />
+        </span>
+        {children}
+      </div>
+      <Arrow dir={1} label="Tu sĩ sau" onClick={() => turn(1)} />
+    </section>
+  );
+}
 
 const TIER_COLOR = {
   pham: "text-muted",
@@ -132,116 +135,130 @@ const TIER_COLOR = {
 function TierBadge({ c }: { c: Character }) {
   const t = CHARACTER_TIERS[c.tier];
   return (
-    <p className={`m-0 mt-1 text-center text-lg leading-none ${TIER_COLOR[c.tier]}`}>
+    <p className={`m-0 text-center text-lg leading-none ${TIER_COLOR[c.tier]}`}>
       Bậc {t.name}
       {t.power > 0 ? ` · mạnh hơn ${t.power}%` : ""}
     </p>
   );
 }
 
-const LEFT = GEAR_SLOTS.slice(0, 5);
-const RIGHT = GEAR_SLOTS.slice(5);
+type Panel = "luc-chien" | "chi-so" | "thien-phu" | "dao-tam" | "linh-can";
 
 function Unlocked({
   c,
   player,
   items,
+  turn,
 }: {
   c: Character;
   player: Player;
   items: ItemView[] | null;
+  turn: (step: number) => void;
 }) {
   const navigate = useNavigate();
-  const [view, setView] = useState<View>("power");
+  const [panel, setPanel] = useState<Panel | null>(null);
   const row = characterRow(player, c.id);
   const m = masteryView(c.id, row.masteryExp, row.meridians);
   const summary = useSheet(player, c.id, items);
   const sheet = summary?.sheet;
-
-  const column = (slots: typeof GEAR_SLOTS) => (
-    <div className="flex flex-col gap-1.5">
-      {slots.map((s) => {
-        const it = items?.find((i) => i.equippedBy === c.id && i.slot === s.id);
-        return (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => void navigate(`/hanh-trang?${it ? `mon=${it.id}` : `slot=${s.id}`}`)}
-            aria-label={`${s.name}: ${it ? "đang mặc, xem chi tiết" : "trống, chọn món"}`}
-            className="w-12"
-          >
-            <SlotFace slot={s.id} item={it} />
-          </button>
-        );
-      })}
-    </div>
-  );
+  const dao = GAME_DATA.daoTam.filter((d) => d.characterId === c.id);
+  const title: Record<Panel, string> = {
+    "luc-chien": "Lực chiến từ đâu",
+    "chi-so": "Chỉ số",
+    "thien-phu": "Thiên phú",
+    "dao-tam": `Đạo tâm ${dao.filter((d) => row.daoTam.includes(d.id)).length}/${dao.length}`,
+    "linh-can": "Linh căn",
+  };
 
   return (
     <>
-      <section aria-label="Đồ đang mặc" className="flex justify-between gap-3">
-        {column(LEFT)}
-        <div className="flex min-w-0 flex-1 flex-col items-center justify-between text-center">
-          <div>
-            <h1 className="m-0 text-[28px] font-normal leading-none text-gold">{c.name}</h1>
-            <p className="m-0 mt-1 text-lg leading-none text-muted">
-              {REALMS[row.realmLevel]?.name}
-            </p>
-            <TierBadge c={c} />
-          </div>
-          <Portrait c={c} />
-          <p className="px-frame m-0 bg-gold px-3 pb-1 text-2xl text-[#2b1d05] [--px-c:var(--color-gold)]">
-            Lực chiến {sheet ? sheet.power.toLocaleString("vi-VN") : "…"}
-          </p>
-        </div>
-        {column(RIGHT)}
-      </section>
+      <Portrait c={c} turn={turn}>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          disabled={!sheet}
+          onClick={() => setPanel("luc-chien")}
+          className="px-btn min-h-10 whitespace-nowrap bg-gold px-3 pb-1 text-xl leading-none text-[#2b1d05] [--px-c:var(--color-gold)]"
+        >
+          Lực chiến {sheet ? sheet.power.toLocaleString("vi-VN") : "…"} ›
+        </button>
+      </Portrait>
 
-      <Card className="flex flex-col gap-2 text-lg">
-        <RootView row={row} />
-        {(row.spiritRoot?.elements.length ?? 0) > 1 ? <RootDetail row={row} /> : null}
-        <RerollRoot row={row} />
-      </Card>
-      <Segmented
-        label="Thông tin tu sĩ"
-        options={[
-          ["power", "Sức mạnh"],
-          ["stats", "Chỉ số"],
-          ["talent", "Thiên phú"],
-          ["dao", "Đạo tâm"],
-        ]}
-        value={view}
-        onChange={setView}
-      />
-      {view === "power" || view === "stats" ? (
-        !summary ? (
-          <p className="m-0 text-lg text-muted">Đang xem mạch…</p>
-        ) : view === "power" ? (
-          <LucChienTable {...summary} characterId={c.id} />
-        ) : (
-          <Stats sheet={summary.sheet} />
-        )
-      ) : view === "talent" ? (
-        <Card className="flex flex-col gap-2 text-lg">
-          <Intro c={c} />
-          <div className="flex items-baseline justify-between">
-            <span>Thông thạo cấp {m.level}</span>
-            <span className="text-base text-muted">
-              {m.nextSec === null ? "Tối đa" : `còn ${Math.ceil(m.nextSec / 60)} phút chơi`}
-            </span>
-          </div>
-          <ProgressBar value={m.progress} label={`Thông thạo ${c.name}`} />
-        </Card>
-      ) : (
-        <DaoTamList characterId={c.id} done={row.daoTam} />
-      )}
-      <Link
-        to={`/tu-si/${c.id}/kinh-mach`}
-        className="px-btn flex min-h-11 items-center justify-center bg-panel pb-1 text-xl text-text no-underline"
+      <button
+        type="button"
+        aria-label="Xem đủ chỉ số và nguồn của từng dòng"
+        aria-haspopup="dialog"
+        disabled={!sheet}
+        onClick={() => setPanel("chi-so")}
+        className="px-btn grid shrink-0 grid-cols-2 gap-x-3 bg-panel p-1.5 text-text"
       >
-        Kinh mạch đồ
-        {m.points > 0 ? <span className="text-gold">&nbsp;({m.points} điểm chưa dùng)</span> : null}
-      </Link>
+        {SHOWN.map((s) => (
+          <span key={s} className="flex h-[27px] items-center gap-1 text-lg leading-none">
+            <SmallIcon icon={SHEET_STAT_INFO[s].icon} />
+            <span className="flex-1 whitespace-nowrap text-left text-muted">
+              {SHEET_STAT_INFO[s].name}
+            </span>
+            {sheet ? fmtSheet(s, sheet.values[s]) : "…"}
+          </span>
+        ))}
+      </button>
+
+      <div className="grid shrink-0 grid-cols-5 gap-1.5">
+        <IconButton
+          label="Trang bị"
+          icon={<ItemIcon item="thiet-kiem" />}
+          onClick={() => void navigate("/hanh-trang")}
+        />
+        <IconButton
+          label="Kinh mạch"
+          icon={<ItemIcon item="ngoc-gian" />}
+          badge={m.points}
+          onClick={() => void navigate(`/tu-si/${c.id}/kinh-mach`)}
+        />
+        <IconButton
+          label="Thiên phú"
+          icon={<SkillIcon skill={c.startSkill} />}
+          onClick={() => setPanel("thien-phu")}
+        />
+        <IconButton
+          label="Đạo tâm"
+          icon={<ItemIcon item="am-duong-boi" />}
+          onClick={() => setPanel("dao-tam")}
+        />
+        <IconButton
+          label="Linh căn"
+          icon={<ItemIcon item="ngu-hanh-ky" />}
+          onClick={() => setPanel("linh-can")}
+        />
+      </div>
+
+      <Modal open={panel !== null} title={panel ? title[panel] : ""} onClose={() => setPanel(null)}>
+        {panel === "luc-chien" && summary ? (
+          <LucChienTable {...summary} characterId={c.id} />
+        ) : panel === "chi-so" && sheet ? (
+          <Stats sheet={sheet} />
+        ) : panel === "thien-phu" ? (
+          <div className="flex flex-col gap-2 text-lg">
+            <Intro c={c} />
+            <div className="flex items-baseline justify-between">
+              <span>Thông thạo cấp {m.level}</span>
+              <span className="text-base text-muted">
+                {m.nextSec === null ? "Tối đa" : `còn ${Math.ceil(m.nextSec / 60)} phút chơi`}
+              </span>
+            </div>
+            <ProgressBar value={m.progress} label={`Thông thạo ${c.name}`} />
+          </div>
+        ) : panel === "dao-tam" ? (
+          <DaoTamList characterId={c.id} done={row.daoTam} />
+        ) : panel === "linh-can" ? (
+          <div className="flex flex-col gap-3 text-lg">
+            {row.spiritRoot ? null : <p className="m-0 text-muted">Chưa có linh căn.</p>}
+            <RootView row={row} />
+            {(row.spiritRoot?.elements.length ?? 0) > 1 ? <RootDetail row={row} /> : null}
+            <RerollRoot row={row} />
+          </div>
+        ) : null}
+      </Modal>
     </>
   );
 }
@@ -252,7 +269,7 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
   const info = SHEET_STAT_INFO[sel];
   const parts = sheet.sources.filter((s) => s.values[sel] !== 0);
   return (
-    <>
+    <div className="flex flex-col gap-2">
       <section aria-label="Chỉ số" className="px-frame grid grid-cols-2 gap-x-1 bg-panel p-1">
         {SHEET_STATS.map((s, i) => (
           <button
@@ -260,7 +277,7 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
             type="button"
             aria-pressed={s === sel}
             onClick={() => setSel(s)}
-            className={`flex min-h-9 items-center gap-1.5 px-1.5 text-lg ${
+            className={`flex min-h-9 items-center gap-1.5 px-1.5 text-lg [@media(max-height:700px)]:min-h-7 ${
               s === sel
                 ? "bg-on shadow-[inset_0_0_0_2px_var(--color-gold)]"
                 : (i >> 1) % 2 === 0
@@ -276,7 +293,7 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
           </button>
         ))}
       </section>
-      <section aria-live="polite" className="px-inset p-2.5 text-lg leading-tight">
+      <section aria-live="polite" className="px-inset min-h-[150px] p-2.5 text-lg leading-tight">
         <h2 className="m-0 flex justify-between text-xl font-normal text-gold">
           <span>{info.name}</span>
           <span>{fmtSheet(sel, sheet.values[sel])}</span>
@@ -293,7 +310,7 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
           ))
         )}
       </section>
-    </>
+    </div>
   );
 }
 
@@ -327,10 +344,12 @@ function Intro({ c }: { c: Character }) {
 function Locked({
   c,
   player,
+  turn,
   onUnlocked,
 }: {
   c: Character;
   player: Player;
+  turn: (step: number) => void;
   onUnlocked: () => void;
 }) {
   const { act } = useGame();
@@ -348,20 +367,33 @@ function Locked({
       });
   };
   return (
-    <Card className="flex flex-col gap-3 text-lg">
-      <h1 className="m-0 text-center text-[28px] font-normal leading-none text-gold">{c.name}</h1>
-      <TierBadge c={c} />
-      <Portrait c={c} dim />
-      <Intro c={c} />
-      <p className="m-0">
-        <span className="text-muted">Mở khóa: </span>
-        {cond.text}
-      </p>
-      {msg ? <p className="m-0 text-[#f87171]">{msg}</p> : null}
-      <Button variant="primary" disabled={busy || !cond.met} onClick={unlock}>
+    <>
+      <Portrait c={c} dim turn={turn}>
+        <span className="flex items-center gap-1.5 text-lg text-muted [@media(max-height:700px)]:hidden">
+          <PixelIcon name="lock" size={16} /> Chưa mở khóa
+        </span>
+      </Portrait>
+      <Card className="flex shrink-0 flex-col gap-2 text-lg leading-tight">
+        <Intro c={c} />
+        <p className="m-0">
+          <span className="text-muted">Mở khóa: </span>
+          {cond.text}
+        </p>
+        {msg ? (
+          <p role="alert" className="m-0 text-[#f87171]">
+            {msg}
+          </p>
+        ) : null}
+      </Card>
+      <Button
+        variant="primary"
+        className="min-h-13 shrink-0"
+        disabled={busy || !cond.met}
+        onClick={unlock}
+      >
         {cond.met ? "Mở khóa" : "Chưa đủ điều kiện"}
       </Button>
-    </Card>
+    </>
   );
 }
 
@@ -372,12 +404,13 @@ function DaoTamList({ characterId, done }: { characterId: string; done: readonly
     .filter((d) => done.includes(d.id) && d.reward.title)
     .map((d) => d.reward.title);
   return (
-    <Card className="text-lg">
-      <h2 className="m-0 mb-1 text-xl font-normal">
-        Đã xong {list.filter((d) => done.includes(d.id)).length}/{list.length}
-        {titles.length > 0 ? <span className="text-gold"> · {titles.join(", ")}</span> : null}
-      </h2>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+    <div className="text-lg leading-tight">
+      {titles.length > 0 ? (
+        <p className="m-0 mb-2">
+          Danh hiệu: <span className="text-gold">{titles.join(", ")}</span>
+        </p>
+      ) : null}
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {list.map((d) => {
           const ok = done.includes(d.id);
           return (
@@ -393,6 +426,6 @@ function DaoTamList({ characterId, done }: { characterId: string; done: readonly
           );
         })}
       </ul>
-    </Card>
+    </div>
   );
 }

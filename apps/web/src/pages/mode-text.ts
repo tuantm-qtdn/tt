@@ -9,6 +9,8 @@ import {
 export const MODES: readonly {
   id: RunMode;
   name: string;
+  /** Tên vừa một ô trong hàng năm chế độ. */
+  short: string;
   desc: string;
   /** Mã hình trong lưới vật phẩm. */
   icon: string;
@@ -17,30 +19,35 @@ export const MODES: readonly {
     id: "thuong",
     icon: "xich-tieu-kiem",
     name: "Lịch luyện",
+    short: "Lịch luyện",
     desc: "Chế độ chính: sống hết giờ rồi hạ boss.",
   },
   {
     id: "leo-thap",
     icon: "linh-lung-thap",
     name: "Leo tháp",
+    short: "Leo tháp",
     desc: "Diệt hết yêu thú để lên tầng. Tầng 5 có boss, tầng 10 có boss tinh anh.",
   },
   {
     id: "vo-tan",
     icon: "phien-thien-an",
     name: "Vô tận",
+    short: "Vô tận",
     desc: "Thiên kiếp vô tận: không giới hạn giờ, sống càng lâu càng tốt.",
   },
   {
     id: "ngay",
     icon: "hoang-phu",
     name: "Thử thách ngày",
+    short: "Mỗi ngày",
     desc: "Cùng một thử thách cả ngày, lần đầu thưởng gấp rưỡi.",
   },
   {
     id: "tu-tao",
     icon: "dong-lo",
     name: "Tự tạo",
+    short: "Tự tạo",
     desc: "Tự chỉnh để luyện tập, không có thưởng.",
   },
 ];

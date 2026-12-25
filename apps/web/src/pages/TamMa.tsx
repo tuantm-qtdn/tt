@@ -68,9 +68,9 @@ export function TamMa({ characterId }: { characterId: string }) {
   };
 
   return (
-    <div className="flex items-center gap-2 text-lg leading-tight">
+    <div className="flex shrink-0 items-center gap-2 text-lg leading-tight">
       <Fx name="glitch" loop />
-      <span className="min-w-0 flex-1 text-[#f87171]">
+      <span className="min-w-0 flex-1 text-base leading-tight text-[#f87171]">
         Tâm ma {demon.value}% sát thương, còn{" "}
         <span data-testid="tam-ma-con">{buffLeftText(demon, now)}</span>
         {error ? <span className="block">{error}</span> : null}
@@ -81,7 +81,11 @@ export function TamMa({ characterId }: { characterId: string }) {
         )}
       </span>
       {pill ? (
-        <Button disabled={busy} onClick={cleanse}>
+        <Button
+          className="shrink-0 whitespace-nowrap px-2! text-lg"
+          disabled={busy}
+          onClick={cleanse}
+        >
           <AlchemyIcon code={CLEANSE_PILL} /> Xóa ({count} đan)
         </Button>
       ) : null}
