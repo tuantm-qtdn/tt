@@ -107,8 +107,8 @@ export class Arsenal {
   readonly sx = new Float32Array(SUMMON_CAPACITY);
   readonly sy = new Float32Array(SUMMON_CAPACITY);
   readonly sslot = new Int8Array(SUMMON_CAPACITY).fill(-1);
-  private readonly scd = new Float32Array(SUMMON_CAPACITY);
-  private readonly starget = new Int32Array(SUMMON_CAPACITY).fill(-1);
+  readonly scd = new Float32Array(SUMMON_CAPACITY);
+  readonly starget = new Int32Array(SUMMON_CAPACITY).fill(-1);
 
   private readonly nearIdx = new Int32Array(16);
   private readonly nearD = new Float32Array(16);

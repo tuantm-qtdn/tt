@@ -21,6 +21,8 @@ import {
   dollFrames,
   dollSheet,
 } from "./doll-anim.ts";
+import { PET_FRAME, PET_LOOKS, PET_SHEET } from "./pet-anim.ts";
+import { PetView } from "./pet-view.ts";
 import { type Gait, gaitAt, gaitOf, type Motion } from "./gaits.ts";
 import { ALCHEMY_SHEET, HERB_BAG } from "./icon-sheets.ts";
 import { MoveInput } from "./input.ts";
@@ -46,7 +48,6 @@ import {
   spriteFacing,
   spriteScale,
 } from "./sprite-manifest.ts";
-import { PET_CAPACITY } from "./sim/pets.ts";
 import { decorFx, EVENT_FX, markOf, WorldFx } from "./world-fx.ts";
 import { ELEMENT_TINT, projectileTexture, summonTexture } from "./visuals.ts";
 import { assetUrl } from "../asset.ts";
@@ -132,6 +133,8 @@ const LANE_REACH = 560;
 const FX = new Map(FX_MANIFEST.map((f) => [f.key, f]));
 /** Hình linh thú và đạn vẽ bằng hiệu ứng: thu nhỏ cho vừa tầm yêu thú. */
 const BODY_SCALE = 0.7;
+/** Khoảng cách nhìn tối thiểu giữa hai linh sủng, pixel. */
+const PET_GAP = 34;
 const SLOW_TINT = 0x9fd8ff;
 const BURN_TINT = 0xffb27a;
 const FORTUNE_TINT: Readonly<Record<FortuneKind, number>> = {
@@ -178,7 +181,13 @@ export class RunScene extends Phaser.Scene {
   private areaSprites: Phaser.GameObjects.Sprite[] = [];
   private areaSerial = new Uint32Array(AREA_CAPACITY);
   private summonSprites: Phaser.GameObjects.Image[] = [];
-  private petSprites: Phaser.GameObjects.Image[] = [];
+  private petViews: PetView[] = [];
+  private summonViews: (PetView | null)[] = [];
+  /** Giây trong trận ở lần vẽ trước: linh sủng đứng hình khi trận dừng, nhanh theo khi tăng tốc. */
+  private petClock = 0;
+  /** Nhịp tài của từng linh sủng, nhảy lên là vừa dùng. */
+  private petWait: number[] = [];
+  private petGap = 0;
   private oneShots: Phaser.GameObjects.Sprite[] = [];
   /** Hiệu ứng trong oneShots đang đi theo tu sĩ. */
   private readonly selfShots = new Set<Phaser.GameObjects.Sprite>();
@@ -256,6 +265,10 @@ export class RunScene extends Phaser.Scene {
     this.load.spritesheet(doll, assetUrl(`sprites/${doll}.png`), {
       frameWidth: DOLL_FRAME.w,
       frameHeight: DOLL_FRAME.h,
+    });
+    this.load.spritesheet(PET_SHEET, assetUrl(`sprites/${PET_SHEET}.png`), {
+      frameWidth: PET_FRAME.w,
+      frameHeight: PET_FRAME.h,
     });
     const ground = groundTexture(this.opts.zoneId);
     this.load.image(ground, assetUrl(`sprites/${ground}.png`));
@@ -379,8 +392,17 @@ export class RunScene extends Phaser.Scene {
         this.add.image(0, 0, ATLAS, "linh-ho").setVisible(false).setDepth(18),
       );
     }
-    for (let k = 0; k < PET_CAPACITY; k++)
-      this.petSprites.push(this.add.image(0, 0, ATLAS, "gem").setVisible(false).setDepth(18));
+    this.petClock = w.t;
+    this.petViews = w.pets.list.map((p, k) => {
+      const claws = PET_LOOKS[p.def.sprite]?.kind;
+      const hit = claws === "beast" || claws === "bird" ? "claw-swipe" : "blunt-hit";
+      return new PetView(this, p.def.sprite, k * 0.6, ELEMENT_TINT[p.def.element], {
+        strike: (x, y, angle) => this.playOnce(hit, x, y, 20, angle),
+        land: (x, y) => this.playOnce("poof", x, y, 9)?.setAlpha(0.6),
+        warp: (x, y) => this.playOnce("poof", x, y, 20),
+      });
+    });
+    if (this.petViews.length > 0) this.needFx(["claw-swipe", "blunt-hit"]);
     for (let k = 0; k < ONE_SHOT_POOL; k++) {
       const s = this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(25);
       s.on(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.setVisible(false));
@@ -1143,6 +1165,65 @@ export class RunScene extends Phaser.Scene {
     );
   }
 
+  /** Linh thú triệu hồi trong trận và linh sủng mang từ ngoài vào. */
+  private syncPets(): void {
+    const w = this.world;
+    const ars = w.arsenal;
+    const dt = Math.max(0, w.t - this.petClock);
+    this.petClock = w.t;
+    const at = (i: number) => (i >= 0 && w.malive[i] ? { x: w.mx[i] ?? 0, y: w.my[i] ?? 0 } : null);
+
+    for (let k = 0; k < SUMMON_CAPACITY; k++) {
+      const s = this.summonSprites[k];
+      if (!s) continue;
+      const slot = ars.sslot[k] ?? -1;
+      const skill = slot >= 0 ? ars.slotSkill[slot] : null;
+      const body = skill ? this.bodyFrame(skill.body, k) : null;
+      const view = this.summonViews[k];
+      const key = skill && !body ? summonTexture(skill) : null;
+      if (view && view.key !== key) {
+        view.destroy();
+        this.summonViews[k] = null;
+      }
+      const x = ars.sx[k] ?? 0;
+      const y = ars.sy[k] ?? 0;
+      if (skill && key) {
+        const v = (this.summonViews[k] ??= new PetView(
+          this,
+          key,
+          k * 0.37,
+          ELEMENT_TINT[skill.element],
+          null,
+        ));
+        v.update(dt, { x, y, cd: ars.scd[k] ?? 0, target: at(ars.starget[k] ?? -1) });
+      }
+      s.setVisible(body !== null);
+      if (!body || !skill?.body) continue;
+      if (s.texture.key !== skill.body) this.dressBody(s, skill.body);
+      s.setFrame(body, false, false);
+      // Hiệu ứng quay mặt sang phải.
+      if (Math.abs(x - s.x) > 0.2) s.setFlipX(x < s.x);
+      s.setPosition(x, y);
+    }
+
+    // Hai con cùng đuổi một mục tiêu thì tách hình ra hai bên cho khỏi đè lên nhau.
+    const [p0, p1] = w.pets.list;
+    let gap = 0;
+    if (p0 && p1) {
+      const d = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      gap = Math.max(0, PET_GAP - d) / 2;
+    }
+    this.petGap += (gap - this.petGap) * Math.min(1, dt * 8);
+    w.pets.list.forEach((p, k) => {
+      const view = this.petViews[k];
+      if (!view) return;
+      if (p.wait > (this.petWait[k] ?? Infinity) + 0.5) view.motion.useTalent();
+      this.petWait[k] = p.wait;
+      const side = k === 0 ? -this.petGap : this.petGap;
+      view.update(dt, { x: p.x + side, y: p.y + side / 2, cd: p.cd, target: at(p.target) });
+    });
+  }
+
   private syncFortune(g: Phaser.GameObjects.Graphics): void {
     const w = this.world;
     const f = w.fortunes;
@@ -1342,41 +1423,7 @@ export class RunScene extends Phaser.Scene {
       gfx.lineStyle(2, 0xe8f6ff, left / LINK_SEC).strokePoints(points);
     }
 
-    // Linh thú
-    for (let k = 0; k < SUMMON_CAPACITY; k++) {
-      const s = this.summonSprites[k];
-      if (!s) continue;
-      const slot = ars.sslot[k] ?? -1;
-      const skill = slot >= 0 ? ars.slotSkill[slot] : null;
-      if (!skill) {
-        if (s.visible) s.setVisible(false);
-        continue;
-      }
-      if (!s.visible) s.setVisible(true);
-      const body = this.bodyFrame(skill.body, k);
-      if (body && skill.body) {
-        if (s.texture.key !== skill.body) this.dressBody(s, skill.body);
-        s.setFrame(body, false, false);
-      } else {
-        const tex = summonTexture(skill);
-        if (s.texture.key !== ATLAS || s.frame.name !== tex)
-          s.setTexture(ATLAS, tex).setOrigin(0.5).setScale(1);
-      }
-      const sx = ars.sx[k] ?? 0;
-      // Hình trong atlas quay mặt sang trái, hiệu ứng thì sang phải.
-      if (Math.abs(sx - s.x) > 0.2) s.setFlipX(body ? sx < s.x : sx > s.x);
-      s.setPosition(sx, ars.sy[k] ?? 0);
-    }
-
-    // Linh sủng: nhún nhẹ theo nhịp để trông như đang chạy
-    for (let k = 0; k < PET_CAPACITY; k++) {
-      const s = this.petSprites[k];
-      const p = w.pets.list[k];
-      if (!s || !p) continue;
-      if (!s.visible) s.setVisible(true).setFrame(p.def.sprite).setPosition(p.x, p.y);
-      if (Math.abs(p.x - s.x) > 0.2) s.setFlipX(p.x > s.x);
-      s.setPosition(p.x, p.y - Math.abs(Math.sin(w.t * 8 + k)) * 3);
-    }
+    this.syncPets();
 
     // Vật phẩm trên đất, linh đàn, vùng báo trước
     const enc = w.encounters;

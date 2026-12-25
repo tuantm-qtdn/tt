@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import { DOLL_ACTIONS, DOLL_FRAME, dollAnim, DOLLS, dollSheet } from "../src/game/doll-anim.ts";
+import { PET_ACTIONS, PET_COLUMNS, PET_FRAME, PET_LOOKS, PET_SHEET } from "../src/game/pet-anim.ts";
 import { cellAt, ICON_SHEETS, sheetRows } from "../src/game/icon-sheets.ts";
 import {
   characterSprite,
@@ -22,6 +23,7 @@ import {
   SPRITES,
 } from "../src/game/sprite-manifest.ts";
 import { poseDoll } from "./doll-rig.ts";
+import { PET_RIGS, posePet } from "./pet-rig.ts";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ART = join(WEB, "art");
@@ -134,7 +136,8 @@ function outline(img: PNG, color: string): PNG {
   return out;
 }
 
-function compose(e: SpriteEntry): PNG {
+/** Hình đã chồng lớp và đổi màu, chưa có viền. */
+function plain(e: SpriteEntry): PNG {
   let img: PNG;
   if (e.draw) img = drawRows(e.draw);
   else {
@@ -145,6 +148,11 @@ function compose(e: SpriteEntry): PNG {
     for (const l of layers) over(img, l, 0, 0);
   }
   if (e.recolor) recolor(img, e.recolor);
+  return img;
+}
+
+function compose(e: SpriteEntry): PNG {
+  const img = plain(e);
   return e.outline ? outline(img, e.outline) : img;
 }
 
@@ -203,6 +211,26 @@ for (const id of DOLLS) {
   const strip = blank(DOLL_FRAME.w * poses.length, DOLL_FRAME.h);
   poses.forEach((p, i) => over(strip, poseDoll(layers, p), i * DOLL_FRAME.w, 0));
   images.set(`${dollSheet(id)}.png`, strip);
+}
+
+// Linh sủng và linh thú triệu hồi: chung một ảnh, mỗi con một hàng.
+{
+  const looks = Object.entries(PET_LOOKS);
+  const sheet = blank(PET_FRAME.w * PET_COLUMNS, PET_FRAME.h * looks.length);
+  looks.forEach(([key, look], row) => {
+    const e = sprites.get(key);
+    const rig = PET_RIGS[key];
+    if (!e || !rig) throw new Error(`linh sủng ${key}: thiếu hình hoặc chưa chia phần`);
+    const img = plain(e);
+    PET_ACTIONS.flatMap((a) => look.style[a]).forEach((pose, i) => {
+      const frame = outline(posePet(img, rig, pose), e.outline ?? "#000000");
+      // Viền nới khung mỗi cạnh 1 pixel; cắt lại cho đúng ô.
+      const cut = blank(PET_FRAME.w, PET_FRAME.h);
+      PNG.bitblt(frame, cut, 1, 1, PET_FRAME.w, PET_FRAME.h, 0, 0);
+      over(sheet, cut, i * PET_FRAME.w, row * PET_FRAME.h);
+    });
+  });
+  images.set(`${PET_SHEET}.png`, sheet);
 }
 
 for (const sheet of ICON_SHEETS) {
