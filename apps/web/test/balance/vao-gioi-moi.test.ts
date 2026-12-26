@@ -29,6 +29,7 @@ describe("vừa mở giới mới", () => {
       );
       expect(cleared).toBe(true);
     },
-    60_000,
+    // Quy Khư Thâm Uyên cày lâu nhất: 42 tới 79 giây trên CI, tùy máy nhanh hay chậm.
+    200_000,
   );
 });
