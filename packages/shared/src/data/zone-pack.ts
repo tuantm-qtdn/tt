@@ -8,7 +8,7 @@ import type {
   ZoneMechanic,
 } from "./schema.ts";
 import { BOSS_SPECIALS } from "./boss-moves.ts";
-import { REALMS, realmLevelOf } from "./realms.ts";
+import { realmLevelOf } from "./realms.ts";
 import { WAVE_CURVE } from "./wave-curve.ts";
 
 /**
@@ -627,10 +627,16 @@ const DAMAGE_BY_TIER = [
   1, 10.8, 36, 88, 357, 530, 1420, 2690, 4060, 8630, 15300, 29000, 38200, 103000, 152000, 225000,
   500000, 900000,
 ] as const;
+/** Thủ của yêu thú tăng 8% cộng dồn mỗi chặng cảnh giới, tách khỏi chỉ số gốc của tu sĩ. */
+const DEF_BY_TIER = [
+  1, 1.999, 2.72, 3.7, 5.034, 6.848, 7.988, 9.317, 10.868, 12.676, 13.69, 14.785, 15.968, 17.246,
+  18.154, 18.625, 19.606, 20.115,
+] as const;
 /** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 2% mỗi cấp giới. */
 export const SPEED_PER_TIER = 0.02;
 const hpScale = (s: Spec) => HP_BY_TIER[s.tier - 1] ?? 1;
 const dmgScale = (s: Spec) => DAMAGE_BY_TIER[s.tier - 1] ?? 1;
+const defScale = (s: Spec) => DEF_BY_TIER[s.tier - 1] ?? 1;
 const aspectOf = (s: Spec) => (s.aspect ? { aspect: s.aspect } : {});
 const r1 = (v: number) => Math.round(v);
 
@@ -642,7 +648,7 @@ function scaled(
     ...base,
     hp: r1(base.hp * hpScale(s)),
     damage: r1(base.damage * dmgScale(s)),
-    def: r1(base.def * (REALMS[s.unlockRealm]?.statMultiplier ?? 1)),
+    def: r1(base.def * defScale(s)),
     speed: r1(base.speed * (1 + SPEED_PER_TIER * (s.tier - 1))),
   };
 }

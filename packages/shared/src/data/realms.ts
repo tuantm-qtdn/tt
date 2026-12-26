@@ -33,15 +33,10 @@ const EXP_OWN: Partial<Record<string, { first: number; growth: number }>> = {
 const EXP_EXTRA: Partial<Record<string, number>> = { "dai-thua": 1.1 };
 
 /**
- * Chỉ số gốc tăng 8% mỗi chặng, chia đều theo tầng, nhân vào chỉ số gốc của trận (run-rules.player).
- * Luyện Khí mỗi tầng một chặng; các cảnh giới sau 4 chặng, Độ Kiếp 3 chặng rồi tới đỉnh.
+ * Mỗi tầng cộng đều 10% chỉ số gốc của trận (run-rules.player), không cộng dồn: bậc L có 1 + 0,1·L lần
+ * sinh lực và công gốc. Trang bị, công pháp cộng thêm sau và không nhân với hệ số này.
  */
-const STAT_GROWTH = 1.08;
-const STAT_SPLIT = {
-  first: [1, 1, 1, 1, 1, 1, 1, 1, 1],
-  middle: [2, 2, 2, 3],
-  last: [3, 3, 2, 1],
-} as const;
+export const STAT_PER_STAGE = 0.1;
 /** Phần tu vi của tầng 9 bị mất khi độ kiếp thất bại, lần lên Trúc Cơ và các lần sau. */
 const FAIL_EXP_LOSS = { first: 0.2, later: 0.4 } as const;
 
@@ -53,41 +48,33 @@ const expAt = (major: number, stage: number): number => {
   };
   return Math.round((first * growth ** stage) / 10) * 10;
 };
-const statAt = (step: number): number => Math.round(STAT_GROWTH ** step * 1000) / 1000;
+const statAt = (level: number): number => Math.round((1 + STAT_PER_STAGE * level) * 1000) / 1000;
 
 function buildRealms(): Realm[] {
-  const out: Realm[] = [];
-  let step = 0;
-  MAJORS.forEach((major, majorIndex) => {
-    const isLast = majorIndex === MAJORS.length - 1;
-    const split =
-      majorIndex === 0 ? STAT_SPLIT.first : isLast ? STAT_SPLIT.last : STAT_SPLIT.middle;
-    for (const parts of split) {
-      for (let i = 0; i < parts; i++) {
-        const stage = out.length % STAGES_PER_MAJOR;
-        out.push({
-          level: out.length,
-          major: major.id,
-          majorName: major.name,
-          stage,
-          name: `${major.name} tầng ${stage + 1}`,
-          expToNext: isLast && stage === STAGES_PER_MAJOR - 1 ? 0 : expAt(majorIndex, stage),
-          statMultiplier: statAt(step + i / parts),
-          // Tầng đầu của một đại cảnh giới chỉ tới được bằng đột phá.
-          breakthrough:
-            stage === 0 && major.pill !== null
-              ? {
-                  pill: major.pill,
-                  baseChance: major.baseChance,
-                  failExpLoss: majorIndex === 1 ? FAIL_EXP_LOSS.first : FAIL_EXP_LOSS.later,
-                }
-              : null,
-        });
-      }
-      step++;
-    }
-  });
-  return out;
+  return MAJORS.flatMap((major, majorIndex) =>
+    Array.from({ length: STAGES_PER_MAJOR }, (_, stage): Realm => {
+      const level = majorIndex * STAGES_PER_MAJOR + stage;
+      const isPeak = majorIndex === MAJORS.length - 1 && stage === STAGES_PER_MAJOR - 1;
+      return {
+        level,
+        major: major.id,
+        majorName: major.name,
+        stage,
+        name: `${major.name} tầng ${stage + 1}`,
+        expToNext: isPeak ? 0 : expAt(majorIndex, stage),
+        statMultiplier: statAt(level),
+        // Tầng đầu của một đại cảnh giới chỉ tới được bằng đột phá.
+        breakthrough:
+          stage === 0 && major.pill !== null
+            ? {
+                pill: major.pill,
+                baseChance: major.baseChance,
+                failExpLoss: majorIndex === 1 ? FAIL_EXP_LOSS.first : FAIL_EXP_LOSS.later,
+              }
+            : null,
+      };
+    }),
+  );
 }
 
 /** 81 bậc, L = 0..80. `REALMS[L]` là bậc L. */
