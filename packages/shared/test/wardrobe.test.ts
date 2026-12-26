@@ -35,6 +35,11 @@ describe("dữ liệu ngoại trang", () => {
         outfitsOf(c.id).map((o) => o.tier),
         c.id,
       ).toEqual([1, 2]);
+    for (const c of GAME_DATA.characters)
+      expect(
+        outfitsOf(c.id).flatMap((o) => o.phantoms),
+        c.id,
+      ).toHaveLength(3);
     expect(OUTFITS).toHaveLength(GAME_DATA.characters.length * 2);
     expect(new Set(OUTFITS.map((o) => o.id)).size).toBe(OUTFITS.length);
     expect(new Set(COSMETICS.map((c) => c.id)).size).toBe(COSMETICS.length);
