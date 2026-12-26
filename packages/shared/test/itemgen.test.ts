@@ -11,6 +11,7 @@ import {
   generateItem,
   qualityWeights,
   rollQuality,
+  setOf,
 } from "../src/index.ts";
 
 describe("phẩm chất đồ rơi", () => {
@@ -103,6 +104,33 @@ describe("đồ trong phần thưởng trận", () => {
     expect(r.items.length).toBeGreaterThanOrEqual(2);
     expect(r.items.length).toBeLessThanOrEqual(11);
     for (const it of r.items) expect(it.itemLevel).toBe(5);
+  });
+
+  it("hạ boss chắc chắn được một món của bộ thuộc giới đó", () => {
+    for (let i = 0; i < 100; i++) {
+      const r = computeRunRewards(
+        Rng.fromSeed(`bo-${i}`),
+        { ...base, elitesKilled: 0, chestsOpened: 0 },
+        ctx,
+      );
+      const set = r.items.map((it) => setOf(it.templateId, GAME_DATA)).find((s) => s !== null);
+      expect(set?.zones).toContain(ctx.zone.id);
+    }
+  });
+
+  it("minQuality chặn phẩm thấp, Cơ duyên vẫn có tác dụng", () => {
+    const [plain, lucky] = [qualityWeights(0, 1, "huyen"), qualityWeights(48, 1, "huyen")];
+    for (const w of [plain, lucky]) {
+      expect(w.slice(0, 2)).toEqual([0, 0]);
+      expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
+    }
+    expect(lucky[4]!).toBeGreaterThan(plain[4]!);
+    for (let i = 0; i < 50; i++)
+      for (const it of computeRunRewards(Rng.fromSeed(`san-${i}`), base, {
+        ...ctx,
+        minQuality: "huyen",
+      }).items)
+        expect(["pham", "linh"]).not.toContain(it.quality);
   });
 
   it("chưa hạ được gì thì mỗi 150 giây sống vẫn được một món, chết sớm hơn thì không", () => {

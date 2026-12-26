@@ -22,6 +22,7 @@ export const NORMAL_RULES: ModeRules = {
   eliteExtra: 0,
   lootLuck: 0,
   itemLevelBonus: 0,
+  minQuality: "pham",
   tower: false,
 };
 

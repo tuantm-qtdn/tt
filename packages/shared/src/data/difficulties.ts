@@ -17,7 +17,7 @@ export interface Difficulty {
 /**
  * Bốn bậc độ khó xếp từ dễ tới khó. Tâm ma có từ trước nên giữ mã cũ: hồ sơ đã phá đảo Tâm ma thì
  * mở luôn bậc kế. Máu và sát thương theo thang chung ở ladder.ts.
- * Giới quyết định rơi món gì, độ khó quyết định phẩm (lootLuck) và nâng cấp đồ: đồ mỗi bậc cao thêm đúng một giới, để giới cuối ở độ khó cao vẫn còn đồ mạnh hơn mà lên tiếp.
+ * Giới quyết định rơi món gì, độ khó quyết định phẩm (lootLuck, minQuality) và nâng cấp đồ: đồ mỗi bậc cao thêm đúng một giới, để giới cuối ở độ khó cao vẫn còn đồ mạnh hơn mà lên tiếp.
  * Tu vi nhân nhiều hơn các thưởng khác để cày giới cũ bằng độ khó cao lợi hơn đánh lại Lịch luyện.
  */
 export const DIFFICULTIES: readonly Difficulty[] = [
@@ -50,6 +50,7 @@ export const DIFFICULTIES: readonly Difficulty[] = [
       rewardMult: 1.9,
       cultivationMult: 2.1,
       lootLuck: 24,
+      minQuality: "linh",
       itemLevelBonus: 2 * RUN_REWARDS.gear.itemLevelPerTier,
     },
     firstClear: { insight: 20, spiritStones: 1000 },
@@ -68,6 +69,7 @@ export const DIFFICULTIES: readonly Difficulty[] = [
       rewardMult: 2.4,
       cultivationMult: 2.7,
       lootLuck: 36,
+      minQuality: "linh",
       itemLevelBonus: 3 * RUN_REWARDS.gear.itemLevelPerTier,
     },
     firstClear: { insight: 35, spiritStones: 2000 },
@@ -86,6 +88,7 @@ export const DIFFICULTIES: readonly Difficulty[] = [
       rewardMult: 3,
       cultivationMult: 3.4,
       lootLuck: 48,
+      minQuality: "huyen",
       itemLevelBonus: 4 * RUN_REWARDS.gear.itemLevelPerTier,
     },
     firstClear: { insight: 60, spiritStones: 4000 },

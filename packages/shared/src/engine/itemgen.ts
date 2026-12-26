@@ -39,24 +39,37 @@ export const statGrowth = (stat: GearStat, itemLevel: number): number =>
 /** Mỗi cấp giới trên 1 chuyển thêm 3 điểm trọng số khỏi Phàm phẩm, như 3 điểm Cơ duyên. */
 export const DIFFICULTY_SHIFT_PER_TIER = 3;
 
+/** Khi có phẩm thấp nhất (minQuality), mỗi điểm Cơ duyên chỉ chuyển chừng này điểm phần trăm. */
+export const MIN_QUALITY_SHIFT = 0.25;
+
 /**
  * Trọng số từng phẩm (mục 1.1): bắt đầu từ tỉ lệ rơi gốc; mỗi điểm Cơ duyên (và độ khó) chuyển
- * 1 điểm phần trăm từ Phàm lên các bậc cao, chia theo tỉ lệ gốc của chúng.
+ * 1 điểm phần trăm từ Phàm lên các bậc cao, chia theo tỉ lệ gốc của chúng. Có `min` thì phẩm dưới đó
+ * không ra, các phẩm còn lại chia nhau đủ 100, và Cơ duyên chuyển từ phẩm `min` lên với MIN_QUALITY_SHIFT.
  */
-export function qualityWeights(luck: number, difficulty: number): number[] {
-  const base = QUALITIES.map((q) => q.baseDropRate * 100);
-  const pham = base[0] ?? 0;
-  const shift = Math.min(
-    pham,
-    Math.max(0, luck) + Math.max(0, difficulty - 1) * DIFFICULTY_SHIFT_PER_TIER,
-  );
-  const higher = base.slice(1).reduce((a, b) => a + b, 0);
-  return base.map((w, i) => (i === 0 ? w - shift : w + (shift * w) / higher));
+export function qualityWeights(
+  luck: number,
+  difficulty: number,
+  min: QualityId = "pham",
+): number[] {
+  const from = QUALITIES.findIndex((q) => q.id === min);
+  const kept = QUALITIES.slice(from).reduce((a, q) => a + q.baseDropRate, 0);
+  const base = QUALITIES.map((q, i) => (i < from ? 0 : (q.baseDropRate * 100) / kept));
+  const lowest = base[from] ?? 0;
+  const points = Math.max(0, luck) + Math.max(0, difficulty - 1) * DIFFICULTY_SHIFT_PER_TIER;
+  const shift = Math.min(lowest, points * (from > 0 ? MIN_QUALITY_SHIFT : 1));
+  const higher = 100 - lowest;
+  return base.map((w, i) => (i === from ? w - shift : w + (shift * w) / higher));
 }
 
 /** rollQuality(seed, luck, difficulty) ở mục 3.1: seed nằm trong rng. */
-export function rollQuality(rng: Rng, luck: number, difficulty: number): QualityId {
-  const weights = qualityWeights(luck, difficulty);
+export function rollQuality(
+  rng: Rng,
+  luck: number,
+  difficulty: number,
+  min: QualityId = "pham",
+): QualityId {
+  const weights = qualityWeights(luck, difficulty, min);
   const idx = rng.weighted(
     QUALITIES.map((_, i) => i),
     (i) => weights[i] ?? 0,
@@ -177,11 +190,14 @@ export function plainGearOfZone(zoneId: string): readonly GearTemplate[] {
 /**
  * Một món rơi ở giới `zoneId`: có `RUN_REWARDS.gear.setChance` là món của bộ rơi ở giới đó, còn lại
  * là đồ thường của giới (plainGearOfZone). Món nào cũng có một tỉ lệ nhỏ mang hệ, thường là hệ của giới. Dùng chung cho đồ
- * sau trận và Rương trang bị.
+ * sau trận và Rương trang bị. `fromSet` thì chắc chắn là món của bộ.
  */
 export function rollDrop(
   rng: Rng,
-  opts: Pick<GenerateOptions, "quality" | "itemLevel"> & { readonly zoneId: string },
+  opts: Pick<GenerateOptions, "quality" | "itemLevel"> & {
+    readonly zoneId: string;
+    readonly fromSet?: boolean;
+  },
 ): GeneratedItem {
   const { zoneId } = opts;
   const rest = {
@@ -191,7 +207,7 @@ export function rollDrop(
   };
   const set = GEAR_SETS.find((s) => s.zones.includes(zoneId));
   const piece =
-    set && rng.chance(RUN_REWARDS.gear.setChance)
+    set && (opts.fromSet || rng.chance(RUN_REWARDS.gear.setChance))
       ? rng.pick(GEAR_TEMPLATES.filter((t) => t.set === set.id))
       : rng.pick(plainGearOfZone(zoneId));
   return generateItem(rng, { ...rest, templateId: piece.id });

@@ -30,6 +30,8 @@ export const RUN_REWARDS = {
     eliteChance: 0.5,
     chestChance: 0.5,
     bossDrops: 2,
+    /** Trong số món boss rơi, chừng này chắc chắn là món của bộ thuộc giới đó. */
+    bossSetDrops: 1,
     /** Tỉ lệ một món rơi ra là món của bộ thuộc giới đó. */
     setChance: 0.3,
     /** Tỉ lệ một món rơi ra mang hệ ngũ hành: phẩm càng cao càng dễ có, tính chung vẫn hiếm. */

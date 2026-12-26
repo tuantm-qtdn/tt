@@ -327,8 +327,9 @@ function TrangBi() {
     <>
       <P>
         Đồ rơi từ tinh anh, boss và rương, chết vẫn giữ. Mỗi tu sĩ mặc riêng 10 ô. Mỗi giới rơi một
-        danh sách món cố định. Độ khó và Cơ duyên càng cao thì càng dễ ra phẩm tốt; giới và độ khó
-        càng cao thì chỉ số càng lớn.
+        danh sách món cố định, hạ boss chắc chắn được một món của bộ. Từ Tuyệt địa không còn rơi
+        Phàm phẩm, ở Hỗn Độn rơi từ Huyền phẩm trở lên. Độ khó và Cơ duyên càng cao thì càng dễ ra
+        phẩm tốt; giới và độ khó càng cao thì chỉ số càng lớn.
       </P>
       <P>
         Phẩm từ thấp tới cao:{" "}

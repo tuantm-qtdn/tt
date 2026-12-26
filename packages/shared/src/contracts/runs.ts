@@ -48,6 +48,8 @@ export const ModeRules = z.object({
   /** Cộng vào Cơ duyên và cấp đồ khi rút phần thưởng. */
   lootLuck: z.number().min(0).max(100).default(0),
   itemLevelBonus: z.number().int().min(0).max(50).default(0),
+  /** Trang bị rơi ra thấp nhất là phẩm này. */
+  minQuality: QualityIdSchema.default("pham"),
   /** Leo tháp: đi từng tầng, giới quyết định trọng. Có default để loadout cũ vẫn đọc được. */
   tower: z.boolean().default(false),
 });
