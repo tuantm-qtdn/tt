@@ -85,8 +85,8 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     );
     await call("POST", "/dev/grant", { currencies: { "ngo-dao": 100000 } });
     const r = (await call("POST", "/techniques/hau-tho-quyet/upgrade")).json().data;
-    expect(r).toMatchObject({ technique: { layer: 2 }, cost: 13 });
-    expect((await state()).currencies["ngo-dao"]).toBe(100000 - 13);
+    expect(r).toMatchObject({ technique: { layer: 2 }, cost: 50 });
+    expect((await state()).currencies["ngo-dao"]).toBe(100000 - 50);
     for (let i = 0; i < 7; i++) await call("POST", "/techniques/hau-tho-quyet/upgrade");
     expect(code(await call("POST", "/techniques/hau-tho-quyet/upgrade"))).toBe("MAX_LAYER");
     expect(code(await call("POST", "/techniques/canh-kim-quyet/upgrade"))).toBe(
@@ -109,10 +109,10 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
     expect(code(await go("a"))).toBe("BREAK_NOT_READY");
     await database.db.update(characters).set({ realmLevel: 27 });
     expect(code(await go())).toBe("BAD_REQUEST");
-    await call("POST", "/dev/grant", { currencies: { "ngo-dao": 100, "linh-thach": 9_999 } });
+    await call("POST", "/dev/grant", { currencies: { "ngo-dao": 300, "linh-thach": 9_999 } });
     expect(code(await go("a"))).toBe("NOT_ENOUGH_CURRENCY");
     // Thiếu linh thạch thì Ngộ đạo cũng không bị trừ.
-    expect((await state()).currencies["ngo-dao"]).toBe(100);
+    expect((await state()).currencies["ngo-dao"]).toBe(300);
     await call("POST", "/dev/grant", { currencies: { "linh-thach": 16_000 } });
     expect((await go("a")).json().data.technique).toMatchObject({
       layer: 9,
@@ -120,7 +120,7 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       rank: 1,
       path: "a",
     });
-    expect((await state()).currencies).toMatchObject({ "ngo-dao": 70, "linh-thach": 6_000 });
+    expect((await state()).currencies).toMatchObject({ "ngo-dao": 100, "linh-thach": 6_000 });
     const swap = await call("POST", `/techniques/${id}/path`, { path: "b" });
     expect(swap.json().data.technique).toMatchObject({ rank: 1, path: "b" });
     expect((await state()).currencies["linh-thach"]).toBe(1_000);
@@ -210,9 +210,13 @@ describe.skipIf(!DATABASE_URL)("công pháp qua server", () => {
       cultivationBonus: 0,
       luck: run.stats.mods.luck ?? 0,
     });
+    await database.db
+      .update(techniques)
+      .set({ mastery: 200 })
+      .where(eq(techniques.techniqueId, "phan-thien-hoa-dien"));
     const out = (await call("POST", `/runs/${run.id}/finish`, { result: victory })).json().data;
     expect(out.rewards.cultivationExp).toBeGreaterThan(plain.cultivationExp);
-    // 16 phút và thắng: 210 điểm, đủ lên tầng 2 của Phàm phẩm.
+    // 16 phút và thắng: 210 điểm, cộng 200 đã tích là đủ lên tầng 2 của Phàm phẩm.
     expect(out.masteryGain).toBe(210);
     expect(out.techniques).toContainEqual({
       techniqueId: "phan-thien-hoa-dien",

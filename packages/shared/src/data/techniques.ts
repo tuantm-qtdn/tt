@@ -28,14 +28,14 @@ export const TECHNIQUE_RULES = {
   ],
   mastery: {
     /** Điểm để lên tầng L+1: round(base × growth^(L-1) × (1 + perTier × (bậc phẩm − 1))). */
-    base: 200,
+    base: 400,
     growth: 1.5,
     perTier: 0.25,
     /** Mỗi công pháp đang lắp nhận sau trận. */
     perMinute: 10,
     victory: 50,
     /** Một Ngộ đạo bù được ngần này điểm. */
-    perInsight: 20,
+    perInsight: 10,
   },
   /** Trọng số khi rút lựa chọn lên cấp: thần thông phụ tu, thần thông cùng hệ tâm pháp. */
   offerWeight: { support: 2, favored: 2 },

@@ -18,23 +18,23 @@ export interface TechniqueBreak {
 export const TECHNIQUE_BREAKS: readonly TechniqueBreak[] = [
   {
     name: "Nhập Vi",
-    masteryMult: 1,
+    masteryMult: 1.25,
     realmLevel: realmLevelOf("nguyen-anh", 1),
-    insight: 30,
+    insight: 200,
     stones: 10_000,
   },
   {
     name: "Hóa Cảnh",
-    masteryMult: 3,
+    masteryMult: 3.75,
     realmLevel: realmLevelOf("luyen-hu", 1),
-    insight: 80,
+    insight: 400,
     stones: 40_000,
   },
   {
     name: "Thông Thần",
-    masteryMult: 7,
+    masteryMult: 8.75,
     realmLevel: realmLevelOf("dai-thua", 1),
-    insight: 180,
+    insight: 1000,
     stones: 120_000,
   },
 ];

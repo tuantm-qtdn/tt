@@ -447,8 +447,10 @@ function CongPhap() {
         {TECHNIQUE_BREAKS.map((b, i) => (
           <li key={b.name}>
             <B>{b.name}</B>: thuần thục đầy
-            {b.masteryMult > 1 ? ` (gấp ${b.masteryMult} lần đầu)` : ""},{" "}
-            {GAME_DATA.realms[b.realmLevel]?.name}, {b.insight} Ngộ đạo,{" "}
+            {i > 0
+              ? ` (gấp ${b.masteryMult / (TECHNIQUE_BREAKS[0]?.masteryMult ?? 1)} lần đầu)`
+              : ""}
+            , {GAME_DATA.realms[b.realmLevel]?.name}, {b.insight} Ngộ đạo,{" "}
             {b.stones.toLocaleString("vi-VN")} linh thạch.{" "}
             {["Chọn một trong hai nhánh.", "Nhánh đã chọn mạnh thêm.", "Mở tuyệt kỹ."][i]}
           </li>

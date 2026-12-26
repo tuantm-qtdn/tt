@@ -65,18 +65,18 @@ describe("học và lên tầng", () => {
   it("thành thục đủ thì lên tầng, giữ điểm thừa, tầng 9 thì dừng ở thanh đầy", () => {
     const t = { layer: 1, mastery: 0, quality: "pham" as const };
     expect(techniqueMasteryGain(900, true)).toBe(200);
-    expect(gainTechniqueMastery(t, 199)).toMatchObject({ layer: 1, mastery: 199 });
-    expect(gainTechniqueMastery(t, 510)).toMatchObject({ layer: 3, mastery: 10 });
+    expect(gainTechniqueMastery(t, 399)).toMatchObject({ layer: 1, mastery: 399 });
+    expect(gainTechniqueMastery(t, 1010)).toMatchObject({ layer: 3, mastery: 10 });
     expect(gainTechniqueMastery(t, 1e9)).toMatchObject({
       layer: 9,
       mastery: techniqueMasteryFor(9, "pham"),
     });
-    expect(techniqueMasteryFor(1, "huyen")).toBe(300);
+    expect(techniqueMasteryFor(1, "huyen")).toBe(600);
   });
 
   it("Ngộ đạo chỉ bù phần thành thục còn thiếu", () => {
-    expect(techniqueLayerCost(1, "pham")).toBe(10);
-    expect(techniqueLayerCost(1, "pham", 145)).toBe(3);
+    expect(techniqueLayerCost(1, "pham")).toBe(40);
+    expect(techniqueLayerCost(1, "pham", 290)).toBe(11);
     expect(techniqueLayerCost(8, "pham")).toBeGreaterThan(techniqueLayerCost(7, "pham"));
   });
 
@@ -128,7 +128,7 @@ describe("đột phá sau tầng 9", () => {
     expect(techniqueBreakCheck(full, rich).ok).toBe(true);
     expect(techniqueBreakCheck({ ...t, mastery: need - 1 }, rich).ok).toBe(false);
     expect(techniqueBreakCheck(full, { ...rich, realmLevel: 26 }).ok).toBe(false);
-    expect(techniqueBreakCheck(full, { ...rich, insight: 29 }).ok).toBe(false);
+    expect(techniqueBreakCheck(full, { ...rich, insight: 199 }).ok).toBe(false);
     expect(techniqueBreakCheck(full, { ...rich, stones: 9_999 }).ok).toBe(false);
     expect(techniqueBreakCheck({ ...full, layer: 8 }, rich).next).toBeNull();
     expect(techniqueBreakCheck({ ...full, rank: 3 }, rich).next).toBeNull();
