@@ -37,6 +37,18 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
     await database?.drop();
   });
 
+  it("giới sau mở khi phá đảo giới trước, không cần cảnh giới", async () => {
+    const at = (zoneId: string) => ({ zoneId, characterId: "kiem-tu", mode: "thuong" });
+    expect(code(await call("POST", "/runs", at("van-doc-trach")))).toBe("ZONE_LOCKED");
+    const [p] = await database.db.select().from(players);
+    if (!p) throw new Error("chưa có người chơi");
+    const won = { playerId: p.id, zoneId: "thanh-van-son", mode: "thuong", cleared: true };
+    await database.db.insert(zoneProgress).values({ ...won, bestKills: 0 });
+    expect((await play(at("van-doc-trach"))).run.zoneId).toBe("van-doc-trach");
+    expect(code(await call("POST", "/runs", at("hoa-diem-son")))).toBe("ZONE_LOCKED");
+    await database.db.delete(zoneProgress);
+  });
+
   it("Tâm ma chỉ mở sau khi phá đảo giới đó", async () => {
     const req = { zoneId: "thanh-van-son", characterId: "kiem-tu", mode: "tam-ma" };
     expect(code(await call("POST", "/runs", req))).toBe("MODE_LOCKED");
@@ -80,7 +92,7 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
       1,
     );
     const next = await play(at("tuyet-dia"));
-    expect(next.run.rules).toMatchObject({ eliteExtra: 1, itemLevelBonus: 2 });
+    expect(next.run.rules).toMatchObject({ eliteExtra: 1, itemLevelBonus: 10 });
     expect(next.out.firstClear).toBeNull();
     expect(code(await call("POST", "/runs", at("thien-phat")))).toBe("MODE_LOCKED");
   });

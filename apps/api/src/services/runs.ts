@@ -32,6 +32,8 @@ import {
   DIFFICULTIES,
   difficultyOf,
   difficultyUnlocked,
+  zoneBefore,
+  zoneUnlocked,
   modeZone,
   vnDate,
   newDaoCompletions,
@@ -83,6 +85,9 @@ const Loadout = z.object({
   techniques: z.array(z.string()).default([]),
 });
 
+const zoneProgressOf = (tx: Db | Tx, playerId: string) =>
+  tx.select().from(zoneProgress).where(eq(zoneProgress.playerId, playerId));
+
 /** Thử thách ngày của người chơi: bốc tu sĩ đã mở rồi bốc giới tu sĩ đó vào được. */
 export async function dailyFor(tx: Db | Tx, p: { id: string }, now: number): Promise<DailyView> {
   const date = vnDate(now);
@@ -97,9 +102,13 @@ export async function dailyFor(tx: Db | Tx, p: { id: string }, now: number): Pro
         GAME_DATA.characters.findIndex((c) => c.id === a) -
         GAME_DATA.characters.findIndex((c) => c.id === b),
     );
+  const progress = await zoneProgressOf(tx, p.id);
   const d = dailyChallenge(date, chars, (id) => {
     const realm = rows.find((c) => c.id === id)?.realmLevel ?? 0;
-    return GAME_DATA.zones.filter((z) => realm >= z.unlockRealm).map((z) => z.id);
+    // Giới đã mở, nhưng vừa sức tu sĩ được bốc: người chơi không tự chọn nên không đẩy vào giới quá khó.
+    return GAME_DATA.zones
+      .filter((z) => realm >= z.unlockRealm && zoneUnlocked(z.id, progress))
+      .map((z) => z.id);
   });
   const [done] = await tx
     .select({ id: runs.id })
@@ -184,21 +193,6 @@ export async function startRun(
         409,
         `${GAME_DATA.characters.find((c) => c.id === ch.characterId)?.name} cần chọn Đạo chủng ${owed.realm.majorName} trước khi vào trận`,
       );
-    const difficulty = difficultyOf(input.mode);
-    if (difficulty) {
-      const progress = await tx
-        .select()
-        .from(zoneProgress)
-        .where(and(eq(zoneProgress.playerId, p.id), eq(zoneProgress.zoneId, input.zoneId)));
-      if (!difficultyUnlocked(input.mode, input.zoneId, progress)) {
-        const before = DIFFICULTIES[DIFFICULTIES.indexOf(difficulty) - 1]?.name ?? "Lịch luyện";
-        throw new AppError(
-          "MODE_LOCKED",
-          403,
-          `${difficulty.name} mở sau khi phá đảo ${before} ở giới này`,
-        );
-      }
-    }
     const zone = GAME_DATA.zones.find((z) => z.id === req.zoneId);
     if (!zone) throw new AppError("BAD_REQUEST", 400, `Không có giới "${req.zoneId}"`);
     if (input.mode === "leo-thap") {
@@ -216,8 +210,25 @@ export async function startRun(
       const cleared = rows.map((r) => r.zoneId);
       if (!towerUnlocked(GAME_DATA.zones, cleared, zone.id))
         throw new AppError("MODE_LOCKED", 403, "Cần phá trọng tháp bên dưới trước");
-    } else if (ch.realmLevel < zone.unlockRealm)
-      throw new AppError("ZONE_LOCKED", 403, `${zone.name} chưa mở ở cảnh giới hiện tại`);
+    } else if (input.mode !== "ngay") {
+      const progress = await zoneProgressOf(tx, p.id);
+      if (!zoneUnlocked(zone.id, progress))
+        throw new AppError(
+          "ZONE_LOCKED",
+          403,
+          `${zone.name} mở sau khi phá đảo ${zoneBefore(zone.id)?.name}`,
+        );
+      const difficulty = difficultyOf(input.mode);
+      if (difficulty && !difficultyUnlocked(input.mode, zone.id, progress)) {
+        const before = DIFFICULTIES[DIFFICULTIES.indexOf(difficulty) - 1]?.name ?? "Lịch luyện";
+        const prev = zoneBefore(zone.id);
+        throw new AppError(
+          "MODE_LOCKED",
+          403,
+          `${difficulty.name} mở sau khi phá đảo ${before} ở giới này${prev ? ` hoặc ${difficulty.name} ở ${prev.name}` : ""}`,
+        );
+      }
+    }
 
     const [playing] = await tx
       .select({ id: runs.id })

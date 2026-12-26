@@ -17,6 +17,8 @@ const CRUSH_SEC = 0.25;
 const SHELTER_REACH = 500;
 /** Bánh răng thứ hai trở đi lăn lệch người chơi tối đa ngần này. */
 const GEAR_SPREAD = 190;
+/** Phần hệ số sát thương của độ khó không áp lên đòn của giới (số mũ). */
+const HAZARD_EASE = 0.84;
 
 /**
  * Cơ chế riêng của từng giới (mục 1.8, T28). Chạy chung bước cố định với World,
@@ -98,10 +100,10 @@ export class Hazards {
 
   /**
    * Đòn của giới tính theo phần sinh lực nên không yếu đi khi người chơi mạnh lên. Vì vậy ở độ khó
-   * cao chỉ nhân căn bậc hai của hệ số sát thương (hurtPlayer nhân phần còn lại).
+   * cao chỉ nhỉnh thêm chừng 12% mỗi bậc: chia bớt trước vì hurtPlayer sẽ nhân đủ hệ số.
    */
   private damage(fraction: number): number {
-    return (this.w.maxHp * fraction) / Math.sqrt(this.w.rules.damageMult);
+    return (this.w.maxHp * fraction) / this.w.rules.damageMult ** HAZARD_EASE;
   }
 
   get poolCount(): number {

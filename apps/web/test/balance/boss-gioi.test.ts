@@ -16,7 +16,8 @@ describe("boss của từng giới", () => {
       const won = ["a", "b", "c"]
         .map((seed) => {
           const p = profileEntering("the-tu", zoneId, seed);
-          for (let k = 0; k < 10; k++) p.grind(zoneId);
+          // Bot qua mỗi giới sau chừng 7 trận; đo ở giữa quãng đó, không phải khi đã cày dư.
+          for (let k = 0; k < 5; k++) p.grind(zoneId);
           return p.attempt(zoneId, "thuong", "thuong", seed);
         })
         .filter((r) => r.result.status === "victory");

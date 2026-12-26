@@ -34,7 +34,7 @@ export function forgetRun(): void {
 
 /**
  * Trận đánh tiếp theo trận trước: cùng giới, cùng độ khó; Leo tháp thì trọng kế tiếp.
- * Không đưa `characterId` thì dùng lại tu sĩ của trận trước. null khi chưa có trận nào hoặc tu sĩ này chưa vào được giới đó.
+ * Không đưa `characterId` thì dùng lại tu sĩ của trận trước. null khi chưa có trận nào hoặc giới, độ khó đó chưa mở.
  */
 export function nextRun(
   player: Player,
@@ -46,7 +46,6 @@ export function nextRun(
   if (last.mode === "leo-thap")
     return { zoneId: nextTowerZone(towerRows(player.zones)), characterId: me.id, mode: "leo-thap" };
   const zone = GAME_DATA.zones.find((z) => z.id === last.zoneId);
-  if (!zone || me.realmLevel < zone.unlockRealm) return null;
-  if (!difficultyUnlocked(last.mode, zone.id, player.zones)) return null;
+  if (!zone || !difficultyUnlocked(last.mode, zone.id, player.zones)) return null;
   return { ...last, characterId: me.id };
 }

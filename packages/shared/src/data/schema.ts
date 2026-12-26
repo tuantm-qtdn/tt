@@ -387,7 +387,7 @@ export const Zone = z.object({
   aspect: AspectId.optional(),
   /** Cấp giới, nhân vào tu vi sau trận (mục 1.3). */
   tier: z.number().int().min(1),
-  /** Bậc cảnh giới L tối thiểu để vào. */
+  /** Bậc cảnh giới L để Thử thách ngày và vũ khí truyền thuyết nhắm tới giới này. Không khóa cửa vào giới. */
   unlockRealm: z.number().int().min(0),
   durationSec: z.number().int().positive(),
   waves: z.array(SpawnWave).min(1),

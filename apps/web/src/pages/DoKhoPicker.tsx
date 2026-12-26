@@ -5,6 +5,7 @@ import {
   GAME_DATA,
   modeRules,
   type RunMode,
+  zoneBefore,
 } from "@tt/shared";
 import { useState } from "react";
 import type { usePlayer } from "../api/game.tsx";
@@ -19,9 +20,11 @@ type Zones = NonNullable<ReturnType<typeof usePlayer>>["zones"];
 const LEVELS: readonly RunMode[] = ["thuong", ...DIFFICULTIES.map((d) => d.mode)];
 const vn = (n: number) => n.toLocaleString("vi-VN");
 
-/** Bậc sẽ chơi thật ở giới này: bậc đang chọn nếu đã mở, không thì về Lịch luyện. */
+/** Bậc sẽ chơi thật ở giới này: bậc đang chọn, chưa mở thì bậc cao nhất đã mở bên dưới nó. */
 export const playableLevel = (level: RunMode, zoneId: string, zones: Zones): RunMode =>
-  difficultyUnlocked(level, zoneId, zones) ? level : "thuong";
+  LEVELS.slice(0, LEVELS.indexOf(level) + 1).findLast((m) =>
+    difficultyUnlocked(m, zoneId, zones),
+  ) ?? "thuong";
 
 /** Việc phải làm để mở một bậc ở giới này; null là đã mở. */
 export function levelLock(level: RunMode, zoneId: string, zones: Zones): string | null {
@@ -47,6 +50,7 @@ export function DoKhoPicker(props: {
   const cleared = (m: RunMode) =>
     zones.some((p) => p.zoneId === zoneId && p.mode === m && p.cleared);
   const def = difficultyOf(value);
+  const prev = zoneBefore(zoneId);
   const tier = GAME_DATA.zones.find((z) => z.id === zoneId)?.tier ?? 1;
   const go = (step: number) => {
     const to = LEVELS[at + step];
@@ -79,6 +83,7 @@ export function DoKhoPicker(props: {
           {lock ? (
             <p className="m-0 flex items-center gap-2 text-muted">
               <PixelIcon name="lock" size={12} /> {lock}
+              {prev ? `, hoặc phá đảo ${modeName(value)} ở ${prev.name}` : null}
             </p>
           ) : cleared(value) ? (
             <p className="m-0 text-jade">Đã phá đảo bậc này.</p>
@@ -96,7 +101,9 @@ export function DoKhoPicker(props: {
               )}
             </>
           ) : (
-            <p className="m-0">Bậc gốc của giới. Phá đảo để mở bậc khó hơn, thưởng cao hơn.</p>
+            <p className="m-0">
+              Bậc gốc của giới. Phá đảo để mở bậc khó hơn ở đây và mở giới kế tiếp.
+            </p>
           )}
           <p className="m-0 text-base text-muted">
             Ô xanh là bậc đã phá đảo, ô đỏ là bậc đang chọn và các bậc dưới nó.

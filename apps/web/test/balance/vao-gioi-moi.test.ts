@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { profileEntering, runsToClear } from "./progression.ts";
 
 /*
- * Cân bằng lúc vừa đủ cảnh giới vào giới mới. Tách khỏi lich-luyen.test.ts để vitest chạy các file song song: mỗi file
+ * Cân bằng lúc vừa mở giới mới. Tách khỏi lich-luyen.test.ts để vitest chạy các file song song: mỗi file
  * chỉ dùng được một nhân.
  */
 const LATER = ZONE_LADDER.slice(1);
 const NAMED = LATER.map((z) => [z.name, z.id] as const);
 
-describe("vừa đủ cảnh giới vào giới mới", () => {
+describe("vừa mở giới mới", () => {
   // 28 hồ sơ cày từ đầu, mỗi lần nhặt món của bộ lại dò cách mặc: khoảng 86 giây trên CI.
   it("lần đầu vào thì phần lớn là thua", () => {
     const wins = LATER.flatMap((z) =>

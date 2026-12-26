@@ -51,11 +51,18 @@ describe("đánh tiếp trận trước", () => {
     ).toMatchObject({ mode: "tu-tao", custom });
   });
 
-  it("không vào được thì null: tu sĩ thấp cảnh giới, độ khó chưa mở, giới đã bỏ", () => {
+  it("cảnh giới thấp vẫn vào được giới đã mở; giới, độ khó chưa mở hoặc giới đã bỏ thì null", () => {
     expect(
       nextRun(player, "hoa-phap-tu", {
         characterId: "kiem-tu",
         zoneId: "van-doc-trach",
+        mode: "thuong",
+      }),
+    ).toMatchObject({ zoneId: "van-doc-trach", characterId: "hoa-phap-tu" });
+    expect(
+      nextRun(player, "kiem-tu", {
+        characterId: "kiem-tu",
+        zoneId: "han-bang-coc",
         mode: "thuong",
       }),
     ).toBeNull();

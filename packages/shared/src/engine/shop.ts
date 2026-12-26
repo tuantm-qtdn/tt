@@ -6,7 +6,13 @@ import { QUALITIES, type QualityId } from "../data/qualities.ts";
 import { RUN_REWARDS } from "../data/run-rewards.ts";
 import type { Zone } from "../data/schema.ts";
 import type { Chest } from "../data/shop.ts";
-import { type GeneratedItem, qualityWeights, rollDrop, rollQuality } from "./itemgen.ts";
+import {
+  type GeneratedItem,
+  plainGearOfZone,
+  qualityWeights,
+  rollDrop,
+  rollQuality,
+} from "./itemgen.ts";
 import type { Rng } from "./rng.ts";
 import { pickTechnique, scrollQuality, techniquesIn } from "./technique-drops.ts";
 import { scrollCode } from "./techniques.ts";
@@ -31,9 +37,12 @@ export const chestPrice = (chest: Chest, zone: Zone, times = 1): number =>
 const chestQuality = (chest: Chest, zone: Zone, rolled: QualityId): QualityId =>
   chest.id === "bi-tich" ? scrollQuality(zone, rolled) : rolled;
 
+/** Phẩm trang bị không theo giới, như đồ rơi ở Lịch luyện; các rương khác thì giới cao dễ ra phẩm tốt hơn. */
+const qualityTier = (chest: Chest, zone: Zone): number => (chest.id === "trang-bi" ? 1 : zone.tier);
+
 /** Tỉ lệ từng phẩm, bằng đúng đồ rơi ở Lịch luyện của giới đó khi chưa có Cơ duyên. */
 export function chestOdds(chest: Chest, zone: Zone): { quality: QualityId; chance: number }[] {
-  const weights = qualityWeights(0, zone.tier);
+  const weights = qualityWeights(0, qualityTier(chest, zone));
   const total = weights.reduce((a, b) => a + b, 0);
   const sums = new Map<QualityId, number>();
   QUALITIES.forEach((q, i) => {
@@ -59,11 +68,11 @@ export interface ChestEntry {
   readonly chance: number;
 }
 
-/** Như `rollDrop`: `setChance` ra món của bộ rơi ở giới này, còn lại là đồ thường, mỗi mẫu đều nhau. */
+/** Như `rollDrop`: `setChance` ra món của bộ rơi ở giới này, còn lại là đồ thường của giới, mỗi mẫu đều nhau. */
 function gearWeights(zone: Zone): { id: string; group: string; weight: number }[] {
   const set = GEAR_SETS.find((s) => s.zones.includes(zone.id));
   const pieces = GEAR_TEMPLATES.filter((t) => set && t.set === set.id);
-  const plain = GEAR_TEMPLATES.filter((t) => !t.set);
+  const plain = plainGearOfZone(zone.id);
   const setChance = set ? RUN_REWARDS.gear.setChance : 0;
   return [
     ...pieces.map((t) => ({
@@ -107,7 +116,7 @@ export function openChests(rng: Rng, chest: Chest, zone: Zone, times: number): C
   const stacks = new Map<string, { code: string; quality: QualityId; qty: number }>();
   const herbs = chestHerbs(zone);
   for (let i = 0; i < chest.rolls * times; i++) {
-    const rolled = rollQuality(rng, 0, zone.tier);
+    const rolled = rollQuality(rng, 0, qualityTier(chest, zone));
     const quality = chestQuality(chest, zone, rolled);
     if (chest.id === "trang-bi") {
       items.push(rollDrop(rng, { quality, itemLevel: chestItemLevel(zone), zoneId: zone.id }));

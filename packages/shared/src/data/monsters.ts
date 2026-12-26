@@ -1,4 +1,5 @@
 import { boosted, bossScale, ELITE_SCALE } from "./boss-traits.ts";
+import { zoneDamageScale, zoneHpScale } from "./ladder.ts";
 import type { Monster } from "./schema.ts";
 import { ZONE_PACK_MONSTERS } from "./zone-pack.ts";
 
@@ -100,10 +101,16 @@ const BASE: readonly Monster[] = [
     radius: 36,
     xp: 0,
   },
-  ...ZONE_PACK_MONSTERS,
 ];
 
-export const MONSTERS: readonly Monster[] = BASE.map((m) =>
+/** Giới đầu cũng đi theo thang như mọi giới khác. */
+const FIRST: readonly Monster[] = BASE.map((m) => ({
+  ...m,
+  hp: Math.round(m.hp * zoneHpScale(1)),
+  damage: Math.round(m.damage * zoneDamageScale(1)),
+}));
+
+export const MONSTERS: readonly Monster[] = [...FIRST, ...ZONE_PACK_MONSTERS].map((m) =>
   m.tier === "boss"
     ? boosted(m, bossScale(m.id))
     : m.tier === "elite"
