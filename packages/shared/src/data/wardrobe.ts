@@ -142,7 +142,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Cầu lửa đổi sang màu kim diễm.",
       proc: legend("fire-burst", { do: "rush", count: 2, length: 260, radius: 50, damage: 19 }),
     },
-    phantoms: [{ id: "kim-o", name: "Kim Ô", from: "tam-ma" }],
+    phantoms: [
+      { id: "kim-o", name: "Kim Ô", from: "tam-ma" },
+      { id: "phu-tang", name: "Phù Tang", from: "thien-phat" },
+    ],
   },
   {
     id: "long-tuong",
@@ -162,7 +165,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Quyền phong đổi sang màu kim.",
       proc: legend("earth-stomp", blast(210, 26, 1.2)),
     },
-    phantoms: [{ id: "kim-quyen", name: "Kim Quyền", from: "tam-ma" }],
+    phantoms: [
+      { id: "kim-quyen", name: "Kim Quyền", from: "tam-ma" },
+      { id: "bach-tuong", name: "Bạch Tượng", from: "thien-phat" },
+    ],
   },
   {
     id: "tu-tieu",
@@ -182,7 +188,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Sét đổi sang màu kim quang.",
       proc: legend("lightning-strike", strike(9, 50, 6)),
     },
-    phantoms: [{ id: "loi-co", name: "Lôi Cổ", from: "tam-ma" }],
+    phantoms: [
+      { id: "loi-co", name: "Lôi Cổ", from: "tam-ma" },
+      { id: "loi-ung", name: "Lôi Ưng", from: "thien-phat" },
+    ],
   },
   {
     id: "thien-thu",
@@ -202,7 +211,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Phù ném ra viền son đỏ.",
       proc: legend("big-explosion", strike(1, 140, 17)),
     },
-    phantoms: [{ id: "dai-phu", name: "Đại Phù", from: "tam-ma" }],
+    phantoms: [
+      { id: "dai-phu", name: "Đại Phù", from: "tam-ma" },
+      { id: "vo-tu-thu", name: "Vô Tự Thư", from: "thien-phat" },
+    ],
   },
   {
     id: "thai-cuc",
@@ -222,7 +234,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Trận dưới chân đổi sang màu ngọc.",
       proc: legend("hex-sigil", pool(150, 11, 0, 60)),
     },
-    phantoms: [{ id: "bat-quai", name: "Bát Quái", from: "tam-ma" }],
+    phantoms: [
+      { id: "bat-quai", name: "Bát Quái", from: "tam-ma" },
+      { id: "song-ngu", name: "Song Ngư", from: "thien-phat" },
+    ],
   },
   {
     id: "bach-thao",
@@ -242,7 +257,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Vùng độc đổi sang màu ngọc lục.",
       proc: legend("poison-cloud", pool(140, 4, 30)),
     },
-    phantoms: [{ id: "than-dinh", name: "Thần Đỉnh", from: "tam-ma" }],
+    phantoms: [
+      { id: "than-dinh", name: "Thần Đỉnh", from: "tam-ma" },
+      { id: "linh-chi", name: "Linh Chi", from: "thien-phat" },
+    ],
   },
   {
     id: "cuu-vi",
@@ -262,7 +280,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Linh thú triệu hồi ánh màu hồ linh.",
       proc: legend("claw-swipe", { do: "rush", count: 7, length: 200, radius: 32, damage: 60 }),
     },
-    phantoms: [{ id: "cuu-vi-ho", name: "Cửu Vĩ Hồ", from: "tam-ma" }],
+    phantoms: [
+      { id: "cuu-vi-ho", name: "Cửu Vĩ Hồ", from: "tam-ma" },
+      { id: "than-loc", name: "Thần Lộc", from: "thien-phat" },
+    ],
   },
   {
     id: "kim-than",
@@ -282,7 +303,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Hào quang đổi sang màu bạch kim.",
       proc: legend("holy-pillar", blast(210, 34), { do: "shove", radius: 210, distance: 70 }),
     },
-    phantoms: [{ id: "thien-thu", name: "Thiên Thủ", from: "tam-ma" }],
+    phantoms: [
+      { id: "thien-thu", name: "Thiên Thủ", from: "tam-ma" },
+      { id: "kim-chung", name: "Kim Chung", from: "thien-phat" },
+    ],
   },
   {
     id: "huyet-ma",
@@ -302,7 +326,10 @@ export const OUTFITS: readonly Outfit[] = [
       look: "Vuốt máu đổi sang màu huyết nguyệt.",
       proc: legend("scythe-reap", blast(200, 16)),
     },
-    phantoms: [{ id: "xich-nguyet", name: "Xích Nguyệt", from: "tam-ma" }],
+    phantoms: [
+      { id: "xich-nguyet", name: "Xích Nguyệt", from: "tam-ma" },
+      { id: "huyet-nhan", name: "Huyết Nhãn", from: "thien-phat" },
+    ],
   },
   {
     id: "bach-hac",
