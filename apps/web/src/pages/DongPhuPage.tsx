@@ -40,7 +40,7 @@ export function DongPhuPage() {
   return (
     <FullScreen>
       <Hall player={player} me={me} />
-      <div className="flex shrink-0 flex-col gap-2 bg-ink px-3 pb-7 pt-2 shadow-[0_-2px_var(--color-line)]">
+      <div className="flex shrink-0 flex-col gap-2 bg-ink px-3 pb-5.5 pt-2 shadow-[0_-2px_var(--color-line)]">
         <AccountBanner />
         <Cultivation player={player} />
         {player.activeRun ? <RunEntry player={player} /> : <QuickRun player={player} />}
@@ -73,14 +73,16 @@ function Hall({ player, me }: { player: Player; me: CharacterRow }) {
   return (
     <div
       ref={ref}
-      className="relative min-h-[330px] flex-1 overflow-hidden"
+      className="relative flex min-h-fit flex-1 flex-col overflow-hidden"
       style={{ ...homeStyle(me.id, zoom), backgroundPosition: "center bottom" }}
     >
       <Residents player={player} characterId={me.id} zoom={zoom} />
       <Weather name={skyAt(new Date().getHours())} />
-      <Rail group={left} player={player} className="left-2" />
-      <Rail group={right} player={player} className="right-2" />
-      <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-[#0a0d14cc] px-3 py-1.5 text-base">
+      <div className="relative flex min-h-[302px] flex-1 justify-between gap-2 px-2 pb-1 pt-1.5">
+        <Rail group={left} player={player} />
+        <Rail group={right} player={player} />
+      </div>
+      <div className="relative flex shrink-0 items-center gap-2 bg-[#0a0d14cc] px-3 py-1.5 text-base">
         <div className="min-w-0 flex-1">
           <RootView row={me} />
         </div>
@@ -125,20 +127,9 @@ function Residents({
 }
 
 /** Một cột lối tắt nổi trên cảnh, bên trái tu luyện, bên phải thông tin và hệ thống. */
-function Rail({
-  group,
-  player,
-  className,
-}: {
-  group: (typeof SHORTCUT_GROUPS)[number];
-  player: Player;
-  className: string;
-}) {
+function Rail({ group, player }: { group: (typeof SHORTCUT_GROUPS)[number]; player: Player }) {
   return (
-    <nav
-      aria-label={group.name}
-      className={`absolute bottom-[54px] top-1.5 flex w-[60px] flex-col gap-px ${className}`}
-    >
+    <nav aria-label={group.name} className="flex w-[60px] flex-col gap-px">
       {SHORTCUTS.filter((s) => s.group === group.id).map((s) => {
         const count = s.badge?.(player) ?? 0;
         return (
