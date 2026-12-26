@@ -588,6 +588,11 @@ function CheDo() {
         và lần đầu phá đảo có thưởng riêng. Muốn lên cảnh giới nhanh thì cày giới cũ ở bậc cao nhất
         bạn thắng được.
       </li>
+      <li>
+        <B>Bậc trận:</B> số thứ tự của giới, cộng thêm một cho mỗi độ khó trên Lịch luyện. Hai trận
+        cùng bậc khó gần như nhau. Mảnh vũ khí truyền thuyết và pháp tướng ở Ngoại trang đòi đúng
+        bậc này, hiện ở góc thẻ giới khi chọn trận.
+      </li>
     </List>
   );
 }

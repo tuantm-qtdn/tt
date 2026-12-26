@@ -15,6 +15,7 @@ import {
   phantomsAdvanced,
   phantomStep,
   robeStep,
+  type RunAt,
   shardsFor,
   shardTarget,
   shardsToForge,
@@ -211,14 +212,14 @@ export async function claimCosmetic(db: Db, id: string): Promise<{ auras: string
 /** Mảnh vũ khí truyền thuyết sau trận hạ được boss (shardTarget). Trả kèm tủ đồ mới để ghi lại. */
 export function dropShards(
   row: { characterId: string; realmLevel: number; wardrobe: unknown },
-  mode: string,
-  zone: { id: string; tier: number },
+  at: RunAt,
 ): { drop: ShardDrop; wardrobe: Wardrobe } | null {
   const now = wardrobeOf(row.wardrobe);
-  const weapon = shardTarget(row.characterId, row.realmLevel, now, mode, zone.id)?.weapon;
-  if (!weapon) return null;
+  const set = shardTarget(row.characterId, row.realmLevel, now, at);
+  if (!set) return null;
+  const { weapon } = set;
   const have = now.shards[weapon.id] ?? 0;
-  const qty = Math.min(shardsFor(mode, zone.tier), shardsToForge(weapon.id) - have);
+  const qty = Math.min(shardsFor(set, at), shardsToForge(weapon.id) - have);
   if (qty <= 0) return null;
   const total = have + qty;
   return {
@@ -230,10 +231,10 @@ export function dropShards(
 /** Boss hạ được khi mặc đủ bộ tính vào các pháp tướng chưa nhận. Trả kèm tủ đồ mới để ghi lại. */
 export function countDeeds(
   row: { characterId: string; wardrobe: unknown },
-  mode: string,
+  at: RunAt,
 ): { deeds: PhantomDeed[]; wardrobe: Wardrobe } | null {
   const now = wardrobeOf(row.wardrobe);
-  const deeds = phantomsAdvanced(row.characterId, now, mode).map((x) => ({
+  const deeds = phantomsAdvanced(row.characterId, now, at).map((x) => ({
     id: x.id,
     have: (now.deeds[x.id] ?? 0) + 1,
     need: WARDROBE_RULES.phantomBosses,

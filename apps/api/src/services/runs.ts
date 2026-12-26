@@ -494,10 +494,11 @@ export async function endRun(
             newZone,
           )
         : null;
-    const shards = result?.bossKilled ? dropShards(chRow, run.mode, baseZone) : null;
+    const at = { mode: run.mode, zone: baseZone };
+    const shards = result?.bossKilled ? dropShards(chRow, at) : null;
     // Mặc đủ bộ này đi gom mảnh bộ kia thì một trận có cả hai, nên tính nối tiếp nhau.
     const deeds = result?.bossKilled
-      ? countDeeds({ ...chRow, wardrobe: shards?.wardrobe ?? chRow.wardrobe }, run.mode)
+      ? countDeeds({ ...chRow, wardrobe: shards?.wardrobe ?? chRow.wardrobe }, at)
       : null;
     const wardrobe = (deeds ?? shards)?.wardrobe;
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");

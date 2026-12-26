@@ -1,17 +1,16 @@
 import type { ProcAct, TechniqueProc } from "./schema.ts";
-import { DIFFICULTIES } from "./difficulties.ts";
 
 /** Đợt ngoại trang: đợt sau mở ở cảnh giới cao hơn và khó nhận hơn. */
 export type OutfitTier = 1 | 2;
 
 /**
  * Pháp tướng hiện sau lưng khi mặc đủ pháp y và vũ khí của bộ. Có đủ hai món thì mở; nhận được khi mặc
- * đủ bộ hạ WARDROBE_RULES.phantomBosses boss từ bậc độ khó `from` trở lên.
+ * đủ bộ hạ WARDROBE_RULES.phantomBosses boss ở trận từ bậc `rank` (runRank) trở lên.
  */
 export interface Phantom {
   readonly id: string;
   readonly name: string;
-  readonly from: string;
+  readonly rank: number;
 }
 
 /**
@@ -33,7 +32,7 @@ export interface Outfit {
     /** Thần thông khởi đầu đổi sang màu này khi hiện vũ khí. */
     readonly tint: number;
     readonly look: string;
-    /** Mảnh chỉ rơi ở giới này; bỏ trống là giới nào cũng rơi. */
+    /** Nơi săn: mảnh rơi nhiều gấp WARDROBE_RULES.huntMult ở giới này. */
     readonly huntZone?: string;
     /** Hệ của chiêu là hệ của tu sĩ. */
     readonly proc: TechniqueProc;
@@ -51,29 +50,26 @@ export const OUTFIT_TIERS = {
     weaponRealm: "nguyen-anh",
     /** Số mảnh để đúc. */
     weaponShards: 60,
-    /** Bậc độ khó thấp nhất rơi mảnh. */
-    shardsFrom: "tam-ma",
+    /** Bậc trận (runRank) thấp nhất rơi mảnh. */
+    shardsRank: 6,
   },
   2: {
     robeRealm: "hoa-than",
-    robeDaoTam: 5,
+    robeDaoTam: 4,
     weaponRealm: "luyen-hu",
-    weaponShards: 80,
-    shardsFrom: "tuyet-dia",
+    weaponShards: 60,
+    shardsRank: 11,
   },
 } as const satisfies Record<OutfitTier, object>;
 
 export const WARDROBE_RULES = {
-  /** Mảnh mỗi lần hạ boss, theo thứ tự DIFFICULTIES. Lịch luyện không rơi. */
-  shardsByDifficulty: [3, 4, 5, 6],
-  /** Cứ lên ngần này cấp giới thì thêm một mảnh. */
-  tiersPerExtraShard: 3,
+  /** Mảnh mỗi boss ở bậc trận thấp nhất rơi mảnh; lên một bậc thêm một mảnh, tới shardsMax. */
+  shardsBase: 4,
+  shardsMax: 10,
+  huntMult: 2,
   /** Số boss phải hạ khi mặc đủ bộ để nhận một pháp tướng. */
-  phantomBosses: 10,
+  phantomBosses: 5,
 } as const;
-
-if (WARDROBE_RULES.shardsByDifficulty.length !== DIFFICULTIES.length)
-  throw new Error("shardsByDifficulty phải đủ mọi bậc độ khó");
 
 const every = { on: "every", sec: 8 } as const;
 const legend = (fx: string, ...acts: ProcAct[]): TechniqueProc => ({ when: every, acts, fx });
@@ -120,8 +116,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("kiem-tran", strike(8, 60, 22)),
     },
     phantoms: [
-      { id: "tinh-long", name: "Tinh Long", from: "tam-ma" },
-      { id: "kiem-luan", name: "Kiếm Luân", from: "thien-phat" },
+      { id: "tinh-long", name: "Tinh Long", rank: 8 },
+      { id: "kiem-luan", name: "Kiếm Luân", rank: 10 },
     ],
   },
   {
@@ -143,8 +139,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("fire-burst", { do: "rush", count: 2, length: 260, radius: 50, damage: 19 }),
     },
     phantoms: [
-      { id: "kim-o", name: "Kim Ô", from: "tam-ma" },
-      { id: "phu-tang", name: "Phù Tang", from: "thien-phat" },
+      { id: "kim-o", name: "Kim Ô", rank: 8 },
+      { id: "phu-tang", name: "Phù Tang", rank: 10 },
     ],
   },
   {
@@ -166,8 +162,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("earth-stomp", blast(210, 26, 1.2)),
     },
     phantoms: [
-      { id: "kim-quyen", name: "Kim Quyền", from: "tam-ma" },
-      { id: "bach-tuong", name: "Bạch Tượng", from: "thien-phat" },
+      { id: "kim-quyen", name: "Kim Quyền", rank: 8 },
+      { id: "bach-tuong", name: "Bạch Tượng", rank: 10 },
     ],
   },
   {
@@ -189,8 +185,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("lightning-strike", strike(9, 50, 6)),
     },
     phantoms: [
-      { id: "loi-co", name: "Lôi Cổ", from: "tam-ma" },
-      { id: "loi-ung", name: "Lôi Ưng", from: "thien-phat" },
+      { id: "loi-co", name: "Lôi Cổ", rank: 8 },
+      { id: "loi-ung", name: "Lôi Ưng", rank: 10 },
     ],
   },
   {
@@ -212,8 +208,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("big-explosion", strike(1, 140, 17)),
     },
     phantoms: [
-      { id: "dai-phu", name: "Đại Phù", from: "tam-ma" },
-      { id: "vo-tu-thu", name: "Vô Tự Thư", from: "thien-phat" },
+      { id: "dai-phu", name: "Đại Phù", rank: 8 },
+      { id: "vo-tu-thu", name: "Vô Tự Thư", rank: 10 },
     ],
   },
   {
@@ -235,8 +231,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("hex-sigil", pool(150, 11, 0, 60)),
     },
     phantoms: [
-      { id: "bat-quai", name: "Bát Quái", from: "tam-ma" },
-      { id: "song-ngu", name: "Song Ngư", from: "thien-phat" },
+      { id: "bat-quai", name: "Bát Quái", rank: 8 },
+      { id: "song-ngu", name: "Song Ngư", rank: 10 },
     ],
   },
   {
@@ -258,8 +254,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("poison-cloud", pool(140, 4, 30)),
     },
     phantoms: [
-      { id: "than-dinh", name: "Thần Đỉnh", from: "tam-ma" },
-      { id: "linh-chi", name: "Linh Chi", from: "thien-phat" },
+      { id: "than-dinh", name: "Thần Đỉnh", rank: 8 },
+      { id: "linh-chi", name: "Linh Chi", rank: 10 },
     ],
   },
   {
@@ -281,8 +277,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("claw-swipe", { do: "rush", count: 7, length: 200, radius: 32, damage: 60 }),
     },
     phantoms: [
-      { id: "cuu-vi-ho", name: "Cửu Vĩ Hồ", from: "tam-ma" },
-      { id: "than-loc", name: "Thần Lộc", from: "thien-phat" },
+      { id: "cuu-vi-ho", name: "Cửu Vĩ Hồ", rank: 8 },
+      { id: "than-loc", name: "Thần Lộc", rank: 10 },
     ],
   },
   {
@@ -304,8 +300,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("holy-pillar", blast(210, 34), { do: "shove", radius: 210, distance: 70 }),
     },
     phantoms: [
-      { id: "thien-thu", name: "Thiên Thủ", from: "tam-ma" },
-      { id: "kim-chung", name: "Kim Chung", from: "thien-phat" },
+      { id: "thien-thu", name: "Thiên Thủ", rank: 8 },
+      { id: "kim-chung", name: "Kim Chung", rank: 10 },
     ],
   },
   {
@@ -327,8 +323,8 @@ export const OUTFITS: readonly Outfit[] = [
       proc: legend("scythe-reap", blast(200, 16)),
     },
     phantoms: [
-      { id: "xich-nguyet", name: "Xích Nguyệt", from: "tam-ma" },
-      { id: "huyet-nhan", name: "Huyết Nhãn", from: "thien-phat" },
+      { id: "xich-nguyet", name: "Xích Nguyệt", rank: 8 },
+      { id: "huyet-nhan", name: "Huyết Nhãn", rank: 10 },
     ],
   },
   {
@@ -350,7 +346,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "van-kiem-trung",
       proc: legend("sword-slash", { do: "rush", count: 3, length: 300, radius: 45, damage: 32 }),
     },
-    phantoms: [{ id: "tien-hac", name: "Tiên Hạc", from: "thien-phat" }],
+    phantoms: [{ id: "tien-hac", name: "Tiên Hạc", rank: 13 }],
   },
   {
     id: "luu-ly",
@@ -371,7 +367,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "phan-thien-co-tran",
       proc: legend("spirit-flame", pool(130, 9)),
     },
-    phantoms: [{ id: "hoa-lien", name: "Hỏa Liên", from: "thien-phat" }],
+    phantoms: [{ id: "hoa-lien", name: "Hỏa Liên", rank: 13 }],
   },
   {
     id: "huyen-vu",
@@ -396,7 +392,7 @@ export const OUTFITS: readonly Outfit[] = [
         distance: 60,
       }),
     },
-    phantoms: [{ id: "quy-xa", name: "Quy Xà", from: "thien-phat" }],
+    phantoms: [{ id: "quy-xa", name: "Quy Xà", rank: 13 }],
   },
   {
     id: "thanh-loi",
@@ -417,7 +413,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "thien-kiep-dai",
       proc: legend("thunderclap", blast(220, 70, 1)),
     },
-    phantoms: [{ id: "loi-ky-lan", name: "Lôi Kỳ Lân", from: "thien-phat" }],
+    phantoms: [{ id: "loi-ky-lan", name: "Lôi Kỳ Lân", rank: 13 }],
   },
   {
     id: "mac-van",
@@ -438,7 +434,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "thien-co-thanh",
       proc: legend("shadow-tendrils", pool(150, 9, 45)),
     },
-    phantoms: [{ id: "mac-long", name: "Mặc Long", from: "thien-phat" }],
+    phantoms: [{ id: "mac-long", name: "Mặc Long", rank: 13 }],
   },
   {
     id: "cuu-cung",
@@ -459,7 +455,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "hu-khong-loan-luu",
       proc: legend("star-fall", strike(9, 60, 14, 35)),
     },
-    phantoms: [{ id: "cuu-tinh-thap", name: "Cửu Tinh Tháp", from: "thien-phat" }],
+    phantoms: [{ id: "cuu-tinh-thap", name: "Cửu Tinh Tháp", rank: 13 }],
   },
   {
     id: "kim-thiem",
@@ -480,7 +476,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "quy-khu-tham-uyen",
       proc: legend("healing-bloom", { do: "heal", pct: 3 }, { do: "might", pct: 35, sec: 4 }),
     },
-    phantoms: [{ id: "kim-thiem", name: "Kim Thiềm", from: "thien-phat" }],
+    phantoms: [{ id: "kim-thiem", name: "Kim Thiềm", rank: 13 }],
   },
   {
     id: "thuong-lang",
@@ -501,7 +497,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "thai-hu-me-lam",
       proc: legend("rage", { do: "might", pct: 40, sec: 4 }, { do: "haste", pct: 25, sec: 4 }),
     },
-    phantoms: [{ id: "thien-lang", name: "Thiên Lang", from: "thien-phat" }],
+    phantoms: [{ id: "thien-lang", name: "Thiên Lang", rank: 13 }],
   },
   {
     id: "minh-vuong",
@@ -522,7 +518,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "thien-quang-dien",
       proc: legend("smite", strike(3, 120, 22)),
     },
-    phantoms: [{ id: "minh-vuong", name: "Minh Vương", from: "thien-phat" }],
+    phantoms: [{ id: "minh-vuong", name: "Minh Vương", rank: 13 }],
   },
   {
     id: "bach-cot",
@@ -543,7 +539,7 @@ export const OUTFITS: readonly Outfit[] = [
       huntZone: "cuu-u-minh-phu",
       proc: legend("grasping-hands", pool(150, 8, 0, 70)),
     },
-    phantoms: [{ id: "cot-ma", name: "Cốt Ma", from: "thien-phat" }],
+    phantoms: [{ id: "cot-ma", name: "Cốt Ma", rank: 13 }],
   },
 ];
 
