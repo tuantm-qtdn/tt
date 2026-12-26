@@ -1,4 +1,5 @@
 import {
+  beastRealm,
   DIFFICULTIES,
   difficultyOf,
   difficultyUnlocked,
@@ -10,6 +11,7 @@ import {
 import { useState } from "react";
 import type { usePlayer } from "../api/game.tsx";
 import { Arrow } from "../components/ui/Arrow.tsx";
+import { BeastRealm } from "../components/ui/BeastRealm.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -105,6 +107,11 @@ export function DoKhoPicker(props: {
               Bậc gốc của giới. Phá đảo để mở bậc khó hơn ở đây và mở giới kế tiếp.
             </p>
           )}
+          <p className="m-0">
+            Boss: <BeastRealm realm={beastRealm(zoneId, value, "boss")} />, tinh anh:{" "}
+            <BeastRealm realm={beastRealm(zoneId, value, "elite")} />, yêu thú:{" "}
+            <BeastRealm realm={beastRealm(zoneId, value, "normal")} />.
+          </p>
           <p className="m-0 text-base text-muted">
             Ô xanh là bậc đã phá đảo, ô đỏ là bậc đang chọn và các bậc dưới nó.
           </p>

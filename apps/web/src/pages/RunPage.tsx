@@ -1,4 +1,5 @@
 import {
+  beastRealm,
   characterRow,
   EMPTY_WARDROBE,
   type Look,
@@ -23,6 +24,7 @@ import { useGame, usePlayer } from "../api/game.tsx";
 import { savedTempo, saveTempo } from "../app/tempo-choice.ts";
 import { audio } from "../audio/audio.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
+import { BeastRealm } from "../components/ui/BeastRealm.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { enterWipe, EXIT_DARK_MS, EXIT_WIPE, Fx, preloadFx, Wipe } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
@@ -366,6 +368,11 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
                     : ""}
                 {zone ? <SmallIcon icon={`he-${combatElement(zone)}`} /> : null} {bossName} · pha{" "}
                 {hud.bossPhase}
+                {hud.tower ? null : (
+                  <span className="block text-base leading-tight">
+                    <BeastRealm realm={beastRealm(zoneId, run?.mode ?? "thuong", "boss")} />
+                  </span>
+                )}
               </span>
               <ProgressBar value={hud.boss} label="Máu boss" color="#c084fc" />
             </div>

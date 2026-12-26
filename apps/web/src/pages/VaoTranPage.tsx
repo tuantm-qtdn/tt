@@ -1,4 +1,5 @@
 import {
+  beastRealm,
   type CustomRules,
   type DailyView,
   difficultyOf,
@@ -25,6 +26,7 @@ import { readLastRun } from "../app/last-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { shortNumber } from "../app/TopBar.tsx";
 import { ElementTag, Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
+import { BeastRealm } from "../components/ui/BeastRealm.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { DoiTuSi } from "../components/ui/DoiTuSi.tsx";
@@ -38,6 +40,9 @@ import { PetRow } from "./LinhSungPage.tsx";
 import { MODES, rulesText, times } from "./mode-text.ts";
 import { TamMa } from "./TamMa.tsx";
 import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
+
+const nameOf = (id: string) => GAME_DATA.monsters.find((m) => m.id === id)?.name ?? id;
+const names = (ids: readonly string[]) => [...new Set(ids)].map(nameOf).join(", ");
 
 /** Chọn giới và tu sĩ rồi bắt đầu trận (POST /runs). */
 export function VaoTranPage() {
@@ -137,6 +142,8 @@ export function VaoTranPage() {
   const minutes = Math.round(
     (mode === "tu-tao" ? custom.durationSec : (zone?.durationSec ?? 0)) / 60,
   );
+  /** Cảnh giới yêu tộc ở giới và độ khó đang xem. */
+  const realm = (kind: "normal" | "elite" | "boss") => beastRealm(zoneId, runMode, kind);
   const about = (
     <>
       <p className="m-0 text-muted">{MODES.find((m) => m.id === mode)?.desc}</p>
@@ -194,7 +201,16 @@ export function VaoTranPage() {
               {about}
               <p className="m-0">
                 <span className="text-muted">Boss </span>
-                {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
+                {nameOf(zone.boss.id)}, <BeastRealm realm={realm("boss")} />
+              </p>
+              <p className="m-0">
+                <span className="text-muted">Tinh anh </span>
+                {names(zone.elites.map((e) => e.id))}, <BeastRealm realm={realm("elite")} />
+              </p>
+              <p className="m-0">
+                <span className="text-muted">Yêu thú </span>
+                {names(zone.waves.flatMap((w) => w.monsters.map((m) => m.id)))},{" "}
+                <BeastRealm realm={realm("normal")} />
               </p>
               <ZoneAffinity element={combatElement(zone)} characterId={characterId} />
               <p className="m-0">
@@ -216,6 +232,9 @@ export function VaoTranPage() {
         >
           <Matchup element={combatElement(zone)} characterId={characterId} /> ·{" "}
           {mode === "vo-tan" ? "không giới hạn giờ" : `${minutes} phút`}
+          <span className="mt-1 block text-[#c084fc]">
+            Boss <BeastRealm realm={realm("boss")} />
+          </span>
         </StagePicker>
       ) : null}
 
