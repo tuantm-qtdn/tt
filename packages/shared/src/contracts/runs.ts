@@ -47,7 +47,7 @@ export const ModeRules = z.object({
   eliteExtra: z.number().int().min(0).max(5).default(0),
   /** Cộng vào Cơ duyên và cấp đồ khi rút phần thưởng. */
   lootLuck: z.number().min(0).max(100).default(0),
-  itemLevelBonus: z.number().int().min(0).max(10).default(0),
+  itemLevelBonus: z.number().int().min(0).max(50).default(0),
   /** Leo tháp: đi từng tầng, giới quyết định trọng. Có default để loadout cũ vẫn đọc được. */
   tower: z.boolean().default(false),
 });

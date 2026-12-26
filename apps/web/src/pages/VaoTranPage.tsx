@@ -5,9 +5,11 @@ import {
   difficultyUnlocked,
   GAME_DATA,
   modeRules,
-  REALMS,
+  plainGearOfZone,
   type RunMode,
   ZONE_LADDER,
+  zoneBefore,
+  zoneUnlocked,
   setOfZone,
   combatElement,
 } from "@tt/shared";
@@ -105,7 +107,7 @@ export function VaoTranPage() {
   /** Giới sẽ vào, để so hệ với tu sĩ. */
   const target = mode === "leo-thap" ? zones.find((z) => z.id === towerZone) : zone;
   const lockOf = (z: (typeof zones)[number]): string | null =>
-    me.realmLevel < z.unlockRealm ? `Mở ở ${REALMS[z.unlockRealm]?.name}` : null;
+    zoneUnlocked(z.id, player.zones) ? null : `Phá đảo ${zoneBefore(z.id)?.name} để mở`;
   const stages = zones.map((z) => ({
     zoneId: z.id,
     boss: z.boss.id,
@@ -198,6 +200,11 @@ export function VaoTranPage() {
                     , hiếm khi ra đồ hệ <ElementTag id={zone.element} />
                   </>
                 ) : null}
+                , và:{" "}
+                {plainGearOfZone(zone.id)
+                  .map((t) => t.name)
+                  .join(", ")}
+                . Độ khó càng cao thì phẩm và chỉ số càng tốt.
               </p>
               {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
             </>

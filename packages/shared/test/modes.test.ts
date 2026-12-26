@@ -4,6 +4,9 @@ import {
   DIFFICULTIES,
   ENDLESS_SEC,
   GAME_DATA,
+  NORMAL_RULES,
+  RUN_REWARDS,
+  ZONE_LADDER,
   ZONES,
   dailyChallenge,
   difficultyUnlocked,
@@ -11,6 +14,7 @@ import {
   makeCatalog,
   modeRules,
   modeZone,
+  qualityWeights,
   spawnBudget,
   validateRunResult,
   vnDate,
@@ -59,14 +63,55 @@ describe("chế độ chơi (T29)", () => {
     });
   });
 
-  it("độ khó mở lần lượt theo từng giới", () => {
-    const done = (mode: string, zoneId = "a") => ({ zoneId, mode, cleared: true });
-    expect(difficultyUnlocked("tam-ma", "a", [])).toBe(false);
-    expect(difficultyUnlocked("tam-ma", "a", [done("leo-thap"), done("thuong", "b")])).toBe(false);
-    expect(difficultyUnlocked("tam-ma", "a", [done("thuong")])).toBe(true);
-    expect(difficultyUnlocked("tuyet-dia", "a", [done("thuong")])).toBe(false);
-    expect(difficultyUnlocked("tuyet-dia", "a", [done("tam-ma")])).toBe(true);
-    expect(difficultyUnlocked("tam-ma", "a", [{ ...done("thuong"), cleared: false }])).toBe(false);
+  it("phá đảo giới A ở độ khó X mở A ở X+1 và giới B kế tiếp ở X", () => {
+    const [a = "", b = "", c = ""] = ZONE_LADDER.map((z) => z.id);
+    const done = (mode: string, zoneId = a) => ({ zoneId, mode, cleared: true });
+    const open = (mode: string, zoneId: string, ...p: ReturnType<typeof done>[]) =>
+      difficultyUnlocked(mode, zoneId, p);
+    expect(open("thuong", a)).toBe(true);
+    expect(open("tam-ma", a)).toBe(false);
+    expect(open("thuong", b)).toBe(false);
+    expect(open("vo-tan", b)).toBe(false);
+
+    expect(open("tam-ma", a, done("thuong"))).toBe(true);
+    expect(open("tuyet-dia", a, done("thuong"))).toBe(false);
+    expect(open("thuong", b, done("thuong"))).toBe(true);
+    expect(open("vo-tan", b, done("thuong"))).toBe(true);
+    expect(open("tam-ma", b, done("thuong"))).toBe(false);
+    expect(open("thuong", c, done("thuong"))).toBe(false);
+
+    // Mở thẳng cùng độ khó ở giới kế, không phải đánh lại Lịch luyện ở đó.
+    expect(open("tam-ma", b, done("tam-ma"))).toBe(true);
+    expect(open("tuyet-dia", b, done("tam-ma"))).toBe(false);
+    // Phá chỗ khó hơn thì chỗ dễ hơn cũng mở.
+    expect(open("tam-ma", a, done("thuong", c))).toBe(true);
+    expect(open("tam-ma", b, done("tam-ma", c))).toBe(true);
+    // Chưa phá đảo, hay chế độ khác, thì không tính.
+    expect(open("tam-ma", a, { ...done("thuong"), cleared: false })).toBe(false);
+    expect(open("thuong", b, done("leo-thap"))).toBe(false);
+  });
+
+  it("lên một độ khó ngang lên một giới", () => {
+    const boss = ZONE_LADDER.map((z) => GAME_DATA.monsters.find((m) => m.id === z.boss.id));
+    const steps = DIFFICULTIES.map((d) => modeRules(d.mode));
+    [NORMAL_RULES, ...steps].slice(0, -1).forEach((r, i) => {
+      const next = steps[i] ?? r;
+      for (const k of ["hpMult", "damageMult"] as const) {
+        expect(next[k] / r[k]).toBeGreaterThanOrEqual(2);
+        expect(next[k] / r[k]).toBeLessThanOrEqual(3);
+      }
+      expect(next.itemLevelBonus - r.itemLevelBonus).toBe(RUN_REWARDS.gear.itemLevelPerTier);
+    });
+    // Độ khó càng cao càng ít Phàm phẩm.
+    const pham = steps.map((r) => qualityWeights(r.lootLuck, 1)[0] ?? 0);
+    expect(pham).toEqual([...pham].sort((a, b) => b - a));
+    expect(pham.at(-1)).toBeLessThan(5);
+    // Đặc tính riêng của boss làm lệch một chút.
+    for (let i = 1; i < boss.length; i++) {
+      const hp = (boss[i]?.hp ?? 0) / (boss[i - 1]?.hp ?? 1);
+      expect(hp, ZONE_LADDER[i]?.name).toBeGreaterThan(2);
+      expect(hp, ZONE_LADDER[i]?.name).toBeLessThan(3.6);
+    }
   });
 
   it("Tự tạo đổi mật độ, thời lượng và không thưởng", () => {

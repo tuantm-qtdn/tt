@@ -10,7 +10,9 @@ import {
   generateItem,
   PlayerRunStatsSchema,
   Rng,
+  plainGearOfZone,
   rollDrop,
+  setOfZone,
   RUN_REWARDS,
   setOf,
   setPieces,
@@ -77,6 +79,26 @@ describe("bộ trang bị", () => {
       expect(
         setOf(generateItem(rng, { quality: "pham", itemLevel: 1 }).templateId, GAME_DATA),
       ).toBeNull();
+  });
+
+  it("mỗi giới rơi một danh sách cố định, đủ 10 ô; mọi mẫu đều có nơi rơi", () => {
+    const seen = new Set<string>();
+    for (const z of GAME_DATA.zones) {
+      const plain = plainGearOfZone(z.id);
+      expect(new Set(plain.map((t) => t.slot)).size).toBe(10);
+      expect(plain).toHaveLength(10);
+      const allowed = new Set([
+        ...plain.map((t) => t.id),
+        ...setPieces(setOfZone(z.id, GAME_DATA)?.id ?? "", GAME_DATA).map((t) => t.id),
+      ]);
+      const rng = Rng.fromSeed(`danh-sach-${z.id}`);
+      for (let i = 0; i < 300; i++) {
+        const { templateId } = rollDrop(rng, { quality: "linh", itemLevel: 5, zoneId: z.id });
+        expect(allowed.has(templateId), templateId).toBe(true);
+        seen.add(templateId);
+      }
+    }
+    expect(seen.size).toBe(GAME_DATA.gearTemplates.length);
   });
 
   it("dữ liệu sai thì báo: bộ thiếu món, giới không có bộ", () => {

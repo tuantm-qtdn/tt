@@ -1,6 +1,10 @@
 import type { ModeRules, RunMode } from "../contracts/runs.ts";
+import { modeDamageMult, modeHpMult } from "./ladder.ts";
+import { RUN_REWARDS } from "./run-rewards.ts";
+import type { Zone } from "./schema.ts";
+import { ZONE_LADDER } from "./zones.ts";
 
-/** Một bậc độ khó của giới (sau Lịch luyện). Phá đảo bậc trước ở giới nào thì mở bậc sau ở giới đó. */
+/** Một bậc độ khó của giới (sau Lịch luyện). Cách mở: xem difficultyUnlocked. */
 export interface Difficulty {
   readonly mode: RunMode;
   readonly name: string;
@@ -12,8 +16,8 @@ export interface Difficulty {
 
 /**
  * Bốn bậc độ khó xếp từ dễ tới khó. Tâm ma có từ trước nên giữ mã cũ: hồ sơ đã phá đảo Tâm ma thì
- * mở luôn bậc kế. Số nhân chọn bằng bot, kiểm tra ở apps/web/test/balance.
- * Mỗi bậc cần sức nhân vật (sát thương × sinh lực) khoảng gấp đôi bậc ngay trước.
+ * mở luôn bậc kế. Máu và sát thương theo thang chung ở ladder.ts.
+ * Giới quyết định rơi món gì, độ khó quyết định phẩm (lootLuck) và nâng cấp đồ: đồ mỗi bậc cao thêm đúng một giới, để giới cuối ở độ khó cao vẫn còn đồ mạnh hơn mà lên tiếp.
  * Tu vi nhân nhiều hơn các thưởng khác để cày giới cũ bằng độ khó cao lợi hơn đánh lại Lịch luyện.
  */
 export const DIFFICULTIES: readonly Difficulty[] = [
@@ -22,14 +26,14 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Tâm ma",
     desc: "Yêu thú trâu, đau, nhanh và đông hơn, thưởng gấp rưỡi.",
     rules: {
-      hpMult: 1.5,
-      damageMult: 1.3,
+      hpMult: modeHpMult(1),
+      damageMult: modeDamageMult(1),
       speedMult: 1.05,
       densityMult: 1.2,
       rewardMult: 1.5,
       cultivationMult: 1.6,
-      lootLuck: 5,
-      itemLevelBonus: 1,
+      lootLuck: 12,
+      itemLevelBonus: 1 * RUN_REWARDS.gear.itemLevelPerTier,
     },
     firstClear: { insight: 10, spiritStones: 500 },
   },
@@ -38,15 +42,15 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Tuyệt địa",
     desc: "Bầy đông hơn, mỗi đợt tinh anh thêm một con.",
     rules: {
-      hpMult: 2.4,
-      damageMult: 1.6,
+      hpMult: modeHpMult(2),
+      damageMult: modeDamageMult(2),
       speedMult: 1.1,
       densityMult: 1.4,
       eliteExtra: 1,
       rewardMult: 1.9,
       cultivationMult: 2.1,
-      lootLuck: 10,
-      itemLevelBonus: 2,
+      lootLuck: 24,
+      itemLevelBonus: 2 * RUN_REWARDS.gear.itemLevelPerTier,
     },
     firstClear: { insight: 20, spiritStones: 1000 },
   },
@@ -55,16 +59,16 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Thiên phạt",
     desc: "Yêu thú nhanh hơn, boss ra đòn dồn dập.",
     rules: {
-      hpMult: 3.6,
-      damageMult: 2,
+      hpMult: modeHpMult(3),
+      damageMult: modeDamageMult(3),
       speedMult: 1.16,
       densityMult: 1.6,
       eliteExtra: 1,
       bossCooldownMult: 0.8,
       rewardMult: 2.4,
       cultivationMult: 2.7,
-      lootLuck: 15,
-      itemLevelBonus: 3,
+      lootLuck: 36,
+      itemLevelBonus: 3 * RUN_REWARDS.gear.itemLevelPerTier,
     },
     firstClear: { insight: 35, spiritStones: 2000 },
   },
@@ -73,16 +77,16 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     name: "Hỗn Độn",
     desc: "Bậc cao nhất: mọi thứ cùng khó, đồ rơi gần bằng giới kế tiếp.",
     rules: {
-      hpMult: 6,
-      damageMult: 2.5,
+      hpMult: modeHpMult(4),
+      damageMult: modeDamageMult(4),
       speedMult: 1.22,
       densityMult: 1.85,
       eliteExtra: 2,
       bossCooldownMult: 0.7,
       rewardMult: 3,
       cultivationMult: 3.4,
-      lootLuck: 20,
-      itemLevelBonus: 4,
+      lootLuck: 48,
+      itemLevelBonus: 4 * RUN_REWARDS.gear.itemLevelPerTier,
     },
     firstClear: { insight: 60, spiritStones: 4000 },
   },
@@ -91,14 +95,32 @@ export const DIFFICULTIES: readonly Difficulty[] = [
 export const difficultyOf = (mode: string): Difficulty | undefined =>
   DIFFICULTIES.find((d) => d.mode === mode);
 
-/** Bậc độ khó của giới này đã mở chưa: bậc ngay trước, hoặc chính nó hay bậc cao hơn, đã phá đảo. */
-export function difficultyUnlocked(
-  mode: string,
-  zoneId: string,
-  progress: readonly { zoneId: string; mode: string; cleared: boolean }[],
-): boolean {
-  const i = DIFFICULTIES.findIndex((d) => d.mode === mode);
-  if (i < 0) return true;
-  const enough = ["thuong", ...DIFFICULTIES.map((d) => d.mode as string)].slice(i);
-  return progress.some((p) => p.cleared && p.zoneId === zoneId && enough.includes(p.mode));
+type Progress = readonly { zoneId: string; mode: string; cleared: boolean }[];
+
+const MODE_RANK = ["thuong", ...DIFFICULTIES.map((d) => d.mode as string)];
+
+/**
+ * Giới đã mở ở độ khó này chưa; chế độ không có độ khó (Vô tận, Tự tạo) tính như Lịch luyện.
+ * Phá đảo một giới ở độ khó X thì mở độ khó X+1 ở giới đó và độ khó X ở giới kế. Phá được chỗ khó
+ * hơn thì chỗ dễ hơn cũng mở, nên hồ sơ cũ từng nhảy cóc giới không bị khóa lại. Không xét cảnh giới.
+ */
+export function difficultyUnlocked(mode: string, zoneId: string, progress: Progress): boolean {
+  const at = ZONE_LADDER.findIndex((z) => z.id === zoneId);
+  if (at < 0) return false;
+  const rank = Math.max(0, MODE_RANK.indexOf(mode));
+  if (at === 0 && rank === 0) return true;
+  return progress.some((p) => {
+    const won = MODE_RANK.indexOf(p.mode);
+    if (!p.cleared || won < 0) return false;
+    const from = ZONE_LADDER.findIndex((z) => z.id === p.zoneId);
+    return (from >= at && won >= rank - 1) || (from >= 0 && from >= at - 1 && won >= rank);
+  });
 }
+
+/** Giới đã vào được chưa, ở bậc dễ nhất. */
+export const zoneUnlocked = (zoneId: string, progress: Progress): boolean =>
+  difficultyUnlocked("thuong", zoneId, progress);
+
+/** Giới ngay trước trên thang; null với giới đầu. */
+export const zoneBefore = (zoneId: string): Zone | null =>
+  ZONE_LADDER[ZONE_LADDER.findIndex((z) => z.id === zoneId) - 1] ?? null;

@@ -99,7 +99,7 @@ function BatDau() {
       </li>
       <li>
         Tu vi đầy ở {REALMS.find((r) => r.level + 1 === FIRST_GATE?.level)?.name} thì luyện{" "}
-        {FIRST_GATE?.majorName} Đan rồi độ kiếp để mở giới và tu sĩ mới.
+        {FIRST_GATE?.majorName} Đan rồi độ kiếp để mạnh lên và mở tu sĩ mới.
       </li>
     </List>
   );
@@ -326,8 +326,9 @@ function TrangBi() {
   return (
     <>
       <P>
-        Đồ rơi từ tinh anh, boss và rương, chết vẫn giữ. Mỗi tu sĩ mặc riêng 10 ô. Giới cấp cao và
-        Cơ duyên cao thì dễ ra phẩm tốt.
+        Đồ rơi từ tinh anh, boss và rương, chết vẫn giữ. Mỗi tu sĩ mặc riêng 10 ô. Mỗi giới rơi một
+        danh sách món cố định. Độ khó và Cơ duyên càng cao thì càng dễ ra phẩm tốt; giới và độ khó
+        càng cao thì chỉ số càng lớn.
       </P>
       <P>
         Phẩm từ thấp tới cao:{" "}
@@ -551,20 +552,22 @@ function ManhLen() {
 function CacGioi() {
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
-      {ZONE_LADDER.map((z) => (
-        <li key={z.id}>
-          <span className="flex items-baseline justify-between gap-2">
-            <B>
-              {z.tier}. {z.name}
-            </B>
-            <ElementTag id={combatElement(z)} />
-          </span>
-          <span className="text-muted">
-            {z.unlockRealm === 0 ? "Mở từ đầu." : `Mở ở ${REALMS[z.unlockRealm]?.name}.`}{" "}
-            {z.mechanicDesc}
-          </span>
-        </li>
-      ))}
+      {ZONE_LADDER.map((z, i) => {
+        const prev = ZONE_LADDER[i - 1];
+        return (
+          <li key={z.id}>
+            <span className="flex items-baseline justify-between gap-2">
+              <B>
+                {z.tier}. {z.name}
+              </B>
+              <ElementTag id={combatElement(z)} />
+            </span>
+            <span className="text-muted">
+              {prev ? `Mở khi phá đảo ${prev.name}.` : "Mở từ đầu."} {z.mechanicDesc}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -578,13 +581,12 @@ function CheDo() {
         </li>
       ))}
       <li>
-        <B>Độ khó:</B> phá đảo một giới ở Lịch luyện thì mở {DIFFICULTIES[0]?.name} ở giới đó, rồi
-        lần lượt{" "}
-        {DIFFICULTIES.slice(1)
-          .map((d) => d.name)
-          .join(", ")}
-        . Bậc càng cao thưởng càng nhiều, nhất là tu vi, đồ rơi càng tốt, và lần đầu phá đảo có
-        thưởng riêng. Muốn lên cảnh giới nhanh thì cày giới cũ ở bậc cao nhất bạn thắng được.
+        <B>Giới và độ khó:</B> phá đảo một giới ở độ khó nào thì mở giới kế ở đúng độ khó đó, và mở
+        độ khó cao hơn một bậc ở giới vừa phá, không cần đủ cảnh giới. Năm bậc là Lịch luyện,{" "}
+        {DIFFICULTIES.map((d) => d.name).join(", ")}. Lên một độ khó khó ngang lên một giới, đồ rơi
+        cũng cao thêm chừng ấy cấp. Bậc càng cao thưởng càng nhiều, nhất là tu vi, đồ rơi càng tốt,
+        và lần đầu phá đảo có thưởng riêng. Muốn lên cảnh giới nhanh thì cày giới cũ ở bậc cao nhất
+        bạn thắng được.
       </li>
     </List>
   );

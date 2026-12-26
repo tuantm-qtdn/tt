@@ -154,9 +154,29 @@ function rollElement(rng: Rng, quality: QualityId, zoneId: string): ElementId | 
   return rng.pick(ELEMENTS.filter((e) => e.id !== home)).id;
 }
 
+const plainByZone = new Map<string, readonly GearTemplate[]>();
+
+/**
+ * Đồ thường rơi ở một giới: đúng một mẫu cho mỗi ô, cố định. Ba giới liền nhau trên thang rơi đủ mọi mẫu.
+ * Cùng với bộ của giới (gear-sets.ts) thành danh sách rơi; độ khó không đổi danh sách này.
+ */
+export function plainGearOfZone(zoneId: string): readonly GearTemplate[] {
+  const known = plainByZone.get(zoneId);
+  if (known) return known;
+  const at = (ZONES.find((z) => z.id === zoneId)?.tier ?? 1) - 1;
+  const slots = [...new Set(GEAR_TEMPLATES.map((t) => t.slot))];
+  const list = slots.flatMap((slot, i) => {
+    const pool = GEAR_TEMPLATES.filter((t) => !t.set && t.slot === slot);
+    // Mỗi ba giới lại đổi cách ghép, để các giới không lặp y hệt danh sách.
+    return pool[(at + Math.floor(at / pool.length) * i) % pool.length] ?? [];
+  });
+  plainByZone.set(zoneId, list);
+  return list;
+}
+
 /**
  * Một món rơi ở giới `zoneId`: có `RUN_REWARDS.gear.setChance` là món của bộ rơi ở giới đó, còn lại
- * là đồ thường. Món nào cũng có một tỉ lệ nhỏ mang hệ, thường là hệ của giới. Dùng chung cho đồ
+ * là đồ thường của giới (plainGearOfZone). Món nào cũng có một tỉ lệ nhỏ mang hệ, thường là hệ của giới. Dùng chung cho đồ
  * sau trận và Rương trang bị.
  */
 export function rollDrop(
@@ -170,7 +190,9 @@ export function rollDrop(
     element: rollElement(rng, opts.quality, zoneId),
   };
   const set = GEAR_SETS.find((s) => s.zones.includes(zoneId));
-  if (!set || !rng.chance(RUN_REWARDS.gear.setChance)) return generateItem(rng, rest);
-  const piece = rng.pick(GEAR_TEMPLATES.filter((t) => t.set === set.id));
+  const piece =
+    set && rng.chance(RUN_REWARDS.gear.setChance)
+      ? rng.pick(GEAR_TEMPLATES.filter((t) => t.set === set.id))
+      : rng.pick(plainGearOfZone(zoneId));
   return generateItem(rng, { ...rest, templateId: piece.id });
 }

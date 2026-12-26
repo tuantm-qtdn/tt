@@ -88,7 +88,8 @@ export function computeRunRewards(
   const itemLevel = ctx.zone.tier * g.itemLevelPerTier + (ctx.itemLevelBonus ?? 0);
   const items: GeneratedItem[] = [];
   for (let i = 0; i < drops; i++) {
-    const quality = rollQuality(rng, ctx.luck ?? 0, ctx.zone.tier);
+    // Phẩm trang bị chỉ theo Cơ duyên và độ khó (lootLuck), không theo giới: giới quyết định rơi món gì.
+    const quality = rollQuality(rng, ctx.luck ?? 0, 1);
     items.push(rollDrop(rng, { quality, itemLevel, zoneId: ctx.zone.id }));
   }
 

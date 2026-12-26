@@ -8,6 +8,7 @@ import type {
   ZoneMechanic,
 } from "./schema.ts";
 import { BOSS_SPECIALS } from "./boss-moves.ts";
+import { zoneDamageScale, zoneHpScale } from "./ladder.ts";
 import { realmLevelOf } from "./realms.ts";
 import { WAVE_CURVE } from "./wave-curve.ts";
 
@@ -614,19 +615,6 @@ const SPECS: Spec[] = [
   },
 ];
 
-/**
- * Máu và sát thương theo cấp giới. Tu sĩ vừa mở giới (cảnh giới, đồ giới trước, Linh mạch, Đạo chủng)
- * thường thua lần đầu, gom vài món đồ giới mới rồi mới phá đảo: đồ mỗi giới mạnh hơn 1.12^5 lần nên yêu thú phải tăng theo cấp số nhân, không theo cảnh giới.
- * Đo bằng bot ở apps/web/test/balance.
- */
-const HP_BY_TIER = [
-  1, 18, 76, 253, 851, 2180, 9110, 25300, 47500, 154000, 280000, 730000, 990000, 5000000, 7500000,
-  11500000, 33000000, 88000000,
-] as const;
-const DAMAGE_BY_TIER = [
-  1, 10.8, 36, 88, 357, 530, 1420, 2690, 4060, 8630, 15300, 29000, 38200, 103000, 152000, 225000,
-  500000, 900000,
-] as const;
 /** Thủ của yêu thú tăng 8% cộng dồn mỗi chặng cảnh giới, tách khỏi chỉ số gốc của tu sĩ. */
 const DEF_BY_TIER = [
   1, 1.999, 2.72, 3.7, 5.034, 6.848, 7.988, 9.317, 10.868, 12.676, 13.69, 14.785, 15.968, 17.246,
@@ -634,8 +622,8 @@ const DEF_BY_TIER = [
 ] as const;
 /** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 2% mỗi cấp giới. */
 export const SPEED_PER_TIER = 0.02;
-const hpScale = (s: Spec) => HP_BY_TIER[s.tier - 1] ?? 1;
-const dmgScale = (s: Spec) => DAMAGE_BY_TIER[s.tier - 1] ?? 1;
+const hpScale = (s: Spec) => zoneHpScale(s.tier);
+const dmgScale = (s: Spec) => zoneDamageScale(s.tier);
 const defScale = (s: Spec) => DEF_BY_TIER[s.tier - 1] ?? 1;
 const aspectOf = (s: Spec) => (s.aspect ? { aspect: s.aspect } : {});
 const r1 = (v: number) => Math.round(v);

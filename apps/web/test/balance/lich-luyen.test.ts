@@ -38,21 +38,27 @@ describe("không kẹt ở giới đầu tiên sau tân thủ", () => {
   }, 90_000);
 });
 
-describe("độ dài hành trình", () => {
-  const profiles = ZONE_LADDER.map((z) => profileEntering("kiem-tu", z.id, "a"));
-
-  it("giữa hai giới liền nhau cần 3 tới 130 trận thắng", () => {
-    for (let i = 1; i < profiles.length; i++) {
-      const wins = (profiles[i]?.runs ?? 0) - (profiles[i - 1]?.runs ?? 0);
-      expect(wins, ZONE_LADDER[i]?.name).toBeGreaterThanOrEqual(3);
-      expect(wins, ZONE_LADDER[i]?.name).toBeLessThanOrEqual(130);
-    }
-  });
-
-  // Chưa tính các trận thua ở giới mới, nên thấp hơn cả hành trình (khoảng 280 giờ nếu chỉ chơi Lịch luyện).
-  it("riêng thời gian lên cảnh giới để mở đủ 18 giới là 200 tới 300 giờ", () => {
-    const hours = (profiles.at(-1)?.playedSec ?? 0) / 3600;
-    expect(hours).toBeGreaterThanOrEqual(200);
-    expect(hours).toBeLessThanOrEqual(300);
-  });
+describe("lên một độ khó ngang lên một giới", () => {
+  // Cùng một người chơi, mạnh dần: đếm số trận thắng ở hai nơi. Đầu, giữa và cuối thang.
+  it.each([2, 6, 11])(
+    "giới thứ %i (đếm từ 0) ở Tâm ma ngang giới kế ở Lịch luyện",
+    (at) => {
+      const [here, next] = [ZONE_LADDER[at]!.id, ZONE_LADDER[at + 1]!.id];
+      let [harder, further, tries] = [0, 0, 0];
+      for (const id of ["kiem-tu", "the-tu"]) {
+        const p = profileEntering(id, here, "ngang");
+        for (let k = 0; k < 8; k++) {
+          p.grind(here);
+          p.grind(here);
+          tries++;
+          if (p.attempt(here, "tam-ma", "thuong", `n${k}`).result.status === "victory") harder++;
+          if (p.attempt(next, "thuong", "thuong", `n${k}`).result.status === "victory") further++;
+        }
+      }
+      expect(harder).toBeGreaterThan(0);
+      expect(further).toBeGreaterThan(0);
+      expect(Math.abs(harder - further)).toBeLessThanOrEqual(tries * 0.5);
+    },
+    120_000,
+  );
 });

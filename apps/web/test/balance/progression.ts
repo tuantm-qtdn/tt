@@ -476,7 +476,10 @@ export class Profile {
   }
 }
 
-/** Hồ sơ vừa đủ cảnh giới vào giới này: mỗi giới trước chơi ở Lịch luyện tới khi mở giới kế. */
+/** Số trận ở mỗi giới tới khi phá đảo được, kể cả cày thêm: trung bình khi bot đi hết thang từ tay trắng. */
+const RUNS_PER_ZONE = 7;
+
+/** Hồ sơ vừa mở giới này: đã qua mọi giới trước ở Lịch luyện. */
 export function profileEntering(
   characterId: string,
   zoneId: string,
@@ -484,11 +487,10 @@ export function profileEntering(
   spiritRoot?: readonly ElementId[],
 ): Profile {
   const p = new Profile(characterId, seed, spiritRoot);
-  const goal = GAME_DATA.zones.find((z) => z.id === zoneId)?.unlockRealm ?? 0;
-  ZONE_LADDER.forEach((here, i) => {
-    const until = Math.min(goal, ZONE_LADDER[i + 1]?.unlockRealm ?? Infinity);
-    while (p.realm < until) p.grind(here.id);
-  });
+  for (const here of ZONE_LADDER) {
+    if (here.id === zoneId) break;
+    for (let k = 0; k < RUNS_PER_ZONE; k++) p.grind(here.id);
+  }
   return p;
 }
 

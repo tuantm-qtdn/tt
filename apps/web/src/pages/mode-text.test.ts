@@ -6,14 +6,14 @@ describe("mô tả chế độ", () => {
   it("Lịch luyện không có dòng nào, Tâm ma có đủ hệ số", () => {
     expect(rulesText(modeRules("thuong"))).toEqual([]);
     expect(rulesText(modeRules("tam-ma"))).toEqual([
-      "Máu yêu thú ×1,5",
-      "Sát thương yêu thú ×1,3",
+      "Máu yêu thú ×2,3",
+      "Sát thương yêu thú ×2",
       "Tốc độ yêu thú ×1,05",
       "Mật độ ×1,2",
       "Thưởng ×1,5",
       "Tu vi ×1,6",
-      "Cơ duyên khi rơi đồ +5",
-      "Đồ rơi cao hơn 1 cấp",
+      "Cơ duyên khi rơi đồ +12",
+      "Đồ rơi cao hơn 5 cấp",
     ]);
     expect(rulesText(modeRules("hon-don"))).toEqual(
       expect.arrayContaining(["Mỗi đợt thêm 2 tinh anh", "Boss ra đòn nhanh hơn 43%"]),
