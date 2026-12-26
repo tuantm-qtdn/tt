@@ -19,6 +19,9 @@ const ROBE = "tinh-ha-kiem-bao";
 const SWORD = "tram-tinh-kiem";
 const CRANE = "hac-minh-kiem";
 const { robe: ROBE_LEVEL, weapon: LEGENDARY_LEVEL } = outfitLevels(outfitWith(ROBE)!);
+const zoneAt = (tier: number) => GAME_DATA.zones.find((z) => z.tier === tier)!;
+/** Giới 7 ở Tâm ma là bậc 8: đủ rơi mảnh đợt đầu và tính Tinh Long, chưa tới Kiếm Luân. */
+const ZONE = zoneAt(7);
 const FORGE = OUTFIT_TIERS[1].weaponShards;
 
 const victory: RunResult = {
@@ -78,7 +81,7 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
     expect(await claim("kim-o-diem-bao")).toBe("BAD_REQUEST");
   });
 
-  const fight = async (mode: RunMode, zoneId = "thanh-van-son") => {
+  const fight = async (mode: RunMode, zoneId = ZONE.id) => {
     const run = await call("POST", "/runs", {
       zoneId,
       characterId: "kiem-tu",
@@ -91,10 +94,10 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
     return { stats, outcome: end.json().data };
   };
 
-  it("mảnh: chưa Nguyên Anh hoặc Lịch luyện thì không rơi, Tâm ma thì rơi", async () => {
+  it("mảnh: chưa Nguyên Anh hoặc trận chưa đủ bậc thì không rơi, Lịch luyện đủ bậc vẫn rơi", async () => {
     await database.db.insert(zoneProgress).values({
       playerId: (await database.db.select().from(characters))[0]!.playerId,
-      zoneId: "thanh-van-son",
+      zoneId: ZONE.id,
       mode: "thuong",
       cleared: true,
     });
@@ -103,9 +106,10 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
     await set({ daoSeeds: seeds });
     expect((await fight("tam-ma")).outcome.shards).toBeNull();
     await set({ realmLevel: LEGENDARY_LEVEL });
-    expect((await fight("thuong")).outcome.shards).toBeNull();
-    const qty = shardsFor("tam-ma", 1);
-    const { outcome } = await fight("tam-ma");
+    const low = zoneAt(OUTFIT_TIERS[1].shardsRank - 1);
+    expect((await fight("thuong", low.id)).outcome.shards).toBeNull();
+    const qty = shardsFor(outfitWith(SWORD)!, { mode: "thuong", zone: ZONE });
+    const { outcome } = await fight("thuong");
     expect(outcome.shards).toEqual({ weaponId: SWORD, qty, total: qty });
     expect((await me()).wardrobe).toMatchObject({ shards: { [SWORD]: qty }, robe: ROBE });
   });
@@ -130,7 +134,7 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
     expect((await me()).wardrobe).toMatchObject({ owned: [ROBE, SWORD] });
   });
 
-  it("pháp tướng: mặc đủ bộ hạ đủ boss mới nhận, Kiếm Luân cần Thiên phạt trở lên", async () => {
+  it("pháp tướng: mặc đủ bộ hạ đủ boss mới nhận, Kiếm Luân cần trận bậc cao hơn", async () => {
     const need = WARDROBE_RULES.phantomBosses;
     expect(await claim("tinh-long")).toBe("OUTFIT_NOT_READY");
     expect(await wear({ phantom: "tinh-long" })).toBe("OUTFIT_NOT_OWNED");
@@ -211,9 +215,12 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
       .insert(zoneProgress)
       .values(
         GAME_DATA.zones.flatMap((z) =>
-          (["thuong", "tam-ma", "tuyet-dia"] as const)
-            .filter((mode) => z.id !== "thanh-van-son" || mode !== "thuong")
-            .map((mode) => ({ playerId, zoneId: z.id, mode, cleared: true })),
+          (["thuong", "tam-ma", "tuyet-dia", "thien-phat"] as const).map((mode) => ({
+            playerId,
+            zoneId: z.id,
+            mode,
+            cleared: true,
+          })),
         ),
       )
       .onConflictDoNothing();
@@ -222,7 +229,7 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
       realmLevel: outfitLevels(outfitWith(CRANE)!).weapon,
       wardrobe: { ...before, robe: ROBE, weapon: SWORD, deeds: { "kiem-luan": 0 } },
     });
-    const { outcome } = await fight("thien-phat", hunt);
+    const { outcome } = await fight("hon-don", hunt);
     expect(outcome.shards).toMatchObject({ weaponId: CRANE });
     expect(outcome.phantoms).toMatchObject([{ id: "kiem-luan", have: 1 }]);
     // Cả hai tiến độ đều được lưu, không cái nào đè cái nào.

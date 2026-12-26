@@ -1,5 +1,5 @@
 import type { Wardrobe } from "../contracts/wardrobe.ts";
-import { DIFFICULTIES } from "../data/difficulties.ts";
+import { DIFFICULTIES, runRank } from "../data/difficulties.ts";
 import { REALMS } from "../data/realms.ts";
 import {
   type Cosmetic,
@@ -14,7 +14,6 @@ import {
   type Phantom,
   WARDROBE_RULES,
 } from "../data/wardrobe.ts";
-import { ZONES } from "../data/zones.ts";
 
 /**
  * Ngoại trang nhận theo hai bước: đạt cảnh giới thì mở, mở rồi còn phải xong điều kiện riêng mới nhận.
@@ -39,23 +38,20 @@ const firstLevel = (major: string): number => {
   if (!r) throw new RangeError(`không có cảnh giới "${major}"`);
   return r.level;
 };
-/**
- * Cấp cảnh giới mở pháp y và vũ khí truyền thuyết của bộ. Vũ khí có nơi săn riêng thì còn phải vào được
- * giới đó, để không báo "đã mở" khi chưa kiếm được mảnh nào.
- */
-export const outfitLevels = (set: Pick<Outfit, "tier" | "weapon">) => {
+/** Cấp cảnh giới mở pháp y và vũ khí truyền thuyết của bộ. */
+export const outfitLevels = (set: Pick<Outfit, "tier">) => {
   const t = OUTFIT_TIERS[set.tier];
-  const hunt = ZONES.find((z) => z.id === set.weapon.huntZone)?.unlockRealm ?? 0;
-  return { robe: firstLevel(t.robeRealm), weapon: Math.max(firstLevel(t.weaponRealm), hunt) };
+  return { robe: firstLevel(t.robeRealm), weapon: firstLevel(t.weaponRealm) };
 };
 /** Cấp cảnh giới mở hào quang, cánh, vệt chân. */
 export const cosmeticLevel = (kind: CosmeticKind): number => firstLevel(COSMETIC_REALMS[kind]);
-/** Tên cấp cảnh giới của một mốc mở; mốc nằm ở tầng 1 thì chỉ gọi tên đại cảnh giới. */
-export const unlockNameAt = (level: number): string => {
-  const r = REALMS[level];
-  if (!r) return "";
-  return REALMS[level - 1]?.major === r.major ? r.name : r.majorName;
-};
+export const unlockNameAt = (level: number): string => REALMS[level]?.majorName ?? "";
+
+/** Trận vừa đánh: chế độ và giới. */
+export interface RunAt {
+  readonly mode: string;
+  readonly zone: { readonly id: string; readonly tier: number };
+}
 
 /** `daoTam` là số thử thách Đạo tâm tu sĩ này đã xong. */
 export const robeStep = (set: Outfit, realmLevel: number, daoTam: number): UnlockStep =>
@@ -91,19 +87,18 @@ export const phantomStep = (
     WARDROBE_RULES.phantomBosses,
   );
 
-/** Các pháp tướng được tính thêm một boss khi hạ boss ở `mode` với đồ đang mặc. */
+/** Các pháp tướng được tính thêm một boss khi hạ boss ở trận `at` với đồ đang mặc. */
 export function phantomsAdvanced(
   characterId: string,
   w: Pick<Wardrobe, "robe" | "weapon" | "owned" | "deeds">,
-  mode: string,
+  at: RunAt,
 ): readonly Phantom[] {
   const set = outfitsOf(characterId).find((o) => wearsSet(o, w));
   if (!set) return [];
-  const modes = DIFFICULTIES.map((d) => d.mode as string);
-  const at = modes.indexOf(mode);
+  const rank = runRank(at.mode, at.zone.tier) ?? 0;
   return set.phantoms.filter((p) => {
     const s = phantomStep(set, w, p.id);
-    return at >= modes.indexOf(p.from) && at >= 0 && s.open && !s.ready && !w.owned.includes(p.id);
+    return rank >= p.rank && s.open && !s.ready && !w.owned.includes(p.id);
   });
 }
 
@@ -139,36 +134,31 @@ export function cosmeticStep(item: Cosmetic, ctx: CosmeticContext): UnlockStep {
   }
 }
 
-/** Số mảnh vũ khí truyền thuyết khi hạ boss của giới cấp `tier`; 0 là chế độ không rơi. */
-export function shardsFor(mode: string, tier: number): number {
-  const i = DIFFICULTIES.findIndex((d) => d.mode === mode);
-  const base = WARDROBE_RULES.shardsByDifficulty[i];
-  return base === undefined ? 0 : base + Math.floor((tier - 1) / WARDROBE_RULES.tiersPerExtraShard);
+/** Số mảnh vũ khí của bộ này khi hạ boss ở trận `at`; 0 là trận chưa đủ bậc hoặc chế độ không rơi. */
+export function shardsFor(set: Outfit, at: RunAt): number {
+  const { shardsBase, shardsMax, huntMult } = WARDROBE_RULES;
+  const over = (runRank(at.mode, at.zone.tier) ?? 0) - OUTFIT_TIERS[set.tier].shardsRank;
+  if (over < 0) return 0;
+  return (
+    Math.min(shardsMax, shardsBase + over) * (set.weapon.huntZone === at.zone.id ? huntMult : 1)
+  );
 }
 
 /**
- * Bộ mà boss trận này rơi mảnh vũ khí: phải đủ cảnh giới, chưa đúc và chưa đủ mảnh. Ở nơi săn của một
- * vũ khí thì mảnh của vũ khí đó được ưu tiên.
+ * Bộ mà boss trận này rơi mảnh vũ khí: phải đủ cảnh giới, đủ bậc trận, chưa đúc và chưa đủ mảnh. Ở nơi
+ * săn của một vũ khí thì ưu tiên vũ khí đó, còn lại thì bộ dễ mở trước.
  */
 export function shardTarget(
   characterId: string,
   realmLevel: number,
   w: Pick<Wardrobe, "owned" | "shards">,
-  mode: string,
-  zoneId: string,
+  at: RunAt,
 ): Outfit | undefined {
-  const modes = DIFFICULTIES.map((d) => d.mode as string);
   const open = outfitsOf(characterId).filter((o) => {
     const s = legendaryStep(o, realmLevel, w);
-    return (
-      s.open &&
-      !s.ready &&
-      !w.owned.includes(o.weapon.id) &&
-      modes.indexOf(mode) >= modes.indexOf(OUTFIT_TIERS[o.tier].shardsFrom) &&
-      (o.weapon.huntZone ?? zoneId) === zoneId
-    );
+    return s.open && !s.ready && !w.owned.includes(o.weapon.id) && shardsFor(o, at) > 0;
   });
-  return open.find((o) => o.weapon.huntZone) ?? open[0];
+  return open.find((o) => o.weapon.huntZone === at.zone.id) ?? open[0];
 }
 
 /** Mã vũ khí truyền thuyết đang có tác dụng, kể cả khi ẩn hình. */

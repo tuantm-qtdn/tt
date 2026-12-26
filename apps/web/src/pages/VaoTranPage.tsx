@@ -8,6 +8,7 @@ import {
   plainGearOfZone,
   type RunMode,
   ZONE_LADDER,
+  runRank,
   zoneBefore,
   zoneUnlocked,
   setOfZone,
@@ -116,6 +117,8 @@ export function VaoTranPage() {
     done: cleared(z.id),
     locked: lockOf(z),
   }));
+  /** Bậc trận đang chọn, mốc rơi mảnh và nhận pháp tướng ở Ngoại trang. */
+  const rank = zone ? runRank(runMode, zone.tier) : null;
   const rules = mode === "ngay" ? [] : rulesText(modeRules(mode, custom));
   const towerOpen = towerRows(player.zones).some((r) => r.zoneId === towerZone && r.open);
   /** Bậc đang xem còn khóa thì nút Bắt đầu ghi luôn cách mở. */
@@ -181,7 +184,8 @@ export function VaoTranPage() {
           onChange={pickZone}
           tag={
             <>
-              Bậc {zone.tier}/{zones.length}
+              Giới {zone.tier}/{zones.length}
+              {rank === null ? null : ` · Bậc ${rank}`}
               {cleared(zone.id) ? <span className="text-jade"> · đã phá đảo</span> : null}
             </>
           }

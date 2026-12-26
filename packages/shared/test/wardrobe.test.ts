@@ -26,6 +26,9 @@ import {
 } from "../src/index.ts";
 
 const [sword, crane] = outfitsOf("kiem-tu") as [(typeof OUTFITS)[number], (typeof OUTFITS)[number]];
+const zoneOf = (id: string) => GAME_DATA.zones.find((z) => z.id === id)!;
+/** Trận ở giới cấp `tier`, không phải nơi săn của bộ nào. */
+const plain = (mode: string, tier: number) => ({ mode, zone: { id: "", tier } });
 const LEGENDARY_LEVEL = outfitLevels(sword).weapon;
 
 describe("dữ liệu ngoại trang", () => {
@@ -92,7 +95,7 @@ describe("mở rồi còn phải xong điều kiện", () => {
   it("vũ khí: đủ cảnh giới mới mở, đủ mảnh mới đúc; bộ sau khó hơn", () => {
     expect([sword, crane].map((o) => REALMS[outfitLevels(o).weapon]?.name)).toEqual([
       "Nguyên Anh tầng 1",
-      "Luyện Hư tầng 5",
+      "Luyện Hư tầng 1",
     ]);
     for (const o of [sword, crane]) {
       const level = outfitLevels(o).weapon;
@@ -103,31 +106,31 @@ describe("mở rồi còn phải xong điều kiện", () => {
     }
   });
 
-  it("vũ khí có nơi săn chỉ mở khi đã vào được giới đó", () => {
-    for (const o of OUTFITS) {
-      const zone = GAME_DATA.zones.find((z) => z.id === o.weapon.huntZone);
-      expect(outfitLevels(o).weapon, o.id).toBeGreaterThanOrEqual(zone?.unlockRealm ?? 0);
-    }
+  it("nơi săn nào cũng rơi được mảnh ở độ khó cao nhất", () => {
+    for (const o of OUTFITS.filter((x) => x.weapon.huntZone))
+      expect(
+        shardsFor(o, { mode: "hon-don", zone: zoneOf(o.weapon.huntZone!) }),
+        o.id,
+      ).toBeGreaterThan(0);
   });
 
   it("mảnh rơi cho vũ khí nào: nơi săn được ưu tiên, xong một cây thì sang cây kia", () => {
     const high = outfitLevels(crane).weapon;
-    const hunt = crane.weapon.huntZone!;
     const none = { owned: [] as string[], shards: {} };
-    const at = (level: number, w: typeof none, mode: string, zone: string) =>
-      shardTarget("kiem-tu", level, w, mode, zone)?.id;
-    expect(at(LEGENDARY_LEVEL - 1, none, "hon-don", hunt)).toBeUndefined();
-    expect(at(high - 1, none, "hon-don", hunt)).toBe(sword.id);
-    expect(at(high, none, "tuyet-dia", hunt)).toBe(crane.id);
-    // Tâm ma chưa đủ khó cho đợt hai; giới khác chỉ rơi mảnh đợt đầu.
-    expect(at(high, none, "tam-ma", hunt)).toBe(sword.id);
-    expect(at(high, none, "hon-don", "thanh-van-son")).toBe(sword.id);
+    const hunt = (mode: string) => ({ mode, zone: zoneOf(crane.weapon.huntZone!) });
+    const at = (level: number, w: typeof none, run: ReturnType<typeof plain>) =>
+      shardTarget("kiem-tu", level, w, run)?.id;
+    expect(at(LEGENDARY_LEVEL - 1, none, hunt("hon-don"))).toBeUndefined();
+    expect(at(high - 1, none, hunt("hon-don"))).toBe(sword.id);
+    expect(at(high, none, hunt("hon-don"))).toBe(crane.id);
+    // Chưa đủ bậc cho đợt hai thì nơi săn vẫn rơi mảnh đợt đầu.
+    expect(at(high, none, hunt("tam-ma"))).toBe(sword.id);
+    expect(at(high, none, plain("hon-don", 18))).toBe(sword.id);
     const forged = { owned: [sword.weapon.id], shards: {} };
-    expect(at(high, forged, "hon-don", "thanh-van-son")).toBeUndefined();
+    expect(at(high, forged, plain("hon-don", 18))).toBe(crane.id);
+    expect(at(high, forged, plain("thuong", 10))).toBeUndefined();
     const full = { owned: [], shards: { [crane.weapon.id]: OUTFIT_TIERS[2].weaponShards } };
-    expect(at(high, full, "hon-don", hunt)).toBe(sword.id);
-    for (const m of ["thuong", "vo-tan", "leo-thap", "ngay"])
-      expect(at(high, none, m, hunt), m).toBeUndefined();
+    expect(at(high, full, hunt("hon-don"))).toBe(sword.id);
   });
 
   it("đồ dùng chung: đủ điều kiện mà chưa có tu sĩ đủ cảnh giới thì vẫn chưa nhận được", () => {
@@ -165,32 +168,40 @@ describe("mở rồi còn phải xong điều kiện", () => {
     expect(phantomStep(sword, { ...full, deeds: { "tinh-long": need } }, "tinh-long").ready).toBe(
       true,
     );
-    const gain = (w: Partial<typeof full>, mode: string) =>
-      phantomsAdvanced("kiem-tu", { ...full, ...w }, mode).map((p) => p.id);
-    expect(gain({}, "thuong")).toEqual([]);
-    expect(gain({}, "leo-thap")).toEqual([]);
-    expect(gain({}, "tam-ma")).toEqual(["tinh-long"]);
-    expect(gain({}, "thien-phat")).toEqual(["tinh-long", "kiem-luan"]);
-    expect(gain({ deeds: { "tinh-long": need } }, "hon-don")).toEqual(["kiem-luan"]);
-    expect(gain({ weapon: "" }, "hon-don")).toEqual([]);
+    const gain = (w: Partial<typeof full>, mode: string, tier: number) =>
+      phantomsAdvanced("kiem-tu", { ...full, ...w }, plain(mode, tier)).map((p) => p.id);
+    expect(gain({}, "thuong", 7)).toEqual([]);
+    expect(gain({}, "leo-thap", 18)).toEqual([]);
+    expect(gain({}, "thuong", 8)).toEqual(["tinh-long"]);
+    expect(gain({}, "hon-don", 4)).toEqual(["tinh-long"]);
+    expect(gain({}, "tuyet-dia", 8)).toEqual(["tinh-long", "kiem-luan"]);
+    expect(gain({ deeds: { "tinh-long": need } }, "hon-don", 18)).toEqual(["kiem-luan"]);
+    expect(gain({ weapon: "" }, "hon-don", 18)).toEqual([]);
     // Áo bộ này với vũ khí bộ kia không tính là đủ bộ nào.
-    expect(gain({ weapon: crane.weapon.id }, "hon-don")).toEqual([]);
+    expect(gain({ weapon: crane.weapon.id }, "hon-don", 18)).toEqual([]);
     const two = {
       robe: crane.robe.id,
       weapon: crane.weapon.id,
       owned: [crane.robe.id, crane.weapon.id],
     };
-    expect(gain(two, "tuyet-dia")).toEqual([]);
-    expect(gain(two, "thien-phat")).toEqual(["tien-hac"]);
+    expect(gain(two, "thuong", 12)).toEqual([]);
+    expect(gain(two, "thuong", 13)).toEqual(["tien-hac"]);
   });
 
-  it("mảnh chỉ rơi ở bốn bậc độ khó, khó hơn hoặc giới cao hơn thì nhiều hơn", () => {
-    expect(["thuong", "vo-tan", "leo-thap", "ngay", "tu-tao"].map((m) => shardsFor(m, 9))).toEqual([
-      0, 0, 0, 0, 0,
-    ]);
-    const low = ["tam-ma", "tuyet-dia", "thien-phat", "hon-don"].map((m) => shardsFor(m, 1));
-    expect(low).toEqual([3, 4, 5, 6]);
-    expect(shardsFor("tam-ma", 9)).toBeGreaterThan(shardsFor("tam-ma", 1));
+  it("mảnh theo bậc trận: cùng bậc rơi như nhau, cao hơn rơi nhiều hơn, nơi săn gấp đôi", () => {
+    for (const m of ["vo-tan", "leo-thap", "ngay", "tu-tao"])
+      expect(shardsFor(sword, plain(m, 18)), m).toBe(0);
+    const { shardsBase, shardsMax, huntMult } = WARDROBE_RULES;
+    const min = OUTFIT_TIERS[1].shardsRank;
+    expect(shardsFor(sword, plain("thuong", min - 1))).toBe(0);
+    expect(shardsFor(sword, plain("thuong", min))).toBe(shardsBase);
+    expect(shardsFor(sword, plain("hon-don", min - 4))).toBe(shardsBase);
+    expect(shardsFor(sword, plain("thuong", min + 1))).toBe(shardsBase + 1);
+    expect(shardsFor(sword, plain("hon-don", 18))).toBe(shardsMax);
+    const run = { mode: "hon-don", zone: zoneOf(crane.weapon.huntZone!) };
+    expect(shardsFor(crane, run)).toBe(
+      huntMult * shardsFor(crane, plain("hon-don", run.zone.tier)),
+    );
   });
 });
 

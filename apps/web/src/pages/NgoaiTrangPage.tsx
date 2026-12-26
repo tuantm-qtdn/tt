@@ -556,13 +556,16 @@ function describe(
   if (tab === "weapon") {
     const { weapon } = set;
     const zone = GAME_DATA.zones.find((z) => z.id === weapon.huntZone)?.name;
-    const from = difficultyOf(OUTFIT_TIERS[set.tier].shardsFrom)?.name ?? "";
+    const { shardsRank } = OUTFIT_TIERS[set.tier];
     return {
       name: weapon.name,
-      lines: owned ? [`${procText(weapon.proc)}.`, weapon.look] : [`${procText(weapon.proc)}.`],
+      lines: [
+        `${procText(weapon.proc)}.`,
+        ...(owned ? [weapon.look] : zone ? [`${zone}: gấp đôi mảnh.`] : []),
+      ],
       step: owned ? null : legendaryStep(set, row.realmLevel, row.wardrobe),
       opens: `Mở khi đạt ${unlockNameAt(levels.weapon)}`,
-      need: zone ? `Mảnh ở ${zone}, ${from} trở lên` : `Mảnh từ boss ${from} trở lên`,
+      need: `Mảnh từ boss bậc ${shardsRank} trở lên`,
     };
   }
   const p = phantomById(at);
@@ -571,7 +574,7 @@ function describe(
     lines: [`Hiện sau lưng khi mặc đủ bộ ${set.name}.`],
     step: owned ? null : phantomStep(set, row.wardrobe, at),
     opens: "Mở khi có đủ hai món",
-    need: `Mặc đủ bộ, hạ boss ${difficultyOf(p?.from ?? "")?.name ?? ""} trở lên`,
+    need: `Mặc đủ bộ, hạ boss từ bậc ${p?.rank ?? 0} trở lên`,
   };
 }
 

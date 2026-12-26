@@ -100,6 +100,15 @@ type Progress = readonly { zoneId: string; mode: string; cleared: boolean }[];
 const MODE_RANK = ["thuong", ...DIFFICULTIES.map((d) => d.mode as string)];
 
 /**
+ * Bậc trận: cấp giới cộng độ khó, nên hai trận cùng bậc khó ngang nhau (data/ladder.ts). Null với chế độ
+ * không có độ khó.
+ */
+export const runRank = (mode: string, zoneTier: number): number | null => {
+  const step = MODE_RANK.indexOf(mode);
+  return step < 0 ? null : zoneTier + step;
+};
+
+/**
  * Giới đã mở ở độ khó này chưa; chế độ không có độ khó (Vô tận, Tự tạo) tính như Lịch luyện.
  * Phá đảo một giới ở độ khó X thì mở độ khó X+1 ở giới đó và độ khó X ở giới kế. Phá được chỗ khó
  * hơn thì chỗ dễ hơn cũng mở, nên hồ sơ cũ từng nhảy cóc giới không bị khóa lại. Không xét cảnh giới.
