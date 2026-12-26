@@ -63,7 +63,7 @@ const inSet = (
   main: [GearStat, number][],
 ): GearTemplate => ({ ...t(id, slot, name, desc, main), set });
 
-/** Mẫu trang bị: mỗi nhóm 3 mẫu (Đạo quan 5), cùng chỉ số chính nhưng nặng nhẹ khác nhau. */
+/** Mẫu trang bị: mỗi nhóm ít nhất 3 mẫu, cùng chỉ số chính nhưng nặng nhẹ khác nhau. */
 export const GEAR_TEMPLATES: readonly GearTemplate[] = [
   t("thiet-kiem", "weapon", "Thiết Kiếm", "Kiếm sắt rèn ở chân núi, nặng tay mà bền.", [
     ["atk", 6],
@@ -74,12 +74,22 @@ export const GEAR_TEMPLATES: readonly GearTemplate[] = [
   t("bich-thuy-phien", "weapon", "Bích Thủy Phiến", "Quạt ngọc, mỗi cái phẩy như sóng.", [
     ["atk", 5.5],
   ]),
+  t("xich-tieu-kiem", "weapon", "Xích Tiêu Kiếm", "Kiếm đỏ như ráng chiều, chém ra tàn lửa.", [
+    ["atk", 6.5],
+  ]),
+  t("linh-moc-truong", "weapon", "Linh Mộc Trượng", "Trượng gỗ ngàn năm ôm viên linh châu.", [
+    ["atk", 6],
+  ]),
 
   t("thanh-van-quan", "head", "Thanh Vân Quan", "Mũ đạo sĩ thêu mây xanh.", [["hp", 20]]),
   t("tu-kim-quan", "head", "Tử Kim Quan", "Kim quan tím, giữ thần trí an định.", [["hp", 24]]),
   t("bach-ngoc-tram", "head", "Bạch Ngọc Trâm", "Trâm ngọc cài tóc, nhẹ như không.", [["hp", 18]]),
   t("truc-lap", "head", "Trúc Lạp", "Nón trúc giắt lá, che nắng mưa đường xa.", [["hp", 19]]),
   t("bach-sa-lap", "head", "Bạch Sa Lạp", "Nón rủ sa trắng, che mặt giấu tu vi.", [["hp", 22]]),
+  t("dao-quan", "head", "Hỗn Nguyên Quan", "Mũ đen của đạo môn, trâm gỗ cài ngang.", [["hp", 21]]),
+  t("ngoc-tram", "head", "Đào Hoa Trâm", "Trâm vàng cài cành đào, trăm năm chưa rụng.", [
+    ["hp", 20],
+  ]),
 
   t("hac-van-bao", "body", "Hắc Vân Bào", "Đạo bào đen dệt tơ tằm núi.", [
     ["def", 3],
@@ -138,6 +148,10 @@ export const GEAR_TEMPLATES: readonly GearTemplate[] = [
     ["dodge", 2],
     ["luck", 1],
   ]),
+  t("bach-ngoc", "jade", "Bạch Ngọc Bội", "Ngọc trắng không tì vết, đeo lâu gặp may.", [
+    ["dodge", 1.2],
+    ["luck", 2.5],
+  ]),
 
   t("huyet-ngoc-gioi", "ring", "Huyết Ngọc Giới", "Nhẫn ngọc đỏ, uống máu kẻ địch.", [
     ["critDmg", 8],
@@ -172,6 +186,46 @@ export const GEAR_TEMPLATES: readonly GearTemplate[] = [
     "chuong-tam-loi",
   ),
   t("hong-lo", "artifact", "Hồng Lô", "Lò lửa nhỏ, phun cầu lửa không ngớt.", [], "hoa-cau"),
+  t(
+    "tu-kim-ho-lo",
+    "artifact",
+    "Tử Kim Hồ Lô",
+    "Hồ lô tím luyện độc, dốc ra là thành vũng.",
+    [],
+    "doc-dan",
+  ),
+  t(
+    "chieu-yeu-kinh",
+    "artifact",
+    "Chiếu Yêu Kính",
+    "Gương soi yêu tà, hào quang đốt kẻ đến gần.",
+    [],
+    "kim-cang-trao",
+  ),
+  t(
+    "linh-lung-thap",
+    "artifact",
+    "Linh Lung Tháp",
+    "Bảo tháp ba tầng, đặt xuống là thành trận.",
+    [],
+    "khon-sat-tran",
+  ),
+  t(
+    "phien-thien-an",
+    "artifact",
+    "Phiên Thiên Ấn",
+    "Ấn nặng như núi, giáng xuống nát cả bầy.",
+    [],
+    "hau-tho-tran-son",
+  ),
+  t(
+    "ngu-hanh-ky",
+    "artifact",
+    "Triệu Linh Kỳ",
+    "Cờ triệu linh, phất lên là linh hồ chạy tới.",
+    [],
+    "trieu-linh-ho",
+  ),
 
   inSet(
     "bo-thanh-ngoc",
