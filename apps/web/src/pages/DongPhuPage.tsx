@@ -1,5 +1,13 @@
-import { characterRow, GAME_DATA, lookOf, REALMS } from "@tt/shared";
-import { useState } from "react";
+import {
+  breakthroughTarget,
+  characterRow,
+  type CharacterRow,
+  GAME_DATA,
+  lookOf,
+  nextGate,
+  REALMS,
+} from "@tt/shared";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
@@ -8,16 +16,15 @@ import { nextRun } from "../app/last-run.ts";
 import { SHORTCUT_GROUPS, SHORTCUTS } from "../app/menu.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
-import { CharacterPicker } from "../components/ui/CharacterPicker.tsx";
-import { Card } from "../components/ui/Card.tsx";
+import { Modal } from "../components/ui/Modal.tsx";
 import { skyAt, Weather } from "../components/ui/Fx.tsx";
 import { ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
-import { homeStyle } from "../components/ui/Screen.tsx";
+import { FullScreen, homeStyle } from "../components/ui/Screen.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
 import { DoKiepPanel } from "./DoKiepPanel.tsx";
+import { TamMa } from "./TamMa.tsx";
 import { AccountBanner } from "./TaiKhoan.tsx";
-import { HuongDanCard } from "./HuongDanPage.tsx";
 import { carriedPets } from "./LinhSungPage.tsx";
 import { modeName } from "./mode-text.ts";
 import { RerollRoot, RootView } from "../components/ui/SpiritRoot.tsx";
@@ -25,102 +32,119 @@ import { RerollRoot, RootView } from "../components/ui/SpiritRoot.tsx";
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmt = (n: number) => n.toLocaleString("vi-VN");
 
-/** Màn chính (mục 2.7): động phủ, tu vi và độ kiếp, lối tắt sang màn phụ, trận đang dở. */
+/** Màn chính (mục 2.7): cảnh động phủ kín màn, lối tắt hai bên, tu vi và nút vào trận ở dưới. Không cuộn. */
 export function DongPhuPage() {
   const player = usePlayer();
   const me = useSelectedRow(player);
   if (!player) return null;
   return (
-    <div className="flex flex-col">
-      <div className="relative h-[240px] shrink-0 bg-no-repeat" style={homeStyle(me.id)}>
-        <Residents player={player} characterId={me.id} />
-        <Weather name={skyAt(new Date().getHours())} />
-        <nav aria-label="Hệ thống" className="absolute right-3 top-3 flex gap-2">
-          {SHORTCUTS.filter((x) => x.group === "goc").map((x) => (
-            <Link
-              key={x.to}
-              to={x.to}
-              aria-label={x.name}
-              title={x.name}
-              className="px-btn grid size-11 place-items-center bg-panel"
-            >
-              <ItemIcon item={x.icon} />
-            </Link>
-          ))}
-        </nav>
-        <div className="absolute inset-x-0 bottom-0 bg-[#0a0d14cc] px-3 py-1.5 text-base">
+    <FullScreen>
+      <Hall player={player} me={me} />
+      <div className="flex shrink-0 flex-col gap-2 bg-ink px-3 pb-5.5 pt-2 shadow-[0_-2px_var(--color-line)]">
+        <AccountBanner />
+        <Cultivation player={player} />
+        {player.activeRun ? <RunEntry player={player} /> : <QuickRun player={player} />}
+      </div>
+    </FullScreen>
+  );
+}
+
+/** Ảnh nền cao 112, tu sĩ đứng ở hàng 83 trên đài. */
+const SCENE_H = 112;
+const FLOOR = SCENE_H - 83;
+
+/** Cảnh phóng vừa chiều cao còn trống, theo nửa bước để pixel vẫn đều trên màn 2x. */
+export const hallZoom = (height: number): number =>
+  Math.min(6, Math.max(3, Math.ceil((height / SCENE_H) * 2) / 2));
+
+function Hall({ player, me }: { player: Player; me: CharacterRow }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(4);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => setZoom(hallZoom(el.clientHeight));
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const [left, right] = SHORTCUT_GROUPS;
+  return (
+    <div
+      ref={ref}
+      className="relative flex min-h-fit flex-1 flex-col overflow-hidden"
+      style={{ ...homeStyle(me.id, zoom), backgroundPosition: "center bottom" }}
+    >
+      <Residents player={player} characterId={me.id} zoom={zoom} />
+      <Weather name={skyAt(new Date().getHours())} />
+      <div className="relative flex min-h-[302px] flex-1 justify-between gap-2 px-2 pb-1 pt-1.5">
+        <Rail group={left} player={player} />
+        <Rail group={right} player={player} />
+      </div>
+      <div className="relative flex shrink-0 items-center gap-2 bg-[#0a0d14cc] px-3 py-1.5 text-base">
+        <div className="min-w-0 flex-1">
           <RootView row={me} />
         </div>
-      </div>
-      <div className="flex flex-col gap-3 p-3">
-        <AccountBanner />
-        <RerollRoot key={me.id} row={me} />
-        <HuongDanCard />
-        <Cultivation player={player} />
-        <QuickRun player={player} />
-        {SHORTCUT_GROUPS.map((g) => (
-          <ShortcutGroup key={g.id} group={g} player={player} />
-        ))}
-        <RunEntry player={player} />
+        <RerollRoot key={me.id} row={me} compact />
       </div>
     </div>
   );
 }
 
-/** Chỗ đứng tính từ giữa banner, khớp với đài tròn trong ảnh nền phóng 3 lần. */
-const PET_SPOTS = ["left-[calc(50%+60px)]", "left-[calc(50%-162px)]"] as const;
-
 /** Tu sĩ đang chọn ngồi giữa động phủ, cạnh linh sủng sẽ theo vào trận. */
-function Residents({ player, characterId }: { player: Player; characterId: string }) {
+function Residents({
+  player,
+  characterId,
+  zoom,
+}: {
+  player: Player;
+  characterId: string;
+  zoom: number;
+}) {
+  const size = 32 * zoom;
+  const floor = FLOOR * zoom;
   return (
     <>
-      <span className="absolute left-[calc(50%-48px)] top-[105px]">
-        <WornCharacter
-          character={characterId}
-          look={lookOf(characterId, characterRow(player, characterId).wardrobe)}
-          zoom={3}
-        />
-      </span>
       {carriedPets(player.pets, characterId).map((p, i) => (
-        <span key={p.id} className={`absolute top-[108px] ${PET_SPOTS[i] ?? ""}`}>
+        <span
+          key={p.id}
+          className="absolute"
+          style={{ bottom: floor - 14, left: `calc(50% + ${i === 0 ? 34 : -34 - 102}px)` }}
+        >
           <PetIcon pet={p.id} zoom={3} />
         </span>
       ))}
+      <span className="absolute" style={{ bottom: floor, left: `calc(50% - ${size / 2}px)` }}>
+        <WornCharacter
+          character={characterId}
+          look={lookOf(characterId, characterRow(player, characterId).wardrobe)}
+          zoom={zoom}
+        />
+      </span>
     </>
   );
 }
 
-function ShortcutGroup({
-  group,
-  player,
-}: {
-  group: (typeof SHORTCUT_GROUPS)[number];
-  player: Player;
-}) {
-  const list = SHORTCUTS.filter((s) => s.group === group.id);
+/** Một cột lối tắt nổi trên cảnh, bên trái tu luyện, bên phải thông tin và hệ thống. */
+function Rail({ group, player }: { group: (typeof SHORTCUT_GROUPS)[number]; player: Player }) {
   return (
-    <nav aria-label={group.name} className="flex flex-col gap-1.5">
-      <h2 className="m-0 text-lg font-normal leading-none text-muted">{group.name}</h2>
-      <div
-        className="grid gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${Math.min(5, list.length)}, minmax(0, 1fr))` }}
-      >
-        {list.map((s) => {
-          const count = s.badge?.(player) ?? 0;
-          return (
-            <Link
-              key={s.to}
-              to={s.to}
-              aria-label={count > 0 ? `${s.name}, ${count} việc làm được` : s.name}
-              className="px-btn relative flex min-h-[82px] flex-col items-center justify-center gap-1 bg-panel px-0.5 py-1.5 text-center text-base leading-none text-text no-underline"
-            >
-              <ItemIcon item={s.icon} zoom={1.5} />
-              {s.name}
-              <Badge count={count} />
-            </Link>
-          );
-        })}
-      </div>
+    <nav aria-label={group.name} className="flex w-[60px] flex-col gap-px">
+      {SHORTCUTS.filter((s) => s.group === group.id).map((s) => {
+        const count = s.badge?.(player) ?? 0;
+        return (
+          <Link
+            key={s.to}
+            to={s.to}
+            aria-label={count > 0 ? `${s.name}, ${count} việc làm được` : s.name}
+            className="px-btn relative flex max-h-[64px] min-h-11 flex-1 flex-col items-center justify-center bg-[#1a2130e0] text-sm leading-none tracking-[-0.5px] text-text whitespace-nowrap no-underline"
+          >
+            <ItemIcon item={s.icon} />
+            {s.name}
+            <Badge count={count} />
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -130,17 +154,27 @@ function QuickRun({ player }: { player: Player }) {
   const me = useSelectedRow(player);
   const { start, busy, error } = useStartRun();
   const next = nextRun(player, me.id);
-  if (!next || player.activeRun) return null;
+  if (!next)
+    return (
+      <Link to="/vao-tran" className="contents">
+        <Button variant="danger" className="min-h-14 text-2xl">
+          Vào trận
+        </Button>
+      </Link>
+    );
   const zone = GAME_DATA.zones.find((z) => z.id === next.zoneId)?.name;
   return (
     <div className="flex flex-col gap-1">
       <Button
         variant="danger"
-        className="min-h-13"
+        className="min-h-14 text-2xl leading-none"
         disabled={busy}
         onClick={() => void start(next)}
       >
-        Đánh tiếp: {next.mode === "leo-thap" ? "Leo tháp" : `${zone} · ${modeName(next.mode)}`}
+        Đánh tiếp
+        <span className="block text-base leading-none text-[#ffd9c2]">
+          {next.mode === "leo-thap" ? "Leo tháp" : `${zone} · ${modeName(next.mode)}`}
+        </span>
       </Button>
       {error ? (
         <p role="alert" className="m-0 text-lg text-[#ff8f85]">
@@ -160,33 +194,62 @@ function Badge({ count }: { count: number }) {
   );
 }
 
+/** Cảnh giới, thanh tu vi và kiếp kế tiếp; đủ tu vi thì nút Độ kiếp sáng lên, bấm để mở bảng. */
 function Cultivation({ player }: { player: Player }) {
   const me = useSelectedRow(player);
+  // Nút "Đột phá ngay" ở tổng kết trận dẫn tới /#do-kiep.
+  const [open, setOpen] = useState(() => location.hash === "#do-kiep");
   const realm = REALMS[me.realmLevel];
   if (!realm) return null;
   const last = realm.expToNext === 0;
-  const full = !last && me.cultivationExp >= realm.expToNext;
+  const target = breakthroughTarget(me.realmLevel, me.cultivationExp, REALMS);
+  const gate = target ?? nextGate(me.realmLevel, REALMS);
   return (
-    <Card className="flex flex-col gap-2">
-      <CharacterPicker player={player} />
-      <ProgressBar
-        value={last ? 1 : me.cultivationExp / realm.expToNext}
-        label="Tu vi"
-        color="var(--color-qi)"
-      />
-      <p className="m-0 text-lg text-muted">
-        <SmallIcon icon="tu-vi" /> Tu vi {fmt(me.cultivationExp)}
-        {last ? "" : ` / ${fmt(realm.expToNext)}`}
-        {full ? " · đã tới bình cảnh" : ""}
-      </p>
-      <DoKiepPanel
-        key={me.id}
-        characterId={me.id}
-        realmLevel={me.realmLevel}
-        cultivationExp={me.cultivationExp}
-        stacks={player.stacks}
-      />
-    </Card>
+    <section aria-label="Tu vi" className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <p className="m-0 flex items-baseline justify-between gap-2 leading-none">
+            <span className="text-xl leading-none">
+              <SmallIcon icon="tu-vi" /> Tu vi
+            </span>
+            <span className={`text-lg leading-none ${target ? "text-gold" : "text-muted"}`}>
+              {fmt(me.cultivationExp)}
+              {last ? "" : ` / ${fmt(realm.expToNext)}`}
+            </span>
+          </p>
+          <ProgressBar
+            value={last ? 1 : me.cultivationExp / realm.expToNext}
+            label="Tu vi"
+            color="var(--color-qi)"
+          />
+        </div>
+        {gate ? (
+          <Button
+            variant={target ? "gold" : "secondary"}
+            aria-haspopup="dialog"
+            className="shrink-0 px-3! leading-none"
+            onClick={() => setOpen(true)}
+          >
+            Độ kiếp
+            <span className={`block text-base leading-none ${target ? "" : "text-muted"}`}>
+              {gate.majorName}
+            </span>
+          </Button>
+        ) : null}
+      </div>
+      <TamMa characterId={me.id} />
+      <Modal open={open} title="Độ kiếp" onClose={() => setOpen(false)}>
+        <div className="flex flex-col gap-2">
+          <DoKiepPanel
+            key={me.id}
+            characterId={me.id}
+            realmLevel={me.realmLevel}
+            cultivationExp={me.cultivationExp}
+            stacks={player.stacks}
+          />
+        </div>
+      </Modal>
+    </section>
   );
 }
 
@@ -197,14 +260,15 @@ function RunEntry({ player }: { player: Player }) {
   const run = player.activeRun;
   if (!run) return null;
   return (
-    <Card className="flex flex-col gap-2">
-      <p className="m-0 text-xl">Đang có một trận chưa xong.</p>
-      <Link to="/run" className="contents">
-        <Button variant="danger" className="w-full">
-          Chơi tiếp
+    <div className="flex flex-wrap gap-2">
+      <Link to="/run" className="flex flex-1">
+        <Button variant="danger" className="min-h-14 flex-1 text-2xl">
+          Chơi tiếp trận dở
         </Button>
       </Link>
       <Button
+        aria-label="Bỏ trận, tính như rút lui"
+        className="leading-none"
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -215,9 +279,10 @@ function RunEntry({ player }: { player: Player }) {
             .finally(() => setBusy(false));
         }}
       >
-        Bỏ trận (tính như rút lui)
+        Bỏ trận
+        <span className="block text-base leading-none text-muted">như rút lui</span>
       </Button>
-      {error ? <p className="m-0 text-lg text-[#f87171]">{error}</p> : null}
-    </Card>
+      {error ? <p className="m-0 w-full text-lg text-[#f87171]">{error}</p> : null}
+    </div>
   );
 }

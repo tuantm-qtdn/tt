@@ -75,7 +75,7 @@ export function RootDetail({ row }: { row: CharacterRow }) {
 }
 
 /** Nút roll lại, chỉ hiện trước trận đầu của tu sĩ này. Linh căn tốt thì hỏi lại vì không lấy về được. */
-export function RerollRoot({ row }: { row: CharacterRow }) {
+export function RerollRoot({ row, compact = false }: { row: CharacterRow; compact?: boolean }) {
   const { setState } = useGame();
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
@@ -96,14 +96,18 @@ export function RerollRoot({ row }: { row: CharacterRow }) {
       });
   };
   return (
-    <div className="flex flex-col gap-1">
+    <div className={`flex flex-col gap-1 ${compact ? "max-w-[45%] shrink-0" : ""}`}>
       {sure ? (
-        <p className="m-0 text-lg text-gold">
+        <p className={`m-0 text-gold ${compact ? "text-base" : "text-lg"}`}>
           {spiritRootInfo(root).name} là loại hiếm. Roll lại thì mất, không lấy về được.
         </p>
       ) : null}
       <Button disabled={busy} onClick={roll}>
-        {sure ? "Vẫn roll lại" : `Roll lại linh căn (còn ${root.rerollsLeft} lần)`}
+        {sure
+          ? "Vẫn roll lại"
+          : compact
+            ? `Roll lại (${root.rerollsLeft})`
+            : `Roll lại linh căn (còn ${root.rerollsLeft} lần)`}
       </Button>
       {error ? (
         <p role="alert" className="m-0 text-lg text-[#f87171]">

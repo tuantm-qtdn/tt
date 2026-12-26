@@ -615,7 +615,7 @@ function MacKet() {
         <B>Thiếu tinh thiết:</B> phân giải đồ phẩm thấp ở Hành trang.
       </li>
       <li>
-        <B>Sợ mất save:</B> game tự sao lưu mỗi ngày; vào Cài đặt (góc trên Động phủ) để tải file
+        <B>Sợ mất save:</B> game tự sao lưu mỗi ngày; vào Cài đặt (cột phải Động phủ) để tải file
         save về máy.
       </li>
       <li>

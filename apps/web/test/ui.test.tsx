@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { DIFFICULTIES, GAME_DATA, QUALITIES } from "@tt/shared";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SHORTCUTS } from "../src/app/menu.ts";
+import { SHORTCUT_GROUPS, SHORTCUTS } from "../src/app/menu.ts";
+import { hallZoom } from "../src/pages/DongPhuPage.tsx";
 import { TABS } from "../src/app/tabs.ts";
 import { around } from "../src/components/ui/Arrow.tsx";
 import { gridRows } from "../src/components/ui/PagedGrid.tsx";
@@ -74,6 +75,21 @@ describe("thanh điều hướng", () => {
       "Hành trang",
       "Công pháp",
     ]);
+  });
+});
+
+describe("cảnh Động phủ", () => {
+  it("phóng ảnh nền kín chiều cao còn trống, theo nửa bước", () => {
+    for (let height = 340; height <= 660; height += 7) {
+      const zoom = hallZoom(height);
+      expect(zoom * 112).toBeGreaterThanOrEqual(height);
+      expect(Number.isInteger(zoom * 2)).toBe(true);
+    }
+  });
+
+  it("mỗi cột lối tắt không quá 6 nút", () => {
+    for (const g of SHORTCUT_GROUPS)
+      expect(SHORTCUTS.filter((s) => s.group === g.id).length).toBeLessThanOrEqual(6);
   });
 });
 
