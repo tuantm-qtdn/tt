@@ -5,7 +5,6 @@ import {
   furnaceById,
   GAME_DATA,
   PETS,
-  QUALITIES,
   REALMS,
   type RunOutcome,
   makeCatalog,
@@ -18,11 +17,9 @@ import {
   type ModeRules,
   shardsToForge,
   validateRunResult,
-  setOf,
   legendaryById,
   phantomById,
 } from "@tt/shared";
-import { ElementTag } from "../components/ui/Affinity.tsx";
 import { Link, useNavigate } from "react-router";
 import { usePlayer } from "../api/game.tsx";
 import { useStartRun } from "../api/start-run.ts";
@@ -39,6 +36,7 @@ import {
   SmallIcon,
   TechniqueIcon,
 } from "../components/ui/SheetIcon.tsx";
+import { GearLoot, StackLoot } from "./DoRoi.tsx";
 
 const TITLE = { victory: "Phá đảo", dead: "Tử trận", retreat: "Rút lui" } as const;
 const pet = (id: string) => PETS.find((p) => p.id === id);
@@ -136,7 +134,9 @@ export function RunSummary({
           <dd className="m-0 text-right">{result.level}</dd>
         </dl>
 
-        {server ? <ServerRewards server={server} onRetry={onRetry} /> : null}
+        {server ? (
+          <ServerRewards server={server} characterId={characterId} onRetry={onRetry} />
+        ) : null}
         {rewards ? (
           <section>
             <h3 className="m-0 text-xl text-muted">Phần thưởng (chơi thử, không lưu)</h3>
@@ -252,9 +252,11 @@ function NextSteps({
 
 function ServerRewards({
   server,
+  characterId,
   onRetry,
 }: {
   server: ServerSubmit;
+  characterId: string;
   onRetry?: (() => void) | undefined;
 }) {
   // RunPage tải lại /state sau khi ghi trận, nên số này gồm cả mốc vừa đạt.
@@ -269,11 +271,6 @@ function ServerRewards({
       </section>
     );
   const o = server.outcome;
-  const pills = o.stacks.map((s) => {
-    const name = stackName(s.code);
-    const q = QUALITIES.find((x) => x.id === s.quality)?.name ?? s.quality;
-    return `${name} (${q}) ×${s.qty}`;
-  });
   return (
     <section className="flex flex-col gap-1">
       <h3 className="m-0 flex items-center text-xl font-normal text-muted">
@@ -286,7 +283,8 @@ function ServerRewards({
         <span className="text-gold">+{o.rewards.spiritStones}</span> · <SmallIcon icon="ngo-dao" />{" "}
         Ngộ đạo +{o.rewards.insight}
       </p>
-      {pills.length > 0 ? <p className="m-0 text-xl text-gold">Nhận {pills.join(", ")}</p> : null}
+      {o.items.length > 0 ? <GearLoot items={o.items} characterId={characterId} /> : null}
+      {o.stacks.length > 0 ? <StackLoot stacks={o.stacks} /> : null}
       {o.furnace ? (
         <p className="m-0 flex items-center gap-2 text-xl text-gold">
           <AlchemyIcon code={o.furnace} />
@@ -355,29 +353,6 @@ function ServerRewards({
         <Link to="/them/thanh-tuu" className="text-xl text-gold">
           {ready} thưởng thành tựu chờ nhận ›
         </Link>
-      ) : null}
-      {o.items.length > 0 ? (
-        <p className="m-0 text-xl">
-          Trang bị:{" "}
-          {o.items.map((it, i) => {
-            const q = QUALITIES.find((x) => x.id === it.quality);
-            const name = GAME_DATA.gearTemplates.find((t) => t.id === it.templateId)?.name;
-            const set = setOf(it.templateId, GAME_DATA);
-            return (
-              <span key={it.id} style={{ color: q?.color }}>
-                {i > 0 ? ", " : ""}
-                {name}
-                {set ? ` (bộ ${set.name})` : ""}
-                {it.element ? (
-                  <>
-                    {" "}
-                    <ElementTag id={it.element} />
-                  </>
-                ) : null}
-              </span>
-            );
-          })}
-        </p>
       ) : null}
       {o.levelsGained > 0 ? (
         <p className="m-0 text-xl text-gold">Lên {REALMS[o.realmAfter]?.name}</p>
