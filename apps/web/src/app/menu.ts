@@ -62,9 +62,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
     group: "thong-tin",
     badge: (p) => claimableTiers(p.achievements),
   },
-  { to: "/them/xep-hang", name: "Xếp hạng", icon: "tu-kim-quan", group: "thong-tin" },
+  { to: "/them/xep-hang", name: "Xếp hạng", icon: "cup-vang", group: "thong-tin" },
   { to: "/them/ky-luc", name: "Kỷ lục", icon: "ngu-hanh-ky", group: "thong-tin" },
   { to: "/them/nhat-ky", name: "Nhật ký", icon: "ngoc-gian", group: "thong-tin" },
   { to: "/huong-dan", name: "Hướng dẫn", icon: "dan-phuong", group: "goc" },
-  { to: "/them/cai-dat", name: "Cài đặt", icon: "ho-tam-kinh", group: "goc" },
+  { to: "/them/cai-dat", name: "Cài đặt", icon: "banh-rang", group: "goc" },
 ];

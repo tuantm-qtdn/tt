@@ -931,6 +931,7 @@ apps/web/art/tu-ve/
 - tu-ve/vat-pham/bang-lien-tram.png
 - tu-ve/vat-pham/bang-phach-gioi.png
 - tu-ve/vat-pham/bang-tinh.png
+- tu-ve/vat-pham/banh-rang.png
 - tu-ve/vat-pham/bi-ho-thu.png
 - tu-ve/vat-pham/bich-thuy-phien.png
 - tu-ve/vat-pham/bo-dai.png
@@ -943,6 +944,7 @@ apps/web/art/tu-ve/
 - tu-ve/vat-pham/cong-phap-hong.png
 - tu-ve/vat-pham/cong-phap-lam.png
 - tu-ve/vat-pham/cong-phap-tim.png
+- tu-ve/vat-pham/cup-vang.png
 - tu-ve/vat-pham/dan-binh.png
 - tu-ve/vat-pham/dan-phuong.png
 - tu-ve/vat-pham/dao-quan.png
