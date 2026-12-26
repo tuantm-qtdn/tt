@@ -59,6 +59,7 @@ describe("lên một độ khó ngang lên một giới", () => {
       expect(further).toBeGreaterThan(0);
       expect(Math.abs(harder - further)).toBeLessThanOrEqual(tries * 0.5);
     },
-    120_000,
+    // 64 trận bot nối nhau; máy CI chậm mất chừng 2 phút ở giới cuối.
+    240_000,
   );
 });
