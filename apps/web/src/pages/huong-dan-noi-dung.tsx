@@ -1,4 +1,6 @@
 import {
+  BEAST_MAJORS,
+  beastRealm,
   CLEANSE_PILL,
   stackName,
   CHARACTER_TIERS,
@@ -270,6 +272,7 @@ function CanhGioi() {
   const b = BREAKTHROUGH_RULES;
   const gates = REALMS.filter((r) => r.breakthrough);
   const first = gates[0];
+  const majors = [...new Set(REALMS.map((r) => r.majorName))];
   return (
     <>
       <P>
@@ -281,6 +284,11 @@ function CanhGioi() {
         <B>Tu vi</B> nhận sau mỗi trận theo thời gian sống, số tinh anh, boss và cấp giới. Đủ tu vi
         thì tự lên tầng, mỗi tầng cộng thêm {num(STAT_PER_STAGE * 100)}% sinh lực và công gốc. Mỗi
         cảnh giới có {STAGES_PER_MAJOR} tầng.
+      </P>
+      <P>
+        <B>Cảnh giới yêu tộc</B> cho biết yêu thú ngang tu sĩ nào, mỗi cảnh giới 9 giai:{" "}
+        {majors.map((name, i) => `${BEAST_MAJORS[i]} ngang ${name}`).join(", ")}. Lên một giới hay
+        một độ khó thì yêu thú cao thêm 3 tới 4 giai.
       </P>
       <P>
         <B>Linh căn</B> nhân tu vi nhận được:{" "}
@@ -675,7 +683,8 @@ function BossRieng() {
           if (!special) return null;
           return (
             <li key={z.id} className="px-frame bg-panel-2 p-2 leading-tight">
-              <B>{GAME_DATA.monsters.find((m) => m.id === z.boss.id)?.name}</B>
+              <B>{GAME_DATA.monsters.find((m) => m.id === z.boss.id)?.name}</B>,{" "}
+              {beastRealm(z.id, "thuong", "boss").name}
               {[special.move, special.ultimate].map((id) => (
                 <span key={id} className="block">
                   {BOSS_MOVES[id].name}: <span className="text-muted">{BOSS_MOVES[id].hint}</span>
