@@ -39,7 +39,8 @@ export const ITEM_GROUPS: readonly {
     items: [
       { key: "thanh-van-quan", name: "Thanh Vân Quan" },
       { key: "bach-ngoc-tram", name: "Bạch Ngọc Trâm" },
-      { key: "truc-lap", name: "Trúc lạp" },
+      { key: "truc-lap", name: "Trúc Lạp" },
+      { key: "bach-sa-lap", name: "Bạch Sa Lạp" },
       { key: "dao-quan", name: "Đạo quan" },
       { key: "ngan-quan", name: "Ngân quan" },
       { key: "tu-kim-quan", name: "Tử Kim Quan" },

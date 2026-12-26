@@ -927,6 +927,7 @@ apps/web/art/tu-ve/
 - tu-ve/vat-pham/bach-lap-thuong.png
 - tu-ve/vat-pham/bach-ngoc-tram.png
 - tu-ve/vat-pham/bach-ngoc.png
+- tu-ve/vat-pham/bach-sa-lap.png
 - tu-ve/vat-pham/bach-vu-phien.png
 - tu-ve/vat-pham/bang-lien-tram.png
 - tu-ve/vat-pham/bang-phach-gioi.png

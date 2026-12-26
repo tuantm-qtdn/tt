@@ -63,7 +63,7 @@ const inSet = (
   main: [GearStat, number][],
 ): GearTemplate => ({ ...t(id, slot, name, desc, main), set });
 
-/** Mẫu trang bị: mỗi nhóm 3 mẫu, cùng chỉ số chính nhưng nặng nhẹ khác nhau. */
+/** Mẫu trang bị: mỗi nhóm 3 mẫu (Đạo quan 5), cùng chỉ số chính nhưng nặng nhẹ khác nhau. */
 export const GEAR_TEMPLATES: readonly GearTemplate[] = [
   t("thiet-kiem", "weapon", "Thiết Kiếm", "Kiếm sắt rèn ở chân núi, nặng tay mà bền.", [
     ["atk", 6],
@@ -78,6 +78,8 @@ export const GEAR_TEMPLATES: readonly GearTemplate[] = [
   t("thanh-van-quan", "head", "Thanh Vân Quan", "Mũ đạo sĩ thêu mây xanh.", [["hp", 20]]),
   t("tu-kim-quan", "head", "Tử Kim Quan", "Kim quan tím, giữ thần trí an định.", [["hp", 24]]),
   t("bach-ngoc-tram", "head", "Bạch Ngọc Trâm", "Trâm ngọc cài tóc, nhẹ như không.", [["hp", 18]]),
+  t("truc-lap", "head", "Trúc Lạp", "Nón trúc giắt lá, che nắng mưa đường xa.", [["hp", 19]]),
+  t("bach-sa-lap", "head", "Bạch Sa Lạp", "Nón rủ sa trắng, che mặt giấu tu vi.", [["hp", 22]]),
 
   t("hac-van-bao", "body", "Hắc Vân Bào", "Đạo bào đen dệt tơ tằm núi.", [
     ["def", 3],
