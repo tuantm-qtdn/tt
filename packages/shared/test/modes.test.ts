@@ -103,9 +103,17 @@ describe("chế độ chơi (T29)", () => {
       expect(next.itemLevelBonus - r.itemLevelBonus).toBe(RUN_REWARDS.gear.itemLevelPerTier);
     });
     // Độ khó càng cao càng ít Phàm phẩm.
-    const pham = steps.map((r) => qualityWeights(r.lootLuck, 1)[0] ?? 0);
+    const pham = steps.map((r) => qualityWeights(r.lootLuck, 1, r.minQuality)[0] ?? 0);
     expect(pham).toEqual([...pham].sort((a, b) => b - a));
     expect(pham.at(-1)).toBeLessThan(5);
+    // Và càng dễ ra Thiên phẩm trở lên.
+    const top = steps.map((r) =>
+      qualityWeights(r.lootLuck, 1, r.minQuality)
+        .slice(4)
+        .reduce((a, b) => a + b, 0),
+    );
+    for (let i = 1; i < top.length; i++) expect(top[i]!).toBeGreaterThan(top[i - 1]!);
+    expect(steps.map((r) => r.minQuality)).toEqual(["pham", "linh", "linh", "huyen"]);
     // Đặc tính riêng của boss làm lệch một chút.
     for (let i = 1; i < boss.length; i++) {
       const hp = (boss[i]?.hp ?? 0) / (boss[i - 1]?.hp ?? 1);

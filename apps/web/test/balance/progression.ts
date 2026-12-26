@@ -222,6 +222,7 @@ export class Profile {
       cultivationBonus: stats.expPct / 100,
       luck: (stats.mods.luck ?? 0) + rules.lootLuck,
       itemLevelBonus: rules.itemLevelBonus,
+      minQuality: rules.minQuality,
       stonesPct: stats.stonesPct,
       insightPct: stats.insightPct,
     });

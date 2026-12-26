@@ -398,6 +398,7 @@ export async function endRun(
             cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
             luck: (loadout.data?.stats.mods.luck ?? 0) + rules.lootLuck,
             itemLevelBonus: rules.itemLevelBonus,
+            minQuality: rules.minQuality,
             stonesPct: loadout.data?.stats.stonesPct ?? 0,
             insightPct: loadout.data?.stats.insightPct ?? 0,
             extraHerbs: loadout.data?.stats.extraHerbs ?? 0,

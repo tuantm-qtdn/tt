@@ -315,7 +315,8 @@ export function GearSetModal({
         </p>
         <p className="m-0 text-base leading-tight text-muted">
           Khoảng {Math.round(RUN_REWARDS.gear.setChance * 100)}% trang bị rơi ở các giới này là món
-          của bộ. Rương trang bị ở Bảo Các ra bộ của giới cao nhất đã phá đảo.
+          của bộ, riêng boss chắc chắn rơi {RUN_REWARDS.gear.bossSetDrops} món. Rương trang bị ở Bảo
+          Các ra bộ của giới cao nhất đã phá đảo.
         </p>
       </div>
     </Modal>

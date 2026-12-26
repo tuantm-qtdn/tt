@@ -2,6 +2,7 @@ import {
   cultivationMultOf,
   difficultyOf,
   type ModeRules,
+  QUALITIES,
   type RunMode,
   type Tempo,
 } from "@tt/shared";
@@ -76,6 +77,8 @@ export function rulesText(r: ModeRules): string[] {
   const exp = cultivationMultOf(r);
   if (exp !== r.rewardMult) out.push(`Tu vi ${times(exp)}`);
   if (r.lootLuck > 0) out.push(`Cơ duyên khi rơi đồ +${r.lootLuck}`);
+  const min = QUALITIES.find((q) => q.id === r.minQuality);
+  if (min && min.tier > 1) out.push(`Trang bị rơi từ ${min.name} trở lên`);
   if (r.itemLevelBonus > 0) out.push(`Đồ rơi cao hơn ${r.itemLevelBonus} cấp`);
   return out;
 }
