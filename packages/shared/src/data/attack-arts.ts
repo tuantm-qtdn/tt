@@ -141,7 +141,7 @@ const ARTS: Readonly<Record<ElementId, readonly Art[]>> = {
       fx: "sunburst",
       cast: "holy-pillar",
       rider: burn(40, 2),
-      damage: 3.5,
+      damage: 2.9,
       cooldown: 2.5,
       area: 124,
       duration: 2.5,
