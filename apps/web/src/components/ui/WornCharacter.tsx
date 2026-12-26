@@ -13,7 +13,7 @@ export function WornCharacter({
   character: string;
   look: Pick<Look, "robe" | "weapon" | "wing">;
   frame?: number;
-  zoom?: 1 | 2 | 3 | 4;
+  zoom?: number;
 }) {
   const { w, h, ox, oy } = DOLL_FRAME;
   return (
