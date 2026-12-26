@@ -43,11 +43,11 @@ import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { dollAnim, dollFrames } from "../game/doll-anim.ts";
 import { PHANTOM, phantomTexture, TRAIL, trailTexture, wingTexture } from "../game/outfit-art.ts";
 import { procText } from "./proc-text.ts";
+import { type Tab, type Trying, tryOn, withSet } from "./thu-do.ts";
 
 const RED = "#ff6b57";
 const vn = (n: number) => n.toLocaleString("vi-VN");
 
-type Tab = "robe" | "weapon" | "phantom" | CosmeticKind;
 const TABS: readonly { id: Tab; name: string }[] = [
   { id: "robe", name: "Pháp y" },
   { id: "weapon", name: "Vũ khí" },
@@ -57,8 +57,6 @@ const TABS: readonly { id: Tab; name: string }[] = [
   { id: "trail", name: "Vệt chân" },
 ];
 const isCosmetic = (t: Tab): t is CosmeticKind => t === "aura" || t === "wing" || t === "trail";
-/** Món đang xem thử ở từng ô; null là tháo ra, bỏ trống là theo đồ đang mặc. */
-type Trying = Partial<Record<Tab, string | null>>;
 
 /** Cỡ và chỗ đặt hào quang quanh tu sĩ phóng 3 lần, tính từ chân. */
 const AURA_AT: Readonly<Record<string, { zoom: number; bottom: number }>> = {
@@ -172,10 +170,7 @@ function TuDo({
   const [error, setError] = useState<string | null>(null);
 
   const sets = outfitsOf(id);
-  // Xem thử pháp tướng thì mặc thử luôn cả bộ của nó, vì chỉ đủ bộ mới hiện.
-  const whole = trying.phantom ? outfitWith(trying.phantom) : undefined;
-  const full = whole ? { robe: whole.robe.id, weapon: whole.weapon.id } : {};
-  const shown = { ...worn, ...full, ...trying };
+  const shown = { ...worn, ...trying };
   // Bấm xem vũ khí thì luôn cho thấy hình, kể cả khi đang ẩn.
   const look = lookOf(id, { ...shown, hideWeapon: worn.hideWeapon && !trying.weapon });
   const weaponSet = outfitWith(shown.weapon);
@@ -194,9 +189,10 @@ function TuDo({
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setBusy(false));
   };
-  const drop = (t: Tab) =>
-    setTrying((old) => Object.fromEntries(Object.entries(old).filter(([k]) => k !== t)));
-  const wear = (req: WearRequest) => send(act(`/characters/${id}/wardrobe`, req), () => drop(tab));
+  const drop = (keys: readonly string[]) =>
+    setTrying((old) => Object.fromEntries(Object.entries(old).filter(([k]) => !keys.includes(k))));
+  const wear = (req: WearRequest) =>
+    send(act(`/characters/${id}/wardrobe`, req), () => drop([tab, ...Object.keys(req)]));
   const claim = () => {
     if (!at) return;
     // Nhận đồ dùng chung xong thì bật luôn cho tu sĩ này; món khác thì server tự mặc.
@@ -204,7 +200,7 @@ function TuDo({
       ? act(`/auras/${at}/claim`).then(() => act(`/characters/${id}/wardrobe`, { [tab]: at }))
       : act(`/characters/${id}/wardrobe/claim`, { itemId: at });
     send(done, () => {
-      drop(tab);
+      drop(Object.keys(withSet(tab, at)));
       setHit((n) => n + 1);
     });
   };
@@ -435,7 +431,7 @@ function TuDo({
               type="button"
               aria-pressed={on}
               aria-label={has(x.id) ? x.name : `${x.name}, chưa có`}
-              onClick={() => setTrying((old) => ({ ...old, [tab]: x.id }))}
+              onClick={() => setTrying((old) => tryOn(old, tab, x.id))}
               className={`px-frame relative flex h-[74px] flex-col [@media(max-height:700px)]:h-[62px] items-center whitespace-nowrap ${on ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel-2"}`}
             >
               <span
@@ -444,7 +440,7 @@ function TuDo({
                 {x.face}
               </span>
               <span
-                className={`text-base leading-[20px] ${cells.length > 4 ? "tracking-[-1px]" : ""} ${on ? "text-gold" : "text-muted"}`}
+                className={`text-base leading-[20px] ${cells.length > 3 ? "tracking-[-1px]" : ""} ${on ? "text-gold" : "text-muted"}`}
               >
                 {x.name}
               </span>
@@ -507,7 +503,7 @@ function TuDo({
                 variant="primary"
                 className="flex-1"
                 disabled={busy}
-                onClick={() => wear({ [tab]: at })}
+                onClick={() => wear(withSet(tab, at))}
               >
                 {at === null && tab !== "robe" ? "Tháo ra" : "Mặc"}
               </Button>

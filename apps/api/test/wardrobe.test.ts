@@ -149,11 +149,17 @@ describe.skipIf(!DATABASE_URL)("ngoại trang", () => {
       { id: "tinh-long", have: need, need },
     ]);
     expect((await fight("tam-ma")).outcome.phantoms).toEqual([]);
+    // Đang cởi áo mà nhận pháp tướng thì mặc lại cả bộ, không thì không thấy gì.
+    expect(await wear({ robe: null })).toBe(200);
     expect(await claim("tinh-long")).toBe(200);
     expect(await claim("tinh-long")).toBe("OUTFIT_OWNED");
     expect(await claim("kiem-luan")).toBe("OUTFIT_NOT_READY");
     expect(await claim("kim-o")).toBe("BAD_REQUEST");
-    expect((await me()).wardrobe).toMatchObject({ phantom: "tinh-long" });
+    expect((await me()).wardrobe).toMatchObject({
+      phantom: "tinh-long",
+      robe: ROBE,
+      weapon: SWORD,
+    });
     expect(await wear({ phantom: null })).toBe(200);
   });
 

@@ -133,7 +133,8 @@ export async function claimOutfit(db: Db, characterId: string, itemId: string): 
       ...(isRobe
         ? { robe: itemId }
         : phantom
-          ? { phantom: itemId }
+          ? // Pháp tướng chỉ hiện khi mặc đủ bộ của nó.
+            { phantom: itemId, robe: set.robe.id, weapon: set.weapon.id }
           : {
               weapon: itemId,
               hideWeapon: false,
