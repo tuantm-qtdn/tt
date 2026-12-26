@@ -170,7 +170,7 @@ function rollElement(rng: Rng, quality: QualityId, zoneId: string): ElementId | 
 const plainByZone = new Map<string, readonly GearTemplate[]>();
 
 /**
- * Đồ thường rơi ở một giới: đúng một mẫu cho mỗi ô, cố định. Ba giới liền nhau trên thang rơi đủ mọi mẫu.
+ * Đồ thường rơi ở một giới: đúng một mẫu cho mỗi ô, cố định. Ô có n mẫu thì n giới liền nhau trên thang thường rơi đủ.
  * Cùng với bộ của giới (gear-sets.ts) thành danh sách rơi; độ khó không đổi danh sách này.
  */
 export function plainGearOfZone(zoneId: string): readonly GearTemplate[] {
