@@ -25,6 +25,7 @@ import {
   QUALITIES,
   REALMS,
   STAGES_PER_MAJOR,
+  STAT_PER_STAGE,
   RUN_REWARDS,
   RUN_RULES,
   SPEED_PER_TIER,
@@ -278,7 +279,8 @@ function CanhGioi() {
       </P>
       <P>
         <B>Tu vi</B> nhận sau mỗi trận theo thời gian sống, số tinh anh, boss và cấp giới. Đủ tu vi
-        thì tự lên tầng, chỉ số gốc tăng theo. Mỗi cảnh giới có {STAGES_PER_MAJOR} tầng.
+        thì tự lên tầng, mỗi tầng cộng thêm {num(STAT_PER_STAGE * 100)}% sinh lực và công gốc. Mỗi
+        cảnh giới có {STAGES_PER_MAJOR} tầng.
       </P>
       <P>
         <B>Linh căn</B> nhân tu vi nhận được:{" "}

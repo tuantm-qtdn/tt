@@ -119,6 +119,13 @@ describe("computeStats", () => {
     expect(b.atk).toBeGreaterThan(a.atk);
   });
 
+  it("mỗi tầng cộng đều 10% chỉ số gốc, không cộng dồn", () => {
+    for (const { level, statMultiplier } of REALMS)
+      expect(statMultiplier).toBeCloseTo(1 + 0.1 * level, 6);
+    const peak = computeStats({ realmLevel: 80, buffs: [] }, GAME_DATA);
+    expect(peak).toMatchObject({ maxHp: 900, atk: 90 });
+  });
+
   it("Tâm ma giảm 20% sát thương", () => {
     expect(
       computeStats({ realmLevel: 0, buffs: [{ code: "tam-ma", value: -20 }] }, GAME_DATA).damagePct,
