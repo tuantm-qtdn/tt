@@ -400,7 +400,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "aura",
     element: "tho",
     fx: "dia-chan",
-    base: { damage: 2.4, cooldown: 0.7, amount: 1, area: 128, speed: 0, duration: 0.3, pierce: 99 },
+    base: { damage: 7, cooldown: 0.7, amount: 1, area: 128, speed: 0, duration: 0.3, pierce: 99 },
     upgrades: [],
     evolved: true,
   },
