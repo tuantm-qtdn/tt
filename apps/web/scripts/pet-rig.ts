@@ -37,7 +37,7 @@ const FOX: Rig = {
 
 export const PET_RIGS: Readonly<Record<string, Rig>> = {
   "pet-thanh-linh-ho": FOX,
-  "linh-ho": FOX,
+  "linh-thu-trieu-linh-ho": FOX,
   "pet-xich-viem-phuong": {
     joints: [
       { part: "head", has: box(11, 0, 20, 10), at: [16, 11] },
@@ -77,7 +77,7 @@ export const PET_RIGS: Readonly<Record<string, Rig>> = {
       { part: "h1", has: box(22, 24, 30, 32), at: [24, 23] },
     ],
   },
-  "cuu-vi-ho": {
+  "linh-thu-cuu-vi-thien-ho": {
     joints: [
       { part: "f2", has: box(9, 24, 12, 32), at: [11, 23] },
       { part: "f1", has: box(13, 24, 16, 32), at: [14, 23] },
@@ -85,6 +85,72 @@ export const PET_RIGS: Readonly<Record<string, Rig>> = {
       { part: "h1", has: box(22, 24, 26, 32), at: [24, 23] },
       { part: "head", has: (x, y) => x <= 9 && y <= 21, at: [10, 17] },
       { part: "tail", has: (x, y) => y <= 15 || x >= 26, at: [17, 17], behind: true, overlap: 9 },
+    ],
+  },
+  "pet-huyen-quy": {
+    joints: [
+      { part: "head", has: box(0, 16, 9, 24), at: [10, 20] },
+      { part: "f1", has: box(6, 25, 13, 32), at: [11, 24] },
+      { part: "h1", has: box(26, 16, 31, 25), at: [26, 19] },
+      { part: "tail", has: box(23, 3, 31, 12), at: [29, 13], behind: true },
+    ],
+  },
+  "pet-nguyet-tho": {
+    joints: [
+      { part: "head", has: box(0, 0, 14, 20), at: [12, 20], overlap: 4 },
+      { part: "f1", has: box(5, 21, 10, 27), at: [10, 22] },
+      { part: "h1", has: box(8, 28, 20, 32), at: [18, 27], overlap: 4 },
+    ],
+  },
+  "pet-hoa-ky-lan": {
+    joints: [
+      { part: "f2", has: box(0, 23, 5, 30), at: [6, 22], behind: true },
+      { part: "f1", has: box(11, 23, 18, 32), at: [16, 22] },
+      { part: "head", has: box(0, 10, 15, 22), at: [14, 16] },
+      { part: "h2", has: box(19, 16, 23, 25), at: [21, 15], behind: true },
+      { part: "h1", has: box(25, 17, 31, 25), at: [26, 16] },
+      { part: "tail", has: box(15, 0, 31, 6), at: [27, 7], behind: true },
+    ],
+  },
+  "pet-ty-huu": {
+    joints: [
+      { part: "f1", has: box(14, 25, 17, 32), at: [15, 24] },
+      { part: "head", has: box(0, 18, 13, 32), at: [13, 21] },
+      { part: "h2", has: box(22, 26, 26, 32), at: [24, 25] },
+      { part: "h1", has: box(27, 25, 31, 32), at: [29, 24] },
+      { part: "tail", has: (x, y) => x >= 13 && y <= 4, at: [27, 6], behind: true },
+    ],
+  },
+  "linh-thu-linh-xa": {
+    joints: [{ part: "head", has: box(0, 3, 13, 12), at: [14, 6] }],
+    wave: "body",
+  },
+  // Phần f1 của đầu lâu là hàm dưới.
+  "linh-thu-bach-cot": {
+    joints: [{ part: "f1", has: box(7, 16, 16, 20), at: [17, 15] }],
+    wave: "flame",
+  },
+  "linh-thu-dich-thu": { joints: [] },
+  "linh-thu-thiem-thu": {
+    joints: [
+      { part: "f1", has: box(0, 23, 9, 32), at: [10, 22] },
+      { part: "h1", has: box(14, 27, 21, 32), at: [21, 27], overlap: 3 },
+    ],
+  },
+  "linh-thu-thuy-mau": { joints: [], wave: "flame" },
+  "linh-thu-hoa-buc": {
+    joints: [
+      { part: "wing", has: (x, y) => x <= 9 && y >= 7, at: [10, 13], behind: true },
+      { part: "wing2", has: (x, y) => x >= 19 && y <= 15, at: [19, 11], behind: true },
+    ],
+  },
+  "linh-thu-dan-hon": { joints: [], wave: "flame" },
+  // Hai chùm xúc tu bên trái, bên phải và chùm trên đỉnh.
+  "linh-thu-ta-nhan": {
+    joints: [
+      { part: "wing", has: (x, y) => x <= 7 && (y <= 13 || y >= 21), at: [8, 14], behind: true },
+      { part: "wing2", has: (x, y) => x >= 23 && y >= 6, at: [23, 13], behind: true },
+      { part: "tail", has: (x, y) => x >= 21 && y <= 7, at: [21, 8], behind: true },
     ],
   },
 };
@@ -148,5 +214,28 @@ export function posePet(img: PNG, rig: Rig, pose: PetPose): PNG {
   for (const j of rig.joints) if (j.behind) joint(j);
   body();
   for (const j of rig.joints) if (!j.behind) joint(j);
+  return bend(out, pose);
+}
+
+/** Nghiêng rồi co giãn cả khung; mốc co giãn ở chân, mốc nghiêng ở tâm hình. */
+function bend(img: PNG, { tilt = 0, squash = [1, 1] }: PetPose): PNG {
+  const [kx, ky] = squash;
+  if (!tilt && kx === 1 && ky === 1) return img;
+  const out = new PNG({ width: img.width, height: img.height });
+  const cx = PET_FRAME.ox + 15.5;
+  const cy = PET_FRAME.oy + 17;
+  const foot = PET_FRAME.oy + 30;
+  const a = (tilt * Math.PI) / 180;
+  for (let y = 0; y < out.height; y++) {
+    for (let x = 0; x < out.width; x++) {
+      const dx = (x - cx) / kx;
+      const dy = foot + (y - foot) / ky - cy;
+      const sx = Math.round(cx + dx * Math.cos(a) - dy * Math.sin(a));
+      const sy = Math.round(cy + dx * Math.sin(a) + dy * Math.cos(a));
+      if (sx < 0 || sy < 0 || sx >= img.width || sy >= img.height) continue;
+      const i = (sy * img.width + sx) * 4;
+      out.data.set(img.data.subarray(i, i + 4), (y * out.width + x) * 4);
+    }
+  }
   return out;
 }

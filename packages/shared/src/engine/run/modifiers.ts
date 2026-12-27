@@ -73,7 +73,7 @@ export function effectiveSkillStats(
   return {
     damage: s.damage * (1 + mods.might / 100) * (1 + pet) * (1 + (boost?.damagePct ?? 0) / 100),
     cooldown: s.cooldown * (1 - Math.min(MAX_COOLDOWN_REDUCTION, mods.cooldown / 100)),
-    amount,
+    amount: Math.min(amount, skill.maxAmount ?? Infinity),
     area: s.area * (1 + mods.area / 100) * (1 + (boost?.areaPct ?? 0) / 100),
     speed: s.speed,
     duration: s.duration * (1 + mods.duration / 100),

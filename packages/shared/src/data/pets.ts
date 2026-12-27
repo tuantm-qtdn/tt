@@ -22,7 +22,15 @@ export type PetTalent =
   /** Yêu thú cách tu sĩ trong `radius` đi chậm lại [pct]%; boss không bị. */
   | { readonly kind: "slow"; readonly radius: number; readonly pct: ByQuality }
   /** Thêm [growth]% linh khí trong trận và [stones]% linh thạch sau trận. */
-  | { readonly kind: "fortune"; readonly growth: ByQuality; readonly stones: ByQuality };
+  | { readonly kind: "fortune"; readonly growth: ByQuality; readonly stones: ByQuality }
+  /** Cương khí đỡ trọn một đòn, tụ lại sau [everySec] giây. */
+  | { readonly kind: "ward"; readonly everySec: ByQuality }
+  /** Giảm [pct]% hồi chiêu của mọi thần thông. */
+  | { readonly kind: "haste"; readonly pct: ByQuality }
+  /** Cú vồ gây cháy thêm [pct]% sát thương của nó, chia đều trong `sec` giây. */
+  | { readonly kind: "burn"; readonly sec: number; readonly pct: ByQuality }
+  /** Thêm [pct]% sát thương lên tinh anh và boss. */
+  | { readonly kind: "hunter"; readonly pct: ByQuality };
 
 /** Cách kết khế ước khi chưa ấp ra. `egg` là chỉ có từ trứng. */
 export type PetUnlock =
@@ -118,6 +126,50 @@ export const PETS: readonly Pet[] = [
     },
     unlock: { kind: "egg" },
     eggWeight: 5,
+  },
+  {
+    id: "huyen-quy",
+    name: "Huyền Quy",
+    desc: "Rùa đen đuôi rắn, dựng cương khí che cho chủ.",
+    element: "thuy",
+    bite: 0.9,
+    sprite: "pet-huyen-quy",
+    talent: { kind: "ward", everySec: [45, 41, 37, 33, 29, 25, 20] },
+    unlock: { kind: "zoneCleared", zoneId: "huyet-hai" },
+    eggWeight: 20,
+  },
+  {
+    id: "nguyet-tho",
+    name: "Nguyệt Thố",
+    desc: "Thỏ ngọc cung trăng, ở gần thì linh lực lưu chuyển nhanh hơn.",
+    element: "moc",
+    bite: 0.9,
+    sprite: "pet-nguyet-tho",
+    talent: { kind: "haste", pct: [3, 4, 5, 6, 7, 8, 10] },
+    unlock: { kind: "wins", count: 40 },
+    eggWeight: 20,
+  },
+  {
+    id: "hoa-ky-lan",
+    name: "Hỏa Kỳ Lân",
+    desc: "Thụy thú mình lửa, vồ tới đâu lửa bén tới đó.",
+    element: "hoa",
+    bite: 1.2,
+    sprite: "pet-hoa-ky-lan",
+    talent: { kind: "burn", sec: 3, pct: [40, 48, 56, 65, 75, 87, 100] },
+    unlock: { kind: "egg" },
+    eggWeight: 5,
+  },
+  {
+    id: "ty-huu",
+    name: "Tỳ Hưu",
+    desc: "Thú trấn trạch có cánh, càng gặp kẻ mạnh càng hăng.",
+    element: "tho",
+    bite: 1.1,
+    sprite: "pet-ty-huu",
+    talent: { kind: "hunter", pct: [4, 5, 6, 8, 10, 12, 15] },
+    unlock: { kind: "elites", count: 300 },
+    eggWeight: 20,
   },
 ];
 

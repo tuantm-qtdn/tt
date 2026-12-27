@@ -41,6 +41,15 @@ describe("linh sủng trong trận", () => {
     expect(w.pets.monsterSpeed(200, false)).toBe(1);
   });
 
+  it("Hỏa Kỳ Lân vồ trúng thì yêu thú cháy", () => {
+    const w = world([pet("hoa-ky-lan")]);
+    const type = w.monsterTypes[0]!;
+    const i = w.addMonster(type, 20, 0, 1e6);
+    w.pets.update(1 / 60);
+    run(w, 1);
+    expect(w.mburnSec[i]).toBeGreaterThan(0);
+  });
+
   it("cùng seed thì ra cùng kết quả", () => {
     const [a, b] = [world([pet("kim-loi-thu")]), world([pet("kim-loi-thu")])];
     run(a, 20);

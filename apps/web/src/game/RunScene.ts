@@ -123,7 +123,9 @@ const skillFx = (id: string): string[] => {
   if (!s) return [];
   // Chiêu dung hợp có thể ra từ rương bất cứ lúc nào, nên nạp cùng chiêu gốc.
   const fused = GAME_DATA.fusions.filter((f) => f.skill === id).flatMap((f) => skillFx(f.result));
-  return [s.fx, s.body, s.hit, s.cast, markOf(s)].filter((k): k is string => !!k).concat(fused);
+  // Linh thú có dải khung riêng, khỏi nạp hiệu ứng cũ.
+  const fx = s.kind === "summon" ? null : s.fx;
+  return [fx, s.body, s.hit, s.cast, markOf(s)].filter((k): k is string => !!k).concat(fused);
 };
 
 const RIFT_FX = "khe-khong-gian";
@@ -150,10 +152,13 @@ const FOG_DEPTH = 28;
 const LANE_SWORDS = 3;
 const LANE_REACH = 560;
 const FX = new Map(FX_MANIFEST.map((f) => [f.key, f]));
-/** Hình linh thú và đạn vẽ bằng hiệu ứng: thu nhỏ cho vừa tầm yêu thú. */
+/** Hình đạn vẽ bằng hiệu ứng: thu nhỏ cho vừa tầm yêu thú. */
 const BODY_SCALE = 0.7;
 /** Khoảng cách nhìn tối thiểu giữa hai linh sủng, pixel. */
 const PET_GAP = 34;
+/** Vòng linh thú triệu hồi lúc rảnh: bán kính tối thiểu và khoảng cách giữa hai con. */
+const SUMMON_RING = 44;
+const SUMMON_GAP = 30;
 const SLOW_TINT = 0x9fd8ff;
 const BURN_TINT = 0xffb27a;
 const FORTUNE_TINT: Readonly<Record<FortuneKind, number>> = {
@@ -214,9 +219,10 @@ export class RunScene extends Phaser.Scene {
   private shownFortune = false;
   private areaSprites: Phaser.GameObjects.Sprite[] = [];
   private areaSerial = new Uint32Array(AREA_CAPACITY);
-  private summonSprites: Phaser.GameObjects.Image[] = [];
   private petViews: PetView[] = [];
   private summonViews: (PetView | null)[] = [];
+  /** Hình lệch khỏi vị trí trong mô phỏng bao nhiêu, xem syncPets. */
+  private summonOffset: { x: number; y: number }[] = [];
   /** Giây trong trận ở lần vẽ trước: linh sủng đứng hình khi trận dừng, nhanh theo khi tăng tốc. */
   private petClock = 0;
   /** Nhịp tài của từng linh sủng, nhảy lên là vừa dùng. */
@@ -440,11 +446,6 @@ export class RunScene extends Phaser.Scene {
     for (let p = 0; p < PROJECTILE_CAPACITY; p++) {
       this.projSprites.push(this.add.image(0, 0, ATLAS, "proj-orb").setVisible(false).setDepth(15));
       this.projTex.push(null);
-    }
-    for (let k = 0; k < SUMMON_CAPACITY; k++) {
-      this.summonSprites.push(
-        this.add.image(0, 0, ATLAS, "linh-ho").setVisible(false).setDepth(18),
-      );
     }
     this.petClock = w.t;
     this.petViews = w.pets.list.map((p, k) => {
@@ -961,7 +962,7 @@ export class RunScene extends Phaser.Scene {
     if (!playing) this.playDoll(walking ? "walk" : "idle");
   }
 
-  /** Khung đang tới lượt của hình đạn hay linh thú vẽ bằng hiệu ứng; null là dùng hình trong atlas. */
+  /** Khung đang tới lượt của hình đạn vẽ bằng hiệu ứng; null là dùng hình trong atlas. */
   private bodyFrame(key: string | undefined, offset: number): string | null {
     const meta = key ? this.fxInfo.get(key) : undefined;
     if (!meta) return null;
@@ -1448,38 +1449,31 @@ export class RunScene extends Phaser.Scene {
     this.petClock = w.t;
     const at = (i: number) => (i >= 0 && w.malive[i] ? { x: w.mx[i] ?? 0, y: w.my[i] ?? 0 } : null);
 
+    // Lúc rảnh mô phỏng xếp linh thú sát nhau quanh tu sĩ; hình thì giãn đều ra cho khỏi đè lên nhau.
+    const total = ars.sslot.reduce((n, slot) => n + (slot >= 0 ? 1 : 0), 0);
+    const ring = Math.max(SUMMON_RING, (total * SUMMON_GAP) / (Math.PI * 2));
+    let nth = 0;
     for (let k = 0; k < SUMMON_CAPACITY; k++) {
-      const s = this.summonSprites[k];
-      if (!s) continue;
       const slot = ars.sslot[k] ?? -1;
       const skill = slot >= 0 ? ars.slotSkill[slot] : null;
-      const body = skill ? this.bodyFrame(skill.body, k) : null;
       const view = this.summonViews[k];
-      const key = skill && !body ? summonTexture(skill) : null;
+      const key = skill ? summonTexture(skill) : null;
       if (view && view.key !== key) {
         view.destroy();
         this.summonViews[k] = null;
       }
+      if (!skill || !key) continue;
+      const v = (this.summonViews[k] ??= new PetView(this, key, k * 0.37, skillTint(skill), null));
+      if (this.legend.skills.has(skill.id)) v.dye(this.legend.tint);
       const x = ars.sx[k] ?? 0;
       const y = ars.sy[k] ?? 0;
-      if (skill && key) {
-        const v = (this.summonViews[k] ??= new PetView(
-          this,
-          key,
-          k * 0.37,
-          skillTint(skill),
-          null,
-        ));
-        if (this.legend.skills.has(skill.id)) v.dye(this.legend.tint);
-        v.update(dt, { x, y, cd: ars.scd[k] ?? 0, target: at(ars.starget[k] ?? -1) });
-      }
-      s.setVisible(body !== null);
-      if (!body || !skill?.body) continue;
-      if (s.texture.key !== skill.body) this.dressBody(s, skill.body);
-      s.setFrame(body, false, false);
-      // Hiệu ứng quay mặt sang phải.
-      if (Math.abs(x - s.x) > 0.2) s.setFlipX(x < s.x);
-      s.setPosition(x, y);
+      const target = at(ars.starget[k] ?? -1);
+      const angle = (nth++ / total) * Math.PI * 2;
+      const off = (this.summonOffset[k] ??= { x: 0, y: 0 });
+      const ease = Math.min(1, dt * 6);
+      off.x += ((target ? 0 : w.px + Math.cos(angle) * ring - x) - off.x) * ease;
+      off.y += ((target ? 0 : w.py + Math.sin(angle) * ring * 0.8 - y) - off.y) * ease;
+      v.update(dt, { x: x + off.x, y: y + off.y, cd: ars.scd[k] ?? 0, target });
     }
 
     // Hai con cùng đuổi một mục tiêu thì tách hình ra hai bên cho khỏi đè lên nhau.

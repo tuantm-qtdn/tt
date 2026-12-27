@@ -26,6 +26,13 @@ const state = (passives: RunSkillState["passives"]): RunSkillState => ({
 });
 
 describe("runModifiers, effectiveSkillStats", () => {
+  it("Cửu Vĩ Thiên Hồ luôn chỉ một con, dù có Phân Ảnh", () => {
+    const fox = GAME_DATA.activeSkills.find((x) => x.id === "cuu-vi-thien-ho")!;
+    const mods = runModifiers(state([{ id: "phan-anh", level: 8 }]), cat);
+    expect(mods.amount).toBe(3);
+    expect(effectiveSkillStats(fox, 1, mods).amount).toBe(1);
+  });
+
   it("cộng giá trị bị động theo cấp", () => {
     const m = runModifiers(
       state([

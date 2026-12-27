@@ -379,6 +379,24 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/player/head/straw.png
 - dcss/player/legs/pants_black.png
 
+## Dungeon Crawl Stone Soup tiles, đã đổi màu và thêm chi tiết cho game này
+
+Các tác giả của Dungeon Crawl Stone Soup, CC0 1.0
+https://opengameart.org/content/dungeon-crawl-32x32-tiles
+
+- dcss-sua/bach-cot.png
+- dcss-sua/dan-hon.png
+- dcss-sua/dich-thu.png
+- dcss-sua/hoa-buc.png
+- dcss-sua/hoa-ky-lan.png
+- dcss-sua/huyen-quy.png
+- dcss-sua/linh-xa.png
+- dcss-sua/nguyet-tho.png
+- dcss-sua/ta-nhan.png
+- dcss-sua/thiem-thu.png
+- dcss-sua/thuy-mau.png
+- dcss-sua/ty-huu.png
+
 ## Tự vẽ cho game này
 
 Hình gốc của dự án

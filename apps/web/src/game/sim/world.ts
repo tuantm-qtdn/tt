@@ -556,15 +556,20 @@ export class World {
         }
         break;
       case "burn": {
-        const dps = (damage * r.pct) / 100 / r.sec;
-        const now = (this.mburnSec[i] ?? 0) > 0 ? (this.mburn[i] ?? 0) : 0;
-        if (dps < now) break;
-        this.mburn[i] = dps;
-        this.mburnSec[i] = r.sec;
-        this.mburnBy[i] = skill.id;
+        this.burnMonster(i, (damage * r.pct) / 100 / r.sec, r.sec, skill.id);
         break;
       }
     }
+  }
+
+  /** Thiêu đốt `dps` máu mỗi giây trong `sec` giây; đang cháy mạnh hơn thì giữ nguyên. */
+  burnMonster(i: number, dps: number, sec: number, by: string): void {
+    if (!this.malive[i]) return;
+    const now = (this.mburnSec[i] ?? 0) > 0 ? (this.mburn[i] ?? 0) : 0;
+    if (dps < now) return;
+    this.mburn[i] = dps;
+    this.mburnSec[i] = sec;
+    this.mburnBy[i] = by;
   }
 
   /** Làm chậm `pct`% trong `sec` giây; lấy mức chậm nặng nhất đang có. */
@@ -597,15 +602,15 @@ export class World {
     return damage - absorbed;
   }
 
-  /** Linh sủng đánh trúng yêu thú i. */
-  petHit(i: number, petId: string, by: Elemental, coefficient: number): void {
-    this.sideHit(this.rngPet, i, petId, by, coefficient);
+  /** Linh sủng đánh trúng yêu thú i; trả sát thương đã gây. */
+  petHit(i: number, petId: string, by: Elemental, coefficient: number): number {
+    return this.sideHit(this.rngPet, i, petId, by, coefficient);
   }
 
   /** Đòn không phải thần thông của tu sĩ: không hút máu, không kích thiên phú. */
-  sideHit(rng: Rng, i: number, source: string, by: Elemental, coefficient: number): void {
+  sideHit(rng: Rng, i: number, source: string, by: Elemental, coefficient: number): number {
     const m = this.monsterTypes[this.mtype[i] ?? 0];
-    if (!this.malive[i] || !m) return;
+    if (!this.malive[i] || !m) return 0;
     const { damage: raw, crit } = hitDamage(rng, {
       atk: this.baseStats.atk,
       coefficient: coefficient * Math.max(0, 1 + this.mods.might / 100),
@@ -630,6 +635,7 @@ export class World {
       elementMatchup(combatElement(by), combatElement(m)),
     );
     if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
+    return damage;
   }
 
   /** Mở bảng lên cấp nếu còn lượt chưa chọn. Trả true khi bảng đang mở. */
@@ -1033,7 +1039,7 @@ export class World {
     this.invuln = this.data.runRules.player.invulnSec;
     if (this.dao.blocks()) return;
     if (this.ward > 0) {
-      // Cương khí (Linh mạch) đỡ trọn một đòn rồi tụ lại.
+      // Cương khí (Linh mạch, Huyền Quy) đỡ trọn một đòn rồi tụ lại.
       this.ward = 0;
       this.wardTimer = this.baseStats.wardSec;
       this.fx.push(this.fxIndex("divine-shield"), this.px, this.py, 28);

@@ -92,10 +92,11 @@ export const ActiveSkill = z
     aspect: AspectId.optional(),
     /**
      * Khóa trong FX_MANIFEST cho hiệu ứng chính (bảng mục 5.3): chỗ nổ với explosion, arc, lightning;
-     * vùng hoặc hào quang với đòn có duration; thân linh thú với summon; tia trúng với homing.
+     * vùng hoặc hào quang với đòn có duration; tia trúng với homing. Linh
+     * thú triệu hồi vẽ bằng dải khung riêng (pet-anim.ts), không chiếu hiệu ứng này.
      */
     fx: z.string().nullable(),
-    /** Hiệu ứng thay cho hình đạn hoặc hình linh thú. */
+    /** Hiệu ứng thay cho hình đạn. */
     body: z.string().optional(),
     /** Hiệu ứng ở yêu thú trúng đòn; homing không ghi thì dùng `fx`. */
     hit: z.string().optional(),
@@ -105,6 +106,8 @@ export const ActiveSkill = z
     base: SkillStats,
     /** Mức tăng khi lên cấp 2..8, cộng dồn vào base. Thần thông dung hợp không có. */
     upgrades: z.array(SkillStatsDelta),
+    /** Trần số lượng, kể cả khi có bị động hay đột phá thêm vào. */
+    maxAmount: z.number().int().min(1).optional(),
     evolved: z.boolean(),
     /** Thần thông riêng của công pháp công kích: chỉ vào bảng lên cấp khi đã lắp công pháp đó. */
     technique: z.boolean().optional(),

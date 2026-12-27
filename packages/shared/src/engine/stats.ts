@@ -202,13 +202,18 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     if (e?.kind === "buff") add(e.stat, b.value);
   }
 
-  // Linh sủng: chỉ tài vận cộng vào chỉ số, các tài khác chạy trong trận.
+  // Linh sủng: tài vận, cương khí, hồi chiêu và săn boss cộng vào chỉ số, các tài khác chạy trong trận.
   let petStones = 0;
+  let petHunter = 0;
+  const wards = meta.wardSec > 0 ? [meta.wardSec] : [];
   for (const x of input.pets ?? []) {
     const t = PETS.find((d) => d.id === x.id)?.talent;
-    if (t?.kind !== "fortune") continue;
-    add("growth", atQuality(t.growth, x.quality));
-    petStones += atQuality(t.stones, x.quality);
+    if (t?.kind === "fortune") {
+      add("growth", atQuality(t.growth, x.quality));
+      petStones += atQuality(t.stones, x.quality);
+    } else if (t?.kind === "haste") add("cooldown", atQuality(t.pct, x.quality));
+    else if (t?.kind === "hunter") petHunter += atQuality(t.pct, x.quality);
+    else if (t?.kind === "ward") wards.push(atQuality(t.everySec, x.quality));
   }
 
   const mods: Partial<Record<RunStat, number>> = {};
@@ -296,9 +301,10 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     extraBanishes: meta.banishes + dao.banishes,
     extraChoices: meta.choices + dao.choices,
     startPicks: meta.startPicks + dao.startPicks,
-    bossDamage: meta.bossDamage,
+    bossDamage: meta.bossDamage + petHunter,
     healPct: meta.healPct,
-    wardSec: meta.wardSec,
+    // Có cả Linh mạch lẫn linh sủng thì lấy nguồn tụ lại nhanh hơn.
+    wardSec: wards.length > 0 ? Math.min(...wards) : 0,
     stonesPct: meta.stonesPct + dao.stonesPct + petStones,
     insightPct: meta.insightPct,
     extraHerbs: meta.extraHerbs + dao.herbs,

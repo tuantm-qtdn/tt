@@ -51,6 +51,11 @@ const SOURCES: Readonly<Record<string, { name: string; url: string; note: string
     url: "https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0",
     note: "Các tác giả của Dungeon Crawl Stone Soup, CC0 1.0",
   },
+  "dcss-sua": {
+    name: "Dungeon Crawl Stone Soup tiles, đã đổi màu và thêm chi tiết cho game này",
+    url: "https://opengameart.org/content/dungeon-crawl-32x32-tiles",
+    note: "Các tác giả của Dungeon Crawl Stone Soup, CC0 1.0",
+  },
   "tu-ve": {
     name: "Tự vẽ cho game này",
     url: "apps/web/art/tu-ve/",

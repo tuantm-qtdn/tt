@@ -25,6 +25,10 @@ export interface PetPose extends Partial<Readonly<Record<PetPart, number>>> {
   readonly reach?: number;
   /** Uốn lượn: biên độ pixel và pha (vòng). */
   readonly wave?: readonly [amp: number, phase: number];
+  /** Cả con nghiêng quanh tâm; góc dương chúi đầu xuống. */
+  readonly tilt?: number;
+  /** Co giãn ngang, dọc; chân giữ nguyên chỗ. */
+  readonly squash?: readonly [x: number, y: number];
 }
 
 export type PetAction = "idle" | "run" | "windup" | "strike";
@@ -103,6 +107,93 @@ const BEETLE: Style = {
   ],
 };
 
+/** Nhảy cóc: co người lấy đà, duỗi thẳng chân sau giữa không trung. */
+const HOP: Style = {
+  idle: cycle(4, (k) => ({
+    squash: k === 0.25 || k === 0.5 ? [1.04, 0.95] : [1, 1],
+    head: 4 * sin(k),
+  })),
+  run: cycle(6, (k) => {
+    const up = Math.max(0, sin(k));
+    const down = Math.max(0, -sin(k));
+    return {
+      bob: Math.round(-7 * up),
+      tilt: -16 * sin(k + 0.12),
+      squash: [1 + 0.1 * down, 1 - 0.14 * down],
+      f1: 50 * up,
+      h1: -32 * up,
+      head: -6 * up,
+    };
+  }),
+  windup: [{ squash: [1.14, 0.78], push: 2, head: -8 }],
+  strike: [
+    { bob: -5, push: -4, tilt: 8, head: 12, f1: 60, h1: -36, squash: [1.08, 0.96] },
+    { bob: -1, push: -2, tilt: 10, f1: 20, h1: -20 },
+  ],
+};
+
+/** Khối nhầy: không xương, chỉ phồng xẹp rồi đổ ập tới trước. */
+const BLOB: Style = {
+  idle: cycle(4, (k) => ({ squash: [1 + 0.05 * sin(k), 1 - 0.07 * sin(k)] })),
+  run: cycle(6, (k) => ({
+    squash: [1 - 0.14 * sin(k), 1 + 0.18 * sin(k)],
+    bob: Math.round(-4 * Math.max(0, sin(k))),
+    tilt: 6 * sin(k + 0.25),
+  })),
+  windup: [{ squash: [1.24, 0.68], push: 2 }],
+  strike: [
+    { squash: [0.92, 1.24], tilt: 24, push: -5, bob: -2 },
+    { squash: [1.2, 0.78], tilt: 6, push: -4 },
+  ],
+};
+
+/** Lơ lửng: vạt dưới bay phất, cả thân ngả theo hướng lướt rồi lao tới. */
+const drift = (tilt: number, more: PetPose = {}, wave = 1.6): Style => ({
+  idle: cycle(4, (k) => ({ bob: Math.round(1.4 * sin(k)), tilt: 3 * sin(k + 0.2), wave: [1, k] })),
+  run: cycle(6, (k) => ({
+    bob: Math.round(1.5 * sin(k)),
+    tilt: tilt * 0.4 + 3 * sin(k),
+    wave: [wave, k],
+    wing: 14 * sin(k),
+    wing2: -14 * sin(k),
+    tail: 12 * sin(k + 0.25),
+  })),
+  windup: [{ tilt: -tilt * 0.8, push: 3, bob: -1, wave: [1, 0.2], wing: -16, wing2: 16 }],
+  strike: [
+    { tilt, push: -4, bob: 1, wave: [wave, 0.5], wing: 22, wing2: -22, ...more },
+    { tilt: tilt * 0.4, push: -2, wave: [wave, 0.8] },
+  ],
+});
+
+/** Sứa: tán bóp vào thì vọt lên, xòe ra thì chìm xuống. */
+const JELLY: Style = {
+  idle: cycle(4, (k) => ({
+    squash: [1 + 0.06 * sin(k), 1 - 0.06 * sin(k)],
+    bob: Math.round(-sin(k)),
+    wave: [1.2, k],
+  })),
+  run: cycle(6, (k) => ({
+    squash: [1 - 0.12 * sin(k), 1 + 0.12 * sin(k)],
+    bob: Math.round(-2 * sin(k)),
+    tilt: 10,
+    wave: [1.8, k],
+  })),
+  windup: [{ squash: [1.18, 0.8], tilt: -10, push: 2, wave: [1, 0.2] }],
+  strike: [
+    { squash: [0.88, 1.16], tilt: -38, push: -4, wave: [2.4, 0.5] },
+    { squash: [1.04, 0.98], tilt: -16, push: -2, wave: [2, 0.8] },
+  ],
+};
+
+/** Rùa: chân ngắn bước chậm, đuôi rắn ngoe nguẩy và mổ khi đánh. */
+const TURTLE: Style = {
+  ...quad(26, 14),
+  strike: [
+    { bob: -2, push: -4, reach: -3, head: 14, f1: 34, h1: -28, tail: -40 },
+    { bob: 1, push: -2, reach: -1, head: -6, f1: 12, tail: -12 },
+  ],
+};
+
 export type PetKind = "beast" | "bird" | "snake" | "beetle";
 
 interface PetLook {
@@ -118,8 +209,21 @@ export const PET_LOOKS: Readonly<Record<string, PetLook>> = {
   "pet-kim-loi-thu": { kind: "beast", style: quad(42, 16) },
   "pet-thach-giap-trung": { kind: "beetle", style: BEETLE },
   "pet-bach-trach": { kind: "beast", style: quad(30, 0, 20) },
-  "linh-ho": { kind: "beast", style: quad(46, 24) },
-  "cuu-vi-ho": { kind: "beast", style: quad(34, 9) },
+  "pet-huyen-quy": { kind: "beetle", style: TURTLE },
+  "pet-nguyet-tho": { kind: "beast", style: HOP },
+  "pet-hoa-ky-lan": { kind: "beast", style: quad(40, 18) },
+  "pet-ty-huu": { kind: "beast", style: quad(30, 14) },
+  // Linh thú do thần thông gọi ra, khóa theo mã thần thông (summonTexture).
+  "linh-thu-trieu-linh-ho": { kind: "beast", style: quad(46, 24) },
+  "linh-thu-cuu-vi-thien-ho": { kind: "beast", style: quad(34, 9) },
+  "linh-thu-linh-xa": { kind: "snake", style: SNAKE },
+  "linh-thu-bach-cot": { kind: "bird", style: drift(26, { f1: 30 }) },
+  "linh-thu-dich-thu": { kind: "beast", style: BLOB },
+  "linh-thu-thiem-thu": { kind: "beast", style: HOP },
+  "linh-thu-thuy-mau": { kind: "bird", style: JELLY },
+  "linh-thu-hoa-buc": { kind: "bird", style: BIRD },
+  "linh-thu-dan-hon": { kind: "bird", style: drift(38) },
+  "linh-thu-ta-nhan": { kind: "bird", style: drift(20, { squash: [1.12, 1.08] }) },
 };
 
 export const PET_SHEET = "pet-anim";
