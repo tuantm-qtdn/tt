@@ -75,6 +75,7 @@ import { openChest } from "../services/shop.ts";
 import { getJournal } from "../services/journal.ts";
 import {
   autoSnapshot,
+  clearSnapshots,
   createSnapshot,
   exportSave,
   importSave,
@@ -342,6 +343,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
 
       api.get("/snapshots", async () => ok(await listSnapshots(deps.db)));
       api.post("/snapshots", async () => ok(await createSnapshot(deps.db, deps.now())));
+      api.post("/snapshots/clear", async () => ok(await clearSnapshots(deps.db)));
       api.post<{ Params: { id: string } }>("/snapshots/:id/restore", async (req) => {
         const id = z.uuid().safeParse(req.params.id);
         if (!id.success) throw new AppError("NOT_FOUND", 404, "Không có bản sao lưu này");

@@ -176,6 +176,18 @@ export async function createSnapshot(db: Db, now: number): Promise<SnapshotView>
   });
 }
 
+/** POST /snapshots/clear: xóa hết bản sao lưu của người đang gọi, tiến trình hiện tại giữ nguyên. */
+export async function clearSnapshots(db: Db): Promise<{ deleted: number }> {
+  return db.transaction(async (tx) => {
+    const p = await lockPlayer(tx);
+    const rows = await tx
+      .delete(snapshots)
+      .where(eq(snapshots.playerId, p.id))
+      .returning({ id: snapshots.id });
+    return { deleted: rows.length };
+  });
+}
+
 /**
  * Tự sao lưu khi bản gần nhất cũ hơn một ngày. Gọi từ GET /state: khóa dòng người chơi nên
  * hai tab gọi cùng lúc chỉ tạo một bản; lỗi ở đây không làm hỏng /state.
