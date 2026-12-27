@@ -643,7 +643,7 @@ function MacKet() {
       </li>
       <li>
         <B>Muốn chơi lại từ đầu:</B> bấm “Chơi lại từ đầu” ở cuối màn Cài đặt; đổi ý thì khôi phục
-        bản sao lưu ở cùng màn.
+        bản sao lưu ở cùng màn. Không cần các bản cũ nữa thì bấm “Xóa hết save cũ”.
       </li>
     </List>
   );
