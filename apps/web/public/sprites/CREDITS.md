@@ -545,7 +545,6 @@ apps/web/art/tu-ve/
 - tu-ve/cong-phap/xich-quang-quyet.png
 - tu-ve/cong-phap/xuyen-van-quyet.png
 - tu-ve/cong-phap/yen-hoa-quyet.png
-- tu-ve/cuu-vi-ho.png
 - tu-ve/dong-phu/dan-tu.png
 - tu-ve/dong-phu/hoa-phap-tu.png
 - tu-ve/dong-phu/kiem-tu.png
@@ -588,6 +587,16 @@ apps/web/art/tu-ve/
 - tu-ve/icon-nho/stat-spd.png
 - tu-ve/icon-nho/tinh-thiet.png
 - tu-ve/icon-nho/tu-vi.png
+- tu-ve/linh-thu/bach-cot.png
+- tu-ve/linh-thu/cuu-vi-thien-ho.png
+- tu-ve/linh-thu/dan-hon.png
+- tu-ve/linh-thu/dich-thu.png
+- tu-ve/linh-thu/hoa-buc.png
+- tu-ve/linh-thu/linh-xa.png
+- tu-ve/linh-thu/ta-nhan.png
+- tu-ve/linh-thu/thiem-thu.png
+- tu-ve/linh-thu/thuy-mau.png
+- tu-ve/linh-thu/trieu-linh-ho.png
 - tu-ve/logo.png
 - tu-ve/luyen-dan/bang-tam-thao.png
 - tu-ve/luyen-dan/cuong-luc-dan.png

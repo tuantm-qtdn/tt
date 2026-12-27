@@ -282,11 +282,19 @@ for (const t of TRAILS) images.set(`${trailTexture(t.id)}.png`, sized(`vet-chan/
   const looks = Object.entries(PET_LOOKS);
   const sheet = blank(PET_FRAME.w * PET_COLUMNS, PET_FRAME.h * looks.length);
   looks.forEach(([key, look], row) => {
+    if (look.strip) {
+      const strip = load(`tu-ve/linh-thu/${look.strip}.png`);
+      if (strip.width !== sheet.width || strip.height !== PET_FRAME.h)
+        throw new Error(`${key}: cần ${sheet.width}×${PET_FRAME.h}`);
+      over(sheet, strip, 0, row * PET_FRAME.h);
+      return;
+    }
+    const { style } = look;
     const e = sprites.get(key);
     const rig = PET_RIGS[key];
-    if (!e || !rig) throw new Error(`linh sủng ${key}: thiếu hình hoặc chưa chia phần`);
+    if (!e || !rig || !style) throw new Error(`linh sủng ${key}: thiếu hình hoặc chưa chia phần`);
     const img = plain(e);
-    PET_ACTIONS.flatMap((a) => look.style[a]).forEach((pose, i) => {
+    PET_ACTIONS.flatMap((a) => style[a]).forEach((pose, i) => {
       const frame = outline(posePet(img, rig, pose), e.outline ?? "#000000");
       // Viền nới khung mỗi cạnh 1 pixel; cắt lại cho đúng ô.
       const cut = blank(PET_FRAME.w, PET_FRAME.h);

@@ -1,7 +1,8 @@
 /**
- * Động tác của linh sủng và linh thú triệu hồi. Bộ hình chỉ có một khung mỗi con, nên
+ * Động tác của linh sủng và linh thú triệu hồi. Hình linh sủng chỉ có một khung mỗi con, nên
  * `pnpm bake:sprites` cắt hình thành đầu, chân, đuôi, cánh (scripts/pet-rig.ts) rồi xoay từng phần
- * theo các thế dưới đây. Tất cả nằm chung một ảnh, mỗi con một hàng.
+ * theo các thế dưới đây. Linh thú triệu hồi thì vẽ sẵn đủ khung trong art/tu-ve/linh-thu/. Tất cả
+ * nằm chung một ảnh, mỗi con một hàng.
  */
 
 /** Phần cơ thể xoay riêng; con nào không có phần đó thì bỏ qua. */
@@ -107,10 +108,19 @@ export type PetKind = "beast" | "bird" | "snake" | "beetle";
 
 interface PetLook {
   readonly kind: PetKind;
-  readonly style: Style;
+  /** Các thế để xoay hình một khung. */
+  readonly style?: Style;
+  /** Dải khung vẽ sẵn trong art/tu-ve/linh-thu/, xếp theo thứ tự PET_ACTIONS. */
+  readonly strip?: string;
 }
 
-/** Khóa hình trong SPRITES có dải động tác, theo thứ tự hàng trong ảnh. */
+/** Linh thú do thần thông `id` gọi ra; `kind` "bird" là bay lơ lửng. */
+const summon = (id: string, kind: PetKind): readonly [string, PetLook] => [
+  `linh-thu-${id}`,
+  { kind, strip: id },
+];
+
+/** Khóa hình linh sủng trong SPRITES và linh thú triệu hồi có dải động tác, theo thứ tự hàng trong ảnh. */
 export const PET_LOOKS: Readonly<Record<string, PetLook>> = {
   "pet-thanh-linh-ho": { kind: "beast", style: quad(46, 24) },
   "pet-xich-viem-phuong": { kind: "bird", style: BIRD },
@@ -118,8 +128,18 @@ export const PET_LOOKS: Readonly<Record<string, PetLook>> = {
   "pet-kim-loi-thu": { kind: "beast", style: quad(42, 16) },
   "pet-thach-giap-trung": { kind: "beetle", style: BEETLE },
   "pet-bach-trach": { kind: "beast", style: quad(30, 0, 20) },
-  "linh-ho": { kind: "beast", style: quad(46, 24) },
-  "cuu-vi-ho": { kind: "beast", style: quad(34, 9) },
+  ...Object.fromEntries([
+    summon("trieu-linh-ho", "beast"),
+    summon("cuu-vi-thien-ho", "beast"),
+    summon("linh-xa", "snake"),
+    summon("bach-cot", "bird"),
+    summon("dich-thu", "beast"),
+    summon("thiem-thu", "beast"),
+    summon("thuy-mau", "bird"),
+    summon("hoa-buc", "bird"),
+    summon("dan-hon", "bird"),
+    summon("ta-nhan", "bird"),
+  ]),
 };
 
 export const PET_SHEET = "pet-anim";

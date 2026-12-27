@@ -21,17 +21,17 @@ const at = (more: Partial<PetInput> = {}): PetInput => ({
 });
 
 describe("động tác linh sủng", () => {
-  it("mọi linh sủng và linh thú vẽ bằng hình đều có dải khung", () => {
+  it("mọi linh sủng và linh thú triệu hồi đều có dải khung", () => {
     const summons = GAME_DATA.activeSkills.filter((s) => s.kind === "summon").map(summonTexture);
     const need = [...PETS.map((p) => p.sprite), ...summons];
-    expect(need.filter((k) => !PET_LOOKS[k] || !PET_RIGS[k])).toEqual([]);
+    expect(need.filter((k) => !PET_LOOKS[k] || !(PET_LOOKS[k].strip || PET_RIGS[k]))).toEqual([]);
   });
 
   it("số khung khai báo khớp số thế, không trùng ô", () => {
     const seen: number[] = [];
     for (const [key, look] of Object.entries(PET_LOOKS))
       for (const a of PET_ACTIONS) {
-        expect(look.style[a], `${key} ${a}`).toHaveLength(petFrameCount(a));
+        if (look.style) expect(look.style[a], `${key} ${a}`).toHaveLength(petFrameCount(a));
         for (let i = 0; i < petFrameCount(a); i++) seen.push(petFrame(key, a, i));
       }
     expect(seen).toEqual(seen.map((_, i) => i));

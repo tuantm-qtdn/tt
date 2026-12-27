@@ -177,15 +177,6 @@ export const SPRITES: readonly SpriteEntry[] = [
     scale: 3,
   },
 
-  // Linh thú
-  {
-    key: "linh-ho",
-    name: "Linh hồ",
-    layers: [`${MON}/animals/jackal.png`],
-    recolor: { hue: 165, saturation: 0.55, light: 1.5 },
-    outline: "#4fd1a1",
-  },
-
   // Linh sủng mang theo từ ngoài: viền màu hệ để phân biệt với yêu thú.
   {
     key: "pet-thanh-linh-ho",
@@ -233,8 +224,6 @@ export const SPRITES: readonly SpriteEntry[] = [
     layers: ["tu-ve/vat-pham/trung-linh-thu.png"],
     outline: "#4fd1a1",
   },
-
-  { key: "cuu-vi-ho", name: "Cửu Vĩ Hồ", layers: ["tu-ve/cuu-vi-ho.png"] },
 
   // Đạn thần thông
   { key: "proj-sword", name: "Phi kiếm", layers: ["tu-ve/phi-kiem.png"], facing: 0 },

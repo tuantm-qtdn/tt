@@ -37,7 +37,6 @@ const FOX: Rig = {
 
 export const PET_RIGS: Readonly<Record<string, Rig>> = {
   "pet-thanh-linh-ho": FOX,
-  "linh-ho": FOX,
   "pet-xich-viem-phuong": {
     joints: [
       { part: "head", has: box(11, 0, 20, 10), at: [16, 11] },
@@ -75,16 +74,6 @@ export const PET_RIGS: Readonly<Record<string, Rig>> = {
       { part: "f1", has: box(7, 25, 13, 32), at: [10, 24] },
       { part: "h2", has: box(15, 24, 21, 32), at: [20, 23], behind: true },
       { part: "h1", has: box(22, 24, 30, 32), at: [24, 23] },
-    ],
-  },
-  "cuu-vi-ho": {
-    joints: [
-      { part: "f2", has: box(9, 24, 12, 32), at: [11, 23] },
-      { part: "f1", has: box(13, 24, 16, 32), at: [14, 23] },
-      { part: "h2", has: box(18, 24, 21, 32), at: [20, 23] },
-      { part: "h1", has: box(22, 24, 26, 32), at: [24, 23] },
-      { part: "head", has: (x, y) => x <= 9 && y <= 21, at: [10, 17] },
-      { part: "tail", has: (x, y) => y <= 15 || x >= 26, at: [17, 17], behind: true, overlap: 9 },
     ],
   },
 };
