@@ -604,12 +604,12 @@ function CheDo() {
         </li>
       ))}
       <li>
-        <B>Giới và độ khó:</B> phá đảo một giới ở độ khó nào thì mở giới kế ở đúng độ khó đó, và mở
-        độ khó cao hơn một bậc ở giới vừa phá, không cần đủ cảnh giới. Năm bậc là Lịch luyện,{" "}
-        {DIFFICULTIES.map((d) => d.name).join(", ")}. Lên một độ khó khó ngang lên một giới, cấp đồ
-        rơi cũng cao thêm như lên một giới. Bậc càng cao thưởng càng nhiều, nhất là tu vi, đồ rơi
-        càng tốt, và lần đầu phá đảo có thưởng riêng. Muốn lên cảnh giới nhanh thì cày giới cũ ở bậc
-        cao nhất bạn thắng được.
+        <B>Giới và độ khó:</B> phá đảo một giới thì mở giới kế ở Lịch luyện, và mở độ khó cao hơn
+        một bậc ở giới vừa phá, không cần đủ cảnh giới. Độ khó mỗi giới phải leo riêng. Năm bậc là
+        Lịch luyện, {DIFFICULTIES.map((d) => d.name).join(", ")}. Lên một độ khó khó ngang lên một
+        giới, cấp đồ rơi cũng cao thêm như lên một giới. Bậc càng cao thưởng càng nhiều, nhất là tu
+        vi, đồ rơi càng tốt, và lần đầu phá đảo có thưởng riêng. Muốn lên cảnh giới nhanh thì cày
+        giới cũ ở bậc cao nhất bạn thắng được.
       </li>
       <li>
         <B>Bậc trận:</B> số thứ tự của giới, cộng thêm một cho mỗi độ khó trên Lịch luyện. Hai trận

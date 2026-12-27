@@ -221,11 +221,10 @@ export async function startRun(
       const difficulty = difficultyOf(input.mode);
       if (difficulty && !difficultyUnlocked(input.mode, zone.id, progress)) {
         const before = DIFFICULTIES[DIFFICULTIES.indexOf(difficulty) - 1]?.name ?? "Lịch luyện";
-        const prev = zoneBefore(zone.id);
         throw new AppError(
           "MODE_LOCKED",
           403,
-          `${difficulty.name} mở sau khi phá đảo ${before} ở giới này${prev ? ` hoặc ${difficulty.name} ở ${prev.name}` : ""}`,
+          `${difficulty.name} mở sau khi phá đảo ${before} ở giới này`,
         );
       }
     }
