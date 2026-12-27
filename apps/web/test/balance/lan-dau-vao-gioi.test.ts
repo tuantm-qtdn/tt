@@ -1,0 +1,18 @@
+import { ZONE_LADDER } from "@tt/shared";
+import { describe, expect, it } from "vitest";
+import { profileEntering } from "./progression.ts";
+
+/* Tách khỏi vao-gioi-moi.test.ts để vitest chạy các file song song. */
+const LATER = ZONE_LADDER.slice(1);
+
+describe("vừa mở giới mới", () => {
+  // 28 hồ sơ cày từ đầu, mỗi lần nhặt món của bộ lại dò cách mặc: khoảng 86 giây trên CI.
+  it("lần đầu vào thì phần lớn là thua", () => {
+    const wins = LATER.flatMap((z) =>
+      ["kiem-tu", "hoa-phap-tu"].filter(
+        (id) => profileEntering(id, z.id, "a").attempt(z.id, "thuong").result.status === "victory",
+      ),
+    );
+    expect(wins.length).toBeLessThanOrEqual(LATER.length * 2 * 0.45);
+  }, 200_000);
+});

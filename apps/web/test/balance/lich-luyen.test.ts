@@ -40,26 +40,32 @@ describe("không kẹt ở giới đầu tiên sau tân thủ", () => {
 
 describe("lên một độ khó ngang lên một giới", () => {
   // Cùng một người chơi, mạnh dần: đếm số trận thắng ở hai nơi. Đầu, giữa và cuối thang.
-  it.each([2, 6, 11])(
+  // Giới cuối thắng thưa, một hồ sơ hay ra 0 trận chỉ vì xui đồ, nên gộp ba hồ sơ.
+  it.each([
+    [2, ["ngang"]],
+    [6, ["ngang"]],
+    [11, ["ngang", "a", "b"]],
+  ] as const)(
     "giới thứ %i (đếm từ 0) ở Tâm ma ngang giới kế ở Lịch luyện",
-    (at) => {
+    (at, seeds) => {
       const [here, next] = [ZONE_LADDER[at]!.id, ZONE_LADDER[at + 1]!.id];
       let [harder, further, tries] = [0, 0, 0];
-      for (const id of ["kiem-tu", "the-tu"]) {
-        const p = profileEntering(id, here, "ngang");
-        for (let k = 0; k < 8; k++) {
-          p.grind(here);
-          p.grind(here);
-          tries++;
-          if (p.attempt(here, "tam-ma", "thuong", `n${k}`).result.status === "victory") harder++;
-          if (p.attempt(next, "thuong", "thuong", `n${k}`).result.status === "victory") further++;
+      for (const seed of seeds)
+        for (const id of ["kiem-tu", "the-tu"]) {
+          const p = profileEntering(id, here, seed);
+          for (let k = 0; k < 8; k++) {
+            p.grind(here);
+            p.grind(here);
+            tries++;
+            if (p.attempt(here, "tam-ma", "thuong", `n${k}`).result.status === "victory") harder++;
+            if (p.attempt(next, "thuong", "thuong", `n${k}`).result.status === "victory") further++;
+          }
         }
-      }
       expect(harder).toBeGreaterThan(0);
       expect(further).toBeGreaterThan(0);
       expect(Math.abs(harder - further)).toBeLessThanOrEqual(tries * 0.5);
     },
-    // 64 trận bot nối nhau; máy CI chậm mất chừng 2 phút ở giới cuối.
+    // Mỗi hồ sơ 32 trận bot nối nhau; máy CI mất chừng 2 tới 3 phút ở giới giữa và cuối.
     240_000,
   );
 });
