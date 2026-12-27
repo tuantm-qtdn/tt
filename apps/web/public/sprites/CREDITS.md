@@ -379,6 +379,24 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/player/head/straw.png
 - dcss/player/legs/pants_black.png
 
+## Dungeon Crawl Stone Soup tiles, đã đổi màu và thêm chi tiết cho game này
+
+Các tác giả của Dungeon Crawl Stone Soup, CC0 1.0
+https://opengameart.org/content/dungeon-crawl-32x32-tiles
+
+- dcss-sua/bach-cot.png
+- dcss-sua/dan-hon.png
+- dcss-sua/dich-thu.png
+- dcss-sua/hoa-buc.png
+- dcss-sua/hoa-ky-lan.png
+- dcss-sua/huyen-quy.png
+- dcss-sua/linh-xa.png
+- dcss-sua/nguyet-tho.png
+- dcss-sua/ta-nhan.png
+- dcss-sua/thiem-thu.png
+- dcss-sua/thuy-mau.png
+- dcss-sua/ty-huu.png
+
 ## Tự vẽ cho game này
 
 Hình gốc của dự án
@@ -545,6 +563,7 @@ apps/web/art/tu-ve/
 - tu-ve/cong-phap/xich-quang-quyet.png
 - tu-ve/cong-phap/xuyen-van-quyet.png
 - tu-ve/cong-phap/yen-hoa-quyet.png
+- tu-ve/cuu-vi-ho.png
 - tu-ve/dong-phu/dan-tu.png
 - tu-ve/dong-phu/hoa-phap-tu.png
 - tu-ve/dong-phu/kiem-tu.png
@@ -587,16 +606,6 @@ apps/web/art/tu-ve/
 - tu-ve/icon-nho/stat-spd.png
 - tu-ve/icon-nho/tinh-thiet.png
 - tu-ve/icon-nho/tu-vi.png
-- tu-ve/linh-thu/bach-cot.png
-- tu-ve/linh-thu/cuu-vi-thien-ho.png
-- tu-ve/linh-thu/dan-hon.png
-- tu-ve/linh-thu/dich-thu.png
-- tu-ve/linh-thu/hoa-buc.png
-- tu-ve/linh-thu/linh-xa.png
-- tu-ve/linh-thu/ta-nhan.png
-- tu-ve/linh-thu/thiem-thu.png
-- tu-ve/linh-thu/thuy-mau.png
-- tu-ve/linh-thu/trieu-linh-ho.png
 - tu-ve/logo.png
 - tu-ve/luyen-dan/bang-tam-thao.png
 - tu-ve/luyen-dan/cuong-luc-dan.png

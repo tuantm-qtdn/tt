@@ -51,6 +51,11 @@ const SOURCES: Readonly<Record<string, { name: string; url: string; note: string
     url: "https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0",
     note: "Các tác giả của Dungeon Crawl Stone Soup, CC0 1.0",
   },
+  "dcss-sua": {
+    name: "Dungeon Crawl Stone Soup tiles, đã đổi màu và thêm chi tiết cho game này",
+    url: "https://opengameart.org/content/dungeon-crawl-32x32-tiles",
+    note: "Các tác giả của Dungeon Crawl Stone Soup, CC0 1.0",
+  },
   "tu-ve": {
     name: "Tự vẽ cho game này",
     url: "apps/web/art/tu-ve/",
@@ -282,19 +287,11 @@ for (const t of TRAILS) images.set(`${trailTexture(t.id)}.png`, sized(`vet-chan/
   const looks = Object.entries(PET_LOOKS);
   const sheet = blank(PET_FRAME.w * PET_COLUMNS, PET_FRAME.h * looks.length);
   looks.forEach(([key, look], row) => {
-    if (look.strip) {
-      const strip = load(`tu-ve/linh-thu/${look.strip}.png`);
-      if (strip.width !== sheet.width || strip.height !== PET_FRAME.h)
-        throw new Error(`${key}: cần ${sheet.width}×${PET_FRAME.h}`);
-      over(sheet, strip, 0, row * PET_FRAME.h);
-      return;
-    }
-    const { style } = look;
     const e = sprites.get(key);
     const rig = PET_RIGS[key];
-    if (!e || !rig || !style) throw new Error(`linh sủng ${key}: thiếu hình hoặc chưa chia phần`);
+    if (!e || !rig) throw new Error(`linh sủng ${key}: thiếu hình hoặc chưa chia phần`);
     const img = plain(e);
-    PET_ACTIONS.flatMap((a) => style[a]).forEach((pose, i) => {
+    PET_ACTIONS.flatMap((a) => look.style[a]).forEach((pose, i) => {
       const frame = outline(posePet(img, rig, pose), e.outline ?? "#000000");
       // Viền nới khung mỗi cạnh 1 pixel; cắt lại cho đúng ô.
       const cut = blank(PET_FRAME.w, PET_FRAME.h);

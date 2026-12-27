@@ -177,6 +177,63 @@ export const SPRITES: readonly SpriteEntry[] = [
     scale: 3,
   },
 
+  // Linh thú
+  {
+    key: "linh-thu-trieu-linh-ho",
+    name: "Linh hồ",
+    layers: [`${MON}/animals/jackal.png`],
+    recolor: { hue: 165, saturation: 0.55, light: 1.5 },
+    outline: "#4fd1a1",
+  },
+  {
+    key: "linh-thu-linh-xa",
+    name: "Linh Xà",
+    layers: ["dcss-sua/linh-xa.png"],
+    outline: "#8fe04a",
+  },
+  {
+    key: "linh-thu-bach-cot",
+    name: "Bạch Cốt Linh",
+    layers: ["dcss-sua/bach-cot.png"],
+    outline: "#b060ff",
+  },
+  {
+    key: "linh-thu-dich-thu",
+    name: "Lục Dịch Thú",
+    layers: ["dcss-sua/dich-thu.png"],
+    outline: "#4fe07a",
+  },
+  {
+    key: "linh-thu-thiem-thu",
+    name: "Bích Thiềm",
+    layers: ["dcss-sua/thiem-thu.png"],
+    outline: "#4fd1a1",
+  },
+  {
+    key: "linh-thu-thuy-mau",
+    name: "Huyễn Thủy Mẫu",
+    layers: ["dcss-sua/thuy-mau.png"],
+    outline: "#6cc4ff",
+  },
+  {
+    key: "linh-thu-hoa-buc",
+    name: "Hỏa Bức",
+    layers: ["dcss-sua/hoa-buc.png"],
+    outline: "#ff8a30",
+  },
+  {
+    key: "linh-thu-dan-hon",
+    name: "Quỷ sai dẫn hồn",
+    layers: ["dcss-sua/dan-hon.png"],
+    outline: "#3f7f9c",
+  },
+  {
+    key: "linh-thu-ta-nhan",
+    name: "Tà Nhãn",
+    layers: ["dcss-sua/ta-nhan.png"],
+    outline: "#ff70e0",
+  },
+
   // Linh sủng mang theo từ ngoài: viền màu hệ để phân biệt với yêu thú.
   {
     key: "pet-thanh-linh-ho",
@@ -219,10 +276,40 @@ export const SPRITES: readonly SpriteEntry[] = [
     outline: "#ffffff",
   },
   {
+    key: "pet-huyen-quy",
+    name: "Huyền Quy",
+    layers: ["dcss-sua/huyen-quy.png"],
+    outline: "#4fb8c8",
+  },
+  {
+    key: "pet-nguyet-tho",
+    name: "Nguyệt Thố",
+    layers: ["dcss-sua/nguyet-tho.png"],
+    outline: "#a8c8ff",
+  },
+  {
+    key: "pet-hoa-ky-lan",
+    name: "Hỏa Kỳ Lân",
+    layers: ["dcss-sua/hoa-ky-lan.png"],
+    outline: "#c8501c",
+  },
+  {
+    key: "pet-ty-huu",
+    name: "Tỳ Hưu",
+    layers: ["dcss-sua/ty-huu.png"],
+    outline: "#a87a28",
+  },
+  {
     key: "trung-linh-thu",
     name: "Trứng linh thú",
     layers: ["tu-ve/vat-pham/trung-linh-thu.png"],
     outline: "#4fd1a1",
+  },
+
+  {
+    key: "linh-thu-cuu-vi-thien-ho",
+    name: "Cửu Vĩ Hồ",
+    layers: ["tu-ve/cuu-vi-ho.png"],
   },
 
   // Đạn thần thông

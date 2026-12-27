@@ -90,6 +90,16 @@ describe("linh sủng", () => {
     ]);
   });
 
+  it("Huyền Quy, Nguyệt Thố, Tỳ Hưu cộng vào chỉ số", () => {
+    const of = (id: string, quality: "pham" | "than") =>
+      computeStats({ realmLevel: 0, buffs: [], pets: [{ id, quality, level: 1 }] }, GAME_DATA);
+    expect(of("huyen-quy", "pham").wardSec).toBe(45);
+    expect(of("huyen-quy", "than").wardSec).toBe(20);
+    expect(of("nguyet-tho", "than").mods.cooldown).toBe(10);
+    expect(of("ty-huu", "pham").bossDamage).toBe(4);
+    expect(of("thanh-linh-ho", "than").wardSec).toBe(0);
+  });
+
   it("Bạch Trạch cộng linh khí và linh thạch", () => {
     const s = computeStats(
       { realmLevel: 0, buffs: [], pets: [{ id: "bach-trach", quality: "pham", level: 1 }] },

@@ -129,7 +129,7 @@ export function LinhSungPage() {
         ) : null}
       </section>
 
-      <div role="group" aria-label="Chọn linh sủng" className="grid shrink-0 grid-cols-6 gap-1.5">
+      <div role="group" aria-label="Chọn linh sủng" className="grid shrink-0 grid-cols-5 gap-1.5">
         {PETS.map((p) => {
           const own = player.pets.find((x) => x.id === p.id);
           return (
