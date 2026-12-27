@@ -78,6 +78,8 @@ export const SkillRider = z.discriminatedUnion("kind", [
   }),
   /** Cháy hoặc trúng độc: thêm pct % sát thương của đòn, trải đều trong sec giây. */
   z.object({ kind: z.literal("burn"), pct: z.number().positive(), sec: z.number().positive() }),
+  /** Hồi máu bằng pct % sát thương của đòn, có mức trần mỗi giây (World). */
+  z.object({ kind: z.literal("leech"), pct: z.number().positive() }),
 ]);
 export type SkillRider = z.infer<typeof SkillRider>;
 

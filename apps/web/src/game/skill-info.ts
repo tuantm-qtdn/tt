@@ -153,6 +153,8 @@ export function riderText(skill: ActiveSkill): string | null {
       return `${pct(r.chance)} làm choáng ${sec(r.sec)}`;
     case "burn":
       return `Gây thêm ${pct(r.pct)} sát thương trong ${sec(r.sec)}`;
+    case "leech":
+      return `Hồi máu bằng ${pct(r.pct)} sát thương`;
   }
 }
 

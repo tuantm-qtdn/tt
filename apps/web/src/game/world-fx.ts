@@ -35,11 +35,12 @@ const SKILL_MARK: Readonly<Record<string, string>> = {
   "hap-nguyen": "charmed",
   "ta-nhan": "charmed",
   "thuy-van": "slowed",
+  "nhuoc-thuy-than-tien": "slowed",
 };
 
 /** Dấu hiện trên yêu thú dính hiệu ứng kèm của chiêu; null là chiêu không kèm gì. */
 export function markOf(skill: Pick<ActiveSkill, "id" | "element" | "rider">): string | null {
-  if (!skill.rider) return null;
+  if (!skill.rider || skill.rider.kind === "leech") return null;
   const own = SKILL_MARK[skill.id];
   if (own) return own;
   const by = { slow: SLOW_MARK, stun: STUN_MARK, burn: BURN_MARK }[skill.rider.kind];

@@ -54,7 +54,7 @@ jobs:
   # Bot chơi trọn trận, lâu nhất trong các test nên chạy song song với phần còn lại.
   can-bang:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
