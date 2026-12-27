@@ -79,7 +79,7 @@ export function rulesText(r: ModeRules): string[] {
   if (r.lootLuck > 0) out.push(`Cơ duyên khi rơi đồ +${r.lootLuck}`);
   const min = QUALITIES.find((q) => q.id === r.minQuality);
   if (min && min.tier > 1) out.push(`Trang bị rơi từ ${min.name} trở lên`);
-  if (r.itemLevelBonus > 0) out.push(`Đồ rơi cao hơn ${r.itemLevelBonus} cấp`);
+  if (r.itemLevelBonus > 0) out.push(`Cấp đồ rơi tối đa +${r.itemLevelBonus}`);
   return out;
 }
 

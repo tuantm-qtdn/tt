@@ -19,6 +19,7 @@ import {
   ENHANCE_MAIN_PER_LEVEL,
   ENHANCE_SAFE_BELOW,
   DIFFICULTIES,
+  dropLevelRange,
   GAME_DATA,
   PET_RULES,
   PETS,
@@ -330,6 +331,11 @@ function CanhGioi() {
   );
 }
 
+const dropLevels = (rank: number) => {
+  const { min, max } = dropLevelRange(rank);
+  return `${min}-${max}`;
+};
+
 function TrangBi() {
   return (
     <>
@@ -337,7 +343,13 @@ function TrangBi() {
         Đồ rơi từ tinh anh, boss và rương, chết vẫn giữ. Mỗi tu sĩ mặc riêng 10 ô. Mỗi giới rơi một
         danh sách món cố định, hạ boss chắc chắn được một món của bộ. Từ Tuyệt địa không còn rơi
         Phàm phẩm, ở Hỗn Độn rơi từ Huyền phẩm trở lên. Độ khó và Cơ duyên càng cao thì càng dễ ra
-        phẩm tốt; giới và độ khó càng cao thì chỉ số càng lớn.
+        phẩm tốt.
+      </P>
+      <P>
+        Cấp đồ rơi ngẫu nhiên trong một khoảng, cấp càng cao chỉ số càng lớn. Giới đầu ở Lịch luyện
+        rơi cấp {dropLevels(1)}. Mỗi giới hoặc độ khó cao hơn thì cấp tối đa thêm{" "}
+        {RUN_REWARDS.gear.itemLevelPerTier}: {dropLevels(2)}, {dropLevels(3)}, {dropLevels(4)}, cứ
+        thế lên.
       </P>
       <P>
         Phẩm từ thấp tới cao:{" "}
@@ -594,10 +606,10 @@ function CheDo() {
       <li>
         <B>Giới và độ khó:</B> phá đảo một giới ở độ khó nào thì mở giới kế ở đúng độ khó đó, và mở
         độ khó cao hơn một bậc ở giới vừa phá, không cần đủ cảnh giới. Năm bậc là Lịch luyện,{" "}
-        {DIFFICULTIES.map((d) => d.name).join(", ")}. Lên một độ khó khó ngang lên một giới, đồ rơi
-        cũng cao thêm chừng ấy cấp. Bậc càng cao thưởng càng nhiều, nhất là tu vi, đồ rơi càng tốt,
-        và lần đầu phá đảo có thưởng riêng. Muốn lên cảnh giới nhanh thì cày giới cũ ở bậc cao nhất
-        bạn thắng được.
+        {DIFFICULTIES.map((d) => d.name).join(", ")}. Lên một độ khó khó ngang lên một giới, cấp đồ
+        rơi cũng cao thêm như lên một giới. Bậc càng cao thưởng càng nhiều, nhất là tu vi, đồ rơi
+        càng tốt, và lần đầu phá đảo có thưởng riêng. Muốn lên cảnh giới nhanh thì cày giới cũ ở bậc
+        cao nhất bạn thắng được.
       </li>
       <li>
         <B>Bậc trận:</B> số thứ tự của giới, cộng thêm một cho mỗi độ khó trên Lịch luyện. Hai trận

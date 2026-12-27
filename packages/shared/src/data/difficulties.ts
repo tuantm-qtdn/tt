@@ -17,7 +17,7 @@ export interface Difficulty {
 /**
  * Bốn bậc độ khó xếp từ dễ tới khó. Tâm ma có từ trước nên giữ mã cũ: hồ sơ đã phá đảo Tâm ma thì
  * mở luôn bậc kế. Máu và sát thương theo thang chung ở ladder.ts.
- * Giới quyết định rơi món gì, độ khó quyết định phẩm (lootLuck, minQuality) và nâng cấp đồ: đồ mỗi bậc cao thêm đúng một giới, để giới cuối ở độ khó cao vẫn còn đồ mạnh hơn mà lên tiếp.
+ * Giới quyết định rơi món gì, độ khó quyết định phẩm (lootLuck, minQuality) và nâng cấp đồ: khoảng cấp mỗi bậc cao thêm đúng một giới, để giới cuối ở độ khó cao vẫn còn đồ mạnh hơn mà lên tiếp.
  * Tu vi nhân nhiều hơn các thưởng khác để cày giới cũ bằng độ khó cao lợi hơn đánh lại Lịch luyện.
  */
 export const DIFFICULTIES: readonly Difficulty[] = [
