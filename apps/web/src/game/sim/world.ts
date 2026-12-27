@@ -76,6 +76,8 @@ const SCRATCH = 64;
 const TAU = Math.PI * 2;
 /** Hút máu hồi tối đa phần này của sinh lực mỗi giây. */
 const LIFESTEAL_PER_SEC = 0.05;
+/** Riêng thần thông hút máu chỉ được dùng ngần này trong mức trần trên. */
+const LEECH_PER_SEC = 0.02;
 
 /** Trạng thái một viên linh khí. */
 const Gem = { Free: 0, Idle: 1, Flying: 2 } as const;
@@ -255,6 +257,7 @@ export class World {
   private readonly lifesteal: number;
   /** Phần hút máu còn được hồi; đầy lại theo thời gian nên hút máu không thành bất tử. */
   private stealLeft = 0;
+  private leechLeft = 0;
   /** Cương khí hộ thể: 1 là đang có, 0 là đang tụ lại trong wardTimer giây. */
   ward = 0;
   private wardTimer = 0;
@@ -507,11 +510,7 @@ export class World {
     const crit = hit.crit;
     const damage = this.throughShield(i, hit.damage);
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
-    if (this.lifesteal > 0) {
-      const heal = Math.min(this.stealLeft, (damage * this.lifesteal) / 100);
-      this.stealLeft -= heal;
-      this.hp = Math.min(this.maxHp, this.hp + heal);
-    }
+    if (this.lifesteal > 0) this.steal((damage * this.lifesteal) / 100);
     if (this.stun && m.tier !== "boss" && this.rngCombat.chance(this.stun.chance))
       this.mstun[i] = this.stun.sec;
     this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
@@ -539,7 +538,15 @@ export class World {
     if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
   }
 
-  /** Hiệu ứng kèm của đòn: chậm, choáng, cháy. Đòn sau làm mới, không cộng dồn. */
+  /** Hút máu, mọi nguồn chung một mức trần mỗi giây. Trả phần trần đã dùng. */
+  private steal(amount: number): number {
+    const heal = Math.min(this.stealLeft, amount);
+    this.stealLeft -= heal;
+    this.hp = Math.min(this.maxHp, this.hp + heal);
+    return heal;
+  }
+
+  /** Hiệu ứng kèm của đòn: chậm, choáng, cháy, hút máu. Đòn sau làm mới, không cộng dồn. */
   private ride(i: number, skill: ActiveSkill, damage: number, boss: boolean): void {
     const r = skill.rider;
     if (!r) return;
@@ -559,6 +566,9 @@ export class World {
         this.burnMonster(i, (damage * r.pct) / 100 / r.sec, r.sec, skill.id);
         break;
       }
+      case "leech":
+        this.leechLeft -= this.steal(Math.min(this.leechLeft, (damage * r.pct) / 100));
+        break;
     }
   }
 
@@ -800,6 +810,8 @@ export class World {
     if (regen > 0) this.hp = Math.min(this.maxHp, this.hp + regen * dt);
     const stealCap = this.maxHp * LIFESTEAL_PER_SEC;
     this.stealLeft = Math.min(stealCap, this.stealLeft + stealCap * dt);
+    const leechCap = this.maxHp * LEECH_PER_SEC;
+    this.leechLeft = Math.min(leechCap, this.leechLeft + leechCap * dt);
     if (this.wardTimer > 0) {
       this.wardTimer -= dt;
       if (this.wardTimer <= 0) this.ward = 1;

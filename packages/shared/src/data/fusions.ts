@@ -13,4 +13,10 @@ export const FUSIONS: readonly Fusion[] = [
   { id: "ba-the", skill: "ba-the-quyen", passive: "kim-than", result: "ban-co-ba-the" },
   { id: "thien-ho", skill: "trieu-linh-ho", passive: "phan-anh", result: "cuu-vi-thien-ho" },
   { id: "doc-vuc", skill: "doc-dan", passive: "tri-cuu", result: "van-doc-vuc" },
+  { id: "van-phu", skill: "bao-pha-phu", passive: "co-duyen", result: "van-phu-oanh-thien" },
+  { id: "thon-linh", skill: "khon-sat-tran", passive: "tu-linh", result: "thon-linh-dai-tran" },
+  { id: "van-phat", skill: "kim-cang-trao", passive: "linh-hai", result: "van-phat-kim-quang" },
+  { id: "thi-huyet", skill: "huyet-anh-trao", passive: "truong-sinh", result: "thi-huyet-ma-trao" },
+  { id: "nhuoc-thuy", skill: "thuy-tien", passive: "than-hanh", result: "nhuoc-thuy-than-tien" },
+  { id: "bo-de", skill: "lac-diep", passive: "ngo-tinh", result: "van-diep-bo-de" },
 ];

@@ -240,6 +240,28 @@ describe("thần thông trong trận", () => {
     expect(w.arsenal.slotSkill[0]?.id).toBe("van-kiem-quy-tong");
   });
 
+  it("Thị Huyết Ma Trảo hồi máu khi đánh trúng nhưng không quá 2% sinh lực mỗi giây", () => {
+    const w = new World(START);
+    const boss = w.monsterTypes.find((m) => m.tier === "boss")!;
+    w.skills = { ...w.skills, actives: [{ id: "thi-huyet-ma-trao", level: 1 }], passives: [] };
+    w.refreshStats();
+    const i = w.addMonster(boss, 60, 0, 1e9);
+    w.hp = w.maxHp * 0.2;
+    let healed = 0;
+    for (let s = 0; s < 60 * 10; s++) {
+      w.killWithin(Infinity, true);
+      w.mx[i] = w.px + 60;
+      w.my[i] = w.py;
+      w.invuln = 1;
+      const before = w.hp;
+      for (let k = 0; k < 5; k++) w.hitMonster(i, 0, 0);
+      w.step(DT, 0, 0);
+      healed += w.hp - before;
+    }
+    expect(healed).toBeGreaterThan(0);
+    expect(healed).toBeLessThanOrEqual(w.maxHp * 0.02 * 11);
+  });
+
   it("cùng seed và cùng lựa chọn thì trận có thần thông vẫn lặp lại y hệt", () => {
     const run = () => {
       const w = new World(START);

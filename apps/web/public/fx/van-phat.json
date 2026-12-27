@@ -1,0 +1,304 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 94,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 188,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 282,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 88,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 94,
+    "y": 88,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 188,
+    "y": 88,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 282,
+    "y": 88,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 176,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 94,
+    "y": 176,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 188,
+    "y": 176,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 282,
+    "y": 176,
+    "w": 94,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 94,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 94,
+    "h": 88
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "van-phat.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 376,
+   "h": 264
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "van-phat",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "holy/sunburst",
+   "name": "Sunburst",
+   "fps": 12,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    94,
+    88
+   ],
+   "pivot": [
+    51,
+    44
+   ],
+   "columns": 4,
+   "reach": 51
+  }
+ }
+}

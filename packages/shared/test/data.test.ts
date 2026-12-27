@@ -19,8 +19,13 @@ describe("dữ liệu trận", () => {
       expect(p.values).toHaveLength(GAME_DATA.runRules.maxSkillLevel);
   });
 
-  it("có 6 công thức dung hợp", () => {
-    expect(GAME_DATA.fusions).toHaveLength(6);
+  it("mỗi thần thông thường và mỗi bị động có đúng một công thức dung hợp", () => {
+    const basic = GAME_DATA.activeSkills.filter((s) => !s.evolved && !s.technique);
+    const ids = (list: readonly { id: string }[]) => list.map((x) => x.id).sort();
+    expect(GAME_DATA.fusions.map((f) => f.skill).sort()).toEqual(ids(basic));
+    expect(GAME_DATA.fusions.map((f) => f.passive).sort()).toEqual(ids(GAME_DATA.passiveSkills));
+    const evolved = GAME_DATA.activeSkills.filter((s) => s.evolved);
+    expect(GAME_DATA.fusions.map((f) => f.result).sort()).toEqual(ids(evolved));
   });
 
   it("có giới Thanh Vân Sơn 15 phút và tu sĩ Kiếm tu dùng Ngự Kiếm Thuật", () => {
