@@ -54,6 +54,7 @@ export function chestOdds(chest: Chest, zone: Zone): { quality: QualityId; chanc
   );
 }
 
+/** Rương luôn ra đồ ở cấp cao nhất mà Lịch luyện của giới đó rơi được. */
 export const chestItemLevel = (zone: Zone): number => zone.tier * RUN_REWARDS.gear.itemLevelPerTier;
 
 /** Thảo dược có trong rương. Loại chỉ boss và tinh anh rơi (`source`) thì phải đi map mới có. */

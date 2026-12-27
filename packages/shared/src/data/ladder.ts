@@ -3,8 +3,11 @@
  * độ khó X+1 ngang ngửa giới B kế tiếp ở độ khó X. Thêm giới mới chỉ cần thêm một cấp giới.
  */
 export const LADDER = {
-  /** Chỉ số giới đầu so với khuôn vai trò yêu thú. */
-  start: 1.5,
+  /**
+   * Chỉ số giới đầu so với khuôn vai trò yêu thú. Cấp đồ rơi ngẫu nhiên (dropLevelRange) làm người chơi
+   * yếu hơn chừng 0,7 lần so với luôn rơi cấp cao nhất, mức này đã tính bù phần đó.
+   */
+  start: 1.1,
   /** Lên một giới: nhân máu, nhân sát thương. */
   zoneHp: 2.9,
   zoneDamage: 2.1,

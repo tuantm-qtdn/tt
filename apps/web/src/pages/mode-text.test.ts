@@ -13,7 +13,7 @@ describe("mô tả chế độ", () => {
       "Thưởng ×1,5",
       "Tu vi ×1,6",
       "Cơ duyên khi rơi đồ +12",
-      "Đồ rơi cao hơn 5 cấp",
+      "Cấp đồ rơi tối đa +5",
     ]);
     expect(rulesText(modeRules("hon-don"))).toEqual(
       expect.arrayContaining(["Mỗi đợt thêm 2 tinh anh", "Boss ra đòn nhanh hơn 43%"]),

@@ -7,6 +7,7 @@ import {
   Rng,
   type RunResult,
   computeRunRewards,
+  difficultyOf,
   RUN_REWARDS,
   generateItem,
   qualityWeights,
@@ -103,7 +104,34 @@ describe("đồ trong phần thưởng trận", () => {
     const r = computeRunRewards(Rng.fromSeed("drop"), base, ctx);
     expect(r.items.length).toBeGreaterThanOrEqual(2);
     expect(r.items.length).toBeLessThanOrEqual(11);
-    for (const it of r.items) expect(it.itemLevel).toBe(5);
+  });
+
+  it("cấp đồ rơi ngẫu nhiên trong 10 cấp, mỗi giới hoặc độ khó dịch lên 5", () => {
+    const zone = (tier: number) => GAME_DATA.zones.find((z) => z.tier === tier)!;
+    const bonus = (mode: string) => difficultyOf(mode)?.rules.itemLevelBonus ?? 0;
+    for (const [tier, mode, min, max] of [
+      [1, "thuong", 1, 5],
+      [2, "thuong", 1, 10],
+      [1, "tam-ma", 1, 10],
+      [3, "thuong", 6, 15],
+      [1, "tuyet-dia", 6, 15],
+      [4, "thuong", 11, 20],
+      [18, "hon-don", 101, 110],
+    ] as const) {
+      const seen = new Set<number>();
+      for (let i = 0; i < 100; i++)
+        for (const it of computeRunRewards(Rng.fromSeed(`cap-${i}`), base, {
+          ...ctx,
+          zone: zone(tier),
+          itemLevelBonus: bonus(mode),
+        }).items)
+          seen.add(it.itemLevel);
+      const all = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+      expect(
+        [...seen].sort((a, b) => a - b),
+        `${tier} ${mode}`,
+      ).toEqual(all);
+    }
   });
 
   it("hạ boss chắc chắn được một món của bộ thuộc giới đó", () => {
