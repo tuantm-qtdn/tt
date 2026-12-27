@@ -14,6 +14,7 @@ import {
   rollQuality,
 } from "./itemgen.ts";
 import type { Rng } from "./rng.ts";
+import { dropLevelRange } from "./run/rewards.ts";
 import { pickTechnique, scrollQuality, techniquesIn } from "./technique-drops.ts";
 import { scrollCode } from "./techniques.ts";
 
@@ -53,9 +54,6 @@ export function chestOdds(chest: Chest, zone: Zone): { quality: QualityId; chanc
     (o) => o.chance > 0,
   );
 }
-
-/** Rương luôn ra đồ ở cấp cao nhất mà Lịch luyện của giới đó rơi được. */
-export const chestItemLevel = (zone: Zone): number => zone.tier * RUN_REWARDS.gear.itemLevelPerTier;
 
 /** Thảo dược có trong rương. Loại chỉ boss và tinh anh rơi (`source`) thì phải đi map mới có. */
 export const chestHerbs = (zone: Zone) =>
@@ -116,11 +114,15 @@ export function openChests(rng: Rng, chest: Chest, zone: Zone, times: number): C
   const items: GeneratedItem[] = [];
   const stacks = new Map<string, { code: string; quality: QualityId; qty: number }>();
   const herbs = chestHerbs(zone);
+  // Cấp trang bị ngẫu nhiên như đồ rơi ở Lịch luyện của giới này.
+  const levels = dropLevelRange(zone.tier);
+  const levelRng = rng.fork("cap-do");
   for (let i = 0; i < chest.rolls * times; i++) {
     const rolled = rollQuality(rng, 0, qualityTier(chest, zone));
     const quality = chestQuality(chest, zone, rolled);
     if (chest.id === "trang-bi") {
-      items.push(rollDrop(rng, { quality, itemLevel: chestItemLevel(zone), zoneId: zone.id }));
+      const itemLevel = levelRng.int(levels.min, levels.max);
+      items.push(rollDrop(rng, { quality, itemLevel, zoneId: zone.id }));
       continue;
     }
     const code =

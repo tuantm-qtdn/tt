@@ -82,6 +82,19 @@ describe("rương Bảo Các", () => {
       }
   });
 
+  it("rương trang bị ra cấp ngẫu nhiên như đồ rơi ở Lịch luyện của giới đó", () => {
+    for (const [tier, min, max] of [
+      [1, 1, 5],
+      [2, 1, 10],
+      [3, 6, 15],
+    ] as const) {
+      const zone = zones.find((z) => z.tier === tier) as Zone;
+      const { items } = openChests(Rng.fromSeed(`cap-${tier}`), chest("trang-bi"), zone, 500);
+      const seen = [...new Set(items.map((i) => i.itemLevel))].sort((a, b) => a - b);
+      expect(seen).toEqual(Array.from({ length: max - min + 1 }, (_, i) => min + i));
+    }
+  });
+
   it("tỉ lệ nở từng linh thú khớp lúc ấp trứng", () => {
     const n = 20000;
     const rng = Rng.fromSeed("trung");
