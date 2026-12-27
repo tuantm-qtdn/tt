@@ -23,10 +23,13 @@ export const RUN_REWARDS = {
   /** Ngộ đạo điểm theo phút sống. */
   insight: { perMinute: 0.2 },
   /**
-   * Trang bị rơi từ tinh anh, boss, rương (mục 1.8); chết vẫn giữ. Cấp đồ = cấp giới × itemLevelPerTier.
+   * Trang bị rơi từ tinh anh, boss, rương (mục 1.8); chết vẫn giữ. Cấp đồ rơi
+   * cao nhất = cấp giới × itemLevelPerTier, cộng itemLevelBonus của độ khó; mỗi món rút ngẫu nhiên
+   * trong itemLevelSpread cấp tính từ mức đó trở xuống (dropLevelRange).
    */
   gear: {
     itemLevelPerTier: 5,
+    itemLevelSpread: 10,
     eliteChance: 0.5,
     chestChance: 0.5,
     bossDrops: 2,

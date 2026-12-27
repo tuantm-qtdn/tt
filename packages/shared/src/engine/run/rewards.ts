@@ -17,7 +17,7 @@ export interface RewardContext {
   readonly cultivationBonus: number;
   /** Cơ duyên, đẩy phẩm chất đồ rơi lên (mục 1.1). */
   readonly luck?: number;
-  /** Cộng vào cấp đồ rơi (độ khó cao). */
+  /** Cộng vào cấp đồ rơi cao nhất (độ khó cao). */
   readonly itemLevelBonus?: number;
   /** Trang bị rơi ra thấp nhất là phẩm này (độ khó cao). */
   readonly minQuality?: QualityId;
@@ -38,6 +38,16 @@ export interface RunRewards {
   readonly herbs: readonly { herb: string; quality: QualityId }[];
   /** Phẩm của từng trứng linh thú rơi được. */
   readonly eggs: readonly QualityId[];
+}
+
+/**
+ * Khoảng cấp của đồ rơi sau trận, tính cả hai đầu. Lên một giới hay một độ khó thì khoảng dịch lên
+ * itemLevelPerTier cấp: 1-5, 1-10, 6-15, 11-20...
+ */
+export function dropLevelRange(zoneTier: number, itemLevelBonus = 0): { min: number; max: number } {
+  const { itemLevelPerTier, itemLevelSpread } = RUN_REWARDS.gear;
+  const max = zoneTier * itemLevelPerTier + itemLevelBonus;
+  return { min: Math.max(1, max - itemLevelSpread + 1), max };
 }
 
 /**
@@ -87,12 +97,15 @@ export function computeRunRewards(
   for (let i = 0; i < result.elitesKilled; i++) if (rng.chance(g.eliteChance)) drops++;
   for (let i = 0; i < result.chestsOpened; i++) if (rng.chance(g.chestChance)) drops++;
   drops = Math.max(drops, Math.floor((minutes * 60) / g.pitySec));
-  const itemLevel = ctx.zone.tier * g.itemLevelPerTier + (ctx.itemLevelBonus ?? 0);
+  const levels = dropLevelRange(ctx.zone.tier, ctx.itemLevelBonus);
+  // Cấp đồ rút ở nhánh riêng, nên không làm đổi món, phẩm và các phần thưởng khác của cùng seed.
+  const levelRng = rng.fork("cap-do");
   const items: GeneratedItem[] = [];
   for (let i = 0; i < drops; i++) {
     // Phẩm trang bị chỉ theo Cơ duyên và độ khó (lootLuck, minQuality), không theo giới: giới quyết định rơi món gì.
     const quality = rollQuality(rng, ctx.luck ?? 0, 1, ctx.minQuality);
     const fromSet = result.bossKilled && i < g.bossSetDrops;
+    const itemLevel = levelRng.int(levels.min, levels.max);
     items.push(rollDrop(rng, { quality, itemLevel, zoneId: ctx.zone.id, fromSet }));
   }
 

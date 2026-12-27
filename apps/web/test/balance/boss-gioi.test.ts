@@ -16,8 +16,8 @@ describe("boss của từng giới", () => {
       const fight = (seeds: readonly string[]) =>
         seeds.flatMap((seed) => {
           const p = profileEntering("the-tu", zoneId, seed);
-          // Bot qua mỗi giới sau chừng 7 trận; đo ở giữa quãng đó, không phải khi đã cày dư.
-          for (let k = 0; k < 5; k++) p.grind(zoneId);
+          // Các giới cuối bot cần 27 tới 36 trận mới qua; đo ở giữa quãng đó, không phải khi đã cày dư.
+          for (let k = 0; k < 15; k++) p.grind(zoneId);
           return [seed, `${seed}2`].map((s) => p.attempt(zoneId, "thuong", "thuong", s));
         });
       const wins = (runs: ReturnType<typeof fight>) =>

@@ -2,8 +2,8 @@ import {
   type Chest,
   chestEntries,
   type ChestEntry,
-  chestItemLevel,
   chestOdds,
+  dropLevelRange,
   GAME_DATA,
   GEAR_SLOTS,
   knownRecipes,
@@ -79,13 +79,14 @@ export function ChestOddsTable({
 }) {
   const [tab, setTab] = useState<Tab>("pham");
   const entries = chestEntries(chest, zone).sort((a, b) => b.chance - a.chance);
+  const levels = dropLevelRange(zone.tier);
   const more = chest.id === "trang-bi" ? "Đồ có hệ" : chest.id === "duoc" ? "Đan phương" : null;
   return (
     <div className="flex flex-col gap-3 text-lg">
       <p className="m-0 leading-tight">
         {chest.desc}
         {chest.id === "trang-bi"
-          ? ` Cấp đồ ${chestItemLevel(zone)}, có thể ra món bộ ${setOfZone(zone.id, GAME_DATA)?.name}.`
+          ? ` Cấp đồ ngẫu nhiên ${levels.min}-${levels.max}, có thể ra món bộ ${setOfZone(zone.id, GAME_DATA)?.name}.`
           : ""}{" "}
         <span className="text-muted">
           Tỉ lệ cho mỗi {UNIT[chest.id]}, theo {zone.name}. Cơ duyên không ảnh hưởng.

@@ -22,8 +22,8 @@ describe("bậc độ khó", () => {
       // Một hồ sơ xui đồ có thể kẹt lâu, nên chỉ cần một trong ba leo hết bốn bậc.
       // Thứ tự không đổi kết quả; "c" leo hết được ở Thiên Kiếp Đài nên thử trước cho kịp giờ.
       const climbed = ["c", "a", "b"].some((seed) => {
-        const tries = climb(profileEntering("kiem-tu", zoneId, seed), zoneId, 15);
-        return tries.length === 4 && Math.max(...tries) <= 15;
+        const tries = climb(profileEntering("kiem-tu", zoneId, seed), zoneId, 30);
+        return tries.length === 4 && Math.max(...tries) <= 30;
       });
       expect(climbed).toBe(true);
     },
