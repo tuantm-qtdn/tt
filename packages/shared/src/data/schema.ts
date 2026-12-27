@@ -106,6 +106,8 @@ export const ActiveSkill = z
     base: SkillStats,
     /** Mức tăng khi lên cấp 2..8, cộng dồn vào base. Thần thông dung hợp không có. */
     upgrades: z.array(SkillStatsDelta),
+    /** Trần số lượng, kể cả khi có bị động hay đột phá thêm vào. */
+    maxAmount: z.number().int().min(1).optional(),
     evolved: z.boolean(),
     /** Thần thông riêng của công pháp công kích: chỉ vào bảng lên cấp khi đã lắp công pháp đó. */
     technique: z.boolean().optional(),
