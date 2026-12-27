@@ -6,7 +6,6 @@ import {
   GAME_DATA,
   modeRules,
   type RunMode,
-  zoneBefore,
 } from "@tt/shared";
 import { useState } from "react";
 import type { usePlayer } from "../api/game.tsx";
@@ -52,7 +51,6 @@ export function DoKhoPicker(props: {
   const cleared = (m: RunMode) =>
     zones.some((p) => p.zoneId === zoneId && p.mode === m && p.cleared);
   const def = difficultyOf(value);
-  const prev = zoneBefore(zoneId);
   const tier = GAME_DATA.zones.find((z) => z.id === zoneId)?.tier ?? 1;
   const go = (step: number) => {
     const to = LEVELS[at + step];
@@ -85,7 +83,6 @@ export function DoKhoPicker(props: {
           {lock ? (
             <p className="m-0 flex items-center gap-2 text-muted">
               <PixelIcon name="lock" size={12} /> {lock}
-              {prev ? `, hoặc phá đảo ${modeName(value)} ở ${prev.name}` : null}
             </p>
           ) : cleared(value) ? (
             <p className="m-0 text-jade">Đã phá đảo bậc này.</p>

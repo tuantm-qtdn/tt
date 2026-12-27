@@ -113,8 +113,9 @@ export const runRank = (mode: string, zoneTier: number): number | null => {
 
 /**
  * Giới đã mở ở độ khó này chưa; chế độ không có độ khó (Vô tận, Tự tạo) tính như Lịch luyện.
- * Phá đảo một giới ở độ khó X thì mở độ khó X+1 ở giới đó và độ khó X ở giới kế. Phá được chỗ khó
- * hơn thì chỗ dễ hơn cũng mở, nên hồ sơ cũ từng nhảy cóc giới không bị khóa lại. Không xét cảnh giới.
+ * Phá đảo một giới (độ khó nào cũng được) thì mở Lịch luyện ở giới kế. Độ khó thì mỗi giới leo riêng:
+ * phá đảo độ khó X ở giới nào thì mở X+1 ở đúng giới đó. Phá được chỗ khó hơn thì chỗ dễ hơn cũng mở,
+ * nên bậc đã phá đảo không bao giờ bị khóa lại. Không xét cảnh giới.
  */
 export function difficultyUnlocked(mode: string, zoneId: string, progress: Progress): boolean {
   const at = ZONE_LADDER.findIndex((z) => z.id === zoneId);
@@ -125,7 +126,7 @@ export function difficultyUnlocked(mode: string, zoneId: string, progress: Progr
     const won = MODE_RANK.indexOf(p.mode);
     if (!p.cleared || won < 0) return false;
     const from = ZONE_LADDER.findIndex((z) => z.id === p.zoneId);
-    return (from >= at && won >= rank - 1) || (from >= 0 && from >= at - 1 && won >= rank);
+    return rank === 0 ? from >= 0 && from >= at - 1 : from === at && won >= rank - 1;
   });
 }
 
