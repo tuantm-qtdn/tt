@@ -240,7 +240,7 @@ describe("thần thông trong trận", () => {
     expect(w.arsenal.slotSkill[0]?.id).toBe("van-kiem-quy-tong");
   });
 
-  it("Thị Huyết Ma Trảo hồi máu khi đánh trúng nhưng không quá 2% sinh lực mỗi giây", () => {
+  it("Thị Huyết Ma Trảo hồi máu khi đánh trúng nhưng không quá 1% sinh lực mỗi giây", () => {
     const w = new World(START);
     const boss = w.monsterTypes.find((m) => m.tier === "boss")!;
     w.skills = { ...w.skills, actives: [{ id: "thi-huyet-ma-trao", level: 1 }], passives: [] };
@@ -259,7 +259,7 @@ describe("thần thông trong trận", () => {
       healed += w.hp - before;
     }
     expect(healed).toBeGreaterThan(0);
-    expect(healed).toBeLessThanOrEqual(w.maxHp * 0.02 * 11);
+    expect(healed).toBeLessThanOrEqual(w.maxHp * 0.01 * 11);
   });
 
   it("cùng seed và cùng lựa chọn thì trận có thần thông vẫn lặp lại y hệt", () => {

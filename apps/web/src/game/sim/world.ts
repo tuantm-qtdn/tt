@@ -77,7 +77,7 @@ const TAU = Math.PI * 2;
 /** Hút máu hồi tối đa phần này của sinh lực mỗi giây. */
 const LIFESTEAL_PER_SEC = 0.05;
 /** Riêng thần thông hút máu chỉ được dùng ngần này trong mức trần trên. */
-const LEECH_PER_SEC = 0.02;
+const LEECH_PER_SEC = 0.01;
 
 /** Trạng thái một viên linh khí. */
 const Gem = { Free: 0, Idle: 1, Flying: 2 } as const;
