@@ -411,7 +411,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "summon",
     element: "moc",
     fx: "wisp",
-    base: { damage: 1.9, cooldown: 0.5, amount: 1, area: 36, speed: 280, duration: 0, pierce: 3 },
+    base: { damage: 4.5, cooldown: 0.5, amount: 1, area: 36, speed: 280, duration: 0, pierce: 3 },
     maxAmount: 1,
     upgrades: [],
     evolved: true,
