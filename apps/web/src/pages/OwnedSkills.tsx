@@ -56,6 +56,13 @@ export function useSkillPointer(onTap: (id: string) => void) {
   };
 }
 
+/** Số cấp ở góc dưới phải hình thần thông; hình bọc ngoài phải là relative. */
+export const LevelBadge = ({ level }: { level: number }) => (
+  <span className="absolute -bottom-0.5 right-0 bg-black/80 px-0.5 text-sm leading-none">
+    {level}
+  </span>
+);
+
 /** Hai hàng ở đáy màn: thần thông rồi bị động, kèm cấp; `shown` là ô đang xem thông tin. */
 export function OwnedSkills({
   hud,
@@ -80,9 +87,7 @@ export function OwnedSkills({
                 className={`relative h-8 w-8 ${s.id === shown ? "outline-2 outline-gold" : ""}`}
               >
                 <SkillIcon skill={s.id} label={`${defOf(s.id)?.name ?? s.id} cấp ${s.level}`} />
-                <span className="absolute -bottom-0.5 right-0 bg-black/80 px-0.5 text-sm leading-none">
-                  {s.level}
-                </span>
+                <LevelBadge level={s.level} />
               </span>
             ))}
           </div>

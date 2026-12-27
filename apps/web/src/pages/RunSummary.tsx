@@ -37,6 +37,7 @@ import {
   TechniqueIcon,
 } from "../components/ui/SheetIcon.tsx";
 import { GearLoot, StackLoot } from "./DoRoi.tsx";
+import { LevelBadge } from "./OwnedSkills.tsx";
 
 const TITLE = { victory: "Phá đảo", dead: "Tử trận", retreat: "Rút lui" } as const;
 const pet = (id: string) => PETS.find((p) => p.id === id);
@@ -85,12 +86,14 @@ export function RunSummary({
           cultivationBonus: 0,
         })
       : null;
-  const skills = result.finalSkills.map((s) => {
-    const def = cat.actives.get(s.id) ?? cat.passives.get(s.id);
-    return { ...s, name: def?.name ?? s.id, dmg: result.damageBySkill[s.id] ?? null };
-  });
+  const levels = new Map(result.finalSkills.map((s) => [s.id, s.level]));
   const top = Object.entries(result.damageBySkill).sort((a, b) => b[1] - a[1]);
   const total = top.reduce((sum, [, v]) => sum + v, 0) || 1;
+  const nameOf = (id: string) =>
+    (cat.actives.get(id) ?? cat.passives.get(id) ?? pet(id) ?? book(id) ?? legendaryById(id))
+      ?.name ?? id;
+  /** Món không gây sát thương, chủ yếu là bị động, nên không có dòng trong bảng. */
+  const others = result.finalSkills.filter((s) => !(s.id in result.damageBySkill));
 
   return (
     <div className="absolute inset-0 overflow-y-auto bg-black/80 p-4 pt-[calc(1rem+var(--mep-tren))]">
@@ -157,31 +160,38 @@ export function RunSummary({
 
         <section>
           <h3 className="m-0 text-xl text-muted">Sát thương</h3>
-          {top.map(([id, v]) => (
-            <div key={id} className="flex items-center gap-2 text-lg">
-              {legendaryById(id) ? (
-                <OutfitIcon item={id} />
-              ) : pet(id) ? (
-                <PetIcon pet={id} />
-              ) : book(id) ? (
-                <TechniqueIcon technique={id} />
-              ) : (
-                <SkillIcon skill={id} />
-              )}
-              <span className="flex-1">
-                {cat.actives.get(id)?.name ??
-                  pet(id)?.name ??
-                  book(id)?.name ??
-                  legendaryById(id)?.name ??
-                  id}
-              </span>
-              <span className="text-muted">{Math.round((v / total) * 100)}%</span>
+          {top.map(([id, v]) => {
+            const level = levels.get(id);
+            return (
+              <div key={id} className="flex items-center gap-2 text-lg">
+                <span className="relative flex">
+                  {legendaryById(id) ? (
+                    <OutfitIcon item={id} />
+                  ) : pet(id) ? (
+                    <PetIcon pet={id} />
+                  ) : book(id) ? (
+                    <TechniqueIcon technique={id} />
+                  ) : (
+                    <SkillIcon skill={id} />
+                  )}
+                  {level ? <LevelBadge level={level} /> : null}
+                </span>
+                <span className="flex-1">{nameOf(id)}</span>
+                <span className="text-muted">{Math.round((v / total) * 100)}%</span>
+              </div>
+            );
+          })}
+          {others.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {others.map((s) => (
+                <span key={s.id} className="relative flex">
+                  <SkillIcon skill={s.id} label={`${nameOf(s.id)} cấp ${s.level}`} />
+                  <LevelBadge level={s.level} />
+                </span>
+              ))}
             </div>
-          ))}
+          ) : null}
         </section>
-        <p className="m-0 text-lg text-muted">
-          {skills.map((s) => `${s.name} ${s.level}`).join(" · ")}
-        </p>
 
         {server ? (
           <NextSteps server={server} characterId={characterId} onChoose={onRestart} />
