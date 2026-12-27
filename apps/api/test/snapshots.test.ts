@@ -194,6 +194,32 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     },
   );
 
+  it("xóa hết bản sao lưu: tiến trình giữ nguyên, người khác không mất bản nào", async () => {
+    const [a] = await q(
+      sql`insert into accounts (google_sub) values ('nguoi-khac') returning id::text`,
+    );
+    const [other] = await q(
+      sql`insert into players (account_id, name, spirit_root)
+          values (${a?.id}, 'Người khác', '{}'::jsonb) returning id::text`,
+    );
+    await q(
+      sql`insert into snapshots (player_id, reason, data) values (${other?.id}, 'manual', '{}'::jsonb)`,
+    );
+    const before = await state();
+    const kept = (await list()).length;
+    expect(kept).toBeGreaterThan(1);
+    const r = await call("POST", "/snapshots/clear");
+    expect(r.json().data).toEqual({ deleted: kept });
+    expect(await list()).toEqual([]);
+    const left = await q(sql`select player_id::text as p from snapshots`);
+    expect(left.map((x) => x.p)).toEqual([other?.id]);
+    // Các test sau sửa thẳng bảng players nên chỉ để lại một hồ sơ.
+    await q(sql`delete from players where id = ${other?.id}`);
+    // Lần mở game kế tiếp tự lưu lại tiến trình đang chơi.
+    expect(await state()).toEqual(before);
+    expect((await list()).map((s) => s.reason)).toEqual(["auto"]);
+  });
+
   it("số lớn hơn 2^53 không bị làm tròn khi sao lưu và khôi phục", async () => {
     const big = "12345678901234567890";
     const money = "98765432109876543210";

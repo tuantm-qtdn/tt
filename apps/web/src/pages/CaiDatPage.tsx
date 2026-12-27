@@ -38,7 +38,11 @@ const when = (iso: string) =>
     minute: "2-digit",
   });
 
-type Pending = { kind: "restore"; snap: SnapshotView } | { kind: "import"; file: File } | null;
+type Pending =
+  | { kind: "restore"; snap: SnapshotView }
+  | { kind: "import"; file: File }
+  | { kind: "clear" }
+  | null;
 
 /** Màn Cài đặt (T31): sao lưu, khôi phục, xuất/nhập save, âm thanh. */
 export function CaiDatPage() {
@@ -99,6 +103,11 @@ export function CaiDatPage() {
         }
         await api("POST", "/import", body);
         return "Đã nhập file save.";
+      });
+    if (p?.kind === "clear")
+      run(async () => {
+        const { deleted } = await api<{ deleted: number }>("POST", "/snapshots/clear");
+        return `Đã xóa ${deleted} bản sao lưu.`;
       });
   };
 
@@ -176,6 +185,11 @@ export function CaiDatPage() {
             ))}
           </ul>
         )}
+        {list?.length ? (
+          <Button variant="danger" disabled={busy} onClick={() => setPending({ kind: "clear" })}>
+            Xóa hết save cũ…
+          </Button>
+        ) : null}
       </section>
 
       <InstallCard />
@@ -186,7 +200,24 @@ export function CaiDatPage() {
       <ResetSection />
 
       <Modal
-        open={pending !== null}
+        open={pending?.kind === "clear"}
+        title="Xóa hết save cũ?"
+        onClose={() => setPending(null)}
+      >
+        <p className="m-0 mb-3 text-lg">
+          Xóa {list?.length ?? 0} bản sao lưu của tài khoản này, không lấy lại được. Tiến trình đang
+          chơi giữ nguyên, và game tự lưu ngay một bản mới của nó.
+        </p>
+        <div className="flex flex-col gap-3">
+          <Button variant="danger" onClick={confirm}>
+            Xóa hết
+          </Button>
+          <Button onClick={() => setPending(null)}>Thôi</Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={pending !== null && pending.kind !== "clear"}
         title={pending?.kind === "import" ? "Nhập file save?" : "Khôi phục bản này?"}
         onClose={() => setPending(null)}
       >
