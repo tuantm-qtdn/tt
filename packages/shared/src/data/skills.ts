@@ -367,7 +367,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "homing",
     element: "kim",
     fx: "kiem-tran",
-    base: { damage: 1.6, cooldown: 0.6, amount: 8, area: 16, speed: 600, duration: 2, pierce: 3 },
+    base: { damage: 1.5, cooldown: 0.6, amount: 8, area: 16, speed: 600, duration: 2, pierce: 3 },
     upgrades: [],
     evolved: true,
   },
