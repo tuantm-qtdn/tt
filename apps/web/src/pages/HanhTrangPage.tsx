@@ -649,6 +649,26 @@ function ItemDetail({
             {mine ? "Tháo" : `Mặc cho ${who}`}
           </Button>
         </div>
+        {maxed ? null : (
+          <section className="px-inset p-2">
+            <h3 className="m-0 flex justify-between text-xl font-normal text-gold">
+              <span>
+                Cường hóa +{item.enhanceLevel} → +{item.enhanceLevel + 1}
+              </span>
+              <span className={fail > 0 ? "text-gold" : "text-jade"}>
+                {Math.round((1 - fail) * 100)}% thành công
+              </span>
+            </h3>
+            <p className="m-0 leading-tight">
+              Tốn {cost.tinhThiet} tinh thiết, {cost.linhThach.toLocaleString("vi-VN")} linh thạch.
+            </p>
+            {fail > 0 ? (
+              <p className="m-0 leading-tight text-muted">
+                {Math.round(fail * 100)}% thất bại, chỉ mất nguyên liệu.
+              </p>
+            ) : null}
+          </section>
+        )}
         <div className="grid grid-cols-3 gap-2">
           <Button
             variant="gold"
@@ -697,9 +717,7 @@ function ItemDetail({
           </Button>
         </div>
         <p className="m-0 text-base text-muted">
-          {maxed
-            ? "Đã cường hóa tối đa."
-            : `Cường hóa +${item.enhanceLevel + 1}: ${cost.tinhThiet} tinh thiết, ${cost.linhThach} linh thạch${fail > 0 ? `, ${Math.round(fail * 100)}% thất bại` : ""}.`}{" "}
+          {maxed ? "Đã cường hóa tối đa. " : null}
           Phân giải ra {salvageYield(item.quality, item.enhanceLevel)} tinh thiết.
           {item.locked ? " Đồ khóa không cường hóa, phân giải được." : ""}
         </p>
