@@ -63,7 +63,7 @@ describe("chế độ chơi (T29)", () => {
     });
   });
 
-  it("phá đảo giới A ở độ khó X mở A ở X+1 và giới B kế tiếp ở X", () => {
+  it("phá đảo giới A ở độ khó X mở A ở X+1 và Lịch luyện ở giới B kế tiếp", () => {
     const [a = "", b = "", c = ""] = ZONE_LADDER.map((z) => z.id);
     const done = (mode: string, zoneId = a) => ({ zoneId, mode, cleared: true });
     const open = (mode: string, zoneId: string, ...p: ReturnType<typeof done>[]) =>
@@ -80,12 +80,15 @@ describe("chế độ chơi (T29)", () => {
     expect(open("tam-ma", b, done("thuong"))).toBe(false);
     expect(open("thuong", c, done("thuong"))).toBe(false);
 
-    // Mở thẳng cùng độ khó ở giới kế, không phải đánh lại Lịch luyện ở đó.
-    expect(open("tam-ma", b, done("tam-ma"))).toBe(true);
-    expect(open("tuyet-dia", b, done("tam-ma"))).toBe(false);
-    // Phá chỗ khó hơn thì chỗ dễ hơn cũng mở.
-    expect(open("tam-ma", a, done("thuong", c))).toBe(true);
-    expect(open("tam-ma", b, done("tam-ma", c))).toBe(true);
+    // Độ khó mỗi giới leo riêng: phá Tâm ma ở giới đầu chỉ mở Lịch luyện ở giới kế.
+    expect(open("thuong", b, done("tam-ma"))).toBe(true);
+    expect(open("tam-ma", b, done("tam-ma"))).toBe(false);
+    expect(open("tam-ma", b, done("tam-ma"), done("thuong", b))).toBe(true);
+    expect(open("tuyet-dia", b, done("tam-ma", c))).toBe(false);
+    // Bậc đã phá theo luật cũ (nhảy cóc Lịch luyện) vẫn mở, và mở các bậc dưới nó.
+    expect(open("tam-ma", b, done("tam-ma", b))).toBe(true);
+    expect(open("thuong", b, done("tam-ma", b))).toBe(true);
+    expect(open("tuyet-dia", b, done("tam-ma", b))).toBe(true);
     // Chưa phá đảo, hay chế độ khác, thì không tính.
     expect(open("tam-ma", a, { ...done("thuong"), cleared: false })).toBe(false);
     expect(open("thuong", b, done("leo-thap"))).toBe(false);
