@@ -21,6 +21,7 @@ import { clearInventory, useInventory } from "../api/inventory.ts";
 import { selectCharacter } from "../app/selected-character.ts";
 import { ElementTag } from "../components/ui/Affinity.tsx";
 import { ItemFace } from "../components/ui/ItemCell.tsx";
+import { Section } from "../components/ui/Kit.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { AlchemyIcon, PetIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
@@ -70,11 +71,10 @@ function LootGrid({ title, cells }: { title: string; cells: readonly Cell[] }) {
   const open = cells.find((c) => c.key === openKey);
   return (
     <section aria-label={title}>
-      <h3 className="m-0 mb-1 mt-2 flex justify-between text-xl font-normal text-muted">
-        <span>{title}</span>
-        <span>{cells.reduce((sum, c) => sum + c.qty, 0)} món</span>
-      </h3>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(42px,1fr))] gap-1.5">
+      <Section title={title}>
+        <span className="text-base text-muted">{cells.reduce((sum, c) => sum + c.qty, 0)} món</span>
+      </Section>
+      <div className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(58px,1fr))] gap-1.5">
         {cells.map((c) => (
           <button
             key={c.key}

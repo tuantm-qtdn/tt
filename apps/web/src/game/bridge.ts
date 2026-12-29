@@ -1,4 +1,4 @@
-import type { CombatElement, RunResult, RunSkillState } from "@tt/shared";
+import type { CombatElement, RunResult, RunSkillState, SheetStat } from "@tt/shared";
 import type { SkillEffect } from "./skill-info.ts";
 
 /** Kênh giữa Phaser và React (mục 2.8): React chỉ đọc ảnh chụp HUD và gửi lệnh, không đụng mô phỏng. */
@@ -32,6 +32,10 @@ export interface HudSnapshot {
   /** Thần thông và bị động đang có, theo thứ tự nhận. */
   actives: RunSkillState["actives"];
   passives: RunSkillState["passives"];
+  /** Phần hồi chiêu còn lại 0..1 của từng thần thông, cùng thứ tự với `actives`. */
+  cooldowns: number[];
+  /** Boss đang tụ một đòn có vùng báo trước. */
+  warning: boolean;
   status: "victory" | "dead" | "retreat" | null;
 }
 
@@ -77,6 +81,10 @@ export interface RunCommands {
   result(): RunResult | null;
   /** Tác dụng hiện tại của một thần thông hoặc bị động đang có. */
   effectOf(id: string, level: number): SkillEffect;
+  /** Sát thương mỗi nguồn đã gây từ đầu trận. */
+  dealt(): Readonly<Record<string, number>>;
+  /** Chỉ số trong trận sau mọi bị động, để đọc lúc tạm dừng. */
+  stats(): Readonly<Partial<Record<SheetStat, number>>>;
   reroll(): void;
   banish(index: number): void;
   /** Chỉ để thử nghiệm. */

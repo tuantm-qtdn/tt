@@ -11,7 +11,6 @@ import {
 import type { ReactNode } from "react";
 import type { Player } from "../api/game.tsx";
 import { Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
-import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 
@@ -66,63 +65,85 @@ export function ThapPanel(props: {
   const zone = row ? ZONES[row.stage] : undefined;
   const left = row && zone ? towerFirstClear(zone, row.best, TOWER.floors) : null;
   return (
-    <StagePicker
-      label="Tháp Cửu Trọng"
-      allLabel={`${rows.length} trọng`}
-      tag={
-        <>
-          Cao nhất{" "}
-          <span className="text-gold">
-            {towerTop(rows)}/{ZONES.length * TOWER.floors}
-          </span>
-        </>
-      }
-      value={props.value}
-      onChange={props.onChange}
-      stages={rows.map((r) => ({
-        zoneId: r.zoneId,
-        boss: ZONES[r.stage]?.boss.id ?? "",
-        element: elementAt(r.stage),
-        name: `Tầng ${towerFloorNo(r.stage, 1)}–${towerFloorNo(r.stage, TOWER.floors)}`,
-        done: r.cleared,
-        locked: r.open ? null : "Phá trọng dưới để mở",
-      }))}
-      info={
-        zone ? (
+    <>
+      <StagePicker
+        label="Tháp Cửu Trọng"
+        allLabel={`${rows.length} trọng`}
+        tag={
           <>
-            {props.about}
-            <p className="m-0">
-              <span className="text-muted">Trọng này theo </span>
-              {zone.name}
-              <span className="text-muted">, boss </span>
-              {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
-            </p>
-            <ZoneAffinity element={combatElement(zone)} characterId={props.characterId} />
-            {zone.mechanicDesc ? <p className="m-0 text-muted">{zone.mechanicDesc}</p> : null}
-            {left && left.floors > 0 ? (
-              <p className="m-0 flex flex-wrap items-center gap-x-2">
-                <span className="text-muted">Thưởng lần đầu còn</span>
-                <SmallIcon icon="linh-thach" label="linh thạch" />
-                {left.spiritStones.toLocaleString("vi-VN")}
-                <SmallIcon icon="ngo-dao" label="Ngộ đạo" />
-                {left.insight}
-              </p>
-            ) : null}
-          </>
-        ) : null
-      }
-    >
-      {row && zone ? (
-        <span className="flex flex-col gap-1.5">
-          <span>
-            <Matchup element={combatElement(zone)} characterId={props.characterId} /> ·{" "}
-            <span className={row.cleared ? "text-jade" : ""}>
-              {row.cleared ? "đã phá" : `${row.best}/${TOWER.floors} tầng`}
+            Cao nhất{" "}
+            <span className="text-gold">
+              {towerTop(rows)}/{ZONES.length * TOWER.floors}
             </span>
-          </span>
-          <ProgressBar value={row.best / TOWER.floors} label={`Tiến độ trọng ${row.stage + 1}`} />
-        </span>
+          </>
+        }
+        value={props.value}
+        onChange={props.onChange}
+        stages={rows.map((r) => ({
+          zoneId: r.zoneId,
+          boss: ZONES[r.stage]?.boss.id ?? "",
+          element: elementAt(r.stage),
+          name: `Tầng ${towerFloorNo(r.stage, 1)}–${towerFloorNo(r.stage, TOWER.floors)}`,
+          done: r.cleared,
+          locked: r.open ? null : "Phá trọng dưới để mở",
+        }))}
+        info={
+          zone ? (
+            <>
+              {props.about}
+              <p className="m-0">
+                <span className="text-muted">Trọng này theo </span>
+                {zone.name}
+                <span className="text-muted">, boss </span>
+                {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
+              </p>
+              <ZoneAffinity element={combatElement(zone)} characterId={props.characterId} />
+              {zone.mechanicDesc ? <p className="m-0 text-muted">{zone.mechanicDesc}</p> : null}
+              {left && left.floors > 0 ? (
+                <p className="m-0 flex flex-wrap items-center gap-x-2">
+                  <span className="text-muted">Thưởng lần đầu còn</span>
+                  <SmallIcon icon="linh-thach" label="linh thạch" />
+                  {left.spiritStones.toLocaleString("vi-VN")}
+                  <SmallIcon icon="ngo-dao" label="Ngộ đạo" />
+                  {left.insight}
+                </p>
+              ) : null}
+            </>
+          ) : null
+        }
+      >
+        {row && zone ? (
+          <>
+            <Matchup element={combatElement(zone)} characterId={props.characterId} /> · trọng{" "}
+            {row.stage + 1}
+            <span className="mt-1 block">
+              Boss {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
+            </span>
+          </>
+        ) : null}
+      </StagePicker>
+      {row ? (
+        <div
+          role="img"
+          aria-label={`Đã vượt ${row.best}/${TOWER.floors} tầng của trọng ${row.stage + 1}`}
+          className="px-frame flex shrink-0 gap-1 bg-panel p-2"
+        >
+          {Array.from({ length: TOWER.floors }, (_, i) => (
+            <span
+              key={i}
+              className={`grid h-9 min-w-0 flex-1 place-items-center text-lg leading-none ${
+                i < row.best
+                  ? "bg-[#1d4a3c] text-jade shadow-[inset_0_0_0_2px_#2f7a61]"
+                  : i === row.best && row.open
+                    ? "bg-on text-gold shadow-[inset_0_0_0_2px_var(--color-gold)]"
+                    : "bg-panel-2 text-muted shadow-[inset_0_0_0_2px_#36425a]"
+              }`}
+            >
+              {towerFloorNo(row.stage, i + 1)}
+            </span>
+          ))}
+        </div>
       ) : null}
-    </StagePicker>
+    </>
   );
 }

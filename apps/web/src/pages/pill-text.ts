@@ -22,6 +22,27 @@ export function supportText(code: string, quality: QualityId): string {
     : `Độ kiếp thất bại thì mất ít hơn ${pct} tu vi, không bị Tâm ma`;
 }
 
+/** Như trên nhưng gọn cho thẻ chọn đan. */
+export function supportShort(code: string, quality: QualityId): string {
+  const v = supportValue({ code, quality });
+  if (!v) return "";
+  const pct = `${num(v.value * 100)}%`;
+  return v.stat === "chance" ? `tỉ lệ +${pct}` : `trượt mất ít hơn ${pct}, không Tâm ma`;
+}
+
+/** Tác dụng gọn trong một dòng, cho danh sách đan. */
+export function pillShort(recipe: Recipe, quality: QualityId, power = 1): string {
+  const e = recipe.effect;
+  const tier = QUALITIES.find((x) => x.id === quality);
+  const mult = power * (tier?.statMultiplier ?? 1);
+  if (e.kind === "cultivation")
+    return `Cộng ${num(e.pct * mult)}% tu vi của tầng, tối đa ${num(Math.floor(e.max * mult))}`;
+  if (e.kind === "breakthrough")
+    return `Bắt buộc, tỉ lệ +${num(BREAKTHROUGH_RULES.pillQualityBonus * 100 * ((tier?.tier ?? 1) - 1))}%`;
+  if (e.kind === "tribulation") return supportShort(recipe.id, quality);
+  return pillEffectText(recipe, quality, power);
+}
+
 /** Mô tả hiệu dụng một viên đan ở phẩm cho trước; `power` là hệ số của đan văn. */
 export function pillEffectText(recipe: Recipe, quality: QualityId, power = 1): string {
   const e = recipe.effect;

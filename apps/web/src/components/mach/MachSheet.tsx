@@ -50,11 +50,11 @@ export interface MachSheetProps {
 
 /** Bảng ở đáy màn cho nút đang chọn, vừa tầm ngón cái; dùng chung cho Kinh mạch và Linh mạch. */
 export function MachSheet(p: MachSheetProps) {
-  const small = "min-h-13 px-1! text-lg! leading-none";
+  const small = "min-h-15 px-1! text-lg! leading-none";
   return (
     <section
       aria-label={p.name}
-      className="relative flex min-h-[196px] shrink-0 flex-col gap-2 bg-panel p-3 pb-5 shadow-[0_-3px_var(--color-gold)]"
+      className="relative flex min-h-[196px] shrink-0 flex-col gap-2 bg-panel p-3 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_-3px_var(--color-gold)]"
     >
       <div className="flex items-center gap-3">
         <span className="px-inset grid size-14 shrink-0 place-items-center">{p.icon}</span>
@@ -71,7 +71,7 @@ export function MachSheet(p: MachSheetProps) {
       </p>
       <div className="grid grid-cols-[1fr_1.9fr] gap-2">
         <Button className={small} disabled={!p.onNext} onClick={() => p.onNext?.()}>
-          Kế tiếp ›
+          Điểm kế tiếp
         </Button>
         {p.unlock ? (
           <Button className={small} onClick={p.unlock.go}>

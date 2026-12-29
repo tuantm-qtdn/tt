@@ -5,7 +5,7 @@ import { LINH_MACH_MAP } from "../components/mach/linh-mach-map.ts";
 import { blockerOf, type MachNode, nextIn, nodeState } from "../components/mach/mach-map.ts";
 import { MachBar, MachChip, MachSheet } from "../components/mach/MachSheet.tsx";
 import { type MachHit, MachLegend, MachView } from "../components/mach/MachView.tsx";
-import { Button } from "../components/ui/Button.tsx";
+import { Confirm } from "../components/ui/Kit.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { FullScreen } from "../components/ui/Screen.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
@@ -215,17 +215,18 @@ export function LinhMachPage() {
           )
         }
       />
-      <Modal open={popup === "reset"} title="Tẩy tủy" onClose={() => setPopup(null)}>
-        <p className="m-0 mb-4 text-lg">
-          Trả mọi nút về cấp 0 và nhận lại {vnd(metaSpent(player.meta))} linh thạch?
+      <Confirm
+        open={popup === "reset"}
+        title="Tẩy tủy?"
+        yes="Tẩy tủy"
+        onYes={reset}
+        onNo={() => setPopup(null)}
+      >
+        <p className="m-0">Mọi điểm về cấp 0, nhận lại đủ linh thạch đã dùng:</p>
+        <p className="m-0 text-2xl text-gold">
+          <SmallIcon icon="linh-thach" label="linh thạch" /> {vnd(metaSpent(player.meta))}
         </p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button onClick={() => setPopup(null)}>Thôi</Button>
-          <Button variant="danger" onClick={reset}>
-            Tẩy tủy
-          </Button>
-        </div>
-      </Modal>
+      </Confirm>
       <Modal open={popup === "info"} title="Linh mạch" onClose={() => setPopup(null)}>
         <p className="m-0 mb-3 text-lg">Mua bằng linh thạch, mọi tu sĩ cùng hưởng.</p>
         <ul className="m-0 mb-4 grid list-none grid-cols-2 gap-1 p-0 text-lg">

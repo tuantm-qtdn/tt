@@ -15,39 +15,18 @@ import {
 } from "@tt/shared";
 import { useState } from "react";
 import { useGame, usePlayer } from "../api/game.tsx";
+import { shortNumber } from "../app/short-number.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
-import { Modal } from "../components/ui/Modal.tsx";
-import { PagedGrid } from "../components/ui/PagedGrid.tsx";
+import { Ribbon, Section, SubScreen } from "../components/ui/Kit.tsx";
+import { FullModal } from "../components/ui/Modal.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { Screen } from "../components/ui/Screen.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
-import { Badge, TabRow } from "../components/ui/TabRow.tsx";
-import { REWARD_KINDS, rewardText } from "./achievement-text.ts";
+import { TabRow } from "../components/ui/TabRow.tsx";
+import { REWARD_KINDS } from "./achievement-text.ts";
 
 const vn = (n: number) => n.toLocaleString("vi-VN");
 const TOTAL_TIERS = ACHIEVEMENTS.reduce((s, a) => s + a.tiers.length, 0);
-
-/** Huy chương và linh thạch bay lên khi nhận thưởng. */
-function ClaimBurst() {
-  const [open, setOpen] = useState(true);
-  if (!open) return null;
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none fixed inset-x-0 top-[18%] z-30 flex flex-col items-center"
-    >
-      {/* Cắt bảng đếm có sẵn trong hiệu ứng: số ở đó không phải số thật. */}
-      <Fx name="coin-collect" zoom={2} style={{ clipPath: "inset(36px 0 0 0)" }} />
-      <span className="relative block">
-        <Fx name="achievement" zoom={2} onDone={() => setOpen(false)} />
-        <span className="absolute left-[78px] top-1/2 -translate-y-1/2 whitespace-nowrap text-xl leading-none text-gold">
-          Đã nhận thưởng
-        </span>
-      </span>
-    </div>
-  );
-}
 
 interface Row {
   a: Achievement;
@@ -77,10 +56,8 @@ export function ThanhTuuPage() {
   const player = usePlayer();
   const { act } = useGame();
   const [busy, setBusy] = useState(false);
-  /** Đếm số lần nhận để hiệu ứng chạy lại từ đầu. */
-  const [claims, setClaims] = useState(0);
-  const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
-  const [seen, setSeen] = useState<string | null>(null);
+  const [got, setGot] = useState<AchievementReward | null>(null);
+  const [error, setError] = useState<string | null>(null);
   // Mở ra thấy ngay nhóm đầu tiên có thưởng chờ.
   const [group, setGroup] = useState<AchievementGroup>(
     () =>
@@ -103,122 +80,153 @@ export function ThanhTuuPage() {
     rows.reduce((sum, r) => sum + (r.a.group === group ? r.ready : 0), 0);
   const ready = claimableTiers(player.achievements);
   const done = rows.reduce((sum, r) => sum + tiersReached(r.a, r.view.progress), 0);
-  const detail = rows.find((r) => r.a.id === seen);
 
   const claim = (id?: string) => {
     setBusy(true);
-    setMsg(null);
+    setError(null);
     act<ClaimAchievementsResult>("/achievements/claim", id ? { id } : {})
-      .then((r) => {
-        setClaims((n) => n + 1);
-        setMsg({ text: `Đã nhận ${rewardText(r.reward)}.`, error: false });
-      })
-      .catch((e: unknown) =>
-        setMsg({ text: e instanceof Error ? e.message : String(e), error: true }),
-      )
-      .finally(() => {
-        setBusy(false);
-        setSeen(null);
-      });
+      .then((r) => setGot(r.reward))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
   };
 
+  const shown = rows
+    .filter((r) => r.a.group === group)
+    .sort(
+      (x, y) =>
+        Number(y.ready > 0) - Number(x.ready > 0) || Number(x.finished) - Number(y.finished),
+    );
   return (
-    <Screen>
-      {claims > 0 ? <ClaimBurst key={claims} /> : null}
+    <SubScreen
+      className="overflow-hidden"
+      footer={
+        <>
+          {error ? (
+            <p role="alert" className="m-0 text-lg leading-tight text-[#ff8f85]">
+              {error}
+            </p>
+          ) : null}
+          <Button
+            variant="primary"
+            className="min-h-15 text-2xl!"
+            disabled={busy || ready === 0}
+            sub={ready > 0 ? undefined : "chưa có mốc nào chờ nhận"}
+            onClick={() => claim()}
+          >
+            {ready > 0 ? `Nhận cả ${ready}` : "Nhận thưởng"}
+          </Button>
+        </>
+      }
+    >
       <TabRow
         label="Nhóm thành tựu"
         tabs={ACHIEVEMENT_GROUPS.map((g) => ({ ...g, waiting: waiting(g.id) }))}
         value={group}
         onChange={setGroup}
       />
-      <PagedGrid
+      <Section title="Đã đạt">
+        <span className="text-base text-muted">
+          {done}/{TOTAL_TIERS} mốc
+        </span>
+      </Section>
+      <div
         key={group}
-        label="Thành tựu"
-        list={rows.filter((r) => r.a.group === group)}
-        cols={3}
-        row={112}
-        render={(r) => <Medal key={r.a.id} row={r} onClick={() => setSeen(r.a.id)} />}
-      />
-      <p
-        role="status"
-        className={`m-0 shrink-0 text-center text-lg leading-tight ${
-          msg?.error ? "text-[#f87171]" : msg ? "text-gold" : "text-muted"
-        }`}
+        className="-mx-2.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-2.5 pb-1"
       >
-        {msg?.text ?? `Đã đạt ${done}/${TOTAL_TIERS} mốc`}
-      </p>
-      <Button
-        variant="primary"
-        className="min-h-13 shrink-0"
-        disabled={busy || ready === 0}
-        onClick={() => claim()}
-      >
-        {ready > 0 ? `Nhận tất cả (${ready})` : "Chưa có thưởng chờ nhận"}
-      </Button>
-      <Modal
-        open={detail !== undefined}
-        title={detail ? achievementTitle(detail.a, detail.at + 1) : ""}
-        onClose={() => setSeen(null)}
-      >
-        {detail ? <Detail row={detail} busy={busy} onClaim={() => claim(detail.a.id)} /> : null}
-      </Modal>
-    </Screen>
-  );
-}
-
-/** Một huy chương trong lưới; bấm để xem yêu cầu và phần thưởng. */
-function Medal({ row, onClick }: { row: Row; onClick: () => void }) {
-  const { a, ready, finished } = row;
-  const title = achievementTitle(a, row.at + 1);
-  return (
-    <button
-      type="button"
-      aria-label={`${title}${ready > 0 ? ", có thưởng chờ nhận" : finished ? ", đã xong" : ""}`}
-      aria-haspopup="dialog"
-      onClick={onClick}
-      className={`px-btn relative flex min-w-0 flex-col items-center justify-center gap-1.5 p-1.5 leading-none text-text ${
-        ready > 0 ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
-      }`}
-    >
-      <SmallIcon icon={a.icon} zoom={2} />
-      <span
-        className={`line-clamp-2 min-h-8 text-center text-base leading-none ${finished ? "text-jade" : ""}`}
-      >
-        {title}
-      </span>
-      <span className="w-full">
-        <ProgressBar value={row.view.progress / row.tier.goal} label={`Tiến độ ${a.name}`} />
-      </span>
-      {ready > 0 ? <Badge>Nhận</Badge> : null}
-    </button>
-  );
-}
-
-function Detail({ row, busy, onClaim }: { row: Row; busy: boolean; onClaim: () => void }) {
-  const { a, view, tier, ready } = row;
-  return (
-    <div className="flex flex-col gap-3 text-lg">
-      <p className="m-0">{tierText(a, tier)}</p>
-      {row.finished ? (
-        <span className="text-jade">Đã nhận hết thưởng</span>
-      ) : (
-        <>
-          <ProgressBar value={view.progress / tier.goal} label={`Tiến độ ${a.name}`} />
-          <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <RewardView reward={row.reward} />
-            {/* Mốc có mô tả riêng (cảnh giới, phẩm chất) thì con số không có nghĩa với người chơi. */}
-            {tier.desc ? null : (
-              <span className="text-muted">
-                {vn(view.progress)}/{vn(tier.goal)}
-              </span>
-            )}
-          </div>
-          <Button variant="gold" disabled={busy || ready === 0} onClick={onClaim}>
-            {ready > 0 ? "Nhận thưởng" : "Chưa đạt"}
+        {shown.map((r) => (
+          <Line key={r.a.id} row={r} busy={busy} onClaim={() => claim(r.a.id)} />
+        ))}
+      </div>
+      <FullModal
+        open={got !== null}
+        title="Nhận thưởng thành tựu"
+        onClose={() => setGot(null)}
+        footer={
+          <Button variant="primary" className="min-h-15 text-2xl!" onClick={() => setGot(null)}>
+            Nhận
           </Button>
-        </>
-      )}
-    </div>
+        }
+      >
+        {got ? (
+          <div className="my-auto flex flex-col items-center gap-6">
+            <div className="w-full">
+              <Ribbon>Nhận thưởng</Ribbon>
+            </div>
+            {/* Cắt bảng đếm có sẵn trong hiệu ứng: số ở đó không phải số thật. */}
+            <Fx name="coin-collect" zoom={2} style={{ clipPath: "inset(36px 0 0 0)" }} />
+            <span className="relative block">
+              <Fx name="achievement" zoom={2} />
+              <span className="absolute left-[78px] top-1/2 -translate-y-1/2 whitespace-nowrap text-xl leading-none text-gold">
+                Đã nhận thưởng
+              </span>
+            </span>
+            <div className="flex flex-wrap justify-center gap-3">
+              {REWARD_KINDS.map(({ code, name }) =>
+                got[code] ? (
+                  <div
+                    key={code}
+                    className="px-frame grid w-28 justify-items-center gap-1.5 bg-panel p-3 [--px-c:var(--color-gold)]"
+                  >
+                    <SmallIcon icon={code} zoom={2} />
+                    <span className="text-2xl leading-none text-gold">+{vn(got[code])}</span>
+                    <span className="text-base leading-none text-muted">{name}</span>
+                  </div>
+                ) : null,
+              )}
+            </div>
+          </div>
+        ) : null}
+      </FullModal>
+    </SubScreen>
+  );
+}
+
+/** Một thành tựu: yêu cầu, tiến độ, thưởng; có thưởng chờ thì viền vàng và nút Nhận. */
+function Line({ row, busy, onClaim }: { row: Row; busy: boolean; onClaim: () => void }) {
+  const { a, view, tier, ready, finished } = row;
+  return (
+    <section
+      aria-label={achievementTitle(a, row.at + 1)}
+      className={`px-frame flex shrink-0 items-center gap-3 p-2.5 ${
+        ready > 0 ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
+      } ${finished ? "opacity-70" : ""}`}
+    >
+      <span className="grid w-10 shrink-0 place-items-center">
+        <SmallIcon icon={a.icon} zoom={2} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 text-base leading-tight">
+        <h2 className="m-0 text-xl font-normal leading-none text-gold">
+          {achievementTitle(a, row.at + 1)}
+        </h2>
+        <p className="m-0">{tierText(a, tier)}</p>
+        {finished ? (
+          <span className="text-jade">Đã nhận hết thưởng</span>
+        ) : (
+          <>
+            <ProgressBar value={view.progress / tier.goal} label={`Tiến độ ${a.name}`} />
+            <span className="flex flex-wrap justify-between gap-x-2">
+              <RewardView reward={row.reward} />
+              {/* Mốc có mô tả riêng (cảnh giới, phẩm chất) thì con số không có nghĩa. */}
+              {tier.desc ? null : (
+                <span className="text-muted">
+                  {shortNumber(view.progress)}/{shortNumber(tier.goal)}
+                </span>
+              )}
+            </span>
+          </>
+        )}
+      </div>
+      {ready > 0 ? (
+        <Button
+          variant="primary"
+          className="min-h-12 shrink-0 px-3!"
+          disabled={busy}
+          onClick={onClaim}
+        >
+          Nhận
+        </Button>
+      ) : null}
+    </section>
   );
 }
 

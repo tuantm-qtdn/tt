@@ -119,6 +119,12 @@ export class Arsenal {
     this.prehit = new Float32Array(PROJECTILE_CAPACITY * w.capacity);
   }
 
+  /** Phần hồi chiêu còn lại của một ô, 0 là sẵn sàng. */
+  cooldownLeft(slot: number): number {
+    const total = this.slotStats[slot]?.cooldown ?? 0;
+    return total > 0 ? Math.min(1, Math.max(0, (this.slotCd[slot] ?? 0) / total)) : 0;
+  }
+
   setSlots(skills: readonly (ActiveSkill | null)[], stats: readonly (SkillStats | null)[]): void {
     for (let s = 0; s < MAX_SLOTS; s++) {
       const before = this.slotSkill[s];

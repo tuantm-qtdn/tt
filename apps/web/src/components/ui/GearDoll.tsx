@@ -91,7 +91,7 @@ export function GearDoll({
   return (
     <section aria-label="Đồ đang mặc" className="flex justify-between gap-1">
       {column(LEFT, false)}
-      <div className="flex min-w-0 flex-1 flex-col items-center justify-between text-center">
+      <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 text-center">
         {children}
       </div>
       {column(RIGHT, true)}

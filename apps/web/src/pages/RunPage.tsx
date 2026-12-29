@@ -1,11 +1,12 @@
 import {
-  beastRealm,
   characterRow,
   EMPTY_WARDROBE,
   type Look,
   lookOf,
   outfitsOf,
   type ActiveRun,
+  type Fusion,
+  TOWER,
   computeStats,
   GAME_DATA,
   maxLevelOf,
@@ -23,14 +24,8 @@ import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { savedTempo, saveTempo } from "../app/tempo-choice.ts";
 import { audio } from "../audio/audio.ts";
-import { AudioToggles } from "../components/ui/AudioToggles.tsx";
-import { BeastRealm } from "../components/ui/BeastRealm.tsx";
-import { Button } from "../components/ui/Button.tsx";
 import { enterWipe, EXIT_DARK_MS, EXIT_WIPE, Fx, preloadFx, Wipe } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
-import { PixelIcon } from "../components/ui/PixelIcon.tsx";
-import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { Waiting } from "../components/ui/Waiting.tsx";
 import { type FortuneView, type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
 import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
@@ -41,14 +36,10 @@ import { GUIDE, GuideSections } from "./huong-dan-noi-dung.tsx";
 import { FortunePanel } from "./FortunePanel.tsx";
 import { LevelUpPanel } from "./LevelUpPanel.tsx";
 import { tempoText } from "./mode-text.ts";
-import { OwnedSkills, overSkill, useSkillPointer } from "./OwnedSkills.tsx";
-import { PauseLoadout } from "./PauseLoadout.tsx";
+import { PauseSheet, SkillSheet } from "./PauseLoadout.tsx";
+import { AtFeet, fmtClock, HopKich, TranHud } from "./TranHud.tsx";
+import { OwnedSkills, useSkillPointer } from "./OwnedSkills.tsx";
 import { RunSummary, type ServerSubmit } from "./RunSummary.tsx";
-
-const fmtTime = (sec: number) => {
-  const s = Math.max(0, Math.floor(sec));
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-};
 
 /** Chơi thử (không lưu) vào thẳng giới đầu bằng tu sĩ đầu. */
 const PRACTICE_ZONE = "thanh-van-son";
@@ -161,8 +152,6 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const zoneId = run?.zoneId ?? practiceZone();
   const characterId = run?.characterId ?? practiceCharacter();
   const zone = GAME_DATA.zones.find((z) => z.id === zoneId);
-  const bossId = zone?.boss.id;
-  const bossName = GAME_DATA.monsters.find((m) => m.id === bossId)?.name ?? "Boss";
   const floorNo = (floor: number) => towerFloorNo(towerStage(GAME_DATA.zones, zoneId), floor);
   const [server, setServer] = useState<ServerSubmit | null>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -324,12 +313,33 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const choosing = levelUp !== null || fortune !== null;
   const playing = hud !== null && !hud.status && !hud.paused && !choosing;
   const { hover, handlers } = useSkillPointer((id) => {
-    if (inspect !== null) setInspect(id);
-    else if (playing) {
-      cmd()?.pause();
-      setInspect(id);
-    }
+    if (!playing) return;
+    cmd()?.pause();
+    setInspect(id);
   });
+
+  // Có thần thông hợp kích mới thì dừng trận một nhịp để người chơi thấy phần thưởng lớn này.
+  const [fused, setFused] = useState<Fusion | null>(null);
+  const known = useRef<Set<string> | null>(null);
+  const activeIds = hud?.actives.map((s) => s.id).join();
+  useEffect(() => {
+    if (!hud) {
+      known.current = null;
+      setFused(null);
+      return;
+    }
+    const before = known.current;
+    const now = new Set(hud.actives.map((s) => s.id));
+    known.current = now;
+    const made = GAME_DATA.fusions.find((f) => now.has(f.result) && !before?.has(f.result));
+    if (!before || !made || hud.status) return;
+    cmd()?.pause();
+    setFused(made);
+  }, [activeIds]);
+  const closeFused = () => {
+    setFused(null);
+    cmd()?.resume();
+  };
   const closeInspect = () => {
     setInspect(null);
     cmd()?.resume();
@@ -340,65 +350,27 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       <div ref={host} className="absolute inset-0" />
 
       {hud ? (
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-1 p-2 pt-[max(8px,var(--mep-tren))]">
-          <ProgressBar value={hud.xp / hud.xpNext} label="Linh khí" color="var(--color-qi)" />
-          <div className="flex items-center justify-between text-lg leading-none">
-            <span className="text-gold">Cấp {hud.level}</span>
-            <span className="text-2xl">
-              {hud.tower ? `Tầng ${floorNo(hud.tower.floor)}` : fmtTime(hud.t)}
-            </span>
-            <span className="flex items-center gap-1 text-muted">
-              <SmallIcon icon="stat-critDmg" label={hud.tower ? "Còn lại" : "Diệt"} />
-              {hud.tower ? `còn ${hud.tower.left}` : hud.kills}
-            </span>
-          </div>
-          <div className="flex items-center gap-1">
-            <SmallIcon icon="stat-hp" />
-            <div className="w-28">
-              <ProgressBar value={hud.hp / hud.maxHp} label="Sinh lực" color="#f87171" />
-            </div>
-          </div>
-          {hud.boss !== null ? (
-            <div className="mt-1">
-              <span className="block pr-14 text-lg leading-tight text-[#c084fc]">
-                {hud.tower?.boss === "elite"
-                  ? "Tinh anh "
-                  : hud.tower?.boss === "mid"
-                    ? "Phân thân "
-                    : ""}
-                {zone ? <SmallIcon icon={`he-${combatElement(zone)}`} /> : null} {bossName} · pha{" "}
-                {hud.bossPhase}
-                {hud.tower ? null : (
-                  <span className="block text-base leading-tight">
-                    <BeastRealm realm={beastRealm(zoneId, run?.mode ?? "thuong", "boss")} />
-                  </span>
-                )}
-              </span>
-              <ProgressBar value={hud.boss} label="Máu boss" color="#c084fc" />
-            </div>
-          ) : null}
-          {hud.shrine ? (
-            <span className="text-lg text-jade">
-              Linh đàn: {hud.shrine.label} {Math.floor(hud.shrine.progress)}/
-              {Math.floor(hud.shrine.goal)}
-              {hud.shrine.timeLeft !== null ? ` · còn ${Math.ceil(hud.shrine.timeLeft)}s` : ""}
-            </span>
-          ) : null}
-          {hud.duel ? (
-            <div>
-              <span className="block pr-14 text-lg leading-tight text-[#f87171]">
-                So tài · còn {Math.ceil(hud.duel.timeLeft)}s
-              </span>
-              <ProgressBar value={hud.duel.hp} label="Máu đối thủ" color="#f87171" />
-            </div>
-          ) : null}
-          {!run ? <span className="text-base text-muted">Chơi thử, không lưu</span> : null}
-          {showDev || query().has("dev") ? (
-            <span className="text-base text-muted">
-              {Math.round(hud.fps)} fps · {hud.alive} yêu thú · {hud.gems} linh khí
-            </span>
-          ) : null}
-        </div>
+        <>
+          <TranHud
+            hud={hud}
+            zone={zone}
+            mode={run?.mode ?? "thuong"}
+            floorNo={floorNo}
+            buttons={playing}
+            onPause={() => cmd()?.pause()}
+            onTempo={pickTempo}
+          >
+            {!run || query().has("dev") ? (
+              <p className="m-0 px-2 pt-2 text-base leading-none text-muted">
+                {run ? "" : "Chơi thử, không lưu "}
+                {showDev || query().has("dev")
+                  ? `${Math.round(hud.fps)} fps · ${hud.alive} yêu thú · ${hud.gems} linh khí`
+                  : ""}
+              </p>
+            ) : null}
+          </TranHud>
+          {playing ? <AtFeet hud={hud} /> : null}
+        </>
       ) : (
         <p className="absolute inset-0 m-0 grid place-items-center text-muted">Đang mở bí cảnh…</p>
       )}
@@ -412,7 +384,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       {killMark > 0 && !hud?.status ? (
         <span
           key={killMark}
-          className="pointer-events-none absolute right-2 top-[calc(7rem+var(--mep-tren))] flex justify-end opacity-90"
+          className="pointer-events-none absolute right-2 top-[calc(8rem+var(--mep-tren))] flex justify-end opacity-90"
         >
           <Fx name="combo-counter" />
         </span>
@@ -431,17 +403,36 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
                 ? "Boss"
                 : `${hud.tower.left} yêu thú`}
           </span>
+          <span className="mt-4 flex gap-1">
+            {Array.from({ length: TOWER.floors }, (_, i) => {
+              const at = (hud.tower?.floor ?? 1) - 1;
+              return (
+                <span
+                  key={i}
+                  className={`grid h-8 min-w-0 flex-1 place-items-center text-lg leading-none [text-shadow:none] ${
+                    i < at
+                      ? "bg-[#1d4a3c] text-jade"
+                      : i === at
+                        ? "bg-on text-gold shadow-[inset_0_0_0_2px_var(--color-gold)]"
+                        : "bg-panel-2 text-muted"
+                  }`}
+                >
+                  {floorNo(i + 1)}
+                </span>
+              );
+            })}
+          </span>
         </p>
       ) : null}
 
       {notice ? (
-        <p className="px-frame pointer-events-none absolute inset-x-6 top-[calc(6rem+var(--mep-tren))] m-0 bg-panel/90 p-2 text-center text-xl text-gold">
+        <p className="px-frame pointer-events-none absolute inset-x-6 top-[calc(11rem+var(--mep-tren))] m-0 bg-panel/90 p-2 text-center text-xl text-gold">
           {notice}
         </p>
       ) : null}
 
       {hint && hud && !hud.status && !hud.paused && !choosing ? (
-        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-40 m-0 bg-panel/90 p-2 text-center text-xl">
+        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-32 m-0 bg-panel/90 p-2 text-center text-xl">
           Chạm giữ và kéo để di chuyển.
           <span className="block text-muted">Thần thông tự đánh. Nhặt linh khí để lên cấp.</span>
         </p>
@@ -450,6 +441,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       {levelUp && !hud?.status ? (
         <LevelUpPanel
           view={levelUp}
+          own={hud ?? { level: 1, actives: [], passives: [] }}
           zoneElement={zone ? combatElement(zone) : "moc"}
           onChoose={(i) => cmd()?.choose(i)}
           onReroll={() => cmd()?.reroll()}
@@ -461,31 +453,22 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         <FortunePanel view={fortune} onChoose={(i) => cmd()?.chooseFortune(i)} />
       ) : null}
 
-      {hud && !hud.status && !hud.paused && !choosing ? (
-        // Góc dưới bên phải: vừa tầm ngón cái khi cầm máy dọc.
-        <div className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] right-2 flex flex-col gap-2">
-          <TempoButton hud={hud} onPick={pickTempo} />
-          <button
-            type="button"
-            aria-label="Tạm dừng"
-            onClick={() => cmd()?.pause()}
-            className="px-frame grid size-14 place-items-center bg-panel/80"
-          >
-            <PixelIcon name="pause" />
-          </button>
-        </div>
-      ) : null}
+      {fused && hud && !hud.status ? <HopKich fusion={fused} onDone={closeFused} /> : null}
 
-      {hud?.paused && !hud.status && inspect === null ? (
-        <Overlay title="Tạm dừng">
-          <Button variant="primary" onClick={() => cmd()?.resume()}>
-            Tiếp tục
-          </Button>
-          <PauseLoadout own={hud} />
-          <AudioToggles />
-          <Button onClick={() => setGuide(true)}>Hướng dẫn</Button>
-          <RetreatButton onRetreat={() => cmd()?.retreat()} saved={run !== null} />
-        </Overlay>
+      {hud && !hud.status ? (
+        <PauseSheet
+          key={`dung-${runKey}`}
+          hud={hud}
+          open={hud.paused && inspect === null && !fused && !choosing}
+          title={`Tạm dừng · ${hud.tower ? `tầng ${floorNo(hud.tower.floor)}` : fmtClock(hud.t)}`}
+          dealt={cmd()?.dealt() ?? {}}
+          stats={cmd()?.stats() ?? {}}
+          saved={run !== null}
+          onResume={() => cmd()?.resume()}
+          onRetreat={() => cmd()?.retreat()}
+          onInspect={setInspect}
+          onGuide={() => setGuide(true)}
+        />
       ) : null}
 
       <Modal open={guide} title="Hướng dẫn" onClose={() => setGuide(false)}>
@@ -511,23 +494,24 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
         />
       ) : null}
 
-      {inspect !== null ? (
-        <button
-          type="button"
-          aria-label="Đánh tiếp"
-          onClick={(e) => {
-            // Chạm sang ô khác thì đổi thông tin, chỗ còn lại thì đánh tiếp.
-            if (!overSkill(e)) closeInspect();
-          }}
-          className="absolute inset-0 flex justify-center border-0 bg-black/50 pt-[calc(10rem+var(--mep-tren))] text-xl text-text"
-        >
-          Chạm để đánh tiếp
-        </button>
+      {hud && !hud.status && inspect !== null ? (
+        <SkillSheet
+          id={inspect}
+          hud={hud}
+          effect={cmd()?.effectOf(
+            inspect,
+            [...hud.actives, ...hud.passives].find((x) => x.id === inspect)?.level ?? 1,
+          )}
+          dealt={cmd()?.dealt() ?? {}}
+          zoneElement={zone ? combatElement(zone) : "moc"}
+          onPick={setInspect}
+          onClose={closeInspect}
+        />
       ) : null}
-      {hud && (playing || inspect !== null) ? (
+      {hud && !hud.status && !choosing && !fused ? (
         <OwnedSkills
           hud={hud}
-          shown={inspect ?? hover}
+          shown={playing ? hover : null}
           effectOf={(id, level) => cmd()?.effectOf(id, level)}
         />
       ) : null}
@@ -551,62 +535,6 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <DevButton onClick={() => cmd()?.dev.setSpeed(1)}>×1</DevButton>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-/** Bấm để đổi vòng ×1, ×1,5, ×2. Tới boss thì tốc độ về ×1 nên nút mờ đi. */
-function TempoButton({ hud, onPick }: { hud: HudSnapshot; onPick: (i: number) => void }) {
-  const label = `×${(TEMPOS[hud.tempo]?.rate ?? 1).toLocaleString("vi-VN")}`;
-  return (
-    <button
-      type="button"
-      aria-label={hud.tempoHeld ? "Tốc độ ×1 khi đánh boss" : `Tốc độ ${label}`}
-      disabled={hud.tempoHeld}
-      onClick={() => onPick((hud.tempo + 1) % TEMPOS.length)}
-      className={`px-frame grid size-14 place-items-center bg-panel/80 text-2xl leading-none disabled:opacity-50 ${
-        hud.tempo > 0 && !hud.tempoHeld ? "text-gold [--px-c:var(--color-gold)]" : "text-text"
-      }`}
-    >
-      {hud.tempoHeld ? "×1" : label}
-    </button>
-  );
-}
-
-/** Rút lui là hết trận, nên hỏi lại một lần. Đóng bảng tạm dừng thì câu hỏi tự mất. */
-function RetreatButton({ onRetreat, saved }: { onRetreat: () => void; saved: boolean }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <Button onClick={() => setAsking(true)}>Rút lui</Button>;
-  return (
-    <div
-      ref={(el) => el?.scrollIntoView({ block: "nearest" })}
-      role="alertdialog"
-      aria-label="Rút lui khỏi trận?"
-      className="flex flex-col gap-2"
-    >
-      <p className="m-0 text-lg leading-tight">
-        Rút lui là hết trận này, không chơi tiếp được.
-        {saved ? " Phần thưởng tính theo những gì đã đánh." : ""}
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        <Button autoFocus onClick={() => setAsking(false)}>
-          Ở lại
-        </Button>
-        <Button variant="danger" onClick={onRetreat}>
-          Rút lui
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function Overlay({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="absolute inset-0 grid place-items-center-safe overflow-y-auto bg-black/60 p-4 pt-[calc(1rem+var(--mep-tren))]">
-      <div className="px-frame flex w-full max-w-xs flex-col gap-3 bg-panel p-4">
-        <h2 className="m-0 text-3xl text-gold">{title}</h2>
-        {children}
-      </div>
     </div>
   );
 }

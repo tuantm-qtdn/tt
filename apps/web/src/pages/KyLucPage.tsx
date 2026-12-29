@@ -2,7 +2,6 @@ import { GAME_DATA, type RecordsView, towerFloorNo, towerStage } from "@tt/share
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import { PagedGrid } from "../components/ui/PagedGrid.tsx";
-import { Screen } from "../components/ui/Screen.tsx";
 import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { TabRow } from "../components/ui/TabRow.tsx";
 import { modeName } from "./mode-text.ts";
@@ -26,8 +25,8 @@ const TABS = [
   { id: "tu-si", name: "Theo tu sĩ" },
 ] as const;
 
-/** Màn Kỷ lục (mục 2.7): GET /records theo giới, chế độ, tu sĩ. */
-export function KyLucPage() {
+/** Thẻ Kỷ lục trong màn Xếp hạng (mục 2.7): GET /records theo giới, chế độ, tu sĩ. */
+export function KyLuc() {
   const [rec, setRec] = useState<RecordsView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("chung");
@@ -38,7 +37,7 @@ export function KyLucPage() {
   }, []);
 
   return (
-    <Screen>
+    <>
       <TabRow label="Loại kỷ lục" tabs={TABS} value={tab} onChange={setTab} />
       {!rec ? (
         <p role="status" className={`m-0 text-lg ${error ? "text-[#f87171]" : "text-muted"}`}>
@@ -67,7 +66,7 @@ export function KyLucPage() {
           render={(z) => <ZoneRecord key={`${z.zoneId}-${z.mode}`} rec={z} />}
         />
       )}
-    </Screen>
+    </>
   );
 }
 
@@ -81,7 +80,7 @@ function Totals({ totals: t }: { totals: RecordsView["totals"] }) {
     ["Thời gian chơi", fmtDuration(t.playSec)],
   ] as const;
   return (
-    <dl className="m-0 grid grid-cols-2 gap-2">
+    <dl className="m-0 grid grid-cols-2 gap-2.5">
       {cells.map(([name, value]) => (
         <div
           key={name}

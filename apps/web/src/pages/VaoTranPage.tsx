@@ -13,6 +13,8 @@ import {
   zoneBefore,
   zoneUnlocked,
   setOfZone,
+  setPieces,
+  towerFloorNo,
   combatElement,
 } from "@tt/shared";
 import { type ReactNode, useEffect, useState } from "react";
@@ -24,18 +26,20 @@ import { useSheet } from "../api/sheet.ts";
 import { useStartRun } from "../api/start-run.ts";
 import { readLastRun } from "../app/last-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
-import { shortNumber } from "../app/TopBar.tsx";
+import { shortNumber } from "../app/short-number.ts";
 import { ElementTag, Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { BeastRealm } from "../components/ui/BeastRealm.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { DoiTuSi } from "../components/ui/DoiTuSi.tsx";
 import { LucChienTable } from "../components/ui/LucChien.tsx";
+import { Section, SubScreen } from "../components/ui/Kit.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
-import { InfoButton, Screen } from "../components/ui/Screen.tsx";
+import { InfoButton } from "../components/ui/Screen.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { StageCard, StagePicker } from "../components/ui/StagePicker.tsx";
-import { DoKhoPicker, levelLock, playableLevel } from "./DoKhoPicker.tsx";
+import { DoKhoList, DoKhoPicker, levelLock, playableLevel } from "./DoKhoPicker.tsx";
+import { fmtDuration } from "./KyLucPage.tsx";
 import { PetRow } from "./LinhSungPage.tsx";
 import { MODES, rulesText, times } from "./mode-text.ts";
 import { TamMa } from "./TamMa.tsx";
@@ -142,6 +146,10 @@ export function VaoTranPage() {
   const minutes = Math.round(
     (mode === "tu-tao" ? custom.durationSec : (zone?.durationSec ?? 0)) / 60,
   );
+  const zoneSet = zone ? setOfZone(zone.id, GAME_DATA) : null;
+  const drops = zone
+    ? [...(zoneSet ? setPieces(zoneSet.id, GAME_DATA) : []), ...plainGearOfZone(zone.id)]
+    : [];
   /** Cảnh giới yêu tộc ở giới và độ khó đang xem. */
   const realm = (kind: "normal" | "elite" | "boss") => beastRealm(zoneId, runMode, kind);
   const about = (
@@ -151,9 +159,50 @@ export function VaoTranPage() {
     </>
   );
 
+  const towerRow = towerRows(player.zones).find((r) => r.zoneId === towerZone);
+  const cta =
+    mode === "leo-thap" && towerRow
+      ? {
+          text: `Leo trọng ${towerRow.stage + 1}`,
+          sub: `bắt đầu từ tầng ${towerFloorNo(towerRow.stage, 1)}`,
+        }
+      : {
+          text: "Bắt đầu",
+          sub:
+            mode === "ngay" && daily
+              ? daily.completed
+                ? "hôm nay đã nhận thưởng riêng"
+                : "lượt có thưởng riêng hôm nay"
+              : mode === "tu-tao"
+                ? "luyện tập, không có thưởng"
+                : undefined,
+        };
+  const endless =
+    mode === "vo-tan"
+      ? player.zones.find((z) => z.zoneId === zoneId && z.mode === "vo-tan")
+      : undefined;
+
   return (
-    <Screen>
-      <h1 className="sr-only">Vào trận</h1>
+    <SubScreen
+      footer={
+        <>
+          {error ? (
+            <p role="alert" className="m-0 shrink-0 text-lg leading-none text-[#ff8f85]">
+              {error}
+            </p>
+          ) : null}
+          <Button
+            variant="battle"
+            className={`min-h-16 shrink-0 leading-none ${lock ? "px-1! text-lg" : "text-[28px]"}`}
+            disabled={busy || !ready}
+            sub={lock ? undefined : cta.sub}
+            onClick={start}
+          >
+            {lock ?? cta.text}
+          </Button>
+        </>
+      }
+    >
       <div role="group" aria-label="Chế độ" className="grid shrink-0 grid-cols-5 gap-1.5">
         {MODES.map((m) => (
           <button
@@ -162,7 +211,7 @@ export function VaoTranPage() {
             aria-label={m.name}
             aria-pressed={m.id === mode}
             onClick={() => setMode(m.id)}
-            className={`px-frame flex h-[58px] min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-base leading-none tracking-[-0.5px] ${
+            className={`px-btn flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap text-base leading-none tracking-[-0.5px] ${
               m.id === mode ? "bg-on text-gold [--px-c:var(--color-gold)]" : "bg-panel"
             }`}
           >
@@ -193,12 +242,22 @@ export function VaoTranPage() {
             <>
               Giới {zone.tier}/{zones.length}
               {rank === null ? null : ` · Bậc ${rank}`}
-              {cleared(zone.id) ? <span className="text-jade"> · đã phá đảo</span> : null}
+              {cleared(zone.id) ? <span className="text-jade"> ✓</span> : null}
             </>
           }
           info={
             <>
-              {about}
+              {mode === "thuong" && lockOf(zone) === null ? (
+                <DoKhoList
+                  zones={player.zones}
+                  zoneId={zone.id}
+                  value={level}
+                  onChange={setLevel}
+                />
+              ) : (
+                about
+              )}
+              <Section title="Trong giới" />
               <p className="m-0">
                 <span className="text-muted">Boss </span>
                 {nameOf(zone.boss.id)}, <BeastRealm realm={realm("boss")} />
@@ -213,17 +272,25 @@ export function VaoTranPage() {
                 <BeastRealm realm={realm("normal")} />
               </p>
               <ZoneAffinity element={combatElement(zone)} characterId={characterId} />
-              <p className="m-0">
-                Rơi trang bị bộ {setOfZone(zone.id, GAME_DATA)?.name}
+              <Section title="Có thể rơi" />
+              <div className="flex flex-wrap gap-2">
+                {drops.map((t) => (
+                  <span
+                    key={t.id}
+                    title={t.name}
+                    className="px-frame grid size-12 place-items-center bg-panel-2"
+                  >
+                    <ItemIcon item={t.id} label={t.name} />
+                  </span>
+                ))}
+              </div>
+              <p className="m-0 text-base text-muted">
+                Bộ {zoneSet?.name} và đồ lẻ
                 {zone.element ? (
                   <>
                     , hiếm khi ra đồ hệ <ElementTag id={zone.element} />
                   </>
                 ) : null}
-                , và:{" "}
-                {plainGearOfZone(zone.id)
-                  .map((t) => t.name)
-                  .join(", ")}
                 . Độ khó càng cao thì phẩm và chỉ số càng tốt.
               </p>
               {zone.mechanicDesc ? <p className="m-0">{zone.mechanicDesc}</p> : null}
@@ -241,6 +308,24 @@ export function VaoTranPage() {
       {mode === "thuong" && zone && lockOf(zone) === null ? (
         <DoKhoPicker zones={player.zones} zoneId={zone.id} value={level} onChange={setLevel} />
       ) : null}
+      {mode === "vo-tan" ? (
+        <div className="grid shrink-0 grid-cols-3 gap-2">
+          {(
+            [
+              ["Lâu nhất", endless?.bestTimeSec ? fmtDuration(endless.bestTimeSec) : "chưa có"],
+              ["Diệt nhiều nhất", shortNumber(endless?.bestKills ?? 0)],
+              ["Mốc kế tiếp", fmtDuration(nextMark(endless?.bestTimeSec ?? 0))],
+            ] as const
+          ).map(([name, v]) => (
+            <div key={name} className="px-frame bg-panel p-2 text-center leading-none">
+              <span className="block whitespace-nowrap text-base leading-none text-muted">
+                {name}
+              </span>
+              <span className="mt-1 block text-2xl leading-none text-gold">{v}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {mode === "tu-tao" ? <CustomForm value={custom} onChange={setCustom} /> : null}
 
       <div
@@ -255,8 +340,10 @@ export function VaoTranPage() {
             className="px-btn flex h-[54px] min-w-0 items-center gap-1 whitespace-nowrap bg-panel px-1 text-left text-base leading-none"
           >
             <CharacterIcon character={characterId} />
-            <span>
-              Tu sĩ
+            <span className="min-w-0">
+              <span className="block truncate">
+                {GAME_DATA.characters.find((c) => c.id === characterId)?.name}
+              </span>
               <span className="mt-0.5 block text-gold">Đổi ⇄</span>
             </span>
           </button>
@@ -286,20 +373,6 @@ export function VaoTranPage() {
       </div>
 
       <TamMa characterId={mode === "ngay" ? (daily?.characterId ?? "") : characterId} />
-      {error ? (
-        <p role="alert" className="m-0 shrink-0 text-lg leading-none text-[#ff8f85]">
-          {error}
-        </p>
-      ) : null}
-      <Button
-        variant="danger"
-        className={`min-h-13 shrink-0 leading-none ${lock ? "px-1! text-lg" : "text-2xl"}`}
-        disabled={busy || !ready}
-        onClick={start}
-      >
-        {lock ?? "Bắt đầu"}
-      </Button>
-
       <DoiTuSi
         player={player}
         open={panel === "tu-si"}
@@ -311,9 +384,12 @@ export function VaoTranPage() {
           <LucChienTable {...summary} characterId={characterId} />
         ) : null}
       </Modal>
-    </Screen>
+    </SubScreen>
   );
 }
+
+/** Mốc 5 phút kế tiếp sau kỷ lục, để có mục tiêu trước khi vào Vô tận. */
+const nextMark = (sec: number): number => (Math.floor(sec / 300) + 1) * 300;
 
 function DailyCard({ daily, about }: { daily: DailyView | null; about: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -413,7 +489,7 @@ function CustomForm(props: { value: CustomRules; onChange: (v: CustomRules) => v
             onClick={() => {
               if (to !== undefined) props.onChange({ ...props.value, [s.key]: to });
             }}
-            className="px-btn size-11 shrink-0 bg-panel-2 pb-1 text-2xl leading-none disabled:opacity-35"
+            className="px-btn size-11 shrink-0 bg-panel pb-1 text-2xl leading-none disabled:opacity-35"
           >
             {sign}
           </button>

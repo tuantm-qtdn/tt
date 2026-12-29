@@ -22,12 +22,14 @@ export interface PagedGridProps<T> {
   render: (item: T) => ReactNode;
   /** Vị trí của mục phải thấy ngay khi mở. */
   start?: number;
+  /** Ô vuông: giữ nguyên chiều cao hàng, không kéo giãn để lấp chỗ trống. */
+  fixed?: boolean;
   /** Phần bên trái nút lật trang. */
   extra?: ReactNode;
 }
 
 /**
- * Lưới tự đo chỗ trống của khung cha rồi chia trang, nên dài mấy cũng không phải cuộn. Khung cha
+ * Lưới tự đo chỗ trống của khung cha rồi chia trang, lật bằng vuốt ngang hoặc nút. Khung cha
  * phải là cột flex có chiều cao xác định.
  */
 export function PagedGrid<T>({
@@ -37,9 +39,11 @@ export function PagedGrid<T>({
   row,
   render,
   start = 0,
+  fixed = false,
   extra,
 }: PagedGridProps<T>) {
   const box = useRef<HTMLDivElement>(null);
+  const from = useRef<{ x: number; y: number } | null>(null);
   const [{ rows, high }, setSize] = useState({ rows: 1, high: row });
   const [turned, setTurned] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -62,10 +66,25 @@ export function PagedGrid<T>({
         aria-label={label}
         className="min-h-0 flex-1 overflow-hidden"
         style={{ minHeight: row + 4 }}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          from.current = t ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const t = e.changedTouches[0];
+          if (!from.current || !t) return;
+          const dx = t.clientX - from.current.x;
+          // Vuốt ngang rõ ràng mới lật, để không tranh với cuộn dọc.
+          if (Math.abs(dx) < 40 || Math.abs(dx) < 2 * Math.abs(t.clientY - from.current.y)) return;
+          setTurned(Math.max(0, Math.min(pages - 1, page + (dx < 0 ? 1 : -1))));
+        }}
       >
         <div
-          className="grid gap-1.5"
-          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: high }}
+          className={`grid gap-1.5 ${fixed ? "pr-1" : ""}`}
+          style={{
+            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+            gridAutoRows: fixed ? "auto" : high,
+          }}
         >
           {list.slice(page * per, (page + 1) * per).map(render)}
         </div>
@@ -74,16 +93,24 @@ export function PagedGrid<T>({
         <div className="flex min-h-12 shrink-0 items-center gap-1.5">
           {extra}
           {pages > 1 ? (
-            <span className="ml-auto flex items-center gap-1.5">
+            <span className={`${extra ? "ml-auto" : "mx-auto"} flex items-center gap-2.5`}>
               <Arrow
                 dir={-1}
                 label="Trang trước"
                 disabled={page === 0}
                 onClick={() => setTurned(page - 1)}
               />
-              <span className="min-w-11 text-center text-lg">
-                {page + 1}/{pages}
-              </span>
+              {pages <= 6 ? (
+                <span role="img" aria-label={`Trang ${page + 1}/${pages}`} className="flex gap-1.5">
+                  {Array.from({ length: pages }, (_, i) => (
+                    <span key={i} className={`h-2 ${i === page ? "w-5 bg-gold" : "w-2 bg-line"}`} />
+                  ))}
+                </span>
+              ) : (
+                <span className="min-w-11 text-center text-lg">
+                  {page + 1}/{pages}
+                </span>
+              )}
               <Arrow
                 dir={1}
                 label="Trang sau"

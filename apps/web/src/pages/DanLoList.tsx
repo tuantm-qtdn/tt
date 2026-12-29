@@ -3,7 +3,6 @@ import {
   type Furnace,
   FURNACE_RULES,
   furnaceMatches,
-  type FurnaceBonus,
   FURNACES,
   furnaceBonus,
   furnaceCost,
@@ -14,7 +13,8 @@ import type { Recipe } from "@tt/shared";
 import { useState } from "react";
 import { useGame, usePlayer } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { PixelIcon } from "../components/ui/PixelIcon.tsx";
+import { Kv, Price, Section } from "../components/ui/Kit.tsx";
+import { homeStyle } from "../components/ui/Screen.tsx";
 import { AlchemyIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -22,11 +22,6 @@ const vn = (n: number) => n.toLocaleString("vi-VN");
 export const furnaceColor = (tier: number) => QUALITIES[tier - 1]?.color;
 /** Phần trăm, giữ một số lẻ vì mỗi cấp lô chỉ thêm 0,5% cơ hội lên phẩm. */
 export const pctFine = (v: number) => `${vn(Math.round(v * 1000) / 10)}%`;
-
-export const furnaceText = (b: FurnaceBonus) =>
-  b.chance === 0 && b.qualityUp === 0
-    ? "Chưa cộng gì"
-    : `Thành công +${pctFine(b.chance)}, lên phẩm +${pctFine(b.qualityUp)}`;
 
 /** Hệ của lô, và đang hợp với đan phương hay không. */
 export function FurnaceElement({
@@ -81,17 +76,53 @@ export function DanLoList({ recipe }: { recipe?: Recipe | undefined }) {
       .finally(() => setBusy(false));
   };
 
+  const now = furnaceBonus(f.id, own?.level ?? 1, recipe);
+  const next = own && cost ? furnaceBonus(f.id, own.level + 1, recipe) : null;
+  const delta = (a: number, b: number | undefined) => (
+    <>
+      +{pctFine(a)}
+      {b === undefined ? null : <span className="text-jade"> → +{pctFine(b)}</span>}
+    </>
+  );
   return (
-    <div className="flex flex-col gap-2 text-lg">
-      <p className="m-0 flex gap-4 leading-none">
-        <span>
-          <SmallIcon icon="linh-thach" label="Linh thạch" /> {vn(wallet["linh-thach"] ?? 0)}
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 text-lg">
+      <section
+        aria-label={f.name}
+        className="px-frame relative h-[170px] shrink-0 overflow-hidden"
+        style={{
+          ...homeStyle("hoa-phap-tu", 3, "11172273"),
+          ["--px-c" as string]: own ? furnaceColor(f.tier) : undefined,
+        }}
+      >
+        <span
+          className={`absolute inset-x-0 top-1 grid place-items-center ${own ? "" : "brightness-[.35] grayscale"}`}
+        >
+          <AlchemyIcon code={f.id} zoom={3} />
         </span>
-        <span>
-          <SmallIcon icon="tinh-thiet" label="Tinh thiết" /> {vn(wallet["tinh-thiet"] ?? 0)}
-        </span>
-      </p>
-      <div role="group" aria-label="Chọn đan lô" className="grid grid-cols-7 gap-1.5">
+        <p className="absolute inset-x-0 bottom-0 m-0 bg-[#111722d1] px-2 pb-1.5 pt-1 text-center leading-tight">
+          <span
+            className="block text-2xl leading-none"
+            style={own ? { color: furnaceColor(f.tier) } : undefined}
+          >
+            {f.name}
+          </span>
+          <span className="text-base text-muted">
+            {own ? `cấp ${own.level}/${FURNACE_RULES.maxLevel}` : "chưa có"}
+          </span>
+          <FurnaceElement furnace={f} recipe={recipe} />
+        </p>
+      </section>
+      <div className="px-inset shrink-0 px-2.5 py-2">
+        <Kv name="Thành công">{delta(now.chance, next?.chance)}</Kv>
+        <Kv name="Lên phẩm">{delta(now.qualityUp, next?.qualityUp)}</Kv>
+        <Kv name="Đan cùng hệ với lô">
+          +{pctFine(FURNACE_RULES.match.chance)} thành, +{pctFine(FURNACE_RULES.match.qualityUp)}{" "}
+          phẩm
+        </Kv>
+        {own ? null : <Kv name="Cách có">{furnaceSource(f)}</Kv>}
+      </div>
+      <Section title={`Đan lô ${player.furnaces.length}/${FURNACES.length}`} />
+      <div role="group" aria-label="Chọn đan lô" className="grid shrink-0 grid-cols-4 gap-2">
         {FURNACES.map((x) => {
           const has = player.furnaces.find((y) => y.id === x.id);
           return (
@@ -104,56 +135,31 @@ export function DanLoList({ recipe }: { recipe?: Recipe | undefined }) {
                 setPicked(x.id);
                 setMsg(null);
               }}
-              className={`px-frame relative grid h-12 min-w-0 place-items-center ${
-                x.id === f.id ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel-2"
+              className={`px-btn flex h-[84px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 text-base leading-none ${
+                x.id === f.id ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
               }`}
             >
               <span className={has ? "" : "brightness-[.35] grayscale"}>
-                <AlchemyIcon code={x.id} />
+                <AlchemyIcon code={x.id} zoom={1.5} />
               </span>
-              {has?.active ? (
-                <span className="absolute bottom-0 right-0 bg-ink p-0.5 text-jade">
-                  <PixelIcon name="check" size={12} />
-                </span>
-              ) : null}
+              <span className={has?.active ? "text-gold" : has ? "text-jade" : "text-muted"}>
+                {has?.active ? "đang dùng" : has ? `cấp ${has.level}` : "chưa có"}
+              </span>
             </button>
           );
         })}
       </div>
-      <section
-        aria-label={f.name}
-        className="px-frame flex min-h-[176px] flex-col justify-between gap-2 bg-panel-2 p-2"
-        style={own ? { ["--px-c" as string]: furnaceColor(f.tier) } : undefined}
-      >
-        <div className="flex items-center gap-3">
-          <span className={own ? "" : "brightness-[.35] grayscale"}>
-            <AlchemyIcon code={f.id} zoom={1.5} />
-          </span>
-          <div className="min-w-0 flex-1 leading-tight">
-            <span style={own ? { color: furnaceColor(f.tier) } : undefined}>{f.name}</span>
-            {own ? (
-              <span className="text-muted">
-                {" "}
-                · cấp {own.level}/{FURNACE_RULES.maxLevel}
-              </span>
-            ) : null}
-            <FurnaceElement furnace={f} recipe={recipe} />
-            <span className="block text-base">
-              {furnaceText(furnaceBonus(f.id, own?.level ?? 1, recipe))}
-            </span>
-            {own && cost ? (
-              <span className="block text-base text-jade">
-                Cấp {own.level + 1}: {furnaceText(furnaceBonus(f.id, own.level + 1, recipe))}
-              </span>
-            ) : null}
-            {own ? null : <span className="block text-base text-muted">{furnaceSource(f)}</span>}
-          </div>
-        </div>
+      <div className="mt-auto flex shrink-0 flex-col gap-2">
+        {msg ? (
+          <p role="status" className="m-0 text-center leading-tight text-gold">
+            {msg}
+          </p>
+        ) : null}
         {own ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[1fr_1.4fr] gap-2">
             <Button
               variant={own.active ? "secondary" : "primary"}
-              className="px-1! text-lg"
+              className="min-h-14 px-1!"
               disabled={busy || own.active}
               onClick={() => run(`/furnaces/${f.id}/use`, `Đang dùng ${f.name}.`)}
             >
@@ -161,37 +167,30 @@ export function DanLoList({ recipe }: { recipe?: Recipe | undefined }) {
             </Button>
             <Button
               variant="gold"
-              className="whitespace-nowrap px-1! text-lg"
+              className="min-h-14 px-1! text-2xl"
               aria-label={
                 cost
                   ? `Nâng ${f.name}: ${cost.linhThach} linh thạch, ${cost.tinhThiet} tinh thiết`
                   : `${f.name} đã tối đa`
               }
               disabled={busy || !canPay}
+              sub={
+                cost ? (
+                  <Price
+                    cost={{ "linh-thach": cost.linhThach, "tinh-thiet": cost.tinhThiet }}
+                    have={wallet}
+                  />
+                ) : undefined
+              }
               onClick={() =>
                 run(`/furnaces/${f.id}/upgrade`, `${f.name} lên cấp ${own.level + 1}.`)
               }
             >
-              {cost ? (
-                <>
-                  Nâng <SmallIcon icon="linh-thach" />
-                  {vn(cost.linhThach)} <SmallIcon icon="tinh-thiet" />
-                  {vn(cost.tinhThiet)}
-                </>
-              ) : (
-                "Tối đa"
-              )}
+              {cost ? `Nâng lên cấp ${own.level + 1}` : "Đã tối đa"}
             </Button>
           </div>
         ) : null}
-      </section>
-      <p role="status" className="m-0 min-h-6 text-gold">
-        {msg}
-      </p>
-      <p className="m-0 text-base text-muted">
-        Đan phương có thảo dược cùng hệ với lô: thêm {pctFine(FURNACE_RULES.match.chance)} thành
-        công, {pctFine(FURNACE_RULES.match.qualityUp)} lên phẩm.
-      </p>
+      </div>
     </div>
   );
 }

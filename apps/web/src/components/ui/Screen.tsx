@@ -10,14 +10,18 @@ export const Screen = ({ children }: { children: ReactNode }) => (
   <div className="flex h-full flex-col gap-2 px-3 pt-3">{children}</div>
 );
 
-/** Như `Screen` nhưng tràn sát mép màn và sát thanh dưới, không chừa lề (khung ngoài chừa 24 px đáy). */
+/** Như `Screen` nhưng tràn sát mép màn và sát thanh dưới, không chừa lề (khung ngoài chừa `--day` ở đáy). */
 export const FullScreen = ({
   children,
   className = "",
 }: {
   children: ReactNode;
   className?: string;
-}) => <div className={`-mb-6 flex h-[calc(100%+24px)] flex-col ${className}`}>{children}</div>;
+}) => (
+  <div className={`-mb-[var(--day)] flex h-[calc(100%+var(--day))] flex-col ${className}`}>
+    {children}
+  </div>
+);
 
 /** Nền động phủ mờ cho khung lớn của linh sủng. `x` là chỗ bắt đầu cắt ảnh. */
 export const hallStyle = (x: number): CSSProperties => ({
@@ -57,7 +61,7 @@ export function IconButton({
       aria-label={badge > 0 ? `${label}, ${badge} việc đang chờ` : label}
       disabled={disabled}
       onClick={onClick}
-      className="px-btn relative flex h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap bg-panel text-base leading-none tracking-[-0.5px] disabled:opacity-40"
+      className="px-btn relative flex h-[66px] min-w-0 flex-col items-center justify-center gap-1 whitespace-nowrap bg-panel pb-0.5 text-base leading-none tracking-[-0.5px] disabled:opacity-40"
     >
       {icon}
       {label}

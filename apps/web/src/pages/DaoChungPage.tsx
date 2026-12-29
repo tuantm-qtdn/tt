@@ -60,7 +60,14 @@ function DaoChung({ me, gate }: { me: CharacterRow; gate: DaoSeedGate | null }) 
   };
 
   return (
-    <FullScreen className="gap-2 p-3 pb-5">
+    <FullScreen className="gap-2 p-3 pb-[max(20px,env(safe-area-inset-bottom))]">
+      <p className="m-0 flex shrink-0 justify-center gap-4 text-lg leading-none">
+        {DAO_PATHS.map((p) => (
+          <span key={p.id} className={PATH_COLOR[p.id]}>
+            {p.name} {mine.filter((s) => s.path === p.id).length}
+          </span>
+        ))}
+      </p>
       <div role="group" aria-label="Đại cảnh giới" className="grid shrink-0 grid-cols-4 gap-2">
         {gates.map((g) => {
           const seed = chosenAt(g);
@@ -117,8 +124,9 @@ function DaoChung({ me, gate }: { me: CharacterRow; gate: DaoSeedGate | null }) 
       ) : null}
       {choosing ? (
         <Button
-          variant="gold"
-          className="min-h-13 shrink-0 text-2xl! leading-none"
+          variant="primary"
+          className="min-h-15 shrink-0 text-2xl! leading-none"
+          sub={picked === null ? undefined : "không đổi lại được"}
           disabled={busy || picked === null}
           onClick={confirm}
         >
@@ -145,7 +153,7 @@ function SeedCard({
   /** null là chỉ để xem. */
   onPick: (() => void) | null;
 }) {
-  const look = `px-frame flex min-h-0 items-center gap-3 px-3 text-left text-text ${
+  const look = `px-btn flex min-h-0 items-center gap-3 px-3 text-left text-text ${
     on ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
   } ${faded ? "opacity-40" : ""}`;
   const body = (

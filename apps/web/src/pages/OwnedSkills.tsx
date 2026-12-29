@@ -21,10 +21,6 @@ const iconAt = (root: ParentNode, x: number, y: number): string | null => {
   return null;
 };
 
-/** Cú bấm có rơi vào một ô thần thông không. */
-export const overSkill = (e: { clientX: number; clientY: number }): boolean =>
-  iconAt(document, e.clientX, e.clientY) !== null;
-
 /**
  * Bắt rê chuột và chạm vào ô thần thông ở khung ngoài của màn trận. Các ô không tự nhận chạm, vì chúng
  * nằm đúng chỗ ngón cái trái hay đặt để đi: chạm rồi kéo ở đó vẫn phải di chuyển được.
@@ -58,41 +54,72 @@ export function useSkillPointer(onTap: (id: string) => void) {
 
 /** Số cấp ở góc dưới phải hình thần thông; hình bọc ngoài phải là relative. */
 export const LevelBadge = ({ level }: { level: number }) => (
-  <span className="absolute -bottom-0.5 right-0 bg-black/80 px-0.5 text-sm leading-none">
+  <span className="absolute -bottom-0.5 right-0 bg-black/80 px-0.5 text-base leading-[14px]">
     {level}
   </span>
 );
 
-/** Hai hàng ở đáy màn: thần thông rồi bị động, kèm cấp; `shown` là ô đang xem thông tin. */
+/** Một ô thần thông: màn tối phủ từ trên xuống là phần hồi chiêu còn lại. */
+export function SkillCell({
+  id,
+  level,
+  cooldown = 0,
+  small = false,
+  hot = false,
+}: {
+  id: string;
+  level: number;
+  cooldown?: number;
+  small?: boolean;
+  hot?: boolean;
+}) {
+  return (
+    <span
+      className={`px-frame relative grid shrink-0 place-items-center bg-panel-2/90 ${small ? "size-9" : "size-11"} ${hot ? "[--px-c:var(--color-gold)]" : ""}`}
+    >
+      <SkillIcon skill={id} label={`${defOf(id)?.name ?? id} cấp ${level}`} />
+      {cooldown > 0 ? (
+        <span
+          aria-hidden
+          className="absolute inset-x-0 top-0 bg-[rgba(5,8,14,.68)]"
+          style={{ height: `${cooldown * 100}%` }}
+        />
+      ) : null}
+      <LevelBadge level={level} />
+    </span>
+  );
+}
+
+/** Đáy màn: hàng thần thông có cấp và hồi chiêu, dưới là bị động; `shown` là ô đang rê chuột. */
 export function OwnedSkills({
   hud,
   shown,
   effectOf,
 }: {
-  hud: Pick<HudSnapshot, "actives" | "passives">;
+  hud: Pick<HudSnapshot, "actives" | "passives" | "cooldowns">;
   shown: string | null;
   effectOf: (id: string, level: number) => SkillEffect | undefined;
 }) {
   const own = [...hud.actives, ...hud.passives].find((s) => s.id === shown);
   return (
-    <div className="pointer-events-none absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 flex flex-col gap-1">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1.5 bg-[linear-gradient(transparent,rgba(8,11,18,.8)_45%)] pb-[max(14px,env(safe-area-inset-bottom))] pt-8">
       {own ? <SkillCard {...own} effect={effectOf(own.id, own.level)} /> : null}
-      {[hud.actives, hud.passives].map((row, i) =>
-        row.length > 0 ? (
-          <div key={i} className="flex gap-1 opacity-85">
-            {row.map((s) => (
-              <span
-                key={s.id}
-                data-skill={s.id}
-                className={`relative h-8 w-8 ${s.id === shown ? "outline-2 outline-gold" : ""}`}
-              >
-                <SkillIcon skill={s.id} label={`${defOf(s.id)?.name ?? s.id} cấp ${s.level}`} />
-                <LevelBadge level={s.level} />
-              </span>
-            ))}
-          </div>
-        ) : null,
-      )}
+      <div className="flex gap-1.5">
+        {hud.actives.map((s, i) => (
+          <span key={s.id} data-skill={s.id} className="flex">
+            <SkillCell {...s} cooldown={hud.cooldowns[i] ?? 0} hot={s.id === shown} />
+          </span>
+        ))}
+      </div>
+      {hud.passives.length > 0 ? (
+        <div className="flex gap-1.5">
+          {hud.passives.map((s) => (
+            <span key={s.id} data-skill={s.id} className="flex">
+              <SkillCell {...s} small hot={s.id === shown} />
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

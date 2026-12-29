@@ -3,9 +3,11 @@ import { useState } from "react";
 import { MATCHUP_CLASS } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
+import { Ribbon } from "../components/ui/Kit.tsx";
 import { SkillLines } from "../components/ui/SkillLines.tsx";
 import { ItemIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
-import type { LevelUpView } from "../game/bridge.ts";
+import type { HudSnapshot, LevelUpView } from "../game/bridge.ts";
+import { SkillCell } from "./OwnedSkills.tsx";
 
 /** Lựa chọn dự phòng không phải thần thông nên mượn hình vật phẩm. */
 const FALLBACK_ITEM: Readonly<Record<string, string>> = {
@@ -25,8 +27,11 @@ export function LevelUpPanel({
   onChoose,
   onReroll,
   onBanish,
+  own,
 }: {
   view: LevelUpView;
+  /** Thần thông, bị động và cấp hiện có, để chọn mà không phải nhớ. */
+  own: Pick<HudSnapshot, "level" | "actives" | "passives">;
   /** Hệ của giới đang đánh, để ghi thần thông nào khắc yêu thú ở đây. */
   zoneElement: CombatElement;
   onChoose: (i: number) => void;
@@ -35,13 +40,17 @@ export function LevelUpPanel({
 }) {
   const [banishing, setBanishing] = useState(false);
   return (
-    <div className="absolute inset-0 flex flex-col justify-center-safe gap-2 overflow-y-auto bg-black/70 p-4 pt-[calc(1rem+var(--mep-tren))]">
-      <h2 className="m-0 text-center text-3xl text-gold">
-        {banishing ? "Chọn thứ muốn cấm" : "Lên cấp"}
-      </h2>
-      <p className="m-0 text-center text-base text-muted">
-        Cấp trong trận, hết trận là về lại từ đầu
-      </p>
+    <div className="absolute inset-0 z-20 flex flex-col gap-3 overflow-y-auto bg-[#080b12d1] px-3.5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(20px+var(--mep-tren))]">
+      <Ribbon
+        color={banishing ? "#ff8f85" : "var(--color-gold)"}
+        sub={
+          banishing
+            ? "Thứ bị cấm sẽ không hiện lại trong trận này"
+            : "Chọn một, hết trận là về lại từ đầu"
+        }
+      >
+        {banishing ? "Chọn thứ muốn cấm" : `Cấp ${own.level}`}
+      </Ribbon>
       {view.cards.map((c, i) => {
         const el = c.element ? elementInfo(c.element) : undefined;
         const m = el ? elementMatchup(el.id, zoneElement) : "neutral";
@@ -56,24 +65,32 @@ export function LevelUpPanel({
               } else onChoose(i);
             }}
             disabled={banishing && c.kind === "fallback"}
-            className={`px-frame flex min-h-16 shrink-0 items-center gap-3 bg-panel p-2 text-left disabled:opacity-40 ${
-              banishing ? "[--px-c:#f87171]" : c.level === 1 ? "[--px-c:var(--color-jade)]" : ""
+            className={`px-btn flex min-h-[116px] shrink-0 items-center gap-3 p-2.5 text-left disabled:opacity-40 ${
+              banishing
+                ? "bg-panel [--px-c:#a33a30]"
+                : c.fusesWith
+                  ? "bg-on [--px-c:var(--color-gold)]"
+                  : "bg-panel"
             }`}
           >
-            {c.kind === "fallback" ? (
-              <ItemIcon item={FALLBACK_ITEM[c.id] ?? ""} zoom={2} />
-            ) : (
-              <SkillIcon skill={c.id} zoom={2} />
-            )}
+            <span
+              className={`px-frame grid size-[76px] shrink-0 place-items-center bg-panel-2 ${c.fusesWith ? "[--px-c:var(--color-gold)]" : ""}`}
+            >
+              {c.kind === "fallback" ? (
+                <ItemIcon item={FALLBACK_ITEM[c.id] ?? ""} zoom={2} />
+              ) : (
+                <SkillIcon skill={c.id} zoom={2} />
+              )}
+            </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex w-full items-baseline justify-between gap-2">
-                <span className="text-xl text-text">{c.name}</span>
-                <span className="text-base text-muted">
+                <span className="text-2xl leading-none text-gold">{c.name}</span>
+                <span className="shrink-0 text-lg leading-none text-jade">
                   {c.kind === "fallback"
                     ? ""
                     : c.level === 1
                       ? "Mới"
-                      : `Cấp ${c.level}/${c.maxLevel}`}
+                      : `${c.level - 1} → ${c.level}${c.level === c.maxLevel ? " tối đa" : ""}`}
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-x-1 text-base text-muted">
@@ -98,21 +115,32 @@ export function LevelUpPanel({
           </button>
         );
       })}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="mt-auto flex shrink-0 flex-wrap items-center justify-center gap-1.5 pt-1">
+        <span className="text-base text-muted">Đang có</span>
+        {own.actives.map((s) => (
+          <SkillCell key={s.id} {...s} small hot />
+        ))}
+        {own.passives.map((s) => (
+          <SkillCell key={s.id} {...s} small />
+        ))}
+      </div>
+      <div className="grid shrink-0 grid-cols-2 gap-2">
         <Button
           onClick={onReroll}
           disabled={view.rerollsLeft <= 0 || banishing}
-          className="px-1! whitespace-nowrap"
+          sub={`còn ${view.rerollsLeft} lượt`}
+          className="min-h-14"
         >
-          <PixelIcon name="reroll" size={16} /> Làm mới ({view.rerollsLeft})
+          <PixelIcon name="reroll" size={16} /> Làm mới
         </Button>
         <Button
           onClick={() => setBanishing((b) => !b)}
           disabled={view.banishesLeft <= 0 && !banishing}
-          className={banishing ? "text-[#f87171]" : ""}
+          variant={banishing ? "danger" : "secondary"}
+          sub={banishing ? "quay lại chọn" : `còn ${view.banishesLeft} lượt`}
+          className="min-h-14"
         >
-          <PixelIcon name={banishing ? "back" : "ban"} size={16} />{" "}
-          {banishing ? "Thôi" : `Cấm (${view.banishesLeft})`}
+          <PixelIcon name={banishing ? "back" : "ban"} size={16} /> {banishing ? "Thôi" : "Cấm"}
         </Button>
       </div>
     </div>
