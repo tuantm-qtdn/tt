@@ -9,7 +9,6 @@ import {
   validateRunResult,
 } from "@tt/shared";
 import { describe, expect, it } from "vitest";
-import { Item, ITEM_CAPACITY } from "../src/game/sim/encounters.ts";
 import { newLog, Recorder, replay } from "../src/game/sim/replay.ts";
 import { World } from "../src/game/sim/world.ts";
 import { nextTowerZone, towerRows, towerTop } from "../src/pages/ThapPanel.tsx";
@@ -74,7 +73,7 @@ describe("leo tháp", () => {
     expect(slack.at(-1)).toBeLessThan(5);
   });
 
-  it("tầng 5 có phân thân boss, tầng 10 boss tinh anh có khiên và hộ vệ, nhặt rương là phá trọng", () => {
+  it("tầng 5 có phân thân boss, tầng 10 boss tinh anh có khiên và hộ vệ, boss ngã là phá trọng", () => {
     const w = new World(start);
     run(w, () => w.floorsCleared === 4 && w.encounters.bossIndex >= 0);
     expect(w.encounters.bossElite).toBe(false);
@@ -93,10 +92,6 @@ describe("leo tháp", () => {
     // Boss ngã thì đám còn lại tan, không sinh thêm.
     w.step(DT, 0, 0);
     expect(w.alive).toBe(0);
-    const enc = w.encounters;
-    for (let k = 0; k < ITEM_CAPACITY && !w.ended; k++)
-      if (enc.itype[k] === Item.BossChest) [w.px, w.py] = [enc.ix[k] ?? 0, enc.iy[k] ?? 0];
-    w.step(DT, 0, 0);
     expect(w.status).toBe("victory");
     const r = w.toResult();
     expect(r.floorsCleared).toBe(10);

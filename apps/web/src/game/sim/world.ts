@@ -702,7 +702,7 @@ export class World {
     return out;
   }
 
-  /** Nhặt rương trên đất. Rương boss mở xong thì thắng trận. */
+  /** Mở rương trên đất. Rương boss mở xong thì thắng trận. */
   collectChest(boss: boolean): void {
     this.chestsOpened++;
     const first = this.chestText(this.openChest());
@@ -722,6 +722,20 @@ export class World {
     const name =
       this.cat.actives.get(out.id)?.name ?? this.cat.passives.get(out.id)?.name ?? out.id;
     return `Rương: ${name} lên cấp ${out.level}`;
+  }
+
+  /** Boss cuối đã ngã nên trận chắc thắng. Vô tận không có kết thúc thắng. */
+  private get won(): boolean {
+    return this.bossKilled && !this.rules.endless;
+  }
+
+  /** Boss vừa ngã: yêu thú còn lại tan hết, rương trên đất tự mở, trận thắng ngay. */
+  private finishWin(): void {
+    // Hộ vệ của boss tháp vẫn tính là đã diệt; ở giới thường, con chưa đánh thì không tính.
+    if (this.floors) this.killWithin(Infinity);
+    else for (let i = 0; i < this.capacity; i++) this.dismissMonster(i);
+    this.encounters.openAllChests();
+    this.collectChest(true);
   }
 
   get ended(): boolean {
@@ -830,6 +844,7 @@ export class World {
     this.encounters.update(dt);
     this.fortunes.update(dt);
     this.hazards.update(dt);
+    if (!this.status && this.won) this.finishWin();
     if (!this.status && this.clock > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
       this.status = "retreat";
     const before = this.level;
@@ -888,11 +903,6 @@ export class World {
     if (f.boss && !this.floorBossOut) {
       this.floorBossOut = true;
       this.encounters.spawnFloorBoss(f);
-    }
-    // Boss tinh anh ngã thì đám còn lại tan theo, chỉ còn nhặt rương.
-    if (this.bossKilled) {
-      if (this.alive > 0) this.killWithin(Infinity);
-      return;
     }
     this.floorSec += dt * this.pace.rate;
     const due = Math.min(f.count, Math.floor(this.floorSec * f.perSec + 1e-9));
@@ -1047,7 +1057,7 @@ export class World {
    * `element` là hệ của yêu thú ra đòn; null với cơ chế giới, không tính khắc chế.
    */
   hurtPlayer(dmg: number, telegraphed = false, element: CombatElement | null = null): void {
-    if (this.status) return;
+    if (this.status || this.won) return;
     if (!telegraphed && this.invuln > 0) return;
     this.invuln = this.data.runRules.player.invulnSec;
     if (this.dao.blocks()) return;
@@ -1071,7 +1081,7 @@ export class World {
 
   /** Mất máu đều theo thời gian (vũng độc, thủy triều): không tính là trúng đòn, không bị né. */
   drainHp(amount: number): void {
-    if (this.status || amount <= 0 || this.dao.guarding) return;
+    if (this.status || this.won || amount <= 0 || this.dao.guarding) return;
     this.hp -= amount * this.damageTakenMult;
     this.checkDeath();
   }

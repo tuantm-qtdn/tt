@@ -141,7 +141,8 @@ export function RunPage() {
   return <RunScreen key={run?.id} run={run} />;
 }
 
-const FALL_MS = 900;
+/** Chờ trước khi khép màn: tu sĩ ngã xuống, hoặc boss ngã và thảo dược bay về. */
+const END_HOLD_MS = { dead: 900, victory: 1300, retreat: 0 } as const;
 
 function RunScreen({ run }: { run: ActiveRun | null }) {
   const { refresh } = useGame();
@@ -195,7 +196,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     else audio.music(bossAlive ? "boss" : "tran");
   }, [ended, bossAlive]);
 
-  // Chờ tu sĩ ngã xuống xong mới mở bảng kết quả.
+  // Chờ tu sĩ hoặc boss ngã xuống xong mới mở bảng kết quả.
   useEffect(() => {
     if (!result) {
       setShowSummary(false);
@@ -203,7 +204,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     }
     const t = setTimeout(
       () => setShowSummary(true),
-      (ended === "dead" ? FALL_MS : 0) + EXIT_DARK_MS,
+      (ended ? END_HOLD_MS[ended] : 0) + EXIT_DARK_MS,
     );
     return () => clearTimeout(t);
   }, [result, ended]);
@@ -285,7 +286,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       setClosing(false);
       return;
     }
-    const t = setTimeout(() => setClosing(true), ended === "dead" ? FALL_MS : 0);
+    const t = setTimeout(() => setClosing(true), ended ? END_HOLD_MS[ended] : 0);
     return () => clearTimeout(t);
   }, [result, ended]);
 

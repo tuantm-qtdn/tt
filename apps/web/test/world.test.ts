@@ -762,4 +762,39 @@ describe("chế độ chơi trong trận (T29)", () => {
     normal.collectChest(true);
     expect(normal.status).toBe("victory");
   });
+
+  it("boss ngã là thắng ngay: quái còn lại tan mà không tính diệt, rương trên đất tự mở, không chết được nữa", async () => {
+    const { modeRules } = await import("@tt/shared");
+    const { Item } = await import("../src/game/sim/encounters.ts");
+    const tier = (t: string) => {
+      const m = GAME_DATA.monsters.find((x) => x.tier === t);
+      if (!m) throw new Error("thiếu yêu thú");
+      return m;
+    };
+    const setup = (rules = modeRules("thuong")) => {
+      const w = new World({ ...START, rules });
+      w.killMonster(w.addMonster(tier("elite"), 300, 0));
+      for (let k = 0; k < 5; k++) w.addMonster(tier("normal"), 200 + k * 10, 0);
+      w.addMonster(tier("elite"), 250, 0);
+      w.killMonster(w.addMonster(tier("boss"), 150, 0));
+      return w;
+    };
+    const w = setup();
+    w.hurtPlayer(1e9, true);
+    w.drainHp(1e9);
+    expect(w.status).toBeNull();
+    w.step(DT, 0, 0);
+    expect([w.status, w.alive, w.kills, w.elitesKilled]).toEqual(["victory", 0, 0, 1]);
+    // Rương của tinh anh đã hạ và rương boss.
+    expect(w.chestsOpened).toBe(2);
+    const clock = w.clock;
+    w.step(DT, 0, 0);
+    expect(w.clock).toBe(clock);
+
+    const endless = setup(modeRules("vo-tan"));
+    endless.step(DT, 0, 0);
+    expect(endless.status).toBeNull();
+    expect(endless.alive).toBeGreaterThan(0);
+    expect(endless.encounters.itype).toContain(Item.BossChest);
+  });
 });

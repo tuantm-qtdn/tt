@@ -129,6 +129,8 @@ export const RecordsView = z.object({
       /** Lịch luyện, Tâm ma: phá đảo nhanh nhất; Vô tận: sống lâu nhất. */
       bestTimeSec: z.number().int().min(0).nullable(),
       bestKills: z.number().int().min(0),
+      /** Trận trụ được lâu nhất, thắng hay thua. */
+      longestSec: z.number().int().min(0),
       /** Leo tháp: số tầng cao nhất đã vượt trong trọng này; chế độ khác là null. */
       bestFloor: z.number().int().min(0).nullable().default(null),
     }),
@@ -142,6 +144,10 @@ export const RecordsView = z.object({
       bestLevel: z.number().int().min(0),
       longestSec: z.number().min(0),
       playSec: z.number().min(0),
+      /** Giới và độ khó cao nhất đã thắng; chỉ tính Lịch luyện và các bậc độ khó. */
+      bestWin: z.object({ zoneId: Id, mode: Id }).nullable(),
+      /** Lần hạ boss nhanh nhất, tính từ lúc boss ra. */
+      fastestBoss: z.object({ zoneId: Id, mode: Id, sec: z.number().int().min(0) }).nullable(),
     }),
   ),
 });

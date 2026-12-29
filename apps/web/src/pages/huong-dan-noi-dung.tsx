@@ -93,7 +93,7 @@ function BatDau() {
       <li>
         Bấm <B>Vào trận</B>, chọn {GAME_DATA.zones[0]?.name} và một tu sĩ.
       </li>
-      <li>Sống hết giờ, hạ boss rồi nhặt rương boss để phá đảo. Chưa thắng vẫn có thưởng.</li>
+      <li>Sống hết giờ rồi hạ boss là phá đảo. Chưa thắng vẫn có thưởng.</li>
       <li>
         Mặc đồ vừa nhặt ở <B>Hành trang</B> (nút Mặc nhanh), học bí tịch ở <B>Công pháp</B>.
       </li>
@@ -154,7 +154,7 @@ function TrongTran() {
       </P>
       <P>
         <B>Boss</B> ra khi hết giờ. Bạn có {r.bossFightMaxSec / 60} phút để hạ, quá giờ tính là rút
-        lui. Hạ xong nhớ nhặt rương thì trận mới thắng.
+        lui. Boss ngã là thắng ngay, rương còn trên đất tự mở.
       </P>
       <P>
         <B>Tốc độ:</B> nút ở góc dưới bên phải đổi giữa{" "}

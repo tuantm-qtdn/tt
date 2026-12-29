@@ -1,9 +1,11 @@
 import {
   CHARACTERS,
   GAME_DATA,
+  bossKillSec,
   characterUnlock,
   type GameState,
   type RecordsView,
+  runRank,
   type UnlockContext,
 } from "@tt/shared";
 import { and, eq, max, ne, sql } from "drizzle-orm";
@@ -127,6 +129,30 @@ export async function unlockCharacter(
   });
 }
 
+type CharacterRecords = RecordsView["characters"][number];
+
+/** Trận thắng cao nhất và lần hạ boss nhanh nhất của một tu sĩ, trong các chế độ có độ khó. */
+function bestWins(
+  rows: readonly { zoneId: string; mode: string; fastestWin: string | null }[],
+): Pick<CharacterRecords, "bestWin" | "fastestBoss"> {
+  let bestWin: CharacterRecords["bestWin"] = null;
+  let fastestBoss: CharacterRecords["fastestBoss"] = null;
+  let top: readonly [number, number] = [-1, -1];
+  for (const { zoneId, mode, fastestWin } of rows) {
+    const zone = GAME_DATA.zones.find((z) => z.id === zoneId);
+    const rank = zone ? runRank(mode, zone.tier) : null;
+    if (!zone || rank === null || fastestWin === null) continue;
+    // Hai trận cùng bậc thì lấy giới cao hơn.
+    if (rank > top[0] || (rank === top[0] && zone.tier > top[1])) {
+      top = [rank, zone.tier];
+      bestWin = { zoneId, mode };
+    }
+    const sec = bossKillSec(zone, Number(fastestWin));
+    if (!fastestBoss || sec < fastestBoss.sec) fastestBoss = { zoneId, mode, sec };
+  }
+  return { bestWin, fastestBoss };
+}
+
 /** GET /records: tổng hợp từ runs (trừ Tự tạo) và zone_progress. */
 export async function getRecords(db: Db): Promise<RecordsView> {
   const [p] = await db.select({ id: players.id }).from(players).where(ownPlayer());
@@ -147,6 +173,22 @@ export async function getRecords(db: Db): Promise<RecordsView> {
       and(eq(runs.playerId, p.id), sql`${runs.result} is not null`, sql`${runs.mode} <> 'tu-tao'`),
     )
     .groupBy(runs.characterId);
+  // Tách theo giới và chế độ: trận lâu nhất của giới, trận thắng cao nhất và nhanh nhất của tu sĩ.
+  const byZone = await db
+    .select({
+      characterId: runs.characterId,
+      zoneId: runs.zoneId,
+      mode: runs.mode,
+      longestSec: sql<string>`coalesce(max((${runs.result}->>'survivedSec')::float), 0)`,
+      fastestWin: sql<
+        string | null
+      >`min((${runs.result}->>'survivedSec')::float) filter (where ${runs.result}->>'status' = 'victory')`,
+    })
+    .from(runs)
+    .where(
+      and(eq(runs.playerId, p.id), sql`${runs.result} is not null`, sql`${runs.mode} <> 'tu-tao'`),
+    )
+    .groupBy(runs.characterId, runs.zoneId, runs.mode);
   const rec = await playerRecords(db, p.id);
   const zones = await db.select().from(zoneProgress).where(eq(zoneProgress.playerId, p.id));
   const order = new Map(CHARACTERS.map((c, i) => [c.id, i]));
@@ -169,6 +211,14 @@ export async function getRecords(db: Db): Promise<RecordsView> {
         cleared: z.cleared,
         bestTimeSec: z.bestTimeSec,
         bestKills: z.bestKills,
+        longestSec: Math.round(
+          Math.max(
+            0,
+            ...byZone
+              .filter((r) => r.zoneId === z.zoneId && r.mode === z.mode)
+              .map((r) => n(r.longestSec)),
+          ),
+        ),
         bestFloor: z.bestFloor,
       }))
       .sort((a, b) => (zoneOrder.get(a.zoneId) ?? 99) - (zoneOrder.get(b.zoneId) ?? 99)),
@@ -181,6 +231,7 @@ export async function getRecords(db: Db): Promise<RecordsView> {
         bestLevel: n(r.bestLevel),
         longestSec: Math.round(n(r.longestSec)),
         playSec: Math.round(n(r.playSec)),
+        ...bestWins(byZone.filter((x) => x.characterId === r.characterId)),
       }))
       .sort((a, b) => (order.get(a.characterId) ?? 99) - (order.get(b.characterId) ?? 99)),
   };
