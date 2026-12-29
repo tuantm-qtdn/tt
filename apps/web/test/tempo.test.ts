@@ -87,6 +87,22 @@ describe("tăng tốc trận", () => {
   });
 });
 
+describe("hết giờ đánh boss", () => {
+  it("trận tự kết thúc ở mốc tối đa và server vẫn nhận kết quả", () => {
+    const w = new World(START);
+    const zone = GAME_DATA.zones.find((z) => z.id === START.zoneId)!;
+    const max = zone.durationSec + GAME_DATA.runRules.bossFightMaxSec;
+    // Nhảy thẳng tới 1 giây trước mốc, khỏi mô phỏng cả 25 phút.
+    w.steps = Math.round((max - 1) / DT);
+    w.t = max - 1;
+    play(w, 3);
+    expect(w.status).toBe("retreat");
+    const r = w.toResult();
+    expect(r.survivedSec).toBe(max);
+    expect(validateRunResult(r, START, makeCatalog(GAME_DATA))).toMatchObject({ ok: true });
+  });
+});
+
 describe("công thức khi tạm dừng", () => {
   const f = GAME_DATA.fusions[0]!;
   it("nói đúng phần còn thiếu", () => {

@@ -756,7 +756,8 @@ export class World {
   toResult(): RunResult {
     return {
       status: this.status ?? "retreat",
-      survivedSec: this.clock,
+      // Trận chỉ dừng khi đã quá mốc tối đa một bước, mà server từ chối mọi số quá mốc.
+      survivedSec: Math.min(this.clock, this.zone.durationSec + this.data.runRules.bossFightMaxSec),
       playSec: this.t,
       kills: this.kills,
       elitesKilled: this.elitesKilled,
