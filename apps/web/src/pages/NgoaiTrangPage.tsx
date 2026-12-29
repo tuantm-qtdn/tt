@@ -35,9 +35,10 @@ import { assetUrl } from "../asset.ts";
 import { Arrow, around } from "../components/ui/Arrow.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
+import { SubScreen } from "../components/ui/Kit.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { homeStyle, Screen } from "../components/ui/Screen.tsx";
+import { homeStyle } from "../components/ui/Screen.tsx";
 import { CharacterIcon, OutfitIcon } from "../components/ui/SheetIcon.tsx";
 import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { dollAnim, dollFrames } from "../game/doll-anim.ts";
@@ -293,7 +294,7 @@ function TuDo({
     ) : null;
 
   return (
-    <Screen>
+    <SubScreen>
       <section
         aria-label={`${name} đang mặc`}
         className="px-frame relative min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[164px] overflow-hidden"
@@ -511,7 +512,7 @@ function TuDo({
           </div>
         )}
       </section>
-    </Screen>
+    </SubScreen>
   );
 }
 

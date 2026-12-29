@@ -7,22 +7,26 @@ import {
   nextGate,
   REALMS,
 } from "@tt/shared";
-import { useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
+import { useInventory } from "../api/inventory.ts";
 import { useStartRun } from "../api/start-run.ts";
 import { nextRun } from "../app/last-run.ts";
 import { SHORTCUT_GROUPS, SHORTCUTS } from "../app/menu.ts";
+import { todosFor } from "../app/nen-lam.tsx";
+import { useUnseen } from "../app/seen.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { skyAt, Weather } from "../components/ui/Fx.tsx";
 import { ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { FullScreen, homeStyle } from "../components/ui/Screen.tsx";
+import { Badge } from "../components/ui/TabRow.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
-import { DoKiepPanel } from "./DoKiepPanel.tsx";
+import { DoKiepModal } from "./DoKiepPanel.tsx";
 import { TamMa } from "./TamMa.tsx";
 import { AccountBanner } from "./TaiKhoan.tsx";
 import { carriedPets } from "./LinhSungPage.tsx";
@@ -42,6 +46,8 @@ export function DongPhuPage() {
       <Hall player={player} me={me} />
       <div className="flex shrink-0 flex-col gap-2 bg-ink px-3 pb-5.5 pt-2 shadow-[0_-2px_var(--color-line)]">
         <AccountBanner />
+        <RerollBar row={me} />
+        <NenLam player={player} characterId={me.id} />
         <Cultivation player={player} />
         {player.activeRun ? <RunEntry player={player} /> : <QuickRun player={player} />}
       </div>
@@ -70,6 +76,11 @@ function Hall({ player, me }: { player: Player; me: CharacterRow }) {
     return () => watch.disconnect();
   }, []);
   const [left, right] = SHORTCUT_GROUPS;
+  const waiting = useMemo(
+    () => Object.fromEntries(SHORTCUTS.map((s) => [s.to, s.badge?.(player) ?? 0])),
+    [player],
+  );
+  const counts = useUnseen(waiting, "/");
   return (
     <div
       ref={ref}
@@ -78,17 +89,77 @@ function Hall({ player, me }: { player: Player; me: CharacterRow }) {
     >
       <Residents player={player} characterId={me.id} zoom={zoom} />
       <Weather name={skyAt(new Date().getHours())} />
-      <div className="relative flex min-h-[302px] flex-1 justify-between gap-2 px-2 pb-1 pt-1.5">
-        <Rail group={left} player={player} />
-        <Rail group={right} player={player} />
-      </div>
-      <div className="relative flex shrink-0 items-center gap-2 bg-[#0a0d14cc] px-3 py-1.5 text-base">
-        <div className="min-w-0 flex-1">
-          <RootView row={me} />
-        </div>
-        <RerollRoot key={me.id} row={me} compact />
+      <div className="relative flex min-h-[352px] flex-1 [@media(max-height:700px)]:min-h-[290px] justify-between gap-2 px-2 pb-1 pt-2">
+        <Rail group={left} counts={counts} />
+        <Rail group={right} counts={counts}>
+          <MenuButton count={counts["/huong-dan"] ?? 0} />
+        </Rail>
       </div>
     </div>
+  );
+}
+
+/** Linh căn chỉ đổi được trước trận đầu, nên chỉ hiện ở đây khi còn lượt; sau đó xem ở màn Tu sĩ. */
+function RerollBar({ row }: { row: CharacterRow }) {
+  if (!row.spiritRoot || row.spiritRoot.rerollsLeft <= 0) return null;
+  return (
+    <div className="flex items-center gap-2 text-base">
+      <div className="min-w-0 flex-1">
+        <RootView row={row} />
+      </div>
+      <RerollRoot key={row.id} row={row} compact />
+    </div>
+  );
+}
+
+/** Việc nên làm: một dòng cho việc đứng đầu, bấm để xem cả danh sách. */
+function NenLam({ player, characterId }: { player: Player; characterId: string }) {
+  const { items } = useInventory();
+  const [open, setOpen] = useState(false);
+  const todos = useMemo(
+    () => (items ? todosFor(player, characterId, items) : []),
+    [player, characterId, items],
+  );
+  const first = todos[0];
+  if (!first) return null;
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="px-btn flex h-11 min-w-0 items-center gap-2 bg-panel px-2 pb-0.5 text-left text-lg leading-none"
+      >
+        <span className="shrink-0 bg-gold px-1.5 py-1 text-base leading-none text-[#2b1d05]">
+          Nên làm
+        </span>
+        <span className="min-w-0 flex-1 truncate">{first.name}</span>
+        <span className="shrink-0 text-gold">
+          {todos.length > 1 ? `${todos.length} việc ` : ""}›
+        </span>
+      </button>
+      <Modal open={open} title="Việc nên làm" onClose={() => setOpen(false)}>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {todos.map((t) => (
+            <li key={t.key} className="px-frame flex items-center gap-2.5 bg-panel px-2.5 py-2">
+              {t.icon}
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block text-xl leading-tight">{t.name}</span>
+                <span className="block text-base leading-tight text-jade">{t.note}</span>
+              </span>
+              <Link
+                to={t.to}
+                aria-label={`Tới ${t.name}`}
+                onClick={() => setOpen(false)}
+                className="px-btn grid h-11 w-14 shrink-0 place-items-center bg-jade pb-1 text-xl text-jade-ink no-underline [--px-c:#8ae6c4]"
+              >
+                Tới
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+    </>
   );
 }
 
@@ -126,26 +197,72 @@ function Residents({
   );
 }
 
-/** Một cột lối tắt nổi trên cảnh, bên trái tu luyện, bên phải thông tin và hệ thống. */
-function Rail({ group, player }: { group: (typeof SHORTCUT_GROUPS)[number]; player: Player }) {
+const HOT =
+  "px-btn relative flex h-[62px] w-[72px] [@media(max-height:700px)]:h-[54px] flex-col items-center justify-center gap-0.5 bg-[#111722db] pb-0.5 text-base leading-none tracking-[-0.3px] text-text whitespace-nowrap no-underline";
+
+/** Một cột lối tắt nổi trên cảnh, bên trái tu luyện, bên phải thông tin và Menu. */
+function Rail({
+  group,
+  counts,
+  children,
+}: {
+  group: (typeof SHORTCUT_GROUPS)[number];
+  counts: Readonly<Record<string, number>>;
+  children?: ReactNode;
+}) {
   return (
-    <nav aria-label={group.name} className="flex w-[60px] flex-col gap-px">
+    <nav aria-label={group.name} className="flex flex-col gap-1.5">
       {SHORTCUTS.filter((s) => s.group === group.id).map((s) => {
-        const count = s.badge?.(player) ?? 0;
+        const count = counts[s.to] ?? 0;
         return (
           <Link
             key={s.to}
             to={s.to}
             aria-label={count > 0 ? `${s.name}, ${count} việc làm được` : s.name}
-            className="px-btn relative flex max-h-[64px] min-h-11 flex-1 flex-col items-center justify-center bg-[#1a2130e0] text-sm leading-none tracking-[-0.5px] text-text whitespace-nowrap no-underline"
+            className={HOT}
           >
             <ItemIcon item={s.icon} />
             {s.name}
-            <Badge count={count} />
+            {count > 0 ? <Badge>{Math.min(99, count)}</Badge> : null}
           </Link>
         );
       })}
+      {children}
     </nav>
+  );
+}
+
+/** Các màn ít dùng gom vào một nút, để cột phải thoáng. */
+function MenuButton({ count }: { count: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={count > 0 ? `Menu, ${count} việc làm được` : "Menu"}
+        onClick={() => setOpen(true)}
+        className={HOT}
+      >
+        <ItemIcon item="banh-rang" />
+        Menu
+        {count > 0 ? <Badge>{count}</Badge> : null}
+      </button>
+      <Modal open={open} title="Menu" onClose={() => setOpen(false)}>
+        <div className="grid grid-cols-3 gap-2">
+          {SHORTCUTS.filter((s) => s.group === "menu").map((s) => (
+            <Link
+              key={s.to}
+              to={s.to}
+              className="px-btn flex h-28 flex-col items-center justify-center gap-1.5 bg-panel text-xl leading-none text-text no-underline"
+            >
+              <ItemIcon item={s.icon} zoom={2} />
+              {s.name}
+            </Link>
+          ))}
+        </div>
+      </Modal>
+    </>
   );
 }
 
@@ -157,7 +274,7 @@ function QuickRun({ player }: { player: Player }) {
   if (!next)
     return (
       <Link to="/vao-tran" className="contents">
-        <Button variant="danger" className="min-h-14 text-2xl">
+        <Button variant="battle" className="min-h-14 text-2xl">
           Vào trận
         </Button>
       </Link>
@@ -166,7 +283,7 @@ function QuickRun({ player }: { player: Player }) {
   return (
     <div className="flex flex-col gap-1">
       <Button
-        variant="danger"
+        variant="battle"
         className="min-h-14 text-2xl leading-none"
         disabled={busy}
         onClick={() => void start(next)}
@@ -185,20 +302,20 @@ function QuickRun({ player }: { player: Player }) {
   );
 }
 
-function Badge({ count }: { count: number }) {
-  if (count <= 0) return null;
-  return (
-    <span className="absolute -right-1 -top-1 min-w-5 bg-cinnabar px-1 text-center text-lg leading-5 text-[#fff4d6]">
-      {count}
-    </span>
-  );
-}
-
 /** Cảnh giới, thanh tu vi và kiếp kế tiếp; đủ tu vi thì nút Độ kiếp sáng lên, bấm để mở bảng. */
 function Cultivation({ player }: { player: Player }) {
   const me = useSelectedRow(player);
-  // Nút "Đột phá ngay" ở tổng kết trận dẫn tới /#do-kiep.
-  const [open, setOpen] = useState(() => location.hash === "#do-kiep");
+  // Nút "Đột phá ngay" ở tổng kết trận và bảng Việc nên làm dẫn tới /#do-kiep.
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (hash === "#do-kiep") setOpen(true);
+  }, [hash]);
+  const close = () => {
+    setOpen(false);
+    if (hash) void navigate("/", { replace: true });
+  };
   const realm = REALMS[me.realmLevel];
   if (!realm) return null;
   const last = realm.expToNext === 0;
@@ -238,17 +355,15 @@ function Cultivation({ player }: { player: Player }) {
         ) : null}
       </div>
       <TamMa characterId={me.id} />
-      <Modal open={open} title="Độ kiếp" onClose={() => setOpen(false)}>
-        <div className="flex flex-col gap-2">
-          <DoKiepPanel
-            key={me.id}
-            characterId={me.id}
-            realmLevel={me.realmLevel}
-            cultivationExp={me.cultivationExp}
-            stacks={player.stacks}
-          />
-        </div>
-      </Modal>
+      <DoKiepModal
+        key={me.id}
+        open={open}
+        onClose={close}
+        characterId={me.id}
+        realmLevel={me.realmLevel}
+        cultivationExp={me.cultivationExp}
+        stacks={player.stacks}
+      />
     </section>
   );
 }
@@ -262,7 +377,7 @@ function RunEntry({ player }: { player: Player }) {
   return (
     <div className="flex flex-wrap gap-2">
       <Link to="/run" className="flex flex-1">
-        <Button variant="danger" className="min-h-14 flex-1 text-2xl">
+        <Button variant="battle" className="min-h-14 flex-1 text-2xl">
           Chơi tiếp trận dở
         </Button>
       </Link>

@@ -20,15 +20,16 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useGame, usePlayer } from "../api/game.tsx";
-import { shortNumber } from "../app/TopBar.tsx";
+import { shortNumber } from "../app/short-number.ts";
 import { audio } from "../audio/audio.ts";
 import { Button } from "../components/ui/Button.tsx";
-import { Card } from "../components/ui/Card.tsx";
+import { Section, SubScreen } from "../components/ui/Kit.tsx";
 import { Fx, preloadFx } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { PagedGrid } from "../components/ui/PagedGrid.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
-import { InfoButton, Screen } from "../components/ui/Screen.tsx";
+import { homeStyle } from "../components/ui/Screen.tsx";
+import { TabRow } from "../components/ui/TabRow.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 import { DanLoList, furnaceColor, pctFine } from "./DanLoList.tsx";
 import { herbName, pillEffectText, recipeSource } from "./pill-text.ts";
@@ -61,7 +62,7 @@ function ChanceHelp({
 }
 
 /** Bảng đang mở; `cay` kèm mã cây đang chọn phẩm. */
-type Panel = "lo" | "dan" | "me" | { cay: string };
+type Panel = "dan" | "me" | { cay: string };
 
 /** Màn Luyện đan (mục 1.7): chọn đan phương, chọn phẩm thảo dược, xem tỉ lệ rồi luyện. */
 export function LuyenDanPage() {
@@ -74,6 +75,7 @@ export function LuyenDanPage() {
     (GAME_DATA.recipes.find((r) => r.id === params.get("dan")) ?? GAME_DATA.recipes[0])?.id ?? "",
   );
   const [picked, setPicked] = useState<Record<string, QualityId>>({});
+  const [tab, setTab] = useState<"luyen" | "lo">("luyen");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [times, setTimes] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -169,207 +171,230 @@ export function LuyenDanPage() {
   };
 
   return (
-    <Screen>
-      <div className="grid shrink-0 grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          aria-label={`Đan lô: ${furnace?.name} cấp ${own.level}, bấm để đổi hoặc nâng`}
-          aria-haspopup="dialog"
-          onClick={() => setPanel("lo")}
-          className="px-btn flex h-[52px] min-w-0 items-center gap-1.5 bg-panel px-1.5 text-left text-lg leading-none"
-          style={{ ["--px-c" as string]: furnaceColor(furnace?.tier ?? 1) }}
-        >
-          <AlchemyIcon code={own.id} />
-          <span className="min-w-0">
-            <span className="block truncate">{furnace?.name}</span>
-            <span className="mt-0.5 block whitespace-nowrap text-base leading-none text-gold">
-              Cấp {own.level} · đổi ›
-            </span>
-          </span>
-        </button>
-        <div className="px-inset m-0.5 flex min-w-0 flex-col justify-center gap-1 px-2 text-base leading-none">
-          <span className="flex justify-between gap-1 whitespace-nowrap">
-            Đan thuật {level}
-            <span className="text-muted">
-              {level < ALCHEMY_RULES.maxLevel
-                ? `${shortNumber(player.alchemyExp)}/${shortNumber(nextAt)}`
-                : "tối đa"}
-            </span>
-          </span>
-          <span className="flex justify-between gap-1 whitespace-nowrap">
-            Đan độc
-            <span
-              className={
-                player.pillToxicity > ALCHEMY_RULES.toxicity.threshold
-                  ? "text-[#ff8f85]"
-                  : "text-muted"
-              }
-            >
-              {player.pillToxicity}/{ALCHEMY_RULES.toxicity.threshold}
-            </span>
-          </span>
-        </div>
-      </div>
-
-      <PagedGrid
-        label="Đan phương"
-        list={order}
-        cols={5}
-        row={56}
-        start={order.indexOf(recipe)}
-        extra={
-          <span className="text-lg text-muted">
-            Đã biết {player.recipes.length}/{GAME_DATA.recipes.length}
-          </span>
-        }
-        render={(r) => {
-          const has = player.recipes.includes(r.id);
-          return (
+    <SubScreen
+      footer={
+        tab === "lo" ? null : known ? (
+          <div className="flex items-center gap-2">
             <button
-              key={r.id}
               type="button"
-              aria-label={`${r.name}${has ? "" : ", chưa có đan phương"}`}
-              aria-pressed={r.id === recipe.id}
-              disabled={busy}
-              onClick={() => pickRecipe(r.id)}
-              className={`px-frame relative grid min-w-0 place-items-center ${
-                r.id === recipe.id ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel-2"
-              }`}
+              aria-label="Bớt một mẻ"
+              disabled={busy || n <= 1}
+              onClick={() => setTimes(n - 1)}
+              className="px-btn h-14 w-11 shrink-0 bg-panel pb-1 text-3xl leading-none disabled:opacity-35"
             >
-              <span className={has ? "" : "brightness-[.35] grayscale"}>
-                <AlchemyIcon code={r.id} zoom={1.5} />
-              </span>
-              {has ? null : (
-                <span className="absolute bottom-0.5 right-0.5 text-muted">
-                  <PixelIcon name="lock" size={12} />
-                </span>
-              )}
+              −
             </button>
-          );
-        }}
-      />
-
-      <Card className="flex shrink-0 flex-col gap-2 p-2!">
-        <div className="flex items-start gap-2">
-          <span className={known ? "" : "brightness-[.35] grayscale"}>
-            <AlchemyIcon code={recipe.id} zoom={1.5} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="m-0 text-xl font-normal leading-none text-gold">{recipe.name}</h2>
-            <p className="m-0 mt-1 line-clamp-2 min-h-8 text-base leading-none text-muted">
-              {recipe.desc}
-            </p>
-          </div>
-          <InfoButton label={`Tác dụng của ${recipe.name}`} onClick={() => setPanel("dan")} />
-        </div>
-        {known ? (
-          <div className="flex items-center gap-1.5">
-            {herbs.map((h) => (
-              <button
-                key={h.herb}
-                type="button"
-                aria-label={`${herbName(h.herb)}${h.quality ? ` ${q(h.quality)?.name}` : ""}: có ${h.owned}, cần ${h.qty * n}, bấm để đổi phẩm`}
-                aria-haspopup="dialog"
-                onClick={() => setPanel({ cay: h.herb })}
-                className="px-btn flex size-[58px] shrink-0 flex-col items-center justify-center gap-0.5 bg-panel-2"
-                style={{ ["--px-c" as string]: h.quality ? q(h.quality)?.color : undefined }}
-              >
-                <span className={h.quality ? "" : "brightness-[.35] grayscale"}>
-                  <AlchemyIcon code={h.herb} />
-                </span>
-                <span
-                  className={`text-base leading-none ${h.batches < 1 ? "text-[#ff8f85]" : "text-jade"}`}
-                >
-                  {shortNumber(h.owned)}/{h.qty * n}
-                </span>
-              </button>
-            ))}
-            <p
-              className="m-0 ml-auto text-right text-base leading-none text-muted"
-              data-testid="craft-chance"
+            <button
+              type="button"
+              aria-label={`${n} mẻ, bấm để lấy tối đa`}
+              disabled={busy || maxTimes <= n}
+              onClick={() => setTimes(maxTimes)}
+              className="min-h-11 min-w-12 border-0 bg-transparent p-0 text-center text-[28px] leading-none text-text"
             >
-              Thành công <span className="text-xl leading-none text-gold">{pct(chance)}</span>
-              {pillQ ? (
-                <>
-                  <span className="mt-1 block">
-                    Ra <span style={{ color: q(pillQ)?.color }}>{q(pillQ)?.name}</span>
-                  </span>
-                  {up ? (
-                    <span className="mt-1 block">
-                      {pctFine(qualityUpChance(bonus))} lên{" "}
-                      <span style={{ color: q(up)?.color }}>{q(up)?.name}</span>
-                    </span>
-                  ) : null}
-                </>
+              {n}
+              {maxTimes > n ? (
+                <span className="block text-base leading-none text-gold">tối đa</span>
               ) : null}
-            </p>
+            </button>
+            <button
+              type="button"
+              aria-label="Thêm một mẻ"
+              disabled={busy || n >= maxTimes}
+              onClick={() => setTimes(n + 1)}
+              className="px-btn h-14 w-11 shrink-0 bg-panel pb-1 text-3xl leading-none disabled:opacity-35"
+            >
+              +
+            </button>
+            <Button
+              variant="gold"
+              className="min-h-14 min-w-0 flex-1 px-1! text-2xl"
+              disabled={busy || !ready}
+              sub={
+                up && pillQ && ready
+                  ? `${pctFine(qualityUpChance(bonus))} mỗi mẻ lên ${q(up)?.name}`
+                  : undefined
+              }
+              onClick={brew}
+            >
+              {brewText}
+            </Button>
           </div>
         ) : (
-          <p className="m-0 flex min-h-[62px] items-center gap-2 text-lg leading-tight text-gold">
-            <PixelIcon name="lock" size={16} /> Chưa có đan phương này. Bấm i để xem chỗ tìm.
-          </p>
-        )}
-      </Card>
-
-      {known ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            aria-label="Bớt một mẻ"
-            disabled={busy || n <= 1}
-            onClick={() => setTimes(n - 1)}
-            className="px-btn size-11 shrink-0 bg-panel pb-1 text-2xl leading-none disabled:opacity-35"
-          >
-            −
-          </button>
-          <span className="w-6 text-center text-xl leading-none">{n}</span>
-          <button
-            type="button"
-            aria-label="Thêm một mẻ"
-            disabled={busy || n >= maxTimes}
-            onClick={() => setTimes(n + 1)}
-            className="px-btn size-11 shrink-0 bg-panel pb-1 text-2xl leading-none disabled:opacity-35"
-          >
-            +
-          </button>
-          <Button
-            className="whitespace-nowrap px-2! text-lg"
-            disabled={busy || maxTimes <= n}
-            onClick={() => setTimes(maxTimes)}
-          >
-            Tối đa
+          <Button className="min-h-14" onClick={() => void navigate("/them/bao-cac")}>
+            Chưa có đan phương, tới Bảo Các ›
           </Button>
-          <Button
-            variant="gold"
-            className="min-w-0 flex-1 px-1! leading-none"
-            disabled={busy || !ready}
-            onClick={brew}
-          >
-            {brewText}
-          </Button>
-        </div>
+        )
+      }
+    >
+      <TabRow
+        label="Mục"
+        tabs={[
+          { id: "luyen", name: "Luyện" },
+          { id: "lo", name: "Đan lô" },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === "lo" ? (
+        <DanLoList recipe={known ? recipe : undefined} />
       ) : (
-        <Button className="shrink-0" onClick={() => void navigate("/them/bao-cac")}>
-          Tới Bảo Các ›
-        </Button>
+        <>
+          <section
+            aria-label={recipe.name}
+            className="px-frame relative h-[190px] shrink-0 overflow-hidden [--px-c:var(--color-gold)]"
+            style={homeStyle("hoa-phap-tu", 3, "11172273")}
+          >
+            <span className="absolute inset-x-0 top-1 grid place-items-center">
+              <AlchemyIcon code={own.id} zoom={4} />
+            </span>
+            <span
+              className={`absolute inset-x-0 top-9 grid place-items-center ${known ? "" : "brightness-[.35] grayscale"}`}
+            >
+              <AlchemyIcon code={recipe.id} zoom={1.5} />
+            </span>
+            <button
+              type="button"
+              onClick={() => setTab("lo")}
+              className="absolute left-2 top-2 border-0 bg-[#111722d1] px-2 py-1.5 text-left text-base leading-tight"
+              style={{ color: furnaceColor(furnace?.tier ?? 1) }}
+            >
+              {furnace?.name}
+              <span className="block text-muted">cấp {own.level}</span>
+            </button>
+            <p className="absolute right-2 top-2 m-0 bg-[#111722d1] px-2 py-1.5 text-right text-base leading-tight">
+              Đan thuật {level}
+              {level < ALCHEMY_RULES.maxLevel ? (
+                <span className="block text-muted">
+                  {shortNumber(player.alchemyExp)}/{shortNumber(nextAt)}
+                </span>
+              ) : null}
+              <span
+                className={`block ${player.pillToxicity > ALCHEMY_RULES.toxicity.threshold ? "text-[#ff8f85]" : "text-muted"}`}
+              >
+                Đan độc {player.pillToxicity}/{ALCHEMY_RULES.toxicity.threshold}
+              </span>
+            </p>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`Tác dụng của ${recipe.name}`}
+              onClick={() => setPanel("dan")}
+              className="absolute inset-x-0 bottom-0 border-0 bg-[#111722d1] px-2 pb-1.5 pt-1 text-center text-text"
+            >
+              <span className="block text-2xl leading-none text-gold">{recipe.name} ›</span>
+              <span className="line-clamp-1 text-base leading-tight">{recipe.desc}</span>
+            </button>
+          </section>
+          {known ? (
+            <div className="flex shrink-0 items-center gap-2">
+              {herbs.map((h) => (
+                <button
+                  key={h.herb}
+                  type="button"
+                  aria-label={`${herbName(h.herb)}${h.quality ? ` ${q(h.quality)?.name}` : ""}: có ${h.owned}, cần ${h.qty * n}, bấm để đổi phẩm`}
+                  aria-haspopup="dialog"
+                  onClick={() => setPanel({ cay: h.herb })}
+                  className="px-btn flex h-[74px] w-20 min-w-0 shrink flex-col items-center justify-center gap-0.5 bg-panel-2"
+                  style={{ ["--px-c" as string]: h.quality ? q(h.quality)?.color : undefined }}
+                >
+                  <span className={h.quality ? "" : "brightness-[.35] grayscale"}>
+                    <AlchemyIcon code={h.herb} />
+                  </span>
+                  <span className="max-w-full truncate text-base leading-none">
+                    {herbName(h.herb)}
+                  </span>
+                  <span
+                    className={`text-base leading-none ${h.batches < 1 ? "text-[#ff8f85]" : "text-jade"}`}
+                  >
+                    {shortNumber(h.owned)}/{h.qty * n}
+                  </span>
+                </button>
+              ))}
+              <p
+                className="m-0 ml-auto shrink-0 text-right text-base leading-none text-muted"
+                data-testid="craft-chance"
+              >
+                <span
+                  className={`block text-[34px] leading-none ${chance >= 0.7 ? "text-jade" : "text-gold"}`}
+                >
+                  {pct(chance)}
+                </span>
+                thành
+                {pillQ ? (
+                  <span className="mt-0.5 block">
+                    ra <span style={{ color: q(pillQ)?.color }}>{q(pillQ)?.name}</span>
+                  </span>
+                ) : null}
+              </p>
+            </div>
+          ) : (
+            <p className="px-inset m-0 flex min-h-[62px] shrink-0 items-center gap-2 px-2.5 text-lg leading-tight text-gold">
+              <PixelIcon name="lock" size={16} /> {recipeSource(recipe.id)}
+            </p>
+          )}
+          <Section title="Đan phương">
+            <span className="text-base text-muted">
+              {player.recipes.length}/{GAME_DATA.recipes.length}
+            </span>
+          </Section>
+          <PagedGrid
+            label="Đan phương"
+            list={order}
+            cols={5}
+            row={56}
+            start={order.indexOf(recipe)}
+            render={(r) => {
+              const has = player.recipes.includes(r.id);
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  aria-label={`${r.name}${has ? "" : ", chưa có đan phương"}`}
+                  aria-pressed={r.id === recipe.id}
+                  disabled={busy}
+                  onClick={() => pickRecipe(r.id)}
+                  className={`px-frame relative grid min-w-0 place-items-center ${
+                    r.id === recipe.id ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel-2"
+                  }`}
+                >
+                  <span className={has ? "" : "brightness-[.35] grayscale"}>
+                    <AlchemyIcon code={r.id} zoom={1.5} />
+                  </span>
+                  {has ? null : (
+                    <span className="absolute bottom-0.5 right-0.5 text-muted">
+                      <PixelIcon name="lock" size={12} />
+                    </span>
+                  )}
+                </button>
+              );
+            }}
+          />
+        </>
       )}
 
       <Modal
         open={panel !== null}
-        title={
-          panel === "lo"
-            ? "Đan lô"
-            : herb
-              ? herbName(herb.herb)
-              : panel === "me"
-                ? `Luyện ${recipe.name}`
-                : recipe.name
-        }
+        title={herb ? herbName(herb.herb) : panel === "me" ? `Luyện ${recipe.name}` : recipe.name}
         onClose={() => setPanel(null)}
+        footer={
+          panel === "me" ? (
+            <div className="grid grid-cols-[1fr_1.4fr] gap-2">
+              <Button className="min-h-14" onClick={() => setPanel(null)}>
+                Xong
+              </Button>
+              <Button
+                variant="gold"
+                className="min-h-14 px-1! leading-none"
+                disabled={busy || !ready}
+                onClick={brew}
+              >
+                {ready ? `Luyện tiếp ${n} mẻ` : brewText}
+              </Button>
+            </div>
+          ) : null
+        }
       >
-        {panel === "lo" ? (
-          <DanLoList recipe={recipe} />
-        ) : panel === "dan" ? (
+        {panel === "dan" ? (
           <div className="flex flex-col gap-3 text-lg">
             <p className="m-0 text-muted">{recipe.desc}</p>
             <p className="m-0">{pillEffectText(recipe, pillQ ?? "pham")}</p>
@@ -478,20 +503,9 @@ export function LuyenDanPage() {
                 </>
               ) : null}
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => setPanel(null)}>Xong</Button>
-              <Button
-                variant="gold"
-                className="px-1! leading-none"
-                disabled={busy || !ready}
-                onClick={brew}
-              >
-                {ready ? `Luyện tiếp ${n} mẻ` : brewText}
-              </Button>
-            </div>
           </div>
         ) : null}
       </Modal>
-    </Screen>
+    </SubScreen>
   );
 }

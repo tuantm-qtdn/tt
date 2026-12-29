@@ -1,14 +1,14 @@
-import type { GameState, SnapshotView } from "@tt/shared";
+import { type GameState, highestRealm, REALMS, type SnapshotView } from "@tt/shared";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api/client.ts";
 import { useGame, usePlayer } from "../api/game.tsx";
-import { forgetCharacter } from "../app/selected-character.ts";
+import { forgetCharacter, useSelectedRow } from "../app/selected-character.ts";
 import { AudioToggles } from "../components/ui/AudioToggles.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { PageHeader } from "../components/ui/PageHeader.tsx";
-import { Card } from "../components/ui/Card.tsx";
+import { Confirm, Section, SubScreen } from "../components/ui/Kit.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
+import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { AccountSection } from "./TaiKhoan.tsx";
 import { clearRunLog } from "../game/run-store.ts";
 import { isIos, isStandalone, pwa } from "../pwa.ts";
@@ -51,6 +51,9 @@ export function CaiDatPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
+  const [showList, setShowList] = useState(false);
+  const player = usePlayer();
+  const me = useSelectedRow(player);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -88,6 +91,7 @@ export function CaiDatPage() {
   const confirm = () => {
     const p = pending;
     setPending(null);
+    setShowList(false);
     if (p?.kind === "restore")
       run(async () => {
         await api("POST", `/snapshots/${p.snap.id}/restore`);
@@ -112,27 +116,41 @@ export function CaiDatPage() {
   };
 
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <PageHeader title="Cài đặt" />
-      <Link
-        to="/huong-dan"
-        className="px-btn flex min-h-11 items-center justify-center bg-panel pb-1 text-xl text-text no-underline"
-      >
-        Hướng dẫn chơi
-      </Link>
-      {msg ? <Card className="text-lg text-gold">{msg}</Card> : null}
+    <SubScreen>
+      <div className="px-frame flex items-center gap-3 bg-panel p-3">
+        <CharacterIcon character={me.id} zoom={2} />
+        <p className="m-0 min-w-0 flex-1 truncate text-2xl leading-tight text-gold">
+          {player?.name}
+          <span className="block text-lg leading-tight text-muted">
+            {REALMS[player ? highestRealm(player) : 0]?.name}
+          </span>
+        </p>
+        <Link
+          to="/huong-dan"
+          className="px-btn flex h-12 shrink-0 items-center bg-panel-2 px-3 pb-1 text-lg leading-none text-text no-underline"
+        >
+          Hướng dẫn
+        </Link>
+      </div>
+      {msg ? (
+        <p role="status" className="px-frame m-0 bg-on px-3 py-2 text-lg leading-tight text-gold">
+          {msg}
+        </p>
+      ) : null}
 
-      <AccountSection />
+      <Section title="Âm thanh" />
+      <AudioToggles />
 
       <section aria-label="Sao lưu" className="flex flex-col gap-2">
-        <h2 className="m-0 text-2xl">Sao lưu</h2>
-        <p className="m-0 text-lg text-muted">
-          Mỗi ngày tự sao lưu một bản, giữ 14 bản gần nhất. Bản sao lưu nằm cùng máy chủ, nên thỉnh
-          thoảng hãy tải file save về máy cho chắc.
+        <Section title="Sao lưu" />
+        <p className="m-0 text-base leading-tight text-muted">
+          Mỗi ngày tự lưu một bản, giữ 14 bản gần nhất trên máy chủ. Thỉnh thoảng hãy tải file save
+          về máy cho chắc.
         </p>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <Button
             variant="primary"
+            className="min-h-13 px-1! text-lg! leading-none"
             disabled={busy}
             onClick={() =>
               run(async () => {
@@ -141,15 +159,23 @@ export function CaiDatPage() {
               })
             }
           >
-            Sao lưu ngay
+            Lưu ngay
           </Button>
-          <Button disabled={busy} onClick={exportFile}>
-            Tải file save
+          <Button
+            className="min-h-13 px-1! text-lg! leading-none"
+            disabled={busy}
+            onClick={exportFile}
+          >
+            Tải file
+          </Button>
+          <Button
+            className="min-h-13 px-1! text-lg! leading-none"
+            disabled={busy}
+            onClick={() => fileRef.current?.click()}
+          >
+            Nhập file
           </Button>
         </div>
-        <Button disabled={busy} onClick={() => fileRef.current?.click()}>
-          Nhập file save…
-        </Button>
         <input
           ref={fileRef}
           type="file"
@@ -162,66 +188,85 @@ export function CaiDatPage() {
             e.target.value = "";
           }}
         />
-        {list === null ? (
-          <p className="m-0 text-lg text-muted">Đang tải…</p>
-        ) : list.length === 0 ? (
-          <p className="m-0 text-lg text-muted">Chưa có bản nào.</p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {list.map((s) => (
-              <li key={s.id}>
-                <Card className="flex items-center gap-3 text-lg">
-                  <div className="min-w-0 flex-1">
-                    <div>{when(s.createdAt)}</div>
-                    <div className="text-base text-muted">
-                      {REASON[s.reason]} · {fmtBytes(s.bytes)}
-                    </div>
-                  </div>
-                  <Button disabled={busy} onClick={() => setPending({ kind: "restore", snap: s })}>
-                    Khôi phục
-                  </Button>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-        {list?.length ? (
-          <Button variant="danger" disabled={busy} onClick={() => setPending({ kind: "clear" })}>
-            Xóa hết save cũ…
-          </Button>
-        ) : null}
+        <Button disabled={!list?.length} onClick={() => setShowList(true)}>
+          {list === null
+            ? "Đang tải bản sao lưu…"
+            : list.length === 0
+              ? "Chưa có bản sao lưu nào"
+              : `Xem ${list.length} bản sao lưu ›`}
+        </Button>
       </section>
 
       <InstallCard />
 
-      <h2 className="m-0 text-2xl">Âm thanh</h2>
-      <AudioToggles />
+      <AccountSection />
 
       <ResetSection />
 
       <Modal
+        open={showList}
+        title="Bản sao lưu"
+        onClose={() => setShowList(false)}
+        footer={
+          <Button
+            variant="danger"
+            disabled={busy || !list?.length}
+            onClick={() => setPending({ kind: "clear" })}
+          >
+            Xóa hết save cũ
+          </Button>
+        }
+      >
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+          {(list ?? []).map((s) => (
+            <li
+              key={s.id}
+              className="px-frame flex items-center gap-3 bg-panel-2 px-3 py-1.5 text-lg leading-tight"
+            >
+              <span className="min-w-0 flex-1">
+                {when(s.createdAt)}
+                <span className="block text-base leading-tight text-muted">
+                  {REASON[s.reason]} · {fmtBytes(s.bytes)}
+                </span>
+              </span>
+              <Button disabled={busy} onClick={() => setPending({ kind: "restore", snap: s })}>
+                Khôi phục
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+
+      <Confirm
         open={pending?.kind === "clear"}
         title="Xóa hết save cũ?"
-        onClose={() => setPending(null)}
+        yes="Xóa hết"
+        onYes={confirm}
+        onNo={() => setPending(null)}
       >
-        <p className="m-0 mb-3 text-lg">
+        <p className="m-0">
           Xóa {list?.length ?? 0} bản sao lưu của tài khoản này, không lấy lại được. Tiến trình đang
           chơi giữ nguyên, và game tự lưu ngay một bản mới của nó.
         </p>
-        <div className="flex flex-col gap-3">
-          <Button variant="danger" onClick={confirm}>
-            Xóa hết
-          </Button>
-          <Button onClick={() => setPending(null)}>Thôi</Button>
-        </div>
-      </Modal>
+      </Confirm>
 
       <Modal
         open={pending !== null && pending.kind !== "clear"}
+        center
         title={pending?.kind === "import" ? "Nhập file save?" : "Khôi phục bản này?"}
         onClose={() => setPending(null)}
+        footer={
+          <div className="grid grid-cols-[1fr_1.3fr] gap-2">
+            <Button className="min-h-13" onClick={() => setPending(null)}>
+              Thôi
+            </Button>
+            <Button variant="primary" className="min-h-13" onClick={confirm}>
+              Đồng ý
+            </Button>
+          </div>
+        }
       >
-        <p className="m-0 mb-3 text-lg">
+        <p className="m-0 text-center text-lg leading-snug">
           {pending?.kind === "import"
             ? `Dữ liệu hiện tại sẽ bị thay bằng file ${pending.file.name}.`
             : pending?.kind === "restore"
@@ -230,11 +275,8 @@ export function CaiDatPage() {
           Bản hiện tại được tự sao lưu trước, nên vẫn quay lại được. Lịch sử trận và nhật ký không
           bị xóa.
         </p>
-        <Button variant="primary" className="w-full" onClick={confirm}>
-          Đồng ý
-        </Button>
       </Modal>
-    </div>
+    </SubScreen>
   );
 }
 
@@ -265,12 +307,11 @@ function ResetSection() {
 
   return (
     <section aria-label="Chơi lại từ đầu" className="flex flex-col gap-2">
-      <h2 className="m-0 text-2xl">Chơi lại từ đầu</h2>
-      <p className="m-0 text-lg text-muted">
-        Xóa hết tiến trình và nhập đạo lại như người mới. Game tự sao lưu trước khi xóa.
-      </p>
+      <Section title="Chơi lại từ đầu" />
       <Button
         variant="danger"
+        className="min-h-13"
+        sub="xóa hết tiến trình, game tự sao lưu trước"
         onClick={() => {
           setName(player?.name ?? "");
           setError(null);
@@ -306,7 +347,7 @@ function ResetSection() {
             />
           </label>
           {error ? (
-            <p role="alert" className="m-0 text-[#f87171]">
+            <p role="alert" className="m-0 text-[#ff8f85]">
               {error}
             </p>
           ) : null}
@@ -328,13 +369,13 @@ function InstallCard() {
   if (isStandalone()) return null;
   return (
     <section aria-label="Cài lên màn hình chính" className="flex flex-col gap-2">
-      <h2 className="m-0 text-2xl">Cài lên màn hình chính</h2>
+      <Section title="Cài lên màn hình chính" />
       {canInstall ? (
         <Button variant="primary" onClick={() => void pwa.install()}>
           Cài Tu Tiên
         </Button>
       ) : (
-        <p className="m-0 text-lg text-muted">
+        <p className="m-0 text-base leading-tight text-muted">
           {isIos()
             ? "Trên iPhone: bấm nút Chia sẻ của Safari rồi chọn “Thêm vào MH chính”."
             : "Mở menu trình duyệt rồi chọn “Cài đặt ứng dụng” hoặc “Thêm vào màn hình chính”."}{" "}

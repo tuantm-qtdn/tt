@@ -31,12 +31,14 @@ import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { Arrow, around } from "../components/ui/Arrow.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { Price, SubScreen } from "../components/ui/Kit.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { PagedGrid } from "../components/ui/PagedGrid.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { hallStyle, IconButton, Screen } from "../components/ui/Screen.tsx";
+import { hallStyle } from "../components/ui/Screen.tsx";
 import { AlchemyIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { Badge } from "../components/ui/TabRow.tsx";
 import { petTalentText } from "./pet-text.ts";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -50,7 +52,7 @@ type Run = (work: (act: Act) => Promise<string>) => void;
 
 type Panel = "cho-an" | "dung-hop" | "ap-trung";
 const PANEL_TITLE: Record<Panel, string> = {
-  "cho-an": "Cho ăn:",
+  "cho-an": "Cho",
   "dung-hop": "Dung hợp",
   "ap-trung": "Ấp trứng",
 };
@@ -94,15 +96,51 @@ export function LinhSungPage() {
   const ids = PETS.map((p) => p.id);
 
   return (
-    <Screen>
+    <SubScreen
+      footer={
+        <>
+          <div className={`grid gap-2 ${view ? "grid-cols-4" : "grid-cols-1"}`}>
+            {view ? (
+              <>
+                <Small badge={fusable} onClick={() => open("dung-hop")}>
+                  Dung hợp
+                </Small>
+                <Small badge={eggs} onClick={() => open("ap-trung")}>
+                  Ấp trứng
+                </Small>
+                <Equip def={def} view={view} busy={busy} run={run} />
+              </>
+            ) : (
+              <Small badge={eggs} onClick={() => open("ap-trung")}>
+                Ấp trứng
+              </Small>
+            )}
+          </div>
+          {view ? (
+            <Button
+              variant="gold"
+              className="min-h-15 text-2xl!"
+              sub="tốn thảo dược và linh thạch"
+              onClick={() => open("cho-an")}
+            >
+              Cho ăn
+            </Button>
+          ) : (
+            <Claim def={def} player={player} busy={busy} run={run} />
+          )}
+        </>
+      }
+    >
       <section
         aria-label={def.name}
-        className="px-frame relative flex min-h-[150px] flex-1 items-center justify-between px-2"
+        className="px-frame relative flex min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[164px] items-center justify-between px-2"
         style={{ ...hallStyle(-240), ["--px-c" as string]: q?.color }}
       >
         <Arrow dir={-1} label="Linh sủng trước" onClick={() => pick(around(ids, def.id, -1))} />
         <div className="flex min-w-0 flex-col items-center gap-1.5 text-center leading-none">
-          <h2 className="m-0 text-[26px] font-normal leading-none text-gold">{def.name}</h2>
+          <h2 className="m-0 text-[30px] font-normal leading-none text-gold [text-shadow:2px_2px_0_#000]">
+            {def.name}
+          </h2>
           <span className="text-lg leading-none">
             <span style={{ color: el?.color }}>
               <SmallIcon icon={`he-${def.element}`} /> {el?.name}
@@ -110,7 +148,7 @@ export function LinhSungPage() {
             {q ? <span style={{ color: q.color }}> · {q.name}</span> : null}
           </span>
           <span className={view ? "" : "brightness-[.35] grayscale"}>
-            <PetIcon pet={def.id} zoom={3} />
+            <PetIcon pet={def.id} zoom={4} />
           </span>
         </div>
         <Arrow dir={1} label="Linh sủng sau" onClick={() => pick(around(ids, def.id, 1))} />
@@ -139,7 +177,7 @@ export function LinhSungPage() {
               aria-pressed={p.id === id}
               aria-label={`${p.name}${own ? (own.slot === 1 ? ", đang theo" : own.slot === 2 ? ", con phụ" : "") : ", chưa có"}`}
               onClick={() => pick(p.id)}
-              className={`px-frame relative grid h-[50px] min-w-0 place-items-center ${p.id === id ? "bg-on" : "bg-panel"}`}
+              className={`px-btn relative grid h-[58px] min-w-0 place-items-center pb-1 ${p.id === id ? "bg-on" : "bg-panel"}`}
               style={own ? frame(own.quality) : undefined}
             >
               <span className={own ? "" : "brightness-[.35] grayscale"}>
@@ -157,37 +195,13 @@ export function LinhSungPage() {
 
       {view ? <Owned def={def} view={view} /> : <Missing def={def} player={player} />}
 
-      <div className="grid shrink-0 grid-cols-3 gap-1.5">
-        <IconButton
-          label="Cho ăn"
-          icon={<AlchemyIcon code="linh-chi" />}
-          disabled={!view}
-          onClick={() => open("cho-an")}
-        />
-        <IconButton
-          label="Dung hợp"
-          icon={<PetIcon pet={def.id} />}
-          badge={fusable}
-          disabled={!view}
-          onClick={() => open("dung-hop")}
-        />
-        <IconButton
-          label="Ấp trứng"
-          icon={<PetIcon pet={PET_EGG} />}
-          badge={eggs}
-          onClick={() => open("ap-trung")}
-        />
-      </div>
-
-      {view ? (
-        <Equip def={def} view={view} busy={busy} run={run} />
-      ) : (
-        <Claim def={def} player={player} busy={busy} run={run} />
-      )}
-
       <Modal
         open={panel !== null}
-        title={panel ? `${PANEL_TITLE[panel]}${panel === "ap-trung" ? "" : ` ${def.name}`}` : ""}
+        title={
+          panel
+            ? `${PANEL_TITLE[panel]}${panel === "ap-trung" ? "" : ` ${def.name}`}${panel === "cho-an" ? " ăn" : ""}`
+            : ""
+        }
         onClose={() => setPanel(null)}
       >
         {panel ? (
@@ -205,7 +219,7 @@ export function LinhSungPage() {
           </div>
         ) : null}
       </Modal>
-    </Screen>
+    </SubScreen>
   );
 }
 
@@ -282,7 +296,8 @@ function Claim(props: { def: Pet; player: Player; busy: boolean; run: Run }) {
   return (
     <Button
       variant="primary"
-      className="min-h-13 shrink-0"
+      className="min-h-15 shrink-0 text-2xl!"
+      sub={egg || u.met ? undefined : u.text}
       disabled={busy || egg || !u.met}
       onClick={() =>
         run(async (act) => {
@@ -335,7 +350,7 @@ function Owned({ def, view }: { def: Pet; view: PetView }) {
   );
 }
 
-/** Nút mang theo và nút làm con phụ, luôn nằm ở đáy màn. */
+/** Nút mang theo và nút làm con phụ. */
 function Equip(props: { def: Pet; view: PetView; busy: boolean; run: Run }) {
   const { def, view, busy, run } = props;
   const equip = (slot: 1 | 2 | null) =>
@@ -346,26 +361,48 @@ function Equip(props: { def: Pet; view: PetView; busy: boolean; run: Run }) {
         : `${def.name} sẽ theo vào trận${slot === 2 ? " cùng Ngự thú sư" : ""}.`;
     });
   return (
-    <div className="grid shrink-0 grid-cols-[1.4fr_1fr] gap-1.5">
-      <Button
-        variant={view.slot === 1 ? "secondary" : "primary"}
-        className="min-h-13"
+    <>
+      <Small disabled={busy} sub="Ngự thú sư" onClick={() => equip(view.slot === 2 ? null : 2)}>
+        {view.slot === 2 ? "Bỏ phụ" : "Con phụ"}
+      </Small>
+      <Small
+        jade={view.slot !== 1}
         disabled={busy}
         onClick={() => equip(view.slot === 1 ? null : 1)}
       >
         {view.slot === 1 ? "Để ở nhà" : "Mang theo"}
-      </Button>
-      <Button
-        className="min-h-13 whitespace-nowrap px-1! text-lg leading-none"
-        disabled={busy}
-        onClick={() => equip(view.slot === 2 ? null : 2)}
-      >
-        {view.slot === 2 ? "Bỏ con phụ" : "Làm con phụ"}
-        <span className="mt-0.5 block text-base leading-none text-muted">của Ngự thú sư</span>
-      </Button>
-    </div>
+      </Small>
+    </>
   );
 }
+
+/** Nút phụ ở hàng trên của dải đáy, kèm số việc đang chờ. */
+const Small = ({
+  children,
+  sub,
+  badge = 0,
+  jade = false,
+  disabled = false,
+  onClick,
+}: {
+  children: ReactNode;
+  sub?: string;
+  badge?: number;
+  jade?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) => (
+  <Button
+    variant={jade ? "primary" : "secondary"}
+    className="relative min-h-13 whitespace-nowrap px-0.5! text-lg! leading-none"
+    sub={sub}
+    disabled={disabled}
+    onClick={onClick}
+  >
+    {children}
+    {badge > 0 ? <Badge>{badge}</Badge> : null}
+  </Button>
+);
 
 /** Các lượt dung hợp có thể có: con đang nuôi cùng con trùng cùng phẩm, hoặc ghép con trùng phẩm thấp hơn. */
 const fuseRows = (def: Pet, view: PetView, player: Player) =>
@@ -495,10 +532,21 @@ function Feeding(props: { def: Pet; view: PetView; player: Player; busy: boolean
         <span className="text-muted">+{vn(each)} mỗi phần</span>
       </p>
       <div className="grid grid-cols-2 gap-2">
-        <Button disabled={busy || all < 1} onClick={() => feed(1)}>
+        <Button
+          disabled={busy || all < 1}
+          sub={<Price cost={{ "linh-thach": each * PET_RULES.stonesPerExp }} />}
+          onClick={() => feed(1)}
+        >
           Cho ăn 1
         </Button>
-        <Button variant="primary" disabled={busy || all < 2} onClick={() => feed(all)}>
+        <Button
+          variant="gold"
+          disabled={busy || all < 2}
+          sub={
+            all > 1 ? <Price cost={{ "linh-thach": all * each * PET_RULES.stonesPerExp }} /> : null
+          }
+          onClick={() => feed(all)}
+        >
           {all > 1 ? `Cho ăn ${all}` : afford < 1 ? "Thiếu linh thạch" : "Cho ăn hết"}
         </Button>
       </div>
@@ -522,7 +570,7 @@ export function PetRow({ pets, characterId }: { pets: readonly PetView[]; charac
       to="/them/linh-sung"
       state={backTo("/vao-tran")}
       aria-label={`Linh sủng: ${carried.map((p) => petOf(p.id)?.name).join(", ") || "không mang"}, bấm để đổi`}
-      className="px-btn flex h-[54px] min-w-0 items-center justify-center gap-1 whitespace-nowrap bg-panel px-1 text-base leading-none text-text no-underline"
+      className="px-btn flex h-16 min-w-0 items-center justify-center gap-1 whitespace-nowrap bg-panel px-1 text-base leading-none text-text no-underline"
     >
       {carried.map((p) => (
         <PetIcon key={p.id} pet={p.id} />

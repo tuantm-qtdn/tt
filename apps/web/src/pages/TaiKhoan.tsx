@@ -5,6 +5,7 @@ import { useGame } from "../api/game.tsx";
 import { forgetCharacter } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
+import { Section } from "../components/ui/Kit.tsx";
 import { GoogleLink } from "../components/ui/GoogleLink.tsx";
 
 export function LogoutButton() {
@@ -40,14 +41,14 @@ export function AccountSection() {
   const error = loginErrorText(location.search);
   return (
     <section aria-label="Tài khoản" className="flex flex-col gap-2">
-      <h2 className="m-0 text-2xl">Tài khoản</h2>
+      <Section title="Tài khoản" />
       {error ? (
         <p role="alert" className="m-0 text-lg text-[#f87171]">
           {error}
         </p>
       ) : null}
       {account?.kind === "google" ? (
-        <p className="m-0 break-words text-lg text-muted">
+        <p className="m-0 break-words text-base leading-tight text-muted">
           Đang đăng nhập bằng {account.email ?? "Google"}. Người chơi khác không thấy email này.
         </p>
       ) : null}

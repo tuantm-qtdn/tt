@@ -37,6 +37,7 @@ import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { RerollRoot, RootDetail, RootView } from "../components/ui/SpiritRoot.tsx";
 import { homeStyle, IconButton, Screen } from "../components/ui/Screen.tsx";
 import { ItemIcon, OutfitIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { TabRow } from "../components/ui/TabRow.tsx";
 import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { outfitsReady } from "./NgoaiTrangPage.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
@@ -64,7 +65,18 @@ export function masteryView(
 
 const NAMES = GAME_DATA.characters.map((c) => c.id);
 /** Chỉ số hiện sẵn trên màn; đủ hết nằm trong bảng Chỉ số. */
-const SHOWN = SHEET_STATS.slice(0, 14);
+const SHOWN: readonly SheetStat[] = [
+  "hp",
+  "atk",
+  "armor",
+  "might",
+  "dodge",
+  "crit",
+  "regen",
+  "critDmg",
+  "moveSpeed",
+  "cooldown",
+];
 
 /** Màn Tu sĩ (mục 1.8b, 2.7): hình, lực chiến, chỉ số; phần còn lại mở bằng nút. */
 export function TuSiPage() {
@@ -106,6 +118,7 @@ function Portrait({
   dim = false,
   look = PLAIN_LOOK,
   corner,
+  bar,
   turn,
   children,
 }: {
@@ -114,14 +127,16 @@ function Portrait({
   look?: Look;
   /** Nút ở góc trên phải. */
   corner?: ReactNode;
+  /** Thanh nằm sát đáy khung. */
+  bar?: ReactNode;
   turn: (step: number) => void;
   children?: ReactNode;
 }) {
   return (
     <section
       aria-label={c.name}
-      className="px-frame relative flex min-h-[150px] flex-1 items-center justify-between px-2"
-      style={homeStyle(c.id, 4, "0a0d14a6")}
+      className={`px-frame relative flex min-h-[210px] flex-1 items-center justify-between px-2 [--px-c:var(--color-gold)] ${bar ? "pb-12" : ""}`}
+      style={homeStyle(c.id, 4, "0a0d1466")}
     >
       <Arrow dir={-1} label="Tu sĩ trước" onClick={() => turn(-1)} />
       <div className="flex min-w-0 flex-col items-center gap-1 text-center leading-none">
@@ -129,6 +144,9 @@ function Portrait({
         <div className="absolute left-2.5 top-2 z-10 flex flex-col items-start gap-1 [text-shadow:2px_2px_0_#000,-1px_0_0_#000,0_-1px_0_#000]">
           <h1 className="m-0 text-[26px] font-normal leading-none text-gold">{c.name}</h1>
           <TierBadge c={c} />
+          <span className="text-lg leading-none">
+            <ElementTag id={characterCombatElement(c)} />
+          </span>
         </div>
         <span
           className={`origin-bottom [@media(max-height:700px)]:scale-[.8] ${dim ? "brightness-[.35] grayscale" : ""}`}
@@ -138,7 +156,8 @@ function Portrait({
         {children}
       </div>
       <Arrow dir={1} label="Tu sĩ sau" onClick={() => turn(1)} />
-      {corner ? <div className="absolute right-1.5 top-1.5">{corner}</div> : null}
+      {corner ? <div className="absolute right-1.5 top-1.5 grid w-[84px]">{corner}</div> : null}
+      {bar ? <div className="absolute inset-x-1.5 bottom-1.5">{bar}</div> : null}
     </section>
   );
 }
@@ -160,7 +179,14 @@ function TierBadge({ c }: { c: Character }) {
   );
 }
 
-type Panel = "luc-chien" | "chi-so" | "thien-phu" | "dao-tam" | "linh-can";
+type Profile = "thien-phu" | "dao-tam" | "linh-can";
+type Panel = "luc-chien" | "chi-so" | Profile;
+
+const PROFILES: readonly { id: Profile; name: string }[] = [
+  { id: "thien-phu", name: "Thiên phú" },
+  { id: "dao-tam", name: "Đạo tâm" },
+  { id: "linh-can", name: "Linh căn" },
+];
 
 function Unlocked({
   c,
@@ -179,14 +205,14 @@ function Unlocked({
   const m = masteryView(c.id, row.masteryExp, row.meridians);
   const summary = useSheet(player, c.id, items);
   const sheet = summary?.sheet;
-  const dao = GAME_DATA.daoTam.filter((d) => d.characterId === c.id);
-  const title: Record<Panel, string> = {
-    "luc-chien": "Lực chiến từ đâu",
-    "chi-so": "Chỉ số",
-    "thien-phu": "Thiên phú",
-    "dao-tam": `Đạo tâm ${dao.filter((d) => row.daoTam.includes(d.id)).length}/${dao.length}`,
-    "linh-can": "Linh căn",
-  };
+  const ups = summary?.upgrades.reduce((n, u) => n + (u.count > 0 ? 1 : 0), 0) ?? 0;
+  const profile = PROFILES.find((p) => p.id === panel)?.id ?? null;
+  const title =
+    panel === "luc-chien"
+      ? `Lực chiến ${sheet?.power.toLocaleString("vi-VN") ?? ""}`
+      : panel === "chi-so"
+        ? "Chỉ số"
+        : `Hồ sơ ${c.name}`;
 
   return (
     <>
@@ -202,17 +228,24 @@ function Unlocked({
             onClick={() => void navigate(`/tu-si/${c.id}/ngoai-trang`)}
           />
         }
-      >
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          disabled={!sheet}
-          onClick={() => setPanel("luc-chien")}
-          className="px-btn min-h-10 whitespace-nowrap bg-gold px-3 pb-1 text-xl leading-none text-[#2b1d05] [--px-c:var(--color-gold)]"
-        >
-          Lực chiến {sheet ? sheet.power.toLocaleString("vi-VN") : "…"} ›
-        </button>
-      </Portrait>
+        bar={
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!sheet}
+            onClick={() => setPanel("luc-chien")}
+            className="px-btn flex min-h-12 w-[calc(100%-4px)] items-baseline gap-2 whitespace-nowrap bg-panel px-3 pb-1 pt-2 text-left leading-none"
+          >
+            <span className="text-lg text-muted">Lực chiến</span>
+            <span className="text-[28px] leading-none text-gold">
+              {sheet ? sheet.power.toLocaleString("vi-VN") : "…"}
+            </span>
+            <span className={`ml-auto text-base ${ups > 0 ? "text-jade" : "text-muted"}`}>
+              {ups > 0 ? `${ups} chỗ nâng được ›` : "Xem nguồn ›"}
+            </span>
+          </button>
+        }
+      />
 
       <button
         type="button"
@@ -220,17 +253,25 @@ function Unlocked({
         aria-haspopup="dialog"
         disabled={!sheet}
         onClick={() => setPanel("chi-so")}
-        className="px-btn grid shrink-0 grid-cols-2 gap-x-3 bg-panel p-1.5 text-text"
+        className="px-btn flex shrink-0 flex-col gap-1.5 bg-panel p-2 pb-2.5 text-text"
       >
-        {SHOWN.map((s) => (
-          <span key={s} className="flex h-[27px] items-center gap-1 text-lg leading-none">
-            <SmallIcon icon={SHEET_STAT_INFO[s].icon} />
-            <span className="flex-1 whitespace-nowrap text-left text-muted">
-              {SHEET_STAT_INFO[s].name}
+        <span className="flex w-full items-center gap-2 text-lg leading-none">
+          <span className="size-2 rotate-45 bg-gold" />
+          <span className="text-gold">Chỉ số</span>
+          <span className="h-0.5 flex-1 bg-[#36425a]" />
+          <span className="text-base text-gold">Xem đủ {SHEET_STATS.length} ›</span>
+        </span>
+        <span className="grid w-full grid-cols-2 gap-x-3.5">
+          {SHOWN.map((s) => (
+            <span key={s} className="flex h-[26px] items-center gap-1 text-lg leading-none">
+              <SmallIcon icon={SHEET_STAT_INFO[s].icon} />
+              <span className="flex-1 whitespace-nowrap text-left text-muted">
+                {SHEET_STAT_INFO[s].name}
+              </span>
+              {sheet ? fmtSheet(s, sheet.values[s]) : "…"}
             </span>
-            {sheet ? fmtSheet(s, sheet.values[s]) : "…"}
-          </span>
-        ))}
+          ))}
+        </span>
       </button>
 
       <div className="grid shrink-0 grid-cols-5 gap-1.5">
@@ -262,7 +303,12 @@ function Unlocked({
         />
       </div>
 
-      <Modal open={panel !== null} title={panel ? title[panel] : ""} onClose={() => setPanel(null)}>
+      <Modal open={panel !== null} title={title} onClose={() => setPanel(null)}>
+        {profile ? (
+          <div className="mb-3">
+            <TabRow label="Hồ sơ" tabs={PROFILES} value={profile} onChange={setPanel} />
+          </div>
+        ) : null}
         {panel === "luc-chien" && summary ? (
           <LucChienTable {...summary} characterId={c.id} />
         ) : panel === "chi-so" && sheet ? (
@@ -298,6 +344,7 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
   const [sel, setSel] = useState<SheetStat>("atk");
   const info = SHEET_STAT_INFO[sel];
   const parts = sheet.sources.filter((s) => s.values[sel] !== 0);
+  const most = Math.max(...parts.map((p) => Math.abs(p.values[sel])), 0.0001);
   return (
     <div className="flex flex-col gap-2">
       <section aria-label="Chỉ số" className="px-frame grid grid-cols-2 gap-x-1 bg-panel p-1">
@@ -333,9 +380,15 @@ function Stats({ sheet }: { sheet: CharacterSheet }) {
           <p className="m-0 text-muted">Chưa có nguồn nào cộng chỉ số này.</p>
         ) : (
           parts.map((p) => (
-            <p key={p.source} className="m-0 flex justify-between">
-              <span className="text-muted">{SOURCE_NAME[p.source]}</span>
-              <span>{fmtPart(sel, p.values[sel])}</span>
+            <p key={p.source} className="m-0 flex items-center gap-2">
+              <span className="w-32 shrink-0 truncate text-muted">{SOURCE_NAME[p.source]}</span>
+              <span aria-hidden className="h-2 min-w-0 flex-1 bg-ink">
+                <span
+                  className={`block h-full ${p.values[sel] < 0 ? "bg-[#ff8f85]" : "bg-gold"}`}
+                  style={{ width: `${(Math.abs(p.values[sel]) / most) * 100}%` }}
+                />
+              </span>
+              <span className="w-18 shrink-0 text-right">{fmtPart(sel, p.values[sel])}</span>
             </p>
           ))
         )}
@@ -451,6 +504,9 @@ function DaoTamList({ characterId, done }: { characterId: string; done: readonly
     .map((d) => d.reward.title);
   return (
     <div className="text-lg leading-tight">
+      <p className="m-0 mb-2 text-muted">
+        Hoàn thành {list.filter((d) => done.includes(d.id)).length}/{list.length}
+      </p>
       {titles.length > 0 ? (
         <p className="m-0 mb-2">
           Danh hiệu: <span className="text-gold">{titles.join(", ")}</span>
@@ -460,11 +516,24 @@ function DaoTamList({ characterId, done }: { characterId: string; done: readonly
         {list.map((d) => {
           const ok = done.includes(d.id);
           return (
-            <li key={d.id} className={ok ? "text-jade" : ""}>
-              {ok ? "✓ " : "○ "}
-              <span className={ok ? "" : "text-gold"}>{d.name}</span>: {d.desc}
-              <span className="block text-base text-muted">
-                Thưởng {d.reward.insight} Ngộ đạo,{" "}
+            <li
+              key={d.id}
+              className={`px-frame px-2.5 py-2 ${ok ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"}`}
+            >
+              <span className="flex items-center justify-between gap-2 leading-none">
+                <span className="text-xl text-gold">{d.name}</span>
+                {ok ? (
+                  <span className="flex items-center gap-1 text-base text-jade">
+                    <PixelIcon name="check" size={16} /> xong
+                  </span>
+                ) : (
+                  <span className="whitespace-nowrap text-base">
+                    <SmallIcon icon="ngo-dao" label="Ngộ đạo" /> {d.reward.insight}
+                  </span>
+                )}
+              </span>
+              <span className="mt-1 block text-lg leading-tight">{d.desc}</span>
+              <span className="block text-base leading-tight text-jade">
                 {fmtStat(d.reward.stat.stat, d.reward.stat.value)}
                 {d.reward.title ? `, danh hiệu "${d.reward.title}"` : ""}
               </span>

@@ -1,6 +1,16 @@
-import { type CombatElement, elementMatchup, GAME_DATA } from "@tt/shared";
+import {
+  characterSheet,
+  characterUnlock,
+  type CombatElement,
+  elementMatchup,
+  GAME_DATA,
+  highestRealm,
+} from "@tt/shared";
+import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Player } from "../../api/game.tsx";
+import { useInventory } from "../../api/inventory.ts";
+import { shortNumber } from "../../app/short-number.ts";
 import { selectCharacter, useSelectedCharacter } from "../../app/selected-character.ts";
 import { combatElementOf, MATCHUP_CLASS, MATCHUP_MARK } from "./Affinity.tsx";
 import { Modal } from "./Modal.tsx";
@@ -37,6 +47,28 @@ export function DoiTuSi({
   const id = useSelectedCharacter(player);
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  const { items } = useInventory();
+  // Tính lực chiến cho mọi tu sĩ khá tốn, nên chỉ tính lúc bảng mở.
+  const powers = useMemo(
+    () =>
+      new Map(
+        open && items
+          ? player.characters
+              .filter((c) => c.unlocked)
+              .map((c) => [
+                c.id,
+                characterSheet(
+                  player,
+                  c.id,
+                  items.filter((i) => i.equippedBy === c.id),
+                  GAME_DATA,
+                ).power,
+              ])
+          : [],
+      ),
+    [open, player, items],
+  );
+  const progress = { realmLevel: highestRealm(player), ...player.records };
   const pick = (to: string, unlocked: boolean) => {
     onClose();
     if (!unlocked) {
@@ -49,11 +81,12 @@ export function DoiTuSi({
   };
   return (
     <Modal open={open} title="Đổi tu sĩ" onClose={onClose}>
-      <div role="group" aria-label="Chọn tu sĩ" className="grid grid-cols-5 gap-2">
+      <div role="group" aria-label="Chọn tu sĩ" className="grid grid-cols-2 gap-2">
         {GAME_DATA.characters.map((c) => {
           const unlocked = player.characters.some((x) => x.id === c.id && x.unlocked);
           const el = combatElementOf(c.id);
           const m = el && against ? elementMatchup(el, against) : "neutral";
+          const power = powers.get(c.id);
           return (
             <button
               key={c.id}
@@ -61,27 +94,35 @@ export function DoiTuSi({
               aria-label={`${c.name}${unlocked ? "" : ", chưa mở khóa"}${m === "neutral" ? "" : MARK_LABEL[m]}`}
               aria-pressed={c.id === id}
               onClick={() => pick(c.id, unlocked)}
-              className={`px-frame relative flex h-[84px] min-w-0 flex-col items-center justify-center gap-1 text-base leading-none ${
-                c.id === id ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel-2"
-              } ${unlocked ? "" : "text-muted"}`}
+              className={`px-btn flex min-h-16 min-w-0 items-center gap-1.5 px-1.5 pb-1 text-left leading-none ${
+                c.id === id ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
+              }`}
             >
-              <span className={unlocked ? "" : "brightness-[.35] grayscale"}>
+              <span className={`relative ${unlocked ? "" : "brightness-[.35] grayscale"}`}>
                 <CharacterIcon character={c.id} zoom={1.5} />
               </span>
-              <span className="max-w-full truncate">{c.name}</span>
-              {el ? (
-                <span className="absolute left-0.5 top-0.5">
-                  <SmallIcon icon={`he-${el}`} />
-                </span>
-              ) : null}
-              {m === "neutral" ? null : (
+              <span className="min-w-0 flex-1">
                 <span
-                  aria-hidden
-                  className={`absolute right-1 top-0 text-base leading-none ${MATCHUP_CLASS[m]}`}
+                  className={`flex items-center gap-1 whitespace-nowrap text-lg leading-none ${unlocked ? "text-gold" : "text-muted"}`}
                 >
-                  {MATCHUP_MARK[m]}
+                  {el ? <SmallIcon icon={`he-${el}`} /> : null}
+                  {c.name}
+                  {m === "neutral" ? null : (
+                    <span aria-hidden className={MATCHUP_CLASS[m]}>
+                      {MATCHUP_MARK[m]}
+                    </span>
+                  )}
                 </span>
-              )}
+                <span
+                  className={`mt-1 block text-base leading-none ${unlocked ? "text-jade" : "text-text"}`}
+                >
+                  {unlocked
+                    ? power === undefined
+                      ? "đã mở"
+                      : `Lực chiến ${shortNumber(power)}`
+                    : characterUnlock(c, progress).text}
+                </span>
+              </span>
             </button>
           );
         })}

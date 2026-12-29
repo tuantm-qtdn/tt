@@ -4,67 +4,87 @@ import { Link, matchPath, useLocation } from "react-router";
 import type { Player } from "../api/game.tsx";
 import { DoiTuSi } from "../components/ui/DoiTuSi.tsx";
 import { CharacterIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
-import { backPath } from "./back.ts";
+import { backPath, backTo } from "./back.ts";
+import { shortNumber } from "./short-number.ts";
 import { useSelectedRow } from "./selected-character.ts";
 
-const CURRENCIES = [
-  ["linh-thach", "Linh thạch"],
-  ["tinh-thiet", "Tinh thiết"],
-] as const;
+type Coin = "linh-thach" | "tinh-thiet" | "ngo-dao";
+const COIN_NAME: Readonly<Record<Coin, string>> = {
+  "linh-thach": "Linh thạch",
+  "tinh-thiet": "Tinh thiết",
+  "ngo-dao": "Ngộ đạo",
+};
+const BOTH: readonly Coin[] = ["linh-thach", "tinh-thiet"];
 
-/** Số gọn cho thanh trên: 9.999, 12,4K, 3,1M. Làm tròn xuống để không hiện nhiều hơn số đang có. */
-export function shortNumber(n: number): string {
-  const cut = (v: number) => (Math.floor(v * 10) / 10).toLocaleString("vi-VN");
-  if (n >= 1e6) return `${cut(n / 1e6)}M`;
-  if (n >= 1e4) return `${cut(n / 1e3)}K`;
-  return Math.floor(n).toLocaleString("vi-VN");
+interface Sub {
+  readonly title: string;
+  /** Loại tiền màn này tiêu; bỏ trống thì không hiện. */
+  readonly coins?: readonly Coin[];
+  /** Mục trong Hướng dẫn mà nút ? mở ra. */
+  readonly help?: string;
 }
 
-/** Có tu sĩ nào còn điểm kinh mạch chưa dùng. */
-export const hasMeridianPoints = (player: Player): boolean =>
-  player.characters.some(
-    (c) => c.unlocked && meridianPoints(c.id, c.masteryExp, c.meridians, GAME_DATA) > 0,
-  );
-
-/** Màn phụ đã gộp nút quay lại và tên màn lên thanh trên, để dành chỗ cho nội dung. */
-const SUB_TITLES: Readonly<Record<string, string>> = {
-  "/them/luyen-dan": "Luyện đan",
-  "/them/bao-cac": "Bảo Các",
-  "/them/linh-sung": "Linh sủng",
-  "/them/linh-mach": "Linh mạch",
-  "/them/dao-chung": "Đạo chủng",
-  "/them/thanh-tuu": "Thành tựu",
-  "/them/ky-luc": "Kỷ lục",
-  "/them/nhat-ky": "Nhật ký",
+/** Màn phụ: nút quay lại và tên màn nằm ở thanh trên, thanh tab ẩn đi, chỉ hiện đúng loại tiền cần. */
+const SUBS: Readonly<Record<string, Sub>> = {
+  "/vao-tran": { title: "Vào trận", coins: ["linh-thach"], help: "che-do" },
+  "/huong-dan": { title: "Hướng dẫn" },
+  "/them/luyen-dan": { title: "Luyện đan", coins: ["linh-thach"], help: "luyen-dan" },
+  "/them/bao-cac": { title: "Bảo Các", coins: ["linh-thach"], help: "trang-bi" },
+  "/them/linh-sung": { title: "Linh sủng", coins: ["linh-thach"], help: "linh-sung" },
+  "/them/linh-mach": { title: "Linh mạch", coins: ["linh-thach"], help: "manh-len" },
+  "/them/dao-chung": { title: "Đạo chủng", help: "canh-gioi" },
+  "/them/thanh-tuu": { title: "Thành tựu", help: "manh-len" },
+  "/them/xep-hang": { title: "Xếp hạng", help: "che-do" },
+  "/them/ky-luc": { title: "Xếp hạng", help: "che-do" },
+  "/them/nhat-ky": { title: "Nhật ký" },
+  "/them/cai-dat": { title: "Cài đặt" },
 };
+
+/** Màn phụ đang mở, null nếu là một trong bốn tab chính. */
+export function subOf(pathname: string): (Sub & { readonly vein?: string }) | null {
+  const vein = matchPath("/tu-si/:id/kinh-mach", pathname)?.params.id;
+  if (vein) return { title: "Kinh mạch", vein, help: "manh-len" };
+  if (matchPath("/tu-si/:id/ngoai-trang", pathname))
+    return { title: "Ngoại trang", coins: ["linh-thach"], help: "manh-len" };
+  return SUBS[pathname] ?? null;
+}
 
 /**
  * Thanh trên mọi màn: tu sĩ đang chọn (bấm để đổi) hoặc tên màn phụ, rồi tới tiền. Ngộ đạo chỉ tiêu ở
- * Công pháp nên hiện ở đó, chừa chỗ cho tên cảnh giới.
+ * Công pháp nên hiện ở đó.
  */
 export function TopBar({ player }: { player: Player }) {
   const me = useSelectedRow(player);
   const { pathname, state } = useLocation();
   const [picking, setPicking] = useState(false);
-  const vein = matchPath("/tu-si/:id/kinh-mach", pathname)?.params.id;
-  const outfit = matchPath("/tu-si/:id/ngoai-trang", pathname) !== null;
-  const sub = vein ? "Kinh mạch" : outfit ? "Ngoại trang" : SUB_TITLES[pathname];
-  // Linh mạch và Ngoại trang chỉ tiêu linh thạch: hiện một loại tiền, đủ số để so với giá.
-  const exact = pathname === "/them/linh-mach" || outfit;
+  const sub = subOf(pathname);
+  const vein = sub?.vein;
+  const coins = sub ? (sub.coins ?? []) : pathname === "/cong-phap" ? ["ngo-dao" as const] : BOTH;
   return (
     <header className="flex shrink-0 items-center gap-2 bg-bar px-3 pb-2 pt-[max(8px,var(--mep-tren))] shadow-[inset_0_-2px_var(--color-line)]">
       {sub ? (
         <>
           <Link
-            to={vein || outfit ? "/tu-si" : backPath(state)}
+            to={pathname.startsWith("/tu-si/") ? "/tu-si" : backPath(state)}
             aria-label="Quay lại"
             className="px-btn grid size-10 shrink-0 place-items-center bg-panel pb-1 text-3xl leading-none text-text no-underline"
           >
             ‹
           </Link>
-          <h1 className="m-0 min-w-0 flex-1 truncate text-2xl font-normal leading-none text-gold">
-            {sub}
+          <h1 className="m-0 min-w-0 truncate text-2xl font-normal leading-none text-gold">
+            {sub.title}
           </h1>
+          {sub.help ? (
+            <Link
+              to={`/huong-dan#${sub.help}`}
+              state={backTo(pathname)}
+              aria-label={`Giải thích ${sub.title}`}
+              className="relative grid size-11 shrink-0 place-items-center text-xl leading-none text-text no-underline"
+            >
+              <span className="px-btn grid size-8 place-items-center bg-panel pb-0.5">?</span>
+            </Link>
+          ) : null}
+          <span className="flex-1" />
         </>
       ) : (
         <button
@@ -94,16 +114,17 @@ export function TopBar({ player }: { player: Player }) {
         </button>
       )}
       {vein ? <MeridianPoints player={player} id={vein} /> : null}
-      {(vein ? [] : CURRENCIES.slice(0, exact ? 1 : undefined)).map(([code, name]) => {
+      {coins.map((code) => {
         const n = player.currencies[code] ?? 0;
         return (
           <span
             key={code}
-            title={`${name}: ${n.toLocaleString("vi-VN")}`}
-            className="px-inset flex h-7 shrink-0 items-center gap-1 px-1 text-lg"
+            title={`${COIN_NAME[code]}: ${n.toLocaleString("vi-VN")}`}
+            className="px-inset flex h-7 shrink-0 items-center gap-1 px-1.5 text-lg"
           >
-            <SmallIcon icon={code} label={name} />
-            {exact ? n.toLocaleString("vi-VN") : shortNumber(n)}
+            <SmallIcon icon={code} label={COIN_NAME[code]} />
+            {/* Chỉ một loại tiền thì đủ chỗ ghi trọn số để so với giá. */}
+            {coins.length === 1 ? n.toLocaleString("vi-VN") : shortNumber(n)}
           </span>
         );
       })}

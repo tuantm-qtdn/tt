@@ -78,7 +78,7 @@ export function HoldButton({
         if (e.detail === 0 || !looped.current) void once();
       }}
       onContextMenu={(e) => e.preventDefault()}
-      className="px-btn flex min-h-13 touch-none items-center justify-center gap-2 whitespace-nowrap bg-jade px-2 pb-1 text-2xl leading-none text-jade-ink select-none [-webkit-touch-callout:none] [--px-c:var(--color-jade)] aria-disabled:opacity-50"
+      className="px-btn flex min-h-13 touch-none items-center justify-center gap-2 whitespace-nowrap bg-gold px-2 pb-1 text-2xl leading-none text-[#2b1d05] select-none [-webkit-touch-callout:none] [--px-c:#fbe3a4] aria-disabled:opacity-50"
     >
       {children}
     </button>

@@ -6,7 +6,6 @@ import { Arrow } from "./Arrow.tsx";
 import { Weather, ZONE_WEATHER } from "./Fx.tsx";
 import { Modal } from "./Modal.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
-import { InfoButton } from "./Screen.tsx";
 import { BossIcon, SmallIcon } from "./SheetIcon.tsx";
 
 export interface Stage {
@@ -52,9 +51,9 @@ export function StageCard(props: {
   return (
     <section
       aria-label={props.name}
-      className="px-frame relative flex min-h-[164px] flex-1 flex-col justify-between overflow-hidden [--px-c:var(--color-gold)]"
+      className="px-frame relative flex min-h-[210px] flex-1 flex-col justify-between overflow-hidden [--px-c:var(--color-gold)]"
       style={{
-        backgroundImage: `linear-gradient(#0a0d1422 30%, #0a0d14d9), ${ground(props.zoneId)}`,
+        backgroundImage: `linear-gradient(#0a0d1426 45%, #0a0d14e0 76%), ${ground(props.zoneId)}`,
         imageRendering: "pixelated",
       }}
     >
@@ -68,12 +67,14 @@ export function StageCard(props: {
         <span
           className={`[@media(max-height:700px)]:scale-[.667] ${props.locked ? "brightness-[.35] grayscale" : ""}`}
         >
-          <BossIcon boss={props.boss} zoom={3} />
+          <BossIcon boss={props.boss} zoom={4} />
         </span>
         {props.next ?? <span />}
       </div>
-      <div className="relative bg-ink/70 p-2 text-center leading-none">
-        <h2 className="m-0 text-[28px] font-normal leading-none text-gold">{props.name}</h2>
+      <div className="relative bg-[linear-gradient(transparent,#0a0d14e6_35%)] p-2 pt-5 text-center leading-none [text-shadow:1px_1px_0_#000]">
+        <h2 className="m-0 text-[32px] font-normal leading-none text-gold [text-shadow:2px_2px_0_#000]">
+          {props.name}
+        </h2>
         <div className="mt-1.5 text-lg leading-none">{props.children}</div>
       </div>
     </section>
@@ -98,6 +99,7 @@ export function StagePicker({
   );
   const cur = stages[at];
   if (!cur) return null;
+  const nextLocked = stages.find((s) => s.locked);
   const go = (step: number) => {
     const to = stages[at + step];
     if (to) onChange(to.zoneId);
@@ -112,7 +114,15 @@ export function StagePicker({
         tag={tag}
         actions={
           <>
-            <InfoButton label={`Chi tiết ${cur.name}`} onClick={() => setPanel("info")} />
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`Chi tiết ${cur.name}`}
+              onClick={() => setPanel("info")}
+              className="px-btn h-11 whitespace-nowrap bg-panel px-2.5 text-lg leading-none"
+            >
+              Chi tiết
+            </button>
             <button
               type="button"
               aria-haspopup="dialog"
@@ -142,39 +152,51 @@ export function StagePicker({
         onClose={() => setPanel(null)}
       >
         {panel === "all" ? (
-          <div role="group" aria-label={label} className="grid grid-cols-5 gap-2">
-            {stages.map((s) => (
-              <button
-                key={s.zoneId}
-                type="button"
-                aria-label={`${s.name}, hệ ${elementInfo(s.element)?.name}${s.locked ? `, ${s.locked}` : s.done ? ", đã phá đảo" : ""}`}
-                aria-pressed={s.zoneId === cur.zoneId}
-                onClick={() => {
-                  onChange(s.zoneId);
-                  setPanel(null);
-                }}
-                className={`px-frame relative grid h-[62px] min-w-0 place-items-center overflow-hidden ${
-                  s.zoneId === cur.zoneId ? "[--px-c:var(--color-gold)]" : ""
-                }`}
-                style={{ backgroundImage: ground(s.zoneId), imageRendering: "pixelated" }}
-              >
-                <span className={s.locked ? "brightness-[.3] grayscale" : ""}>
-                  <BossIcon boss={s.boss} zoom={1.5} />
-                </span>
-                <span className="absolute left-0 top-0 grid bg-ink/70">
-                  <SmallIcon icon={`he-${s.element}`} />
-                </span>
-                {s.locked ? (
-                  <span className="absolute bottom-0.5 right-0.5 text-muted">
-                    <PixelIcon name="lock" size={12} />
+          <div className="flex flex-col gap-2.5">
+            <div role="group" aria-label={label} className="grid grid-cols-4 gap-1.5">
+              {stages.map((s) => (
+                <button
+                  key={s.zoneId}
+                  type="button"
+                  aria-label={`${s.name}, hệ ${elementInfo(s.element)?.name}${s.locked ? `, ${s.locked}` : s.done ? ", đã phá đảo" : ""}`}
+                  aria-pressed={s.zoneId === cur.zoneId}
+                  onClick={() => {
+                    onChange(s.zoneId);
+                    setPanel(null);
+                  }}
+                  className={`px-btn relative flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 pb-1 leading-none ${
+                    s.zoneId === cur.zoneId ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
+                  }`}
+                >
+                  <span className={s.locked ? "brightness-[.3] grayscale" : ""}>
+                    <BossIcon boss={s.boss} zoom={1.5} />
                   </span>
-                ) : s.done ? (
-                  <span className="absolute bottom-0 right-0 bg-ink p-0.5 text-jade">
-                    <PixelIcon name="check" size={12} />
+                  <span
+                    className={`text-base leading-none tracking-[-0.3px] ${s.locked ? "text-muted" : s.zoneId === cur.zoneId ? "text-gold" : ""}`}
+                  >
+                    {s.name}
                   </span>
-                ) : null}
-              </button>
-            ))}
+                  <span className="absolute left-0.5 top-0.5 grid">
+                    <SmallIcon icon={`he-${s.element}`} />
+                  </span>
+                  {s.locked ? (
+                    <span className="absolute right-1 top-1 text-muted">
+                      <PixelIcon name="lock" size={12} />
+                    </span>
+                  ) : s.done ? (
+                    <span className="absolute right-0 top-0 bg-jade p-0.5 text-jade-ink">
+                      <PixelIcon name="check" size={12} />
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            {nextLocked ? (
+              <p className="px-inset m-0 px-2.5 py-2 text-lg leading-tight">
+                Kế tiếp: {nextLocked.name}
+                <span className="block text-base text-gold">{nextLocked.locked}</span>
+              </p>
+            ) : null}
           </div>
         ) : panel === "info" ? (
           <div className="flex flex-col gap-2 text-lg leading-tight">{info}</div>

@@ -13,8 +13,8 @@ export interface Shortcut {
   name: string;
   /** Mã hình trong lưới vật phẩm (item-manifest.ts). */
   icon: string;
-  /** Cột trái hay cột phải của cảnh Động phủ. */
-  group: "tu-luyen" | "thong-tin";
+  /** Cột trái, cột phải của cảnh Động phủ, hoặc bảng Menu mở từ nút cuối cột phải. */
+  group: "tu-luyen" | "thong-tin" | "menu";
   /** Số việc đang chờ, hiện ở góc ô; 0 thì ẩn. */
   badge?: (player: Player) => number;
 }
@@ -24,7 +24,7 @@ export const SHORTCUT_GROUPS = [
   { id: "thong-tin", name: "Thông tin" },
 ] as const;
 
-/** Lối tắt ở Động phủ. Thêm màn phụ mới thì thêm một dòng ở đây; mỗi cột vừa 6 nút. */
+/** Lối tắt ở Động phủ. Thêm màn phụ mới thì thêm một dòng ở đây; mỗi cột vừa 6 nút, ít dùng thì vào Menu. */
 export const SHORTCUTS: readonly Shortcut[] = [
   {
     to: "/them/luyen-dan",
@@ -63,15 +63,14 @@ export const SHORTCUTS: readonly Shortcut[] = [
     badge: (p) => claimableTiers(p.achievements),
   },
   { to: "/them/xep-hang", name: "Xếp hạng", icon: "cup-vang", group: "thong-tin" },
-  { to: "/them/ky-luc", name: "Kỷ lục", icon: "ngu-hanh-ky", group: "thong-tin" },
-  { to: "/them/nhat-ky", name: "Nhật ký", icon: "ngoc-gian", group: "thong-tin" },
+  { to: "/them/nhat-ky", name: "Nhật ký", icon: "ngoc-gian", group: "menu" },
   {
     to: "/huong-dan",
     name: "Hướng dẫn",
     icon: "dan-phuong",
-    group: "thong-tin",
+    group: "menu",
     // Người chưa đánh trận nào thì nhắc xem hướng dẫn.
     badge: (p) => (p.zones.length === 0 && !p.activeRun ? 1 : 0),
   },
-  { to: "/them/cai-dat", name: "Cài đặt", icon: "banh-rang", group: "thong-tin" },
+  { to: "/them/cai-dat", name: "Cài đặt", icon: "banh-rang", group: "menu" },
 ];

@@ -274,6 +274,8 @@ export class RunScene extends Phaser.Scene {
     dead: false,
     actives: [],
     passives: [],
+    cooldowns: [],
+    warning: false,
     timeUp: false,
     tempo: 0,
     tempoHeld: false,
@@ -523,6 +525,8 @@ export class RunScene extends Phaser.Scene {
         this.setPaused(false);
       },
       result: () => (w.ended ? w.toResult() : null),
+      dealt: () => Object.fromEntries(w.damageBySkill),
+      stats: () => ({ ...w.mods, hp: w.maxHp, atk: w.baseStats.atk }),
       effectOf: (id, level) => skillEffect(w, id, level, false),
       choose: (i) => {
         const at = w.steps;
@@ -758,6 +762,8 @@ export class RunScene extends Phaser.Scene {
       h.tempoHeld = w.tempoHeld;
       h.actives = w.skills.actives;
       h.passives = w.skills.passives;
+      h.cooldowns = w.skills.actives.map((_, slot) => w.arsenal.cooldownLeft(slot));
+      h.warning = w.encounters.bossIndex >= 0 && w.encounters.moves.warning;
       h.status = w.status;
       const enc = w.encounters;
       h.boss =

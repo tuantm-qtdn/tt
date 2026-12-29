@@ -5,17 +5,30 @@ import { GOOGLE_LOGIN, loginErrorText } from "../api/account.ts";
 import { api, ApiError } from "../api/client.ts";
 import { useGame } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { Card } from "../components/ui/Card.tsx";
 import { GoogleLink } from "../components/ui/GoogleLink.tsx";
+import { homeStyle } from "../components/ui/Screen.tsx";
+import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { LogoutButton } from "./TaiKhoan.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Màn ngoài cửa: tranh động phủ và tên game ở trên, việc cần làm trong khung ở đáy. */
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 p-5">
-      <h1 className="m-0 text-3xl text-gold">{title}</h1>
-      {children}
+    <div
+      className="-mb-[var(--day)] flex min-h-[calc(100%+var(--day))] flex-col"
+      style={homeStyle("kiem-tu", 9, "0a0d1466")}
+    >
+      <div className="flex min-h-[230px] flex-1 flex-col items-center justify-center gap-5 px-5 py-8 text-center">
+        <p className="m-0 text-[72px] leading-none text-gold [text-shadow:4px_4px_0_#0a0d14,0_0_18px_#0a0d14]">
+          Tu Tiên
+        </p>
+        <CharacterIcon character="kiem-tu" zoom={4} />
+      </div>
+      <div className="flex shrink-0 flex-col gap-3 bg-panel px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-4 shadow-[0_-3px_var(--color-gold)]">
+        <h1 className="m-0 text-3xl font-normal leading-none text-gold">{title}</h1>
+        {children}
+      </div>
     </div>
   );
 }
@@ -35,13 +48,13 @@ export function LoginScreen() {
   return (
     <Shell title="Nhập động phủ">
       {error ? (
-        <p role="alert" className="m-0 text-lg text-[#f87171]">
+        <p role="alert" className="m-0 text-lg text-[#ff8f85]">
           {error}
         </p>
       ) : null}
       {config?.google ? (
         <>
-          <p className="m-0 text-lg text-muted">
+          <p className="m-0 text-lg leading-tight text-muted">
             Đăng nhập bằng Gmail để lưu tiến trình và có tên trên bảng xếp hạng. Người chơi khác chỉ
             thấy đạo hiệu, không thấy email.
           </p>
@@ -52,7 +65,7 @@ export function LoginScreen() {
         </>
       ) : null}
       {config && !config.google && !config.password ? (
-        <p className="m-0 text-lg text-muted">Máy chủ chưa bật cách đăng nhập nào.</p>
+        <p className="m-0 text-lg leading-tight text-muted">Máy chủ chưa bật cách đăng nhập nào.</p>
       ) : null}
       {showPassword ? (
         <PasswordForm />
@@ -102,8 +115,13 @@ function PasswordForm() {
           className="px-frame min-h-11 bg-panel-2 px-3 text-xl text-text"
         />
       </label>
-      {error ? <p className="m-0 text-lg text-[#f87171]">{error}</p> : null}
-      <Button type="submit" variant="primary" disabled={busy || !password}>
+      {error ? <p className="m-0 text-lg text-[#ff8f85]">{error}</p> : null}
+      <Button
+        type="submit"
+        variant="primary"
+        className="min-h-14 text-2xl!"
+        disabled={busy || !password}
+      >
         Vào
       </Button>
     </form>
@@ -114,8 +132,8 @@ export function OfflineScreen({ message }: { message: string }) {
   const { open } = useGame();
   return (
     <Shell title="Mất liên lạc">
-      <p className="m-0 text-lg text-muted">{message}</p>
-      <Button variant="primary" onClick={() => void open()}>
+      <p className="m-0 text-lg leading-tight text-muted">{message}</p>
+      <Button variant="primary" className="min-h-14 text-2xl!" onClick={() => void open()}>
         Thử lại
       </Button>
       <PracticeLink />
@@ -125,7 +143,10 @@ export function OfflineScreen({ message }: { message: string }) {
 
 function PracticeLink() {
   return (
-    <Link to="/run?practice" className="text-lg text-muted">
+    <Link
+      to="/run?practice"
+      className="flex min-h-11 items-center justify-center text-lg text-muted"
+    >
       Chơi thử một trận (không lưu)
     </Link>
   );
@@ -142,7 +163,7 @@ function OldProfileHint() {
   return (
     <>
       {show ? (
-        <p className="m-0 text-lg text-muted">
+        <p className="m-0 text-lg leading-tight text-muted">
           Đã chơi từ trước bằng mật khẩu? Đừng tạo hồ sơ mới. Hãy đăng xuất, vào bằng mật khẩu cũ,
           rồi nối Gmail trong Cài đặt.
         </p>
@@ -174,7 +195,7 @@ export function CreatePlayerScreen() {
 
   return (
     <Shell title="Bước vào tiên lộ">
-      <p className="m-0 text-lg text-muted">
+      <p className="m-0 text-lg leading-tight text-muted">
         Đặt đạo hiệu. Mỗi tu sĩ có linh căn riêng, roll lại được 3 lần trước trận đầu của tu sĩ đó.
       </p>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
@@ -187,15 +208,20 @@ export function CreatePlayerScreen() {
             className="px-frame min-h-11 bg-panel-2 px-3 text-xl text-text"
           />
         </label>
-        {error ? <p className="m-0 text-lg text-[#f87171]">{error}</p> : null}
-        <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
+        {error ? <p className="m-0 text-lg text-[#ff8f85]">{error}</p> : null}
+        <Button
+          type="submit"
+          variant="primary"
+          className="min-h-14 text-2xl!"
+          disabled={busy || !name.trim()}
+        >
           Tạo hồ sơ
         </Button>
       </form>
-      <Card className="text-lg text-muted">
+      <p className="px-inset m-0 px-3 py-2 text-base leading-tight text-muted">
         Thiên linh căn (1 hệ) tu nhanh gấp đôi, Ngũ linh căn (5 hệ) chỉ ×0,6. Linh căn cùng hệ với
         tu sĩ thì đánh đau hơn.
-      </Card>
+      </p>
       <OldProfileHint />
     </Shell>
   );

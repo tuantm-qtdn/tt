@@ -1,5 +1,8 @@
 import {
   claimableTiers,
+  type CombatElement,
+  combatElement,
+  elementMatchup,
   stackName,
   computeRunRewards,
   furnaceById,
@@ -23,10 +26,15 @@ import {
 import { Link, useNavigate } from "react-router";
 import { usePlayer } from "../api/game.tsx";
 import { useStartRun } from "../api/start-run.ts";
+import { useInventory } from "../api/inventory.ts";
+import { todosFor } from "../app/nen-lam.tsx";
+import { shortNumber } from "../app/short-number.ts";
 import { nextRun } from "../app/last-run.ts";
 import { selectCharacter } from "../app/selected-character.ts";
+import { combatElementOf } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Fx } from "../components/ui/Fx.tsx";
+import { Foot, Ribbon, Section } from "../components/ui/Kit.tsx";
 import {
   ItemIcon,
   AlchemyIcon,
@@ -37,17 +45,16 @@ import {
   TechniqueIcon,
 } from "../components/ui/SheetIcon.tsx";
 import { GearLoot, StackLoot } from "./DoRoi.tsx";
-import { LevelBadge } from "./OwnedSkills.tsx";
+import { modeName } from "./mode-text.ts";
+import { LevelBadge, SkillCell } from "./OwnedSkills.tsx";
+import { fmtClock } from "./TranHud.tsx";
 
-const TITLE = { victory: "Phá đảo", dead: "Tử trận", retreat: "Rút lui" } as const;
+const TITLE = { victory: "Phá đảo", dead: "Bại trận", retreat: "Rút lui" } as const;
 const pet = (id: string) => PETS.find((p) => p.id === id);
 const book = (id: string) => GAME_DATA.techniques.find((t) => t.id === id);
 const cat = makeCatalog(GAME_DATA);
 
-const fmtTime = (sec: number) => {
-  const s = Math.max(0, Math.floor(sec));
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-};
+const vn = (n: number) => n.toLocaleString("vi-VN");
 
 /** Trận qua server: đang gửi, đã nhận thưởng, hoặc gửi lỗi. */
 export type ServerSubmit =
@@ -95,76 +102,87 @@ export function RunSummary({
   /** Món không gây sát thương, chủ yếu là bị động, nên không có dòng trong bảng. */
   const others = result.finalSkills.filter((s) => !(s.id in result.damageBySkill));
 
+  const won = result.status === "victory";
+  const floor =
+    result.floorsCleared === undefined
+      ? null
+      : result.floorsCleared > 0
+        ? `tới tầng ${towerFloorNo(towerStage(GAME_DATA.zones, zoneId), result.floorsCleared)}`
+        : "chưa qua tầng nào";
+  const real = playSecOf(result);
+  const metrics: readonly (readonly [string, string])[] = [
+    ["Thời gian", fmtClock(result.survivedSec)],
+    ["Yêu thú", vn(result.kills)],
+    ["Tinh anh", vn(result.elitesKilled)],
+    ["Cấp", String(result.level)],
+  ];
+
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-black/80 p-4 pt-[calc(1rem+var(--mep-tren))]">
-      {result.status === "victory" ? (
+    <div className="absolute inset-0 z-20 flex flex-col bg-[#080b12e0]">
+      {won ? (
         <span className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center">
           <Fx name="confetti" zoom={2} />
         </span>
       ) : null}
-      <div className="px-frame flex flex-col gap-3 bg-panel p-4">
-        <h2 className={`m-0 text-4xl ${result.status === "victory" ? "text-gold" : "text-text"}`}>
-          {rules?.tower && result.status === "victory" ? "Phá trọng tháp" : TITLE[result.status]}
-        </h2>
-        <dl className="m-0 grid grid-cols-2 gap-x-3 text-xl">
-          {result.floorsCleared !== undefined ? (
-            <>
-              <dt className="text-muted">Đã vượt</dt>
-              <dd className="m-0 text-right text-gold">
-                {result.floorsCleared > 0
-                  ? `Tầng ${towerFloorNo(towerStage(GAME_DATA.zones, zoneId), result.floorsCleared)}`
-                  : "Chưa tầng nào"}
-              </dd>
-            </>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 pb-3 pt-[calc(24px+var(--mep-tren))]">
+        <Ribbon
+          color={won ? "var(--color-gold)" : "#ff8f85"}
+          sub={[zone?.name, floor ?? (result.bossKilled ? "đã hạ boss" : null)]
+            .filter(Boolean)
+            .join(" · ")}
+        >
+          {rules?.tower && won ? "Phá trọng tháp" : TITLE[result.status]}
+        </Ribbon>
+        <div>
+          <dl className="m-0 grid grid-cols-4 gap-1 text-center leading-none">
+            {metrics.map(([name, v]) => (
+              <div key={name}>
+                <dt className="text-base leading-none text-muted">{name}</dt>
+                <dd className="m-0 mt-1 text-2xl leading-none">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {result.chestsOpened > 0 || result.survivedSec - real >= 1 ? (
+            <p className="m-0 mt-2 text-center text-base leading-none text-muted">
+              {[
+                result.chestsOpened > 0 ? `${result.chestsOpened} rương` : null,
+                result.survivedSec - real >= 1 ? `giờ thật ${fmtClock(real)}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           ) : null}
-          <dt className="text-muted">Thời gian</dt>
-          <dd className="m-0 text-right">{fmtTime(result.survivedSec)}</dd>
-          {result.survivedSec - playSecOf(result) >= 1 ? (
-            <>
-              <dt className="text-muted">Giờ thật</dt>
-              <dd className="m-0 text-right">{fmtTime(playSecOf(result))}</dd>
-            </>
-          ) : null}
-          <dt className="text-muted">Yêu thú</dt>
-          <dd className="m-0 text-right">{result.kills}</dd>
-          <dt className="text-muted">Tinh anh</dt>
-          <dd className="m-0 text-right">{result.elitesKilled}</dd>
-          <dt className="text-muted">Boss</dt>
-          <dd className="m-0 text-right">{result.bossKilled ? "Đã hạ" : "Chưa"}</dd>
-          <dt className="text-muted">Rương</dt>
-          <dd className="m-0 text-right">{result.chestsOpened}</dd>
-          <dt className="text-muted">Cấp trong trận</dt>
-          <dd className="m-0 text-right">{result.level}</dd>
-        </dl>
+        </div>
 
         {server ? (
           <ServerRewards server={server} characterId={characterId} onRetry={onRetry} />
         ) : null}
         {rewards ? (
-          <section>
-            <h3 className="m-0 text-xl text-muted">Phần thưởng (chơi thử, không lưu)</h3>
-            <p className="m-0 text-xl">
-              <SmallIcon icon="tu-vi" /> Tu vi{" "}
-              <span className="text-jade">+{rewards.cultivationExp}</span> ·{" "}
-              <SmallIcon icon="linh-thach" /> Linh thạch{" "}
-              <span className="text-gold">+{rewards.spiritStones}</span> ·{" "}
-              <SmallIcon icon="ngo-dao" /> Ngộ đạo +{rewards.insight}
-            </p>
-          </section>
+          <>
+            <RewardTiles {...rewards} />
+            <p className="m-0 text-center text-base text-muted">Chơi thử nên không lưu thưởng</p>
+          </>
         ) : null}
         {!check.ok ? (
-          <p className="m-0 text-lg text-[#f87171]">
+          <p className="m-0 text-lg text-[#ff8f85]">
             Kết quả không hợp lệ: {check.issues.join("; ")}
           </p>
         ) : null}
+        {!won && server && zone ? (
+          <Advice zoneElement={combatElement(zone)} characterId={characterId} />
+        ) : null}
 
-        <section>
-          <h3 className="m-0 text-xl text-muted">Sát thương</h3>
+        {top.length > 0 ? (
+          <Section title="Sát thương">
+            <span className="text-base text-muted">{shortNumber(total)}</span>
+          </Section>
+        ) : null}
+        <div className="flex flex-col gap-1.5">
           {top.map(([id, v]) => {
             const level = levels.get(id);
             return (
-              <div key={id} className="flex items-center gap-2 text-lg">
-                <span className="relative flex">
+              <div key={id} className="flex items-center gap-2 text-lg leading-none">
+                <span className="relative flex shrink-0">
                   {legendaryById(id) ? (
                     <OutfitIcon item={id} />
                   ) : pet(id) ? (
@@ -176,35 +194,122 @@ export function RunSummary({
                   )}
                   {level ? <LevelBadge level={level} /> : null}
                 </span>
-                <span className="flex-1">{nameOf(id)}</span>
-                <span className="text-muted">{Math.round((v / total) * 100)}%</span>
+                <span className="min-w-0 flex-1">
+                  <span className="mb-1 flex justify-between gap-2">
+                    <span className="truncate leading-tight">{nameOf(id)}</span>
+                    <span className="text-gold">{Math.round((v / total) * 100)}%</span>
+                  </span>
+                  <span aria-hidden className="block h-2 bg-ink">
+                    <span
+                      className="block h-full bg-gold"
+                      style={{ width: `${(v / (top[0]?.[1] || 1)) * 100}%` }}
+                    />
+                  </span>
+                </span>
               </div>
             );
           })}
-          {others.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {others.map((s) => (
-                <span key={s.id} className="relative flex">
-                  <SkillIcon skill={s.id} label={`${nameOf(s.id)} cấp ${s.level}`} />
-                  <LevelBadge level={s.level} />
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </section>
-
-        {server ? (
-          <NextSteps server={server} characterId={characterId} onChoose={onRestart} />
-        ) : (
-          <Button variant="primary" onClick={onRestart}>
-            Đánh lại
-          </Button>
-        )}
-        <Link to="/" className="contents">
-          <Button className="w-full">Về động phủ</Button>
-        </Link>
+        </div>
+        {others.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {others.map((s) => (
+              <SkillCell key={s.id} id={s.id} level={s.level} small />
+            ))}
+          </div>
+        ) : null}
       </div>
+      <Foot>
+        {server ? (
+          <NextSteps server={server} characterId={characterId} won={won} onChoose={onRestart} />
+        ) : (
+          <>
+            <Button variant="battle" className="min-h-14 text-2xl!" onClick={onRestart}>
+              Đánh lại
+            </Button>
+            <Link to="/" className="contents">
+              <Button className="w-full">Về động phủ</Button>
+            </Link>
+          </>
+        )}
+      </Foot>
     </div>
+  );
+}
+
+/** Ba ô thưởng chính của trận. */
+function RewardTiles(r: { cultivationExp: number; spiritStones: number; insight: number }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {(
+        [
+          ["tu-vi", "Tu vi", r.cultivationExp],
+          ["linh-thach", "Linh thạch", r.spiritStones],
+          ["ngo-dao", "Ngộ đạo", r.insight],
+        ] as const
+      ).map(([icon, name, n]) => (
+        <div
+          key={icon}
+          className="px-frame grid justify-items-center gap-1 bg-panel px-0.5 py-2 leading-none"
+        >
+          <SmallIcon icon={icon} zoom={2} />
+          <span className="text-2xl leading-none text-gold">+{shortNumber(n)}</span>
+          <span className="text-base leading-none text-muted">{name}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Thua thì chỉ ra tối đa ba việc làm được ngay để mạnh hơn trước khi thử lại. */
+function Advice({ zoneElement, characterId }: { zoneElement: CombatElement; characterId: string }) {
+  const player = usePlayer();
+  const { items } = useInventory();
+  const own = combatElementOf(characterId);
+  const countered =
+    own !== null && own !== undefined && elementMatchup(own, zoneElement) === "countered";
+  const todos = player
+    ? todosFor(player, characterId, items ?? [])
+        .filter((t) => t.key !== "huong-dan" && t.key !== "thanh-tuu")
+        .slice(0, countered ? 2 : 3)
+    : [];
+  if (todos.length === 0 && !countered) return null;
+  const row = "flex min-h-12 items-center gap-2.5 text-lg leading-tight text-text no-underline";
+  const go = (
+    <span className="px-btn shrink-0 bg-jade px-3 pb-2 pt-1.5 text-lg leading-none text-jade-ink">
+      Tới
+    </span>
+  );
+  return (
+    <section
+      className="px-frame flex flex-col gap-2 bg-panel p-2.5"
+      aria-label="Nên làm trước khi thử lại"
+    >
+      <Section title="Nên làm trước khi thử lại" />
+      {todos.map((t) => (
+        <Link key={t.key} to={t.to} onClick={() => selectCharacter(characterId)} className={row}>
+          <span className="grid w-9 shrink-0 place-items-center">{t.icon}</span>
+          <span className="min-w-0 flex-1">
+            {t.name}
+            <span className="block text-base leading-tight text-muted">{t.note}</span>
+          </span>
+          {go}
+        </Link>
+      ))}
+      {countered ? (
+        <Link to="/vao-tran" className={row}>
+          <span className="grid w-9 shrink-0 place-items-center">
+            <SmallIcon icon={`he-${zoneElement}`} zoom={2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            Thử tu sĩ hệ khác
+            <span className="block text-base leading-tight text-muted">
+              giới này đang khắc tu sĩ của bạn
+            </span>
+          </span>
+          {go}
+        </Link>
+      ) : null}
+    </section>
   );
 }
 
@@ -212,50 +317,73 @@ export function RunSummary({
 function NextSteps({
   server,
   characterId,
+  won,
   onChoose,
 }: {
   server: ServerSubmit;
   characterId: string;
+  won: boolean;
   onChoose: () => void;
 }) {
   const player = usePlayer();
   const navigate = useNavigate();
   const { start, busy, error } = useStartRun();
   // Chưa ghi xong thì server còn giữ trận cũ, chưa cho vào trận mới.
-  if (server.kind !== "done") return null;
+  if (server.kind !== "done")
+    return (
+      <Link to="/" className="contents">
+        <Button disabled={server.kind === "sending"}>
+          {server.kind === "sending" ? "Đang ghi kết quả…" : "Về động phủ"}
+        </Button>
+      </Link>
+    );
   const again = player ? nextRun(player) : null;
   const ready = server.outcome.atBottleneck;
+  const zone = GAME_DATA.zones.find((z) => z.id === again?.zoneId);
   return (
     <>
-      {ready ? (
-        <Button
-          variant="gold"
-          disabled={busy}
-          onClick={() => {
-            selectCharacter(characterId);
-            void navigate("/#do-kiep");
-          }}
-        >
-          Đột phá ngay
-        </Button>
-      ) : null}
-      {again ? (
-        <Button
-          variant={ready ? "secondary" : "primary"}
-          disabled={busy}
-          onClick={() => void start(again)}
-        >
-          Chơi lại ngay
-        </Button>
-      ) : null}
       {error ? (
-        <p role="alert" className="m-0 text-lg text-[#f87171]">
+        <p role="alert" className="m-0 text-lg leading-tight text-[#ff8f85]">
           {error}
         </p>
       ) : null}
-      <Button disabled={busy} onClick={onChoose}>
-        Chọn trận khác
-      </Button>
+      {ready || again ? (
+        <div className={ready && again ? "grid grid-cols-[1fr_1.5fr] gap-2" : "grid"}>
+          {ready ? (
+            <Button
+              variant="gold"
+              className="min-h-15 px-1! text-2xl!"
+              disabled={busy}
+              sub="đã đủ tu vi"
+              onClick={() => {
+                selectCharacter(characterId);
+                void navigate("/#do-kiep");
+              }}
+            >
+              Độ kiếp
+            </Button>
+          ) : null}
+          {again ? (
+            <Button
+              variant="battle"
+              className="min-h-15 px-1! text-2xl!"
+              disabled={busy}
+              sub={`${zone?.name} · ${modeName(again.mode)}`}
+              onClick={() => void start(again)}
+            >
+              {won ? "Đánh tiếp" : "Thử lại"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="px-1!" disabled={busy} onClick={onChoose}>
+          Chọn trận khác
+        </Button>
+        <Link to="/" className="contents">
+          <Button className="px-1!">Về động phủ</Button>
+        </Link>
+      </div>
     </>
   );
 }
@@ -272,7 +400,7 @@ function ServerRewards({
   // RunPage tải lại /state sau khi ghi trận, nên số này gồm cả mốc vừa đạt.
   const ready = claimableTiers(usePlayer()?.achievements ?? []);
   if (server.kind === "sending")
-    return <p className="m-0 text-xl text-muted">Đang ghi kết quả lên động phủ…</p>;
+    return <p className="m-0 text-center text-xl text-muted">Đang ghi kết quả lên động phủ…</p>;
   if (server.kind === "error")
     return (
       <section className="flex flex-col gap-2">
@@ -282,33 +410,27 @@ function ServerRewards({
     );
   const o = server.outcome;
   return (
-    <section className="flex flex-col gap-1">
-      <h3 className="m-0 flex items-center text-xl font-normal text-muted">
-        Phần thưởng đã lưu <Fx name="xp-orb" loop />
-      </h3>
-      <p className="m-0 text-xl">
-        <SmallIcon icon="tu-vi" /> Tu vi{" "}
-        <span className="text-jade">+{o.rewards.cultivationExp}</span> ·{" "}
-        <SmallIcon icon="linh-thach" /> Linh thạch{" "}
-        <span className="text-gold">+{o.rewards.spiritStones}</span> · <SmallIcon icon="ngo-dao" />{" "}
-        Ngộ đạo +{o.rewards.insight}
-      </p>
+    <section className="flex flex-col gap-2">
+      <Section title="Phần thưởng đã lưu">
+        <Fx name="xp-orb" loop />
+      </Section>
+      <RewardTiles {...o.rewards} />
       {o.items.length > 0 ? <GearLoot items={o.items} characterId={characterId} /> : null}
       {o.stacks.length > 0 ? <StackLoot stacks={o.stacks} /> : null}
       {o.furnace ? (
-        <p className="m-0 flex items-center gap-2 text-xl text-gold">
+        <p className="m-0 flex items-center gap-2 text-lg leading-tight text-gold">
           <AlchemyIcon code={o.furnace} />
           Boss rơi đan lô mới: {furnaceById(o.furnace)?.name}. Chọn dùng ở Luyện đan.
         </p>
       ) : null}
       {o.recipe ? (
-        <p className="m-0 flex items-center gap-2 text-xl text-gold">
+        <p className="m-0 flex items-center gap-2 text-lg leading-tight text-gold">
           <ItemIcon item="dan-phuong" />
           Học được đan phương {stackName(o.recipe)}!
         </p>
       ) : null}
       {o.shards ? (
-        <p className="m-0 flex items-center gap-2 text-xl text-gold">
+        <p className="m-0 flex items-center gap-2 text-lg leading-tight text-gold">
           <OutfitIcon item={o.shards.weaponId} />
           <span>
             {o.shards.qty} mảnh {legendaryById(o.shards.weaponId)?.name} ({o.shards.total}/
@@ -317,24 +439,24 @@ function ServerRewards({
         </p>
       ) : null}
       {o.phantoms.map((d) => (
-        <p key={d.id} className="m-0 text-xl text-gold">
+        <p key={d.id} className="m-0 text-lg leading-tight text-gold">
           Pháp tướng {phantomById(d.id)?.name}: {d.have}/{d.need} boss
         </p>
       ))}
       {o.firstClear ? (
-        <p className="m-0 text-xl text-gold">
+        <p className="m-0 text-lg leading-tight text-gold">
           Lần đầu phá đảo độ khó này: +{o.firstClear.spiritStones} linh thạch, +
           {o.firstClear.insight} Ngộ đạo (đã cộng)
         </p>
       ) : null}
       {o.tower && o.tower.newFloors > 0 ? (
-        <p className="m-0 text-xl text-gold">
+        <p className="m-0 text-lg leading-tight text-gold">
           Vượt {o.tower.newFloors} tầng mới: +{o.tower.spiritStones} linh thạch
           {o.tower.insight > 0 ? `, +${o.tower.insight} Ngộ đạo` : ""} (đã cộng)
         </p>
       ) : null}
       {o.daoTam.map((d) => (
-        <p key={d.id} className="m-0 text-xl text-gold">
+        <p key={d.id} className="m-0 text-lg leading-tight text-gold">
           Đạo tâm hoàn thành: {d.name} (+{d.insight} Ngộ đạo)
         </p>
       ))}
@@ -360,12 +482,12 @@ function ServerRewards({
         </p>
       ) : null}
       {ready > 0 ? (
-        <Link to="/them/thanh-tuu" className="text-xl text-gold">
+        <Link to="/them/thanh-tuu" className="text-lg leading-tight text-gold">
           {ready} thưởng thành tựu chờ nhận ›
         </Link>
       ) : null}
       {o.levelsGained > 0 ? (
-        <p className="m-0 text-xl text-gold">Lên {REALMS[o.realmAfter]?.name}</p>
+        <p className="m-0 text-lg leading-tight text-gold">Lên {REALMS[o.realmAfter]?.name}</p>
       ) : null}
       {o.atBottleneck ? (
         <p className="m-0 text-lg text-muted">

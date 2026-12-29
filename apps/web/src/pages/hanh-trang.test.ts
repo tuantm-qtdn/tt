@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shortNumber } from "../app/TopBar.tsx";
+import { shortNumber } from "../app/short-number.ts";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { fmtPart, fmtSheet } from "./sheet-text.ts";
 

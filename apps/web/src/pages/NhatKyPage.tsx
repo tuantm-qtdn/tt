@@ -1,9 +1,9 @@
 import type { JournalEntry } from "@tt/shared";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client.ts";
+import { Section, SubScreen } from "../components/ui/Kit.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
-import { PagedGrid } from "../components/ui/PagedGrid.tsx";
-import { Screen } from "../components/ui/Screen.tsx";
+import { ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { TabRow } from "../components/ui/TabRow.tsx";
 import { JOURNAL_GROUPS, type JournalRow, journalRows, type Tone } from "./journal-text.ts";
 
@@ -16,8 +16,11 @@ const TONE: Record<Tone, string> = {
 
 const dayOf = (iso: string) =>
   new Date(iso).toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "numeric" });
-const shortDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric" });
+const GROUP_ICON: Readonly<Record<JournalRow["group"], string>> = {
+  tran: "huyen-bang-kiem",
+  "tu-luyen": "dan-phuong",
+  "vat-pham": "ruong-trang-bi",
+};
 const timeOf = (iso: string) =>
   new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 
@@ -37,22 +40,36 @@ export function NhatKyPage() {
   const rows = useMemo(() => journalRows(list ?? []), [list]);
   const shown = tab === "all" ? rows : rows.filter((r) => r.group === tab);
 
+  const days = shown.reduce<{ day: string; rows: JournalRow[] }[]>((out, r) => {
+    const day = dayOf(r.at);
+    const last = out.at(-1);
+    if (last?.day === day) last.rows.push(r);
+    else out.push({ day, rows: [r] });
+    return out;
+  }, []);
+  const today = dayOf(new Date().toISOString());
+
   return (
-    <Screen>
+    <SubScreen className="overflow-hidden pb-0!">
       <TabRow label="Loại sự kiện" tabs={TABS} value={tab} onChange={setTab} />
       {error || !list || shown.length === 0 ? (
-        <p role="status" className={`m-0 text-lg ${error ? "text-[#f87171]" : "text-muted"}`}>
+        <p role="status" className={`m-0 text-lg ${error ? "text-[#ff8f85]" : "text-muted"}`}>
           {error ?? (list ? "Chưa có gì để ghi." : "Đang tải…")}
         </p>
       ) : (
-        <PagedGrid
+        <div
           key={tab}
-          label="Sự kiện gần nhất"
-          list={shown}
-          cols={1}
-          row={74}
-          render={(r) => <Entry key={r.id} row={r} onClick={() => setSeen(r)} />}
-        />
+          className="-mx-2.5 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-2.5 pb-[var(--day)]"
+        >
+          {days.map(({ day, rows }) => (
+            <section key={day} aria-label={day} className="flex flex-col gap-1.5">
+              <Section title={day === today ? "Hôm nay" : day} />
+              {rows.map((r) => (
+                <Entry key={r.id} row={r} onClick={() => setSeen(r)} />
+              ))}
+            </section>
+          ))}
+        </div>
       )}
       <Modal
         open={seen !== null}
@@ -66,7 +83,7 @@ export function NhatKyPage() {
           </div>
         ) : null}
       </Modal>
-    </Screen>
+    </SubScreen>
   );
 }
 
@@ -78,11 +95,10 @@ function Entry({ row, onClick }: { row: JournalRow; onClick: () => void }) {
       type="button"
       aria-haspopup="dialog"
       onClick={onClick}
-      className="px-frame flex min-w-0 items-center gap-3 bg-panel px-3 text-left text-lg leading-none text-text"
+      className="px-btn flex min-h-15 min-w-0 shrink-0 items-center gap-3 bg-panel px-3 pb-2 pt-1.5 text-left text-lg leading-none text-text"
     >
-      <span className="w-11 shrink-0 text-center text-muted">
-        {timeOf(row.at)}
-        <span className="mt-1 block text-base leading-none">{shortDay(row.at)}</span>
+      <span className="grid w-8 shrink-0 place-items-center">
+        <ItemIcon item={GROUP_ICON[row.group]} />
       </span>
       <span className="min-w-0 flex-1">
         <span className={`line-clamp-2 leading-[1.1] ${TONE[line.tone]}`}>{line.text}</span>
@@ -92,6 +108,7 @@ function Entry({ row, onClick }: { row: JournalRow; onClick: () => void }) {
           </span>
         ) : null}
       </span>
+      <span className="shrink-0 text-base text-muted">{timeOf(row.at)}</span>
     </button>
   );
 }
