@@ -248,6 +248,56 @@ const FORMS: Readonly<Record<string, Form>> = {
       p.path("M-60 200V250M-30 214V270M30 214V270M60 200V250", null, edge);
     },
   },
+  "thuy-tu": {
+    name: "Thủy tích",
+    danDien: [0, 120],
+    A: "C-80 130 -110 60 -96 0 C-86 -60 -60 -130 -60 -220",
+    C: "C-60 200 -150 200 -186 130 C-214 190 -160 270 -66 292",
+    E: "C-190 -170 -190 -320 -66 -340",
+    thienMon: [0, -262],
+    diaHo: [0, 306],
+    neHoan: [0, -352],
+    color: "#5ab4e0",
+    art: (p, fill, edge) => {
+      p.path(
+        "M0 -330C-30 -220 -214 -40 -214 120C-214 250 -110 336 0 336C110 336 214 250 214 120C214 -40 30 -220 0 -330Z",
+        fill,
+        edge,
+      );
+      p.path("M-150 130C-150 210 -100 262 -40 276", null, edge);
+      p.path("M-40 20C-10 -10 40 0 44 40C46 72 10 84 -6 62", null, edge);
+    },
+  },
+  "bang-tu": {
+    name: "Tuyết hoa",
+    danDien: [0, 0],
+    A: "L-34 -70 L-40 -250 L-100 -300",
+    C: "L-150 -86 L-214 -60 L-190 110",
+    E: "L-214 -190",
+    thienMon: [0, -320],
+    diaHo: [0, 190],
+    neHoan: [0, 330],
+    color: "#a8d8f8",
+    art: (p, fill, edge) => {
+      p.circle(0, 0, 300, null, edge);
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const q = (r: number, t: number) =>
+          `${Math.sin(a) * r + Math.cos(a) * t} ${-Math.cos(a) * r + Math.sin(a) * t}`;
+        p.path(
+          `M${q(60, -20)}L${q(250, -14)}L${q(290, 0)}L${q(250, 14)}L${q(60, 20)}Z`,
+          fill,
+          edge,
+        );
+        p.path(
+          `M${q(140, 0)}L${q(190, -56)}M${q(140, 0)}L${q(190, 56)}M${q(200, 0)}L${q(240, -44)}M${q(200, 0)}L${q(240, 44)}`,
+          null,
+          edge,
+        );
+      }
+      p.circle(0, 0, 66, fill, edge);
+    },
+  },
 };
 
 /** Người ngồi thiền: các đường không theo nét đều nên ghi thẳng vị trí huyệt. Cũng là hình mặc định. */

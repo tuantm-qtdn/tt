@@ -29,8 +29,8 @@ const run = {
 };
 
 describe("Đạo tâm", () => {
-  it("50 thử thách, 5 mỗi tu sĩ", () => {
-    expect(DAO_TAM).toHaveLength(50);
+  it("60 thử thách, 5 mỗi tu sĩ", () => {
+    expect(DAO_TAM).toHaveLength(60);
   });
 
   it("một trận thắng có thể xong nhiều thử thách; chỉ của đúng tu sĩ, không tính Tự tạo", () => {
