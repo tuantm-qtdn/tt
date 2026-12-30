@@ -20,7 +20,8 @@
     "bake:fx": "tsx apps/web/scripts/bake-fx.ts",
     "bake:fx:check": "tsx apps/web/scripts/bake-fx.ts --check",
     "bake:sprites": "tsx apps/web/scripts/bake-sprites.ts",
-    "bake:sprites:check": "tsx apps/web/scripts/bake-sprites.ts --check"
+    "bake:sprites:check": "tsx apps/web/scripts/bake-sprites.ts --check",
+    "cam-nang": "tsx --tsconfig apps/web/tsconfig.json apps/web/scripts/cam-nang/index.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

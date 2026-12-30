@@ -53,6 +53,14 @@ pnpm bake:sprites   # ghép apps/web/art thành atlas ở apps/web/public/sprite
 
 Thêm hoặc đổi hình trận trong `apps/web/src/game/sprite-manifest.ts`, vật phẩm trong `item-manifest.ts`, icon khác trong `icon-sheets.ts` cùng thư mục, rồi bake lại và commit. CI cũng báo đỏ nếu quên bake.
 
+## Cẩm nang
+
+```bash
+pnpm cam-nang <thư mục>   # dựng trang cẩm nang từ dữ liệu và hình của game
+```
+
+Số liệu, câu chữ và hình đều lấy từ code, nên game đổi gì thì chạy lại lệnh trên rồi đăng cả thư mục đè lên artifact "Cẩm nang tu tiên" (giữ nguyên đường dẫn). Thêm loại nội dung mới thì viết thêm mục trong `apps/web/scripts/cam-nang`. Lối dẫn hỏng hoặc thiếu hình thì lệnh báo lỗi ngay.
+
 Sửa `apps/api/src/db/schema.ts` thì chạy `pnpm db:generate` để tạo migration mới.
 
 ## Bản chạy thật

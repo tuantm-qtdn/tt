@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cẩm nang tu tiên</title>
+    <meta
+      name="claude:search"
+      content="Cẩm nang chi tiết của game Tu Tiên Survivors: giới, yêu thú, tinh anh, boss, trang bị theo bảy phẩm, thần thông, hợp kích, công pháp, linh sủng, luyện đan, tu sĩ, ngoại trang, kỳ ngộ và hiệu ứng. Số liệu và hình lấy thẳng từ code game, tìm kiếm và lọc được theo hệ, giới, loại."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=VT323&subset=vietnamese&display=swap"
+    />
+    <style>
+      /*{{CSS}}*/
+    </style>
+  </head>
+  <body>
+    <header class="dinh">
+      <a class="ten" href="#dau">Cẩm nang</a>
+      <div class="tim">
+        <input
+          id="o-tim"
+          type="search"
+          placeholder="Tìm boss, món đồ, công pháp"
+          aria-label="Tìm trong cẩm nang"
+          autocomplete="off"
+        />
+        <div id="ket-qua" hidden></div>
+      </div>
+      <button id="mo-muc" type="button" aria-expanded="false" aria-controls="ben">Mục</button>
+    </header>
+    <div class="than">
+      <nav id="ben" aria-label="Các mục">{{THANH_BEN}}</nav>
+      <main id="chinh">
+        <div id="trang-dau">
+          {{BIA}}
+          <h1>Cẩm nang Tu Tiên Survivors</h1>
+          <p class="dan">Số liệu và hình theo bản game ngày {{NGAY}}.</p>
+          {{MUC_LUC}}
+        </div>
+        <div id="trang-muc" hidden></div>
+      </main>
+    </div>
+    <script type="application/json" id="cau-hinh">
+      "{{CAU_HINH}}"
+    </script>
+    <script>
+      {
+        /*{{JS}}*/
+      }
+    </script>
+  </body>
+</html>

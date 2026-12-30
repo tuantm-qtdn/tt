@@ -1,0 +1,626 @@
+import {
+  beastRealm,
+  BOSS_MOVES,
+  BOSSES,
+  type BossAttack,
+  combatElement,
+  DIFFICULTIES,
+  dropLevelRange,
+  type EliteTrait,
+  FORTUNE_RULES as F,
+  FURNACES,
+  GAME_DATA,
+  GEAR_SETS,
+  GEAR_TEMPLATES,
+  type Monster,
+  OUTFITS,
+  PET_RULES,
+  PETS,
+  plainGearOfZone,
+  RECIPE_DROP,
+  RECIPE_FIND,
+  RUN_REWARDS,
+  RUN_RULES,
+  TECHNIQUES,
+  TECHNIQUES_BY_ZONE,
+  TEMPOS,
+  TOWER,
+  type Zone,
+  ZONE_LADDER,
+  type ZoneMechanic,
+  COSMETICS,
+} from "@tt/shared";
+import { FORTUNE_TEXT } from "../../src/game/sim/fortunes.ts";
+import { MODES, rulesText, tempoText } from "../../src/pages/mode-text.ts";
+import {
+  bang,
+  chiSo,
+  danhSach,
+  esc,
+  hangHinh,
+  heKhac,
+  hinhBuBe,
+  hinhDan,
+  hinhDo,
+  hinhQuyen,
+  hinhSung,
+  hinhTran,
+  hinhTuSi,
+  khoi,
+  lien,
+  type Loc,
+  locHe,
+  type Muc,
+  nhanHe,
+  pct,
+  phan,
+  phut,
+  so,
+  tenHe,
+  type The,
+} from "./html.ts";
+import { hinhFx } from "./hinh.ts";
+
+type MonsterTier = Monster["tier"];
+const quai = (id: string): Monster => {
+  const m = GAME_DATA.monsters.find((x) => x.id === id);
+  if (!m) throw new RangeError(`không có yêu thú "${id}"`);
+  return m;
+};
+const gioiCo = (id: string): Zone => {
+  const z = ZONE_LADDER.find(
+    (x) =>
+      x.boss.id === id ||
+      x.elites.some((e) => e.id === id) ||
+      x.waves.some((w) => w.monsters.some((m) => m.id === id)),
+  );
+  if (!z) throw new RangeError(`"${id}" không ở giới nào`);
+  return z;
+};
+export const locGioi: Loc = {
+  id: "gioi",
+  ten: "Giới",
+  lua: ZONE_LADDER.map((z) => ({ v: z.id, t: `${z.tier}. ${z.name}` })),
+};
+const DO_KHO = ["thuong", ...DIFFICULTIES.map((d) => d.mode)];
+const TEN_DO_KHO = ["Lịch luyện", ...DIFFICULTIES.map((d) => d.name)];
+/** Số đổi theo độ khó đang chọn. */
+const doi = (loai: "hp" | "dmg" | "spd", v: number) =>
+  `<b data-${loai}="${v}">${so(Math.round(v))}</b>`;
+const canhGioi = (zone: string, tier: MonsterTier) =>
+  `<span data-cg="${DO_KHO.map((m) => {
+    const r = beastRealm(zone, m, tier);
+    return `${r.name}, ngang ${r.equal}`;
+  }).join("|")}"></span>`;
+const heQuai = (m: Pick<Monster, "element" | "aspect">): string => combatElement(m);
+const cachKhac = (m: Monster) => {
+  const k = heKhac(heQuai(m));
+  return k ? `Dùng hệ ${nhanHe(k)} để khắc` : `Không hệ nào khắc được`;
+};
+const thongSo = (m: Monster) =>
+  chiSo([
+    ["Máu", doi("hp", m.hp)],
+    ["Sát thương", doi("dmg", m.damage)],
+    ["Thủ", so(m.def)],
+    ["Tốc độ", doi("spd", m.speed)],
+  ]);
+
+/** Các khoảng thời gian con này ra, gộp đợt liền nhau. */
+function luotRa(z: Zone, id: string) {
+  const co = z.waves.filter((w) => w.monsters.some((m) => m.id === id));
+  const gop: { tu: number; den: number }[] = [];
+  for (const w of co) {
+    const cuoi = gop.at(-1);
+    if (cuoi?.den === w.fromSec) cuoi.den = w.toSec;
+    else gop.push({ tu: w.fromSec, den: w.toSec });
+  }
+  return { co, gop };
+}
+
+function theQuai(m: Monster): The {
+  const z = gioiCo(m.id);
+  const { co, gop } = luotRa(z, m.id);
+  const [dau, cuoi] = [co[0], co.at(-1)];
+  return {
+    id: m.id,
+    ten: m.name,
+    hinh: hinhTran(m.id),
+    phu: `Yêu thú hệ ${tenHe(heQuai(m))}, ${z.name}`,
+    nhan: nhanHe(heQuai(m)),
+    loc: { he: heQuai(m), gioi: z.id },
+    html:
+      `<p class="mo">${lien("gioi", z.id, z.name)} ${canhGioi(z.id, "normal")}</p>` +
+      thongSo(m) +
+      danhSach(
+        [
+          `Ra trận ở phút ${gop.map((g) => `${phut(g.tu)} tới ${phut(g.den)}`).join(", ")}`,
+          dau && cuoi
+            ? `Máu ${doi("hp", m.hp * dau.hpScale)} khi mới ra, ${doi("hp", m.hp * cuoi.hpScale)} ở đợt cuối`
+            : "",
+          `Rơi ${m.xp} linh khí`,
+          cachKhac(m),
+        ].filter(Boolean),
+      ),
+  };
+}
+
+const T = RUN_RULES.eliteTraits;
+const DAC_TINH: Readonly<Record<EliteTrait, { ten: string; ta: string }>> = {
+  fast: { ten: "Thần tốc", ta: `Chạy nhanh hơn ${pct(T.fastSpeed - 1)}.` },
+  shield: {
+    ten: "Cương khí",
+    ta: `Có thêm lớp khiên bằng ${pct(T.shieldFraction)} máu, phá hết khiên mới trừ vào máu.`,
+  },
+  split: {
+    ten: "Phân thân",
+    ta: `Khi chết tách thành ${T.splitCount} con nhỏ, mỗi con ${pct(T.splitHpFraction)} máu.`,
+  },
+  explode: {
+    ten: "Tự bạo",
+    ta: `Chết ${so(T.explodeDelay)} giây thì nổ, gây ${so(T.explodeDamage * 100)}% sát thương của nó cho ai đứng gần. Hạ xong chạy ra ngay.`,
+  },
+};
+
+function theTinhAnh(m: Monster): The {
+  const z = gioiCo(m.id);
+  const lan = z.elites.filter((e) => e.id === m.id);
+  const tinh = [...new Set(lan.flatMap((e) => e.traits))];
+  return {
+    id: m.id,
+    ten: m.name,
+    hinh: hinhTran(m.id),
+    phu: `Tinh anh hệ ${tenHe(heQuai(m))}, ${z.name}`,
+    nhan: nhanHe(heQuai(m)),
+    loc: { he: heQuai(m), gioi: z.id, tinh },
+    html:
+      `<p class="mo">${lien("gioi", z.id, z.name)} ${canhGioi(z.id, "elite")}</p>` +
+      thongSo(m) +
+      khoi(
+        "Lịch xuất hiện",
+        danhSach(
+          lan.map(
+            (e) =>
+              `<b>${phut(e.atSec)}</b> ${e.count} con${e.traits.length ? `, ${e.traits.map((t) => DAC_TINH[t].ten).join(" và ")}` : ""}`,
+          ),
+        ),
+      ) +
+      danhSach([`Rơi ${m.xp} linh khí`, cachKhac(m)]),
+  };
+}
+
+function donText(a: BossAttack): string {
+  switch (a.kind) {
+    case "slam":
+      return `Nện ${a.count > 1 ? `${a.count} chỗ quanh bạn` : "ngay chỗ bạn đứng"}: ${doi("dmg", a.damage)} sát thương, báo trước ${so(a.delay)} giây`;
+    case "nova":
+      return `Nổ một vòng quanh boss: ${doi("dmg", a.damage)} sát thương, báo trước ${so(a.delay)} giây`;
+    case "summon":
+      return `Gọi ${a.count} ${lien("yeuthu", a.monster, quai(a.monster).name)}`;
+  }
+}
+
+function theBoss(z: Zone): The {
+  const m = quai(z.boss.id);
+  const b = BOSSES.find((x) => x.id === m.id);
+  if (!b) throw new RangeError(`boss "${m.id}" chưa có đòn`);
+  const rieng = BOSS_MOVES[b.special.move];
+  const tuyet = BOSS_MOVES[b.special.ultimate];
+  const lo = FURNACES.find((f) => f.zoneId === z.id);
+  const san = OUTFITS.filter((o) => o.weapon.huntZone === z.id);
+  const bo = GEAR_SETS.find((s) => s.zones.includes(z.id));
+  return {
+    id: m.id,
+    ten: m.name,
+    hinh: hinhTran(m.id),
+    phu: `Boss ${z.name}, hệ ${tenHe(heQuai(m))}`,
+    nhan: nhanHe(heQuai(m)),
+    loc: { he: heQuai(m) },
+    html:
+      `<div class="canh" style="background-image:url(hinh/ground-${z.id}.png)">${hinhTran(m.id, 4)}</div>` +
+      `<p class="mo">${lien("gioi", z.id, `Giới ${z.tier}: ${z.name}`)} ${canhGioi(z.id, "boss")}</p>` +
+      thongSo(m) +
+      `<p>${cachKhac(m)}.</p>` +
+      `<div class="cot2">${khoi(
+        "Hai đòn riêng",
+        danhSach([
+          `<b class="v">${esc(rieng.name)}</b> (từ pha 2): ${esc(rieng.hint)}.`,
+          `<b class="v">${esc(tuyet.name)}</b> (tuyệt chiêu, pha 3): ${esc(tuyet.hint)}.`,
+          `Sát thương chuẩn của đòn riêng: ${doi("dmg", b.special.damage)}.`,
+        ]),
+      )}${b.phases
+        .map((p, i) =>
+          khoi(
+            `Pha ${i + 1}${p.hpBelow < 1 ? `, máu dưới ${pct(p.hpBelow)}` : ""}`,
+            danhSach([
+              `Cách ${so(p.cooldown)} giây ra một đòn${p.speedScale > 1 ? `, chạy nhanh hơn ${pct(p.speedScale - 1)}` : ""}`,
+              ...p.attacks.map(donText),
+            ]),
+          ),
+        )
+        .join("")}${khoi(
+        "Rơi riêng ở boss này",
+        danhSach(
+          [
+            bo ? `Chắc chắn một món bộ ${lien("botrangbi", bo.id, bo.name)}` : "",
+            lo ? `Phá đảo lần đầu: đan lô ${hinhDan(lo.id)} <b>${esc(lo.name)}</b>` : "",
+            san.length
+              ? `Gấp đôi mảnh: ${san.map((o) => lien("ngoaitrang", o.id, o.weapon.name)).join(" ")}`
+              : "",
+          ].filter(Boolean),
+        ),
+      )}</div>`,
+  };
+}
+
+/** Cơ chế giới, viết đủ số. */
+function coCheText(m: ZoneMechanic): string {
+  switch (m.kind) {
+    case "poisonPools":
+      return `${m.count} vũng độc quanh bạn, đổi chỗ sau ${m.lifeSec} giây. Đứng quá ${m.graceSec} giây thì mất ${pct(m.dps)} sinh lực mỗi giây.`;
+    case "lava":
+      return `Cứ ${m.everySec} giây phun ${m.count} chỗ, báo trước ${so(m.delay)} giây, trúng mất ${pct(m.damage)} sinh lực.`;
+    case "ice":
+      return "Đổi hướng chậm hơn bình thường, nên lái sớm trước khi tới chỗ cần rẽ.";
+    case "reviveOnce":
+      return `${pct(m.chance)} yêu thú ngã xuống đứng dậy một lần với ${pct(m.hpFraction)} máu.`;
+    case "tide":
+      return `Mỗi ${m.periodSec} giây vùng an toàn co vào rồi nở ra. Ở ngoài vùng mất ${pct(m.dps)} sinh lực mỗi giây.`;
+    case "lightning":
+      return `Cứ ${so(m.everySec)} giây đánh ${m.count} tia, báo trước ${so(m.delay)} giây. Bạn mất ${pct(m.damage)} sinh lực, yêu thú thường mất ${pct(m.monsterHpFraction)} máu.`;
+    case "rifts":
+      return `${m.count} khe mở quanh bạn, mỗi khe tồn tại ${m.lifeSec} giây. Chạm vào thì bị đưa đi một đoạn, dùng để thoát vây được.`;
+    case "tribulation":
+      return `Cứ ${m.everySec} giây một đợt ${m.strikes} đạo sét đuổi theo bạn, mỗi đạo mất ${pct(m.damage)} sinh lực, đợt sau mạnh hơn đợt trước ${pct(m.growth)}.`;
+    case "swordLanes":
+      return `Cứ ${m.everySec} giây ${m.lanes} làn kiếm chém qua, báo trước ${so(m.delay)} giây. Bạn mất ${pct(m.damage)} sinh lực, yêu thú thường mất ${pct(m.monsterHpFraction)} máu.`;
+    case "soulPillar":
+      return `Cứ ${m.everySec} giây mọc một trụ, còn trụ thì yêu thú nhanh hơn ${pct(m.speedMult - 1)}. Đứng cạnh ${m.breakSec} giây là phá được: yêu thú gần đó mất ${pct(m.monsterHpFraction)} máu, bạn hồi ${pct(m.healFraction)} sinh lực.`;
+    case "fog":
+      return `${m.lamps} linh đăng quanh bạn. Chạm vào thì sáng ${m.litSec} giây và choáng yêu thú gần đó ${m.stunSec} giây.`;
+    case "shelter":
+      return `Cứ ${m.everySec} giây một đợt lửa, báo trước ${m.warnSec} giây. Không vào trận nhãn thì mất ${pct(m.damage)} sinh lực; yêu thú thường ở ngoài mất ${pct(m.monsterHpFraction)} máu.`;
+    case "quicksand":
+      return `${m.count} hố lưu sa. Trong hố bạn còn ${pct(m.playerSpeed)} tốc độ, yêu thú còn ${pct(m.monsterSpeed)}. Lún quá ${m.graceSec} giây thì mất ${pct(m.dps)} sinh lực mỗi giây.`;
+    case "blackHole":
+      return `Cứ ${m.everySec} giây mở một hố đen trong ${m.lifeSec} giây. Trong lõi bạn mất ${pct(m.dps)} sinh lực mỗi giây, yêu thú thì bị nghiền nát.`;
+    case "sunWheel":
+      return `Cứ ${m.everySec} giây mọc trụ quang, ${m.arms} tia quay trong ${m.lifeSec} giây. Chạm tia mất ${pct(m.damage)} sinh lực.`;
+    case "gears":
+      return `Cứ ${m.everySec} giây lăn ${m.count} bánh răng, báo trước ${so(m.delay)} giây. Trúng mất ${pct(m.damage)} sinh lực.`;
+    case "breath":
+      return `Hơi thở đủ ${m.maxSec} giây. Mỗi bọt khí thêm ${m.refillSec} giây và choáng yêu thú gần đó ${m.stunSec} giây. Hết hơi thì mất ${pct(m.dps)} sinh lực mỗi giây.`;
+  }
+}
+
+/** Yêu thú thường của giới, theo thứ tự ra trận. */
+const thuongCua = (z: Zone) => [...new Set(z.waves.flatMap((w) => w.monsters.map((m) => m.id)))];
+const tinhAnhCua = (z: Zone) => [...new Set(z.elites.map((e) => e.id))];
+const lienQuai = (muc: string, id: string) => lien(muc, id, quai(id).name, hinhTran(id, 1));
+
+function theGioi(z: Zone, i: number): The {
+  const truoc = ZONE_LADDER[i - 1];
+  const bo = GEAR_SETS.find((s) => s.zones.includes(z.id));
+  const quyen = TECHNIQUES_BY_ZONE[z.id] ?? [];
+  const he = heQuai(z);
+  const lo = FURNACES.find((f) => f.zoneId === z.id);
+  const dan = GAME_DATA.recipes.filter((r) => RECIPE_FIND[r.id] === z.tier);
+  const mo = [
+    ...GAME_DATA.characters
+      .filter((c) => c.unlock.kind === "zoneCleared" && c.unlock.zoneId === z.id)
+      .map((c) => lien("tusi", c.id, c.name, hinhTuSi(c.id))),
+    ...PETS.filter((p) => p.unlock.kind === "zoneCleared" && p.unlock.zoneId === z.id).map((p) =>
+      lien("linhsung", p.id, p.name, hinhSung(p.id)),
+    ),
+  ];
+  const deo = COSMETICS.filter((c) => c.need.kind === "zone" && c.need.zoneId === z.id);
+  return {
+    id: z.id,
+    ten: `${z.tier}. ${z.name}`,
+    hinh: `<i class="nen" style="background-image:url(hinh/ground-${z.id}.png)"></i>`,
+    phu: `Giới thứ ${z.tier}, hệ ${tenHe(he)}`,
+    nhan: nhanHe(he),
+    loc: { he },
+    html:
+      `<div class="canh" style="background-image:url(hinh/ground-${z.id}.png)">${thuongCua(z)
+        .map((id) => hinhTran(id, 2))
+        .join("")}${tinhAnhCua(z)
+        .map((id) => hinhTran(id, 2))
+        .join("")}${hinhTran(z.boss.id, 3)}</div>` +
+      chiSo([
+        ["Mở khi", truoc ? `Phá đảo ${esc(truoc.name)}` : "Có sẵn từ đầu"],
+        ["Thời gian", `${Math.round(z.durationSec / 60)} phút rồi ra boss`],
+        ["Boss", beastRealm(z.id, "thuong", "boss").name],
+        ["Boss ngang", beastRealm(z.id, "thuong", "boss").equal],
+      ]) +
+      (z.mechanic
+        ? khoi(
+            "Cơ chế của giới",
+            `<p>${esc(z.mechanicDesc ?? "")}</p><p>${esc(coCheText(z.mechanic))}</p>`,
+          )
+        : khoi("Cơ chế của giới", "<p>Không có, hợp để làm quen.</p>")) +
+      `<div class="cot2">` +
+      khoi("Yêu thú thường", hangHinh(thuongCua(z).map((id) => lienQuai("yeuthu", id)))) +
+      khoi(
+        "Tinh anh và boss",
+        hangHinh([
+          ...tinhAnhCua(z).map((id) => lienQuai("tinhanh", id)),
+          lienQuai("boss", z.boss.id),
+        ]),
+      ) +
+      khoi(
+        "Đồ thường rơi ở đây",
+        hangHinh(plainGearOfZone(z.id).map((t) => lien("trangbi", t.id, t.name, hinhDo(t.id)))),
+      ) +
+      (bo
+        ? khoi(
+            `Bộ ${bo.name}`,
+            hangHinh(
+              GEAR_TEMPLATES.filter((t) => t.set === bo.id).map((t) =>
+                lien("trangbi", t.id, t.name, hinhDo(t.id)),
+              ),
+            ),
+          )
+        : "") +
+      `</div>` +
+      khoi(
+        `Bí tịch bắt đầu rơi từ giới này (${quyen.length} quyển)`,
+        hangHinh(
+          quyen.map((id) =>
+            lien("congphap", id, TECHNIQUES.find((t) => t.id === id)?.name ?? id, hinhQuyen(id)),
+          ),
+        ),
+      ) +
+      khoi(
+        "Mở thêm nhờ giới này",
+        hangHinh([
+          ...mo,
+          ...(lo ? [lien("luyendan", lo.id, lo.name, hinhDan(lo.id))] : []),
+          ...dan.map((r) => lien("luyendan", r.id, r.name, hinhDan(r.id))),
+          ...deo.map((c) => lien("ngoaitrang", c.id, `${c.name} (từ Tuyệt địa)`)),
+        ]),
+      ),
+  };
+}
+
+const thuongTinhAnh = () =>
+  danhSach([
+    "Chắc chắn một rương ngay trong trận: mở ra nâng một chiêu, hoặc hợp kích nếu đủ điều kiện",
+    `${pct(RUN_REWARDS.gear.eliteChance)} rơi một món trang bị, ${pct(RUN_REWARDS.scrolls.eliteChance)} rơi một bí tịch, ${pct(PET_RULES.eggs.eliteChance)} rơi trứng linh thú`,
+    `Một thảo dược, và ${pct(RUN_REWARDS.bossHerbs.eliteChance)} được Lôi Âm Thảo`,
+    `Cộng ${RUN_REWARDS.cultivation.perElite} tu vi gốc trước khi nhân theo giới và linh căn`,
+  ]);
+const thuongBoss = () =>
+  danhSach([
+    `${RUN_REWARDS.gear.bossDrops} món trang bị, trong đó ${RUN_REWARDS.gear.bossSetDrops} món chắc chắn thuộc bộ của giới`,
+    `${RUN_REWARDS.scrolls.bossDrops} bí tịch, ${RUN_REWARDS.bossHerbs.bossDrops} Lôi Âm Thảo, ${pct(PET_RULES.eggs.bossChance)} được trứng linh thú`,
+    `Phá đảo: ${RUN_REWARDS.completion.spiritStones} linh thạch nhân cấp giới và ${RUN_REWARDS.completion.insight} Ngộ đạo`,
+    `${pct(RECIPE_DROP.boss)} được một đan phương chưa biết; phá đảo giới lần đầu thì chắc chắn, nếu giới còn đan phương`,
+    "Mảnh vũ khí truyền thuyết khi trận đủ bậc, xem mục Ngoại trang",
+  ]);
+
+const goiKy = (ten: string, ta: string, hinh: string, luaChon: readonly string[]) =>
+  `<article class="the ky"><div class="ky-h">${hinh}</div><div><h4>${esc(ten)}</h4><p>${ta}</p>${danhSach(luaChon)}</div></article>`;
+
+function kyNgo(): string {
+  const S = RUN_RULES.shrines;
+  const D = RUN_RULES.drops;
+  return (
+    phan(
+      "Kỳ ngộ",
+      `<p>Cuộc gặp đầu tiên từ giây ${F.firstAtSec}, sau đó cách nhau ${F.everySec} giây. Mũi tên chỉ đường tới chỗ họ, bước lại gần thì trận dừng cho bạn chọn. Họ chờ ${F.staySec} giây rồi đi. Trong ${F.quietBeforeBossSec} giây cuối trước boss không có kỳ ngộ mới, Leo tháp thì không có. Hai lần liền nhau không gặp cùng một loại.</p>` +
+        goiKy(
+          FORTUNE_TEXT.merchant.name,
+          esc(FORTUNE_TEXT.merchant.desc),
+          hinhTran("fortune-merchant", 3),
+          [
+            `<b class="v">Đổi máu lấy rương:</b> mở ngay một rương, mất ${pct(F.merchant.chestHpCost)} sinh lực đang có. Tính trên máu đang có nên không bao giờ chết vì đổi, máu càng ít thì giá càng rẻ.`,
+            `<b class="v">Mua linh đan:</b> hồi đầy sinh lực, mất ${F.merchant.healRerolls} lượt Làm mới.`,
+            `<b class="v">Đi tiếp:</b> không được, không mất.`,
+          ],
+        ) +
+        goiKy(FORTUNE_TEXT.cave.name, esc(FORTUNE_TEXT.cave.desc), hinhTran("fortune-cave", 3), [
+          `<b class="v">Vào sâu trong động:</b> ${pct(F.cave.winChance)} mở ${F.cave.chests} rương, ${pct(1 - F.cave.winChance)} sập bẫy mất ${pct(F.cave.trapHpCost)} sinh lực đang có.`,
+          `<b class="v">Hái thảo dược ở cửa động:</b> chắc chắn hồi ${pct(F.cave.herbHeal)} sinh lực.`,
+        ]) +
+        goiKy(FORTUNE_TEXT.duel.name, esc(FORTUNE_TEXT.duel.desc), hinhBuBe("doll-ma-tu", 1.5), [
+          `<b class="v">Nhận lời:</b> hạ đối thủ trong ${F.duel.withinSec} giây thì thêm ${F.duel.winPicks} lượt chọn thần thông và +${F.duel.winMight}% sát thương trong ${F.duel.mightSec} giây. Không kịp thì ${so(F.duel.loseMight)}% sát thương trong ${F.duel.mightSec} giây.`,
+          `Máu đối thủ bằng tinh anh đầu tiên của giới, nhân ${F.duel.hpFrom} ở đầu trận tới ${F.duel.hpTo} ở cuối trận. Cứ ${so(F.duel.strikeEverySec)} giây ra một chiêu vào chỗ bạn đứng, báo trước ${so(F.duel.strikeDelaySec)} giây.`,
+          `<b class="v">Từ chối:</b> không được, không mất.`,
+        ]),
+    ) +
+    phan(
+      "Linh đàn",
+      `<p>Hiện lần đầu ở giây ${S.firstAtSec}, xong một linh đàn thì ${S.everySec} giây sau có cái mới. Bước vào là nhận một trong ba thử thách.</p>` +
+        `<div class="the ky"><div class="ky-h">${hinhTran("shrine", 3)}</div><div>${danhSach([
+          `<b class="v">Diệt yêu thú:</b> ${S.killCount} con trong ${S.killWithinSec} giây.`,
+          `<b class="v">Đứng trong vòng:</b> đủ ${S.standSec} giây, ra ngoài thì ngừng đếm chứ không mất.`,
+          `<b class="v">Không trúng đòn:</b> ${S.noHitSec} giây liền.`,
+        ])}<p>Xong thì nhận ngẫu nhiên một trong ba: hồi đầy sinh lực, +${S.buffMight}% sát thương trong ${S.buffSec} giây, hoặc một rương. Rương từ linh đàn và kỳ ngộ cộng lại tối đa ${RUN_RULES.maxBonusChests} mỗi trận.</p></div></div>`,
+    ) +
+    phan(
+      "Đồ rơi trên đất",
+      bang(
+        ["Món", "Tác dụng", "Tỉ lệ từ mỗi yêu thú"],
+        [
+          [
+            `${hinhTran("item-heal", 1)} Đan hồi máu`,
+            `Hồi ${pct(D.healFraction)} sinh lực`,
+            pct(D.heal),
+          ],
+          [
+            `${hinhTran("item-magnet", 1)} Nam châm`,
+            "Hút linh khí quanh bạn",
+            `${so(D.magnet * 100, 2)}%`,
+          ],
+          [`${hinhTran("item-bomb", 1)} Bom`, "Quét yêu thú quanh bạn", `${so(D.bomb * 100, 2)}%`],
+          [
+            `${hinhTran("item-chest", 1)} Rương`,
+            "Nâng một chiêu, hoặc hợp kích",
+            "Tinh anh chắc chắn rơi",
+          ],
+        ],
+      ),
+    )
+  );
+}
+
+function doKho(): string {
+  const thap = TOWER;
+  return (
+    phan(
+      "Năm bậc độ khó",
+      bang(
+        ["Bậc", "Khác gì Lịch luyện", "Thưởng lần đầu phá đảo"],
+        [
+          ["Lịch luyện", "Mức gốc", "Không có"],
+          ...DIFFICULTIES.map((d) => [
+            `<b class="v">${esc(d.name)}</b><br>${esc(d.desc)}`,
+            rulesText({
+              ...KHONG_DOI,
+              ...d.rules,
+            } as Parameters<typeof rulesText>[0])
+              .map(esc)
+              .join("<br>"),
+            `${so(d.firstClear.spiritStones)} linh thạch<br>${d.firstClear.insight} Ngộ đạo`,
+          ]),
+        ],
+      ) +
+        "<p>Phá đảo một giới thì mở giới kế ở Lịch luyện, và mở độ khó cao hơn một bậc ở chính giới đó.</p>",
+    ) +
+    phan(
+      "Cấp đồ rơi theo giới và độ khó",
+      bang(
+        ["Giới", ...TEN_DO_KHO],
+        ZONE_LADDER.map((z) => [
+          `${z.tier}. ${esc(z.name)}`,
+          ...[0, ...DIFFICULTIES.map((d) => d.rules.itemLevelBonus ?? 0)].map((c) => {
+            const r = dropLevelRange(z.tier, c);
+            return `${r.min} tới ${r.max}`;
+          }),
+        ]),
+      ),
+    ) +
+    phan(
+      "Các chế độ khác",
+      `${danhSach(MODES.map((m) => `${hinhDo(m.icon)} <b class="v">${esc(m.name)}:</b> ${esc(m.desc)}`))}`,
+    ) +
+    phan(
+      "Leo tháp",
+      danhSach([
+        `Mỗi lượt ${thap.floors} tầng, tối đa ${Math.round(thap.maxSec / 60)} phút. Tầng ${thap.bossFloor} có boss, tầng ${thap.floors} có boss tinh anh mang Cương khí và hộ vệ.`,
+        `Tầng đầu ${thap.count.base} yêu thú, mỗi tầng thêm ${thap.count.perFloor}. Mỗi tầng máu tăng ${pct(thap.hpPerFloor)}, sát thương tăng ${pct(thap.damagePerFloor)}.`,
+        `Qua một tầng hồi ${thap.healPct}% sinh lực, qua tầng boss hồi ${thap.bossHealPct}%.`,
+        `Thưởng lần đầu qua tầng thường ${thap.firstClear.normal.spiritStones} linh thạch, tầng boss ${thap.firstClear.boss.spiritStones} linh thạch và ${thap.firstClear.boss.insight} Ngộ đạo, tầng boss tinh anh ${thap.firstClear.eliteBoss.spiritStones} linh thạch và ${thap.firstClear.eliteBoss.insight} Ngộ đạo, linh thạch nhân theo cấp giới của trọng tháp.`,
+      ]),
+    ) +
+    phan("Tốc độ trận", danhSach(TEMPOS.map((t) => esc(tempoText(t)))))
+  );
+}
+const KHONG_DOI = {
+  hpMult: 1,
+  damageMult: 1,
+  speedMult: 1,
+  densityMult: 1,
+  eliteExtra: 0,
+  bossCooldownMult: 1,
+  endless: false,
+  durationSec: null,
+  rewardMult: 1,
+  lootLuck: 0,
+  minQuality: "pham",
+  itemLevelBonus: 0,
+};
+
+export const HE_SO_DO_KHO = [
+  { ten: "Lịch luyện", hp: 1, dmg: 1, spd: 1 },
+  ...DIFFICULTIES.map((d) => ({
+    ten: d.name,
+    hp: d.rules.hpMult ?? 1,
+    dmg: d.rules.damageMult ?? 1,
+    spd: d.rules.speedMult ?? 1,
+  })),
+];
+
+export function mucTheGioi(): Muc[] {
+  const nhom = "Thế giới";
+  const cua = (t: MonsterTier) =>
+    GAME_DATA.monsters
+      .filter((m) => m.tier === t)
+      .sort((a, b) => gioiCo(a.id).tier - gioiCo(b.id).tier);
+  const heCo = (t: MonsterTier) => locHe([...new Set(cua(t).map(heQuai))]);
+  return [
+    {
+      id: "gioi",
+      nhom,
+      ten: "Giới",
+      mota: "Cơ chế, yêu thú, đồ rơi và bí tịch của từng giới",
+      hinh: hinhTran("prop-tree-1"),
+      kieu: "lon",
+      the: ZONE_LADDER.map(theGioi),
+      loc: [locHe([...new Set(ZONE_LADDER.map((z) => heQuai(z)))])],
+    },
+    {
+      id: "yeuthu",
+      nhom,
+      ten: "Yêu thú",
+      mota: "Máu, sát thương, lúc ra trận và hệ khắc",
+      hinh: hinhTran("thanh-lang"),
+      kieu: "luoi",
+      dieuKhien: "do-kho",
+      dau: "<p>Số trên thẻ là chỉ số gốc ở phút đầu. Càng về cuối trận máu càng nhân lên, dòng thứ hai cho biết máu ở đợt cuối nó còn ra.</p>",
+      the: cua("normal").map(theQuai),
+      loc: [locGioi, heCo("normal")],
+    },
+    {
+      id: "tinhanh",
+      nhom,
+      ten: "Tinh anh",
+      mota: "Đặc tính, lịch xuất hiện và đồ rơi",
+      hinh: hinhTran("lang-vuong"),
+      kieu: "luoi",
+      dieuKhien: "do-kho",
+      dau: `<div class="cot2">${khoi(
+        "Bốn đặc tính",
+        danhSach(Object.values(DAC_TINH).map((d) => `<b class="v">${d.ten}:</b> ${d.ta}`)),
+      )}${khoi("Hạ một tinh anh được gì", thuongTinhAnh())}</div>`,
+      the: cua("elite").map(theTinhAnh),
+      loc: [
+        locGioi,
+        heCo("elite"),
+        {
+          id: "tinh",
+          ten: "Đặc tính",
+          lua: Object.entries(DAC_TINH).map(([v, d]) => ({ v, t: d.ten })),
+        },
+      ],
+    },
+    {
+      id: "boss",
+      nhom,
+      ten: "Boss",
+      mota: "Ba pha, đòn riêng, tuyệt chiêu và cách né",
+      hinh: hinhTran("kim-long"),
+      kieu: "lon",
+      dieuKhien: "do-kho",
+      dau: `<p>Boss ra khi hết giờ, bạn có ${Math.round(RUN_RULES.bossFightMaxSec / 60)} phút để hạ. Vùng đỏ là chỗ sắp nổ, ra khỏi đó trước khi nó đầy.</p>${khoi("Hạ boss nào cũng được", thuongBoss())}`,
+      the: ZONE_LADDER.map(theBoss),
+      loc: [heCo("boss")],
+    },
+    {
+      id: "kyngo",
+      nhom,
+      ten: "Kỳ ngộ, linh đàn",
+      mota: "Được gì, mất gì ở mỗi lựa chọn giữa trận",
+      hinh: hinhTran("fortune-merchant"),
+      dau: kyNgo() + `<p class="fxhang">${hinhFx("hologram")}${hinhFx("blessing")}</p>`,
+    },
+    {
+      id: "dokho",
+      nhom,
+      ten: "Độ khó, chế độ",
+      mota: "Hệ số từng bậc, cấp đồ rơi, Leo tháp",
+      hinh: hinhDo("linh-lung-thap", 2),
+      dau: doKho(),
+    },
+  ];
+}
