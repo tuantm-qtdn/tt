@@ -9,6 +9,7 @@ import type {
 } from "./schema.ts";
 import { type Art, burn, slow, stun } from "./attack-arts-kit.ts";
 import { MORE_ARTS } from "./attack-arts-more.ts";
+import { RARE_ARTS } from "./rare-arts.ts";
 
 /**
  * Công pháp Công kích và thần thông riêng của từng quyển, viết chung một dòng để thêm chiêu chỉ cần
@@ -715,7 +716,7 @@ function upgradesOf(kind: SkillKind, s: SkillStats): SkillStatsDelta[] {
 }
 
 const rows = (Object.entries(ARTS) as [ElementId, readonly Art[]][]).flatMap(([element, list]) =>
-  [...list, ...MORE_ARTS[element]].map((art) => ({ element, art })),
+  [...list, ...MORE_ARTS[element], ...RARE_ARTS[element]].map((art) => ({ element, art })),
 );
 
 export const ATTACK_ART_SKILLS: readonly ActiveSkill[] = rows.map(({ element, art }) => {
@@ -761,6 +762,7 @@ export const ATTACK_ART_TECHNIQUES: readonly Technique[] = rows.map(({ element, 
   element,
   ...(art.aspect ? { aspect: art.aspect } : {}),
   grade: art.grade,
+  ...(art.rare ? { rare: art.rare } : {}),
   name: art.book,
   desc: art.desc,
   stats: {},

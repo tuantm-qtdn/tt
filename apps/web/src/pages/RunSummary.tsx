@@ -48,7 +48,7 @@ import {
   SmallIcon,
   TechniqueIcon,
 } from "../components/ui/SheetIcon.tsx";
-import { GearLoot, StackLoot } from "./DoRoi.tsx";
+import { GearLoot, RareFinds, StackLoot } from "./DoRoi.tsx";
 import { modeName, times } from "./mode-text.ts";
 import { LevelBadge, SkillCell } from "./OwnedSkills.tsx";
 import { fmtClock } from "./TranHud.tsx";
@@ -445,6 +445,7 @@ function ServerRewards({
       <Section title="Phần thưởng đã lưu">
         <Fx name="xp-orb" loop />
       </Section>
+      <RareFinds stacks={o.stacks} />
       <RewardTiles {...o.rewards} />
       <RootShare characterId={characterId} exp={o.rewards.cultivationExp} />
       {o.items.length > 0 ? <GearLoot items={o.items} characterId={characterId} /> : null}

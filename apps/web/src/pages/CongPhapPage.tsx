@@ -5,6 +5,11 @@ import {
   GAME_DATA,
   type QualityId,
   TECHNIQUES_BY_ZONE,
+  RARE_GROUPS,
+  RARE_HARD_MULT,
+  RARE_NAMES,
+  RARE_SCROLLS,
+  rareBooks,
   TECHNIQUE_RULES,
   techniqueLayerCost,
   type TechniqueKind,
@@ -645,10 +650,17 @@ function Library({
     .sort((a, b) => a.tier - b.tier)
     .flatMap((z) => {
       const ids = (TECHNIQUES_BY_ZONE[z.id] ?? []).filter(
-        (id) => fits(techniqueDef(id)?.kind) && !books.some((b) => b.t.id === id),
+        (id) =>
+          fits(techniqueDef(id)?.kind) &&
+          !techniqueDef(id)?.rare &&
+          !books.some((b) => b.t.id === id),
       );
       return ids.length > 0 ? [{ z, ids }] : [];
     });
+  const rare = RARE_GROUPS.flatMap((g) => {
+    const left = rareBooks(g).filter((t) => fits(t.kind) && !books.some((b) => b.t.id === t.id));
+    return left.length > 0 ? [{ g, left }] : [];
+  });
   return (
     <>
       <div role="group" aria-label="Lọc theo loại" className="flex shrink-0 gap-1">
@@ -736,6 +748,31 @@ function Library({
               <div className="flex flex-col gap-2 p-2">
                 {ids.map((id) => (
                   <UnknownRow key={id} id={id} spiritRoot={spiritRoot} />
+                ))}
+              </div>
+            </details>
+          ))}
+        </section>
+      ) : null}
+      {rare.length > 0 ? (
+        <section aria-label="Vô cùng hiếm" className="flex flex-col gap-1">
+          <Section title="Vô cùng hiếm" />
+          <p className="m-0 text-base text-muted">
+            Chỉ boss giới cuối rơi. Từ Thiên phạt tỉ lệ gấp {RARE_HARD_MULT}.
+          </p>
+          {rare.map(({ g, left }) => (
+            <details key={g} className="px-frame bg-panel-2">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between px-2 text-lg [&::-webkit-details-marker]:hidden">
+                {RARE_NAMES[g]}, từ giới {RARE_SCROLLS[g].tier}
+                <span className="text-base text-muted">{left.length} quyển ▾</span>
+              </summary>
+              <div className="flex flex-col gap-2 p-2">
+                <p className="m-0 text-base text-muted">
+                  Trung bình {RARE_SCROLLS[g].average} lần hạ boss được một quyển, chậm nhất là lần
+                  thứ {RARE_SCROLLS[g].pity}.
+                </p>
+                {left.map((t) => (
+                  <UnknownRow key={t.id} id={t.id} spiritRoot={spiritRoot} />
                 ))}
               </div>
             </details>

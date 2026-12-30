@@ -13,6 +13,12 @@ import {
   playSecOf,
   scrollCode,
   computeRunRewards,
+  NO_MISSES,
+  RARE_FROM_TIER,
+  rareMult,
+  type RareMisses,
+  rollRareScrolls,
+  scrollTechnique,
   computeStats,
   pendingDaoSeeds,
   furnaceOfZone,
@@ -43,7 +49,7 @@ import {
   towerUnlocked,
   techniqueMasteryGain,
 } from "@tt/shared";
-import { and, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client.ts";
 import {
@@ -54,6 +60,7 @@ import {
   players,
   runs,
   stacks,
+  techniques,
   zoneProgress,
 } from "../db/schema.ts";
 import { AppError } from "../errors.ts";
@@ -337,6 +344,35 @@ function mergeScrolls(list: readonly { techniqueId: string; quality: QualityId }
   return [...out.values()];
 }
 
+/** Số lần trượt bí tịch hiếm, ghi ở trận gần nhất có hạ boss giới rơi được. */
+async function rareMissesOf(tx: Tx, playerId: string): Promise<RareMisses> {
+  const [last] = await tx
+    .select({ misses: sql<RareMisses>`${runs.outcome} -> 'rareMisses'` })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.playerId, playerId),
+        sql`jsonb_typeof(${runs.outcome} -> 'rareMisses') = 'object'`,
+      ),
+    )
+    .orderBy(desc(runs.startedAt))
+    .limit(1);
+  return last?.misses ?? NO_MISSES;
+}
+
+/** Bí tịch đã học và còn trong túi. */
+async function ownedBooks(tx: Tx, playerId: string): Promise<string[]> {
+  const learned = await tx
+    .select({ id: techniques.techniqueId })
+    .from(techniques)
+    .where(eq(techniques.playerId, playerId));
+  const bag = await tx
+    .select({ code: stacks.code })
+    .from(stacks)
+    .where(and(eq(stacks.playerId, playerId), gt(stacks.qty, 0)));
+  return [...learned.map((t) => t.id), ...bag.flatMap((s) => scrollTechnique(s.code) ?? [])];
+}
+
 /**
  * Kết thúc trận (finish) hoặc bỏ trận (abandon) theo luồng mục 2.3: khóa người chơi, kiểm tra
  * kết quả, tính thưởng bằng seed thưởng của trận, cộng tu vi, ghi lại. Trận đã kết thúc thì trả lại
@@ -503,8 +539,18 @@ export async function endRun(
     const wardrobe = (deeds ?? shards)?.wardrobe;
     const status = input.kind === "abandon" ? "abandoned" : (result?.status ?? "retreat");
     // Đan đột phá giờ luyện ở Luyện đan; trận cho bí tịch và thảo dược.
+    const luck = (loadout.data?.stats.mods.luck ?? 0) + rules.lootLuck;
+    const rare =
+      result?.bossKilled && rules.rewardMult > 0 && baseZone.tier >= RARE_FROM_TIER
+        ? rollRareScrolls(Rng.fromSeed(`${run.rewardSeed}:bi-tich-hiem`), baseZone, {
+            misses: await rareMissesOf(tx, p.id),
+            owned: await ownedBooks(tx, p.id),
+            mult: rareMult(run.mode),
+            luck,
+          })
+        : null;
     const drops = [
-      ...mergeScrolls(rewards.scrolls),
+      ...mergeScrolls([...rewards.scrolls, ...(rare?.scrolls ?? [])]),
       ...mergeHerbs(rewards.herbs),
       ...mergeEggs(rewards.eggs),
     ];
@@ -537,6 +583,7 @@ export async function endRun(
       phantoms: deeds?.deeds ?? [],
       daoTam: completed.map((c) => ({ id: c.id, name: c.name, insight: c.reward.insight })),
       tower,
+      rareMisses: rare?.misses ?? null,
     };
     for (const d of drops) {
       await tx

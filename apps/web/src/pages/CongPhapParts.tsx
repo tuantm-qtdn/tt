@@ -36,6 +36,7 @@ import {
   layerText,
   pathText,
   qualityOf,
+  rareColor,
   shortEffect,
   skillOf,
   techniqueDef,
@@ -53,12 +54,13 @@ export function BookFrame({
   quality: QualityId;
   zoom?: 1 | 2;
 }) {
+  const rare = rareColor(id);
   return (
     <span
       className={`px-frame relative grid shrink-0 place-items-center bg-panel-2 ${
         zoom === 2 ? "size-[72px]" : "size-10"
-      }`}
-      style={{ ["--px-c" as string]: qualityOf(quality)?.color }}
+      } ${rare ? "khung-hiem" : ""}`}
+      style={{ ["--px-c" as string]: qualityOf(quality)?.color, ["--hiem-c" as string]: rare }}
     >
       <TechniqueIcon technique={id} zoom={zoom} />
       <Shine quality={quality} seed={id} />

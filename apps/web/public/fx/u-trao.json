@@ -1,0 +1,282 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 132,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 264,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 396,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 120,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 132,
+    "y": 120,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 264,
+    "y": 120,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 396,
+    "y": 120,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 240,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 132,
+    "y": 240,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 264,
+    "y": 240,
+    "w": 132,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 120
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "u-trao.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 528,
+   "h": 360
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "u-trao",
+    "from": 0,
+    "to": 10,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/ma-trao",
+   "name": "Ma trảo",
+   "fps": 12,
+   "loop": false,
+   "frames": 11,
+   "frameSize": [
+    132,
+    120
+   ],
+   "pivot": [
+    64,
+    58
+   ],
+   "columns": 4,
+   "reach": 58
+  }
+ }
+}

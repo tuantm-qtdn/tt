@@ -65,7 +65,7 @@ describe("lên một độ khó ngang lên một giới", () => {
       expect(further).toBeGreaterThan(0);
       expect(Math.abs(harder - further)).toBeLessThanOrEqual(tries * 0.5);
     },
-    // Mỗi hồ sơ 32 trận bot nối nhau; máy CI mất chừng 2 tới 3 phút ở giới giữa và cuối.
-    240_000,
+    // Mỗi hồ sơ 32 trận bot nối nhau. Giới cuối gộp ba hồ sơ: máy CI nhanh mất 150 giây, máy chậm 285 giây.
+    480_000,
   );
 });

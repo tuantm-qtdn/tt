@@ -252,6 +252,14 @@ export const RunOutcome = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * Số lần hạ boss liên tiếp chưa ra bí tịch hiếm, tính cả trận này. Chỉ có ở trận hạ boss giới có
+   * rơi; trận sau đọc lại từ trận gần nhất có số này.
+   */
+  rareMisses: z
+    .object({ "quang-am": z.number().int().min(0), "hon-don": z.number().int().min(0) })
+    .nullable()
+    .default(null),
 });
 export type RunOutcome = z.infer<typeof RunOutcome>;
 
