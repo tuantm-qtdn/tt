@@ -136,7 +136,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "kiem-khi.png",
+  "image": "kiem-khi.webp",
   "format": "RGBA8888",
   "size": {
    "w": 138,

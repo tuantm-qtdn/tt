@@ -598,7 +598,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "curse.png",
+  "image": "curse.webp",
   "format": "RGBA8888",
   "size": {
    "w": 534,

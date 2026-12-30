@@ -136,7 +136,7 @@ export function LinhSungPage() {
       <section
         ref={ref}
         aria-label={def.name}
-        className={`px-frame relative flex min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[164px] items-center justify-between px-2 ${STAGE}`}
+        className={`px-frame relative flex min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[140px] items-center justify-between px-2 ${STAGE}`}
         style={{
           ...hallStyle(-240, big ? Math.ceil((zoom * 224) / 384) / 2 : 1),
           ["--px-c" as string]: q?.color,
@@ -154,7 +154,7 @@ export function LinhSungPage() {
             {q ? <span style={{ color: q.color }}> · {q.name}</span> : null}
           </span>
           <span
-            className={`pad:my-10 pad:scale-[1.75] ${view ? "" : "brightness-[.35] grayscale"}`}
+            className={`[@media(max-height:700px)]:-my-7 [@media(max-height:700px)]:scale-[.6] pad:my-10! pad:scale-[1.75]! ${view ? "" : "brightness-[.35] grayscale"}`}
           >
             <PetIcon pet={def.id} zoom={4} />
           </span>
@@ -578,7 +578,7 @@ export function PetRow({ pets, characterId }: { pets: readonly PetView[]; charac
       to="/them/linh-sung"
       state={backTo("/vao-tran")}
       aria-label={`Linh sủng: ${carried.map((p) => petOf(p.id)?.name).join(", ") || "không mang"}, bấm để đổi`}
-      className="px-btn flex h-16 min-w-0 items-center justify-center gap-1 whitespace-nowrap bg-panel px-1 text-base leading-none text-text no-underline"
+      className="px-btn flex h-[54px] min-w-0 items-center justify-center gap-1 whitespace-nowrap bg-panel px-1 text-base leading-none text-text no-underline"
     >
       {carried.map((p) => (
         <PetIcon key={p.id} pet={p.id} />

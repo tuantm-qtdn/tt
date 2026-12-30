@@ -422,7 +422,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "thunderclap.png",
+  "image": "thunderclap.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1008,

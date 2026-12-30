@@ -246,7 +246,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "uppercut.png",
+  "image": "uppercut.webp",
   "format": "RGBA8888",
   "size": {
    "w": 348,

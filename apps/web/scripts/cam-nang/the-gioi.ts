@@ -224,7 +224,7 @@ function theBoss(z: Zone): The {
     nhan: nhanHe(heQuai(m)),
     loc: { he: heQuai(m) },
     html:
-      `<div class="canh" style="background-image:url(hinh/ground-${z.id}.png)">${hinhTran(m.id, 4)}</div>` +
+      `<div class="canh" style="background-image:url(hinh/ground-${z.id}.webp)">${hinhTran(m.id, 4)}</div>` +
       `<p class="mo">${lien("gioi", z.id, `Giới ${z.tier}: ${z.name}`)} ${canhGioi(z.id, "boss")}</p>` +
       thongSo(m) +
       `<p>${cachKhac(m)}.</p>` +
@@ -331,12 +331,12 @@ function theGioi(z: Zone, i: number): The {
   return {
     id: z.id,
     ten: `${z.tier}. ${z.name}`,
-    hinh: `<i class="nen" style="background-image:url(hinh/ground-${z.id}.png)"></i>`,
+    hinh: `<i class="nen" style="background-image:url(hinh/ground-${z.id}.webp)"></i>`,
     phu: `Giới thứ ${z.tier}, hệ ${tenHe(he)}`,
     nhan: nhanHe(he),
     loc: { he },
     html:
-      `<div class="canh" style="background-image:url(hinh/ground-${z.id}.png)">${thuongCua(z)
+      `<div class="canh" style="background-image:url(hinh/ground-${z.id}.webp)">${thuongCua(z)
         .map((id) => hinhTran(id, 2))
         .join("")}${tinhAnhCua(z)
         .map((id) => hinhTran(id, 2))

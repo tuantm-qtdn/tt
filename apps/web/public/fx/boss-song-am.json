@@ -290,7 +290,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "boss-song-am.png",
+  "image": "boss-song-am.webp",
   "format": "RGBA8888",
   "size": {
    "w": 960,

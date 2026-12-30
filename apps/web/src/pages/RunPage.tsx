@@ -27,6 +27,7 @@ import { savedTempo, saveTempo } from "../app/tempo-choice.ts";
 import { audio } from "../audio/audio.ts";
 import { enterWipe, EXIT_DARK_MS, EXIT_WIPE, Fx, preloadFx, Wipe } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
+import { LoadFailed } from "../components/ui/LoadFailed.tsx";
 import { Waiting } from "../components/ui/Waiting.tsx";
 import { type FortuneView, type HudSnapshot, type LevelUpView, RunBridge } from "../game/bridge.ts";
 import { clearRunLog, loadRunLog, saveRunLog } from "../game/run-store.ts";
@@ -171,6 +172,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const host = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef(new RunBridge());
   const [hud, setHud] = useState<HudSnapshot | null>(null);
+  const [failed, setFailed] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const [god, setGod] = useState(false);
   const [levelUp, setLevelUp] = useState<LevelUpView | null>(null);
@@ -243,8 +245,8 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     let destroy: (() => void) | undefined;
     let cancelled = false;
     // Phaser nặng nên chỉ tải khi vào trận.
-    void Promise.all([import("../game/createGame.ts"), run ? loadRunLog() : null]).then(
-      ([{ createRunGame }, saved]) => {
+    void Promise.all([import("../game/createGame.ts"), run ? loadRunLog() : null])
+      .then(([{ createRunGame }, saved]) => {
         if (cancelled || !host.current) return;
         const resume = run && saved?.runId === run.id ? saved : null;
         const opts: RunSceneOptions = {
@@ -274,8 +276,11 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           startPaused: resume !== null && resume.steps > 0,
         };
         destroy = createRunGame(host.current, opts, bridge);
-      },
-    );
+      })
+      .catch((e: unknown) => {
+        console.error(e);
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
       off();
@@ -289,8 +294,13 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
 
   const opening = zone ? enterWipe(combatElement(zone), run?.mode) : null;
   useEffect(() => {
-    if (opening) preloadFx(opening, "countdown", ...Object.values(EXIT_WIPE));
+    if (opening) preloadFx(opening, "countdown");
   }, [opening]);
+  // Màn khép chỉ cần khi hết trận, nên để trận mở xong rồi mới tải.
+  const started = hud !== null;
+  useEffect(() => {
+    if (started) preloadFx(...Object.values(EXIT_WIPE));
+  }, [started]);
 
   // Khép màn ngay trước khi bảng kết quả hiện, lúc màn tối hẳn.
   const [closing, setClosing] = useState(false);
@@ -385,6 +395,10 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           </TranHud>
           {playing ? <AtFeet hud={hud} /> : null}
         </>
+      ) : failed ? (
+        <div className="absolute inset-0">
+          <LoadFailed {...(run ? { note: "Trận vẫn được giữ, tải lại là vào tiếp." } : {})} />
+        </div>
       ) : (
         <p className="absolute inset-0 m-0 grid place-items-center text-muted">Đang mở bí cảnh…</p>
       )}

@@ -422,7 +422,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "warp-in.png",
+  "image": "warp-in.webp",
   "format": "RGBA8888",
   "size": {
    "w": 915,

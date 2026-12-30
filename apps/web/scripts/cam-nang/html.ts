@@ -86,7 +86,7 @@ const bien = (o: Record<string, number>) =>
     .map(([k, v]) => `--${k}:${v}`)
     .join(";");
 
-const lopLuoi = (s: IconSheet) => s.file.replace(".png", "");
+const lopLuoi = (s: IconSheet) => s.file.replace(".webp", "");
 /** CSS của các lưới icon, sinh từ khai báo trong game. */
 export const cssLuoi = (): string =>
   ICON_SHEETS.map(
@@ -121,7 +121,7 @@ export function hinhTran(key: string, z = 2): string {
 
 /** Dải động tác đứng thở của tu sĩ, theo tên file trong sprites. */
 export const hinhBuBe = (file: string, z = 2, them = "") =>
-  `<i class="b${them}" style="background-image:url(hinh/${file}.png);${bien({ z })}"></i>`;
+  `<i class="b${them}" style="background-image:url(hinh/${file}.webp);${bien({ z })}"></i>`;
 
 export type He = ElementId | AspectId;
 export const MOI_HE: readonly { id: string; name: string; color: string }[] = [

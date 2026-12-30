@@ -136,7 +136,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "energy-disc.png",
+  "image": "energy-disc.webp",
   "format": "RGBA8888",
   "size": {
    "w": 162,

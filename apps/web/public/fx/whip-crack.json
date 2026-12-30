@@ -246,7 +246,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "whip-crack.png",
+  "image": "whip-crack.webp",
   "format": "RGBA8888",
   "size": {
    "w": 354,

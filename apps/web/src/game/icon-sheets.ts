@@ -28,7 +28,7 @@ export interface IconSheet {
 }
 
 export const ITEM_SHEET: IconSheet = {
-  file: "items.png",
+  file: "items.webp",
   dir: "tu-ve/vat-pham",
   cell: 32,
   columns: 16,
@@ -39,7 +39,7 @@ export const ITEM_SHEET: IconSheet = {
  * Khóa là mã thần thông trong dữ liệu, nên thêm thần thông mà thiếu hình thì bake báo lỗi.
  */
 export const SKILL_SHEET: IconSheet = {
-  file: "skills.png",
+  file: "skills.webp",
   dir: "tu-ve/than-thong",
   cell: 32,
   columns: 8,
@@ -48,7 +48,7 @@ export const SKILL_SHEET: IconSheet = {
 
 /** Hình tu sĩ cho giao diện, giống hệt hình trong trận. */
 export const CHARACTER_SHEET: IconSheet = {
-  file: "characters.png",
+  file: "characters.webp",
   cell: 32,
   columns: 5,
   keys: GAME_DATA.characters.map((c) => characterSprite(c.id)),
@@ -56,7 +56,7 @@ export const CHARACTER_SHEET: IconSheet = {
 
 /** Boss của từng giới, theo thứ tự giới; khóa là mã yêu thú. Ô 34 vì boss có viền 1 pixel. */
 export const BOSS_SHEET: IconSheet = {
-  file: "bosses.png",
+  file: "bosses.webp",
   cell: 34,
   columns: 9,
   keys: GAME_DATA.zones.map((z) => z.boss.id),
@@ -64,7 +64,7 @@ export const BOSS_SHEET: IconSheet = {
 
 /** Bí tịch theo mã công pháp: dáng theo loại, màu và ấn theo hệ. */
 export const TECHNIQUE_SHEET: IconSheet = {
-  file: "techniques.png",
+  file: "techniques.webp",
   dir: "tu-ve/cong-phap",
   cell: 32,
   columns: 5,
@@ -75,7 +75,7 @@ export const TECHNIQUE_SHEET: IconSheet = {
 export const HERB_BAG = "tui-duoc";
 /** Thảo dược, đan (mã đan trùng mã đan phương) và đan lô (mã lô). */
 export const ALCHEMY_SHEET: IconSheet = {
-  file: "alchemy.png",
+  file: "alchemy.webp",
   dir: "tu-ve/luyen-dan",
   cell: 32,
   columns: 9,
@@ -89,7 +89,7 @@ export const ALCHEMY_SHEET: IconSheet = {
 
 /** Linh sủng (giống hình trong trận) và trứng; khóa là khóa trong SPRITES. */
 export const PET_SHEET: IconSheet = {
-  file: "pets.png",
+  file: "pets.webp",
   cell: 34,
   columns: 7,
   keys: [...PETS.map((p) => p.sprite), PET_EGG],
@@ -97,7 +97,7 @@ export const PET_SHEET: IconSheet = {
 
 /** Tài nguyên dùng mã tiền tệ của server; ngũ hành là `he-<mã>`, chỉ số là `stat-<mã>`. */
 export const SMALL_SHEET: IconSheet = {
-  file: "small.png",
+  file: "small.webp",
   dir: "tu-ve/icon-nho",
   cell: 16,
   columns: 8,
@@ -115,7 +115,7 @@ export const SMALL_SHEET: IconSheet = {
 
 /** Pháp y và vũ khí truyền thuyết, theo mã trong OUTFITS. */
 export const OUTFIT_SHEET: IconSheet = {
-  file: "outfits.png",
+  file: "outfits.webp",
   dir: "tu-ve/ngoai-trang/icon",
   cell: 32,
   columns: 5,

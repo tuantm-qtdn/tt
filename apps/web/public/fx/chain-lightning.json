@@ -312,7 +312,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "chain-lightning.png",
+  "image": "chain-lightning.webp",
   "format": "RGBA8888",
   "size": {
    "w": 609,

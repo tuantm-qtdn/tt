@@ -32,6 +32,7 @@ import {
   REALMS,
   STAGES_PER_MAJOR,
   STAT_PER_STAGE,
+  REALM_POWER_PER_STAGE,
   RARE_HARD_MULT,
   RARE_SCROLLS,
   RUN_REWARDS,
@@ -95,14 +96,14 @@ function BatDau() {
     <List ordered>
       <li>
         Xem linh căn của tu sĩ ở <B>Động phủ</B>. Càng ít hệ thì tu vi càng nhanh, trùng hệ tu sĩ
-        thì đánh đau hơn. Chưa ưng thì roll lại, chỉ được trước trận đầu của tu sĩ đó.
+        thì đánh đau hơn. Chưa ưng thì đổi lại, chỉ được trước trận đầu của tu sĩ đó.
       </li>
       <li>
         Bấm <B>Vào trận</B>, chọn {GAME_DATA.zones[0]?.name} và một tu sĩ.
       </li>
       <li>Sống hết giờ rồi hạ boss là phá đảo. Chưa thắng vẫn có thưởng.</li>
       <li>
-        Mặc đồ vừa nhặt ở <B>Hành trang</B> (nút Mặc nhanh), học bí tịch ở <B>Công pháp</B>.
+        Mặc đồ vừa nhặt ở <B>Hành trang</B> (nút Mặc tốt nhất), học bí tịch ở <B>Công pháp</B>.
       </li>
       <li>
         Tiêu linh thạch ở <B>Linh mạch</B>: mạnh lên vĩnh viễn, dùng chung cho mọi tu sĩ.
@@ -306,8 +307,10 @@ function CanhGioi() {
       </P>
       <P>
         <B>Tu vi</B> nhận sau mỗi trận theo thời gian sống, số tinh anh, boss và cấp giới. Đủ tu vi
-        thì tự lên tầng, mỗi tầng cộng thêm {num(STAT_PER_STAGE * 100)}% sinh lực và công gốc. Mỗi
-        cảnh giới có {STAGES_PER_MAJOR} tầng.
+        thì tự lên tầng. Mỗi tầng tăng {num(REALM_POWER_PER_STAGE * 100)}% sinh lực, công, giáp và
+        hồi máu, tính trên cả trang bị, và cộng {num(STAT_PER_STAGE * 100)}% sinh lực, công gốc. Yêu
+        thú giới sau cũng mạnh theo, nên bỏ bê tu luyện thì càng lên càng khó. Mỗi cảnh giới có{" "}
+        {STAGES_PER_MAJOR} tầng.
       </P>
       <P>
         <B>Cảnh giới yêu tộc</B> cho biết yêu thú ngang tu sĩ nào, mỗi cảnh giới 9 giai:{" "}
@@ -538,7 +541,7 @@ function LuyenDan() {
           <B>Buff đan:</B> tăng sức cho một hai trận kế tiếp. Uống trước khi đánh giới khó.
         </li>
         <li>
-          <B>Tẩy Tủy Đan:</B> roll lại linh căn của tu sĩ uống.
+          <B>Tẩy Tủy Đan:</B> đổi lại linh căn của tu sĩ uống.
         </li>
       </List>
       <P>

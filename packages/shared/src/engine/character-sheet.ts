@@ -74,7 +74,7 @@ export function statsInputOf(
   player: Player,
   characterId: string,
   gear: readonly EquippedGear[],
-): Required<Omit<StatsInput, "rootAffinity" | "element">> {
+): Required<Omit<StatsInput, "rootAffinity" | "realmPower" | "element">> {
   const row = characterRow(player, characterId);
   return {
     realmLevel: row.realmLevel,
@@ -170,7 +170,7 @@ export function characterSheet(
   const self = data.characters.find((c) => c.id === characterId);
   const talent = self?.talent;
   // Thêm dần từng nguồn rồi lấy chênh lệch, nên tổng các nguồn luôn đúng bằng kết quả cuối.
-  let input: StatsInput = { realmLevel: full.realmLevel, buffs: [] };
+  let input: StatsInput = { realmLevel: full.realmLevel, buffs: [], realmPower: false };
   const steps: [SheetSource, Partial<StatsInput>][] = [
     ["realm", {}],
     ["gear", { gear: full.gear, ...(self ? { element: characterElement(self) } : {}) }],
@@ -183,19 +183,25 @@ export function characterSheet(
     ["legendary", { legendary: full.legendary }],
     ["tier", { characterId, rootAffinity: false }],
     ["root", { rootAffinity: true }],
+    // Cảnh giới nhân vào tổng của mọi nguồn trên, gộp chung dòng với phần gốc ở đầu.
+    ["realm", { realmPower: true }],
   ];
   const sources: { source: SheetSource; values: SheetValues; power: number }[] = [];
   let prev: SheetValues | null = null;
   let prevPower = 0;
   const push = (source: SheetSource, next: SheetValues, nextPower: number) => {
     const before = prev;
-    sources.push({
+    const at = sources.findIndex((s) => s.source === source);
+    const had = sources[at];
+    const row = {
       source,
       values: Object.fromEntries(
-        SHEET_STATS.map((k) => [k, r1(next[k] - (before?.[k] ?? 0))]),
+        SHEET_STATS.map((k) => [k, r1(next[k] - (before?.[k] ?? 0) + (had?.values[k] ?? 0))]),
       ) as Record<SheetStat, number>,
-      power: nextPower - prevPower,
-    });
+      power: nextPower - prevPower + (had?.power ?? 0),
+    };
+    if (had) sources[at] = row;
+    else sources.push(row);
     prev = next;
     prevPower = nextPower;
   };

@@ -488,7 +488,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "slime.png",
+  "image": "slime.webp",
   "format": "RGBA8888",
   "size": {
    "w": 350,

@@ -268,7 +268,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "boss-phun-doc.png",
+  "image": "boss-phun-doc.webp",
   "format": "RGBA8888",
   "size": {
    "w": 620,

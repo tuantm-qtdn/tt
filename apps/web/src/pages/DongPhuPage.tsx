@@ -99,7 +99,7 @@ function Hall({ player, me }: { player: Player; me: CharacterRow }) {
     >
       <Residents player={player} characterId={me.id} zoom={zoom} />
       <Weather name={skyAt(new Date().getHours())} />
-      <div className="relative flex min-h-[352px] pad:p-4 flex-1 [@media(max-height:700px)]:min-h-[290px] justify-between gap-2 px-2 pb-1 pt-2">
+      <div className="relative flex min-h-[352px] pad:p-4 flex-1 [@media(max-height:700px)]:min-h-[290px] [@media(max-height:660px)]:min-h-0 justify-between gap-2 px-2 pb-1 pt-2">
         <Rail group={left} counts={counts} />
         <Rail group={right} counts={counts}>
           <MenuButton count={counts["/huong-dan"] ?? 0} />
@@ -227,7 +227,7 @@ function Residents({
 }
 
 const HOT =
-  "px-btn relative flex h-[62px] w-[72px] [@media(max-height:700px)]:h-[54px] flex-col items-center justify-center gap-0.5 bg-[#111722db] pb-0.5 text-base leading-none tracking-[-0.3px] text-text whitespace-nowrap no-underline";
+  "px-btn relative flex h-[62px] w-[72px] [@media(max-height:700px)]:h-[54px] [@media(max-height:660px)]:h-[50px] flex-col items-center justify-center gap-0.5 bg-[#111722db] pb-0.5 text-base leading-none tracking-[-0.3px] text-text whitespace-nowrap no-underline";
 
 /** Một cột lối tắt nổi trên cảnh, bên trái tu luyện, bên phải thông tin và Menu. */
 function Rail({
@@ -240,7 +240,10 @@ function Rail({
   children?: ReactNode;
 }) {
   return (
-    <nav aria-label={group.name} className="flex flex-col gap-1.5">
+    <nav
+      aria-label={group.name}
+      className="flex flex-col gap-1.5 [@media(max-height:660px)]:gap-0.5"
+    >
       {SHORTCUTS.filter((s) => s.group === group.id).map((s) => {
         const count = counts[s.to] ?? 0;
         return (

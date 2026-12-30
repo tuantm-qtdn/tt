@@ -1,5 +1,5 @@
 import type { SheetSource } from "@tt/shared";
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { audio } from "../audio/audio.ts";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
@@ -9,6 +9,7 @@ import { upgradesFor } from "../components/ui/LucChien.tsx";
 import { CharacterIcon, ItemIcon } from "../components/ui/SheetIcon.tsx";
 import { ChonDaoChung, nextDaoChoice } from "../pages/DaoChungPage.tsx";
 import { CreatePlayerScreen, LoginScreen, OfflineScreen } from "../pages/GateScreens.tsx";
+import { prefetchPages } from "./lazy-page.tsx";
 import { useSelectedCharacter, useSelectedRow } from "./selected-character.ts";
 import { TABS } from "./tabs.ts";
 import { useUnseen } from "./seen.ts";
@@ -20,6 +21,7 @@ import { subOf, TopBar } from "./TopBar.tsx";
  */
 export function MobileLayout() {
   useEffect(() => audio.music("dong-phu"), []);
+  useEffect(prefetchPages, []);
   const player = usePlayer();
   const { pathname } = useLocation();
   // Màn phụ ẩn thanh tab: đường ra là nút quay lại, đáy màn dành cho nút chính.
@@ -33,10 +35,39 @@ export function MobileLayout() {
       ) : (
         <div className="h-[var(--mep-tren)] shrink-0" />
       )}
+      {player ? <StaleBar /> : null}
       <main className="flex-1 overflow-y-auto pb-[var(--day)] ngang:mx-auto ngang:w-full ngang:max-w-[1400px]">
-        <Gate />
+        <Suspense fallback={null}>
+          <Gate />
+        </Suspense>
       </main>
       {player ? <BottomNav player={player} hidden={sub} /> : null}
+    </div>
+  );
+}
+
+/** Rớt mạng giữa chừng: giữ màn đang xem, báo số liệu có thể cũ kèm nút thử lại. */
+function StaleBar() {
+  const { stale, refresh } = useGame();
+  const [busy, setBusy] = useState(false);
+  if (!stale) return null;
+  return (
+    <div
+      role="alert"
+      className="flex shrink-0 items-center gap-2 bg-[#2a1a1f] px-3 py-1 text-lg leading-tight text-[#ff8f85]"
+    >
+      <span className="min-w-0 flex-1">Mất kết nối, số liệu có thể đã cũ.</span>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void refresh().finally(() => setBusy(false));
+        }}
+        className="px-btn min-h-11 shrink-0 bg-panel px-3 pb-1 text-text disabled:opacity-50"
+      >
+        {busy ? "Đang thử…" : "Thử lại"}
+      </button>
     </div>
   );
 }

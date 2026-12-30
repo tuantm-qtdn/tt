@@ -55,7 +55,7 @@ export function GearDoll({
   children: ReactNode;
 }) {
   const column = (slots: typeof GEAR_SLOTS, mirror: boolean) => (
-    <div className="flex shrink-0 flex-col gap-1.5">
+    <div className="flex shrink-0 flex-col gap-1.5 [@media(max-height:700px)]:gap-1">
       {slots.map((s) => {
         const item = worn.find((i) => i.slot === s.id);
         const color = QUALITIES.find((q) => q.id === item?.quality)?.color;
@@ -69,7 +69,7 @@ export function GearDoll({
             onClick={() => onPick(s.id)}
             className={`flex w-[114px] items-center gap-1.5 ${mirror ? "flex-row-reverse text-right" : "text-left"}`}
           >
-            <span className="relative w-12 shrink-0">
+            <span className="relative w-12 shrink-0 [@media(max-height:700px)]:w-9">
               <SlotFace slot={s.id} item={item} />
               {better.has(s.id) ? (
                 <span className="absolute -right-1 -top-1 bg-ink text-jade">

@@ -9,7 +9,7 @@ export function BeastRealm({ realm }: { realm: Realm }) {
       type="button"
       aria-expanded={open}
       onClick={() => setOpen(!open)}
-      className="pointer-events-auto cursor-pointer border-0 bg-transparent p-0 text-left text-inherit underline decoration-dotted underline-offset-4"
+      className="pointer-events-auto relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] cursor-pointer border-0 bg-transparent p-0 text-left text-inherit underline decoration-dotted underline-offset-4"
     >
       {realm.name}
       {open ? ` (ngang ${realm.equal})` : ""}

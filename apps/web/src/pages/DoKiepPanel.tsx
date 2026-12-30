@@ -67,7 +67,7 @@ interface Outcome {
 }
 
 const storm: CSSProperties = {
-  backgroundImage: `linear-gradient(#0a0d1433, #0a0d14cc), url(${assetUrl(`sprites/${groundTexture("thien-kiep-dai")}.png`)})`,
+  backgroundImage: `linear-gradient(#0a0d1433, #0a0d14cc), url(${assetUrl(`sprites/${groundTexture("thien-kiep-dai")}.webp`)})`,
   imageRendering: "pixelated",
 };
 
@@ -486,7 +486,7 @@ function LoiKiep({ characterId }: { characterId: string }) {
         style={{
           width: FX.w,
           height: FX.h,
-          backgroundImage: `url(${assetUrl("fx/lightning-strike.png")})`,
+          backgroundImage: `url(${assetUrl("fx/lightning-strike.webp")})`,
           backgroundPosition: `${FX.w}px 0`,
         }}
       />

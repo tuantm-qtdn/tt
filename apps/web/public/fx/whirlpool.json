@@ -796,7 +796,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "whirlpool.png",
+  "image": "whirlpool.webp",
   "format": "RGBA8888",
   "size": {
    "w": 570,

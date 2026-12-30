@@ -356,28 +356,28 @@ export class RunScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.atlas(ATLAS, assetUrl("sprites/atlas.png"), assetUrl("sprites/atlas.json"));
+    this.load.atlas(ATLAS, assetUrl("sprites/atlas.webp"), assetUrl("sprites/atlas.json"));
     this.load.spritesheet(HERB_TEXTURE, assetUrl(`sprites/${ALCHEMY_SHEET.file}`), {
       frameWidth: ALCHEMY_SHEET.cell,
       frameHeight: ALCHEMY_SHEET.cell,
     });
-    this.load.spritesheet(this.doll, assetUrl(`sprites/${this.doll}.png`), {
+    this.load.spritesheet(this.doll, assetUrl(`sprites/${this.doll}.webp`), {
       frameWidth: DOLL_FRAME.w,
       frameHeight: DOLL_FRAME.h,
     });
-    this.load.spritesheet(PET_SHEET, assetUrl(`sprites/${PET_SHEET}.png`), {
+    this.load.spritesheet(PET_SHEET, assetUrl(`sprites/${PET_SHEET}.webp`), {
       frameWidth: PET_FRAME.w,
       frameHeight: PET_FRAME.h,
     });
     if (this.look.phantom) {
       const key = phantomTexture(this.look.phantom);
-      this.load.image(key, assetUrl(`sprites/${key}.png`));
+      this.load.image(key, assetUrl(`sprites/${key}.webp`));
     }
     const { wing, trail } = this.look;
     for (const key of [wing && wingTexture(wing), trail && trailTexture(trail)])
-      if (key) this.load.image(key, assetUrl(`sprites/${key}.png`));
+      if (key) this.load.image(key, assetUrl(`sprites/${key}.webp`));
     const ground = groundTexture(this.opts.zoneId);
-    this.load.image(ground, assetUrl(`sprites/${ground}.png`));
+    this.load.image(ground, assetUrl(`sprites/${ground}.webp`));
     const kind = GAME_DATA.zones.find((z) => z.id === this.opts.zoneId)?.mechanic?.kind;
     const extra = kind && MECHANIC_FX[kind];
     this.fxKeys = extra ? [...COMMON_FX, ...extra] : COMMON_FX;
@@ -386,7 +386,7 @@ export class RunScene extends Phaser.Scene {
 
   private queueFx(key: string): void {
     this.fxAsked.add(key);
-    this.load.aseprite(key, assetUrl(`fx/${key}.png`), assetUrl(`fx/${key}.json`));
+    this.load.aseprite(key, assetUrl(`fx/${key}.webp`), assetUrl(`fx/${key}.json`));
   }
 
   /** Nạp thêm hiệu ứng giữa trận. Chưa xong thì đòn vẫn đánh, chỉ chưa có hình. */

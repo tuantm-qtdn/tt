@@ -642,7 +642,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "coin-drop.png",
+  "image": "coin-drop.webp",
   "format": "RGBA8888",
   "size": {
    "w": 470,

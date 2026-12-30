@@ -642,7 +642,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "gem-spin.png",
+  "image": "gem-spin.webp",
   "format": "RGBA8888",
   "size": {
    "w": 224,

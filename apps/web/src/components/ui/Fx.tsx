@@ -24,7 +24,7 @@ function loadSheet(name: string): Promise<Sheet> {
         const img = new Image();
         img.onload = () => ok();
         img.onerror = () => fail(new Error(name));
-        img.src = assetUrl(`fx/${name}.png`);
+        img.src = assetUrl(`fx/${name}.webp`);
       }),
     ]).then(([j]) => j.meta.pixelfx);
     p.catch(() => sheets.delete(name));
@@ -132,7 +132,7 @@ export function Fx({ name, zoom = 1, loop, onDone, className = "", style, cover 
       style={{
         width: w,
         height: h,
-        backgroundImage: `url(${assetUrl(`fx/${name}.png`)})`,
+        backgroundImage: `url(${assetUrl(`fx/${name}.webp`)})`,
         imageRendering: "pixelated",
         ...(cover ? {} : { zoom }),
         ...style,

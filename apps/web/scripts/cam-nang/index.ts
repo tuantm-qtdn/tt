@@ -35,7 +35,7 @@ mkdirSync(duLieu, { recursive: true });
 
 datMaBo(OUTFITS.map((o) => o.id));
 chepHinh(hinh);
-ghepFx(hinh);
+await ghepFx(hinh);
 
 // Các mục dùng hình hiệu ứng đã ghép, nên dựng sau.
 const chung = mucChung();
@@ -134,7 +134,7 @@ const bia = `<div class="bia" aria-hidden="true"><div class="bia-boss">${[
   .map((k) => hinhTran(k, 4))
   .join(
     "",
-  )}</div><div class="bia-ta"><img src="hinh/phap-tuong-tinh-long.png" alt="">${hinhBuBe("doll-kiem-tu-tinh-ha-tinh-ha", 2)}</div></div>`;
+  )}</div><div class="bia-ta"><img src="hinh/phap-tuong-tinh-long.webp" alt="">${hinhBuBe("doll-kiem-tu-tinh-ha-tinh-ha", 2)}</div></div>`;
 
 const doc = (f: string) => readFileSync(join(O_DAY, "trang", f), "utf8");
 const thay: Readonly<Record<string, string>> = {
@@ -160,7 +160,7 @@ const chuTrang = [join(ra, "index.html"), ...readdirSync(duLieu).map((f) => join
   (f) => readFileSync(f, "utf8"),
 );
 const dung = new Set(
-  chuTrang.flatMap((t) => [...t.matchAll(/hinh\/([\w-]+\.png)/g)].map((m) => m[1])),
+  chuTrang.flatMap((t) => [...t.matchAll(/hinh\/([\w-]+\.(?:png|webp))/g)].map((m) => m[1])),
 );
 for (const f of readdirSync(hinh)) if (!dung.has(f)) rmSync(join(hinh, f));
 for (const f of dung) if (f && !existsSync(join(hinh, f))) throw new Error(`thiếu hình ${f}`);

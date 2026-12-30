@@ -241,7 +241,7 @@ export function LuyenDanPage() {
       <section
         ref={ref}
         aria-label={recipe.name}
-        className={`px-frame relative h-[190px] shrink-0 overflow-hidden pad:h-[300px] ngang:h-auto [--px-c:var(--color-gold)] ${STAGE} ${tab === "lo" ? "hidden ngang:block" : ""}`}
+        className={`px-frame relative h-[190px] [@media(max-height:700px)]:h-[156px] shrink-0 overflow-hidden pad:h-[300px]! ngang:h-auto! [--px-c:var(--color-gold)] ${STAGE} ${tab === "lo" ? "hidden ngang:block" : ""}`}
         style={homeStyle("hoa-phap-tu", zoom, "11172273")}
       >
         <div className="absolute inset-x-0 top-0 h-[136px] pad:top-12 pad:scale-150 ngang:top-[calc(50%-100px)] ngang:scale-[1.75]">

@@ -290,7 +290,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "bach-lien.png",
+  "image": "bach-lien.webp",
   "format": "RGBA8888",
   "size": {
    "w": 592,

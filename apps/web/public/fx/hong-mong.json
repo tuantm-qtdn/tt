@@ -532,7 +532,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "hong-mong.png",
+  "image": "hong-mong.webp",
   "format": "RGBA8888",
   "size": {
    "w": 960,

@@ -224,7 +224,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "phu-tin-hoa.png",
+  "image": "phu-tin-hoa.webp",
   "format": "RGBA8888",
   "size": {
    "w": 140,

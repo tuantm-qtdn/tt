@@ -1,28 +1,49 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
-import { CongPhapPage } from "../pages/CongPhapPage.tsx";
-import { DevFxPage } from "../pages/DevFxPage.tsx";
-import { DevSpritesPage } from "../pages/DevSpritesPage.tsx";
-import { DevUiPage } from "../pages/DevUiPage.tsx";
-import { DongPhuPage } from "../pages/DongPhuPage.tsx";
-import { HanhTrangPage } from "../pages/HanhTrangPage.tsx";
-import { LuyenDanPage } from "../pages/LuyenDanPage.tsx";
-import { LinhMachPage } from "../pages/LinhMachPage.tsx";
 import { LinhSungPage } from "../pages/LinhSungPage.tsx";
-import { KinhMachPage } from "../pages/KinhMachPage.tsx";
-import { NgoaiTrangPage } from "../pages/NgoaiTrangPage.tsx";
-import { XepHangPage } from "../pages/XepHangPage.tsx";
-import { BaoCacPage } from "../pages/BaoCacPage.tsx";
-import { ThanhTuuPage } from "../pages/ThanhTuuPage.tsx";
 import { DaoChungPage } from "../pages/DaoChungPage.tsx";
-import { NhatKyPage } from "../pages/NhatKyPage.tsx";
-import { HuongDanPage } from "../pages/HuongDanPage.tsx";
-import { CaiDatPage } from "../pages/CaiDatPage.tsx";
-import { TuSiPage } from "../pages/TuSiPage.tsx";
+import { DongPhuPage } from "../pages/DongPhuPage.tsx";
+import { lazyPage } from "./lazy-page.tsx";
 import { MobileLayout } from "./MobileLayout.tsx";
 import { RunLayout } from "./RunLayout.tsx";
-import { RunPage } from "../pages/RunPage.tsx";
 import { VaoTranPage } from "../pages/VaoTranPage.tsx";
 import { GameProvider } from "../api/game.tsx";
+
+const CongPhapPage = lazyPage(() =>
+  import("../pages/CongPhapPage.tsx").then((m) => m.CongPhapPage),
+);
+const DevFxPage = lazyPage(() => import("../pages/DevFxPage.tsx").then((m) => m.DevFxPage), false);
+const DevSpritesPage = lazyPage(
+  () => import("../pages/DevSpritesPage.tsx").then((m) => m.DevSpritesPage),
+  false,
+);
+const DevUiPage = lazyPage(() => import("../pages/DevUiPage.tsx").then((m) => m.DevUiPage), false);
+const HanhTrangPage = lazyPage(() =>
+  import("../pages/HanhTrangPage.tsx").then((m) => m.HanhTrangPage),
+);
+const LuyenDanPage = lazyPage(() =>
+  import("../pages/LuyenDanPage.tsx").then((m) => m.LuyenDanPage),
+);
+const LinhMachPage = lazyPage(() =>
+  import("../pages/LinhMachPage.tsx").then((m) => m.LinhMachPage),
+);
+const KinhMachPage = lazyPage(() =>
+  import("../pages/KinhMachPage.tsx").then((m) => m.KinhMachPage),
+);
+const NgoaiTrangPage = lazyPage(() =>
+  import("../pages/NgoaiTrangPage.tsx").then((m) => m.NgoaiTrangPage),
+);
+const XepHangPage = lazyPage(() => import("../pages/XepHangPage.tsx").then((m) => m.XepHangPage));
+const BaoCacPage = lazyPage(() => import("../pages/BaoCacPage.tsx").then((m) => m.BaoCacPage));
+const ThanhTuuPage = lazyPage(() =>
+  import("../pages/ThanhTuuPage.tsx").then((m) => m.ThanhTuuPage),
+);
+const NhatKyPage = lazyPage(() => import("../pages/NhatKyPage.tsx").then((m) => m.NhatKyPage));
+const HuongDanPage = lazyPage(() =>
+  import("../pages/HuongDanPage.tsx").then((m) => m.HuongDanPage),
+);
+const CaiDatPage = lazyPage(() => import("../pages/CaiDatPage.tsx").then((m) => m.CaiDatPage));
+const TuSiPage = lazyPage(() => import("../pages/TuSiPage.tsx").then((m) => m.TuSiPage));
+const RunPage = lazyPage(() => import("../pages/RunPage.tsx").then((m) => m.RunPage));
 
 export function App() {
   return (

@@ -213,7 +213,7 @@ function TuDo({
   const info = describe(tab, at, { player, row, owned: has(at) });
   const art = (key: string) => (
     <img
-      src={assetUrl(`sprites/${key}.png`)}
+      src={assetUrl(`sprites/${key}.webp`)}
       alt=""
       className="h-full min-h-0 object-contain [image-rendering:pixelated]"
     />
@@ -271,7 +271,7 @@ function TuDo({
         name: c.name,
         face: (
           <img
-            src={assetUrl(`sprites/${trailTexture(c.id)}.png`)}
+            src={assetUrl(`sprites/${trailTexture(c.id)}.webp`)}
             alt=""
             className="[image-rendering:pixelated]"
             style={{ width: TRAIL.w * 3, height: TRAIL.h * 3 }}
@@ -321,7 +321,7 @@ function TuDo({
                 height: PHANTOM.h * 2,
                 marginLeft: -PHANTOM.w,
                 bottom: 16,
-                backgroundImage: `url(${assetUrl(`sprites/${phantomTexture(look.phantom)}.png`)})`,
+                backgroundImage: `url(${assetUrl(`sprites/${phantomTexture(look.phantom)}.webp`)})`,
                 backgroundSize: "100% 100%",
                 imageRendering: "pixelated",
               }}
@@ -331,7 +331,7 @@ function TuDo({
             ? STEPS.map((x, i) => (
                 <img
                   key={x}
-                  src={assetUrl(`sprites/${trailTexture(look.trail ?? "")}.png`)}
+                  src={assetUrl(`sprites/${trailTexture(look.trail ?? "")}.webp`)}
                   alt=""
                   className="absolute left-1/2 [image-rendering:pixelated]"
                   style={{
@@ -401,7 +401,7 @@ function TuDo({
           <button
             type="button"
             onClick={() => setHit(hit + 1)}
-            className="px-btn h-[34px] shrink-0 whitespace-nowrap bg-panel px-2.5 pb-1 text-lg leading-none"
+            className="px-btn h-11 shrink-0 whitespace-nowrap bg-panel px-2.5 pb-1 text-lg leading-none"
           >
             Thử chiêu
           </button>

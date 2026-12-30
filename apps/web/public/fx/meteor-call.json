@@ -620,7 +620,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "meteor-call.png",
+  "image": "meteor-call.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1795,

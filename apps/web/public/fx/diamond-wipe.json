@@ -686,7 +686,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "diamond-wipe.png",
+  "image": "diamond-wipe.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1600,

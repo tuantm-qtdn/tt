@@ -334,7 +334,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "heart-lost.png",
+  "image": "heart-lost.webp",
   "format": "RGBA8888",
   "size": {
    "w": 308,

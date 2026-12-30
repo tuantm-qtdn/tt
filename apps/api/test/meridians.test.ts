@@ -1,4 +1,4 @@
-import { type RunResult, masteryExpFor, GAME_DATA } from "@tt/shared";
+import { type RunResult, masteryExpFor, GAME_DATA, realmPower } from "@tt/shared";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { characters } from "../src/db/schema.ts";
@@ -102,6 +102,7 @@ describe.skipIf(!DATABASE_URL)("Kinh mạch đồ qua server", () => {
     const b = (
       await call("POST", "/runs", { zoneId: "thanh-van-son", characterId: "hoa-phap-tu" })
     ).json().data;
-    expect(a.stats.maxHp - b.stats.maxHp).toBe(20);
+    // Huyệt cho 20 sinh lực, nhân thêm sức của cảnh giới (tầng 9 đặt ở test trên).
+    expect(a.stats.maxHp - b.stats.maxHp).toBe(Math.round(20 * realmPower(9)));
   });
 });

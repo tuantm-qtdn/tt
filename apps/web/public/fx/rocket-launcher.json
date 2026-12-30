@@ -532,7 +532,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "rocket-launcher.png",
+  "image": "rocket-launcher.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1696,

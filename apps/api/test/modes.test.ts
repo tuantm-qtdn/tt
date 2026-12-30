@@ -115,15 +115,20 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
 
   it("Tự tạo không thưởng, không ghi kỷ lục", async () => {
     const before = (await call("GET", "/state")).json().data.player;
-    const { run, out } = await play({
-      zoneId: "thanh-van-son",
-      characterId: "kiem-tu",
-      mode: "tu-tao",
-      custom: { hpMult: 0.5, speedMult: 1, densityMult: 2, durationSec: 300 },
-    });
+    const { run, out } = await play(
+      {
+        zoneId: "thanh-van-son",
+        characterId: "kiem-tu",
+        mode: "tu-tao",
+        custom: { hpMult: 0.5, speedMult: 1, densityMult: 2, durationSec: 300 },
+      },
+      { ...dead, status: "victory", survivedSec: 320, elitesKilled: 1, bossKilled: true },
+    );
     expect(run.rules).toMatchObject({ densityMult: 2, durationSec: 300, rewardMult: 0 });
     expect(out.rewards).toEqual({ cultivationExp: 0, spiritStones: 0, insight: 0 });
     const after = (await call("GET", "/state")).json().data.player;
+    // Không cộng vào điều kiện mở tu sĩ, linh sủng.
+    expect(after.records).toEqual(before.records);
     expect(after.zones.some((z: { mode: string }) => z.mode === "tu-tao")).toBe(false);
     expect(after.characters[0].masteryExp).toBe(before.characters[0].masteryExp);
   });

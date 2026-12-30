@@ -5,7 +5,7 @@
 // - Ảnh, âm thanh không có ?v=: lấy mạng trước, mất mạng mới dùng cache.
 // - Trang HTML: lấy mạng trước; mất mạng hoặc máy chủ đang ngủ thì dùng bản đã lưu.
 // Đổi VERSION thì cache cũ bị xóa khi service worker mới kích hoạt.
-const VERSION = "tt-v3";
+const VERSION = "tt-v4";
 const SHELL = ["/", "/manifest.webmanifest", "/sprites/icon-192.png"];
 
 self.addEventListener("install", (e) => {

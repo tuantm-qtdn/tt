@@ -224,7 +224,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "giot-hu-cot.png",
+  "image": "giot-hu-cot.webp",
   "format": "RGBA8888",
   "size": {
    "w": 88,

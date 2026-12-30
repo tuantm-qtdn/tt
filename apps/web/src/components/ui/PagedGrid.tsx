@@ -105,9 +105,13 @@ export function PagedGrid<T>({
         <div className="flex min-h-12 shrink-0 items-center gap-1.5">
           {extra}
           {pages > 1 ? (
-            <span className={`${extra ? "ml-auto" : "mx-auto"} flex items-center gap-2.5`}>
+            <span
+              className={`${extra ? "ml-auto" : "mx-auto [@media(max-height:700px)]:w-full"} flex items-center gap-2.5`}
+            >
               <Arrow
                 dir={-1}
+                // Máy thấp: hai mũi tên dạt hai mép, chừa giữa cho nút Vào trận nhô lên.
+                className={extra ? "" : "[@media(max-height:700px)]:mr-auto"}
                 label="Trang trước"
                 disabled={page === 0}
                 onClick={() => setTurned(page - 1)}

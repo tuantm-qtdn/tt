@@ -378,7 +378,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "arcane-missiles.png",
+  "image": "arcane-missiles.webp",
   "format": "RGBA8888",
   "size": {
    "w": 609,

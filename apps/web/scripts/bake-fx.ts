@@ -1,5 +1,5 @@
 /**
- * Xuất hiệu ứng pixelfx thành sprite sheet PNG + JSON (định dạng Aseprite) cho Phaser.
+ * Xuất hiệu ứng pixelfx thành sprite sheet WebP + JSON (định dạng Aseprite) cho Phaser.
  *
  *   pnpm bake:fx           ghi vào apps/web/public/fx/
  *   pnpm bake:fx --only boss-,dan-   chỉ ghi các khóa có tiền tố này
@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FX_MANIFEST } from "@tt/shared";
+import { encodeWebp, type Pixels, pngPixels, sameWebp } from "./webp.ts";
 
 interface Rendered {
   w: number;
@@ -99,6 +100,7 @@ function compact(r: Rendered): { x: number; y: number; midY: number } {
 }
 
 const files = new Map<string, Uint8Array | string>();
+const images = new Map<string, Pixels>();
 /** `pnpm bake:fx --only <tiền tố khóa,...>` chỉ ghi vài hiệu ứng, để vẽ thử cho nhanh. */
 const only = process.argv[process.argv.indexOf("--only") + 1]?.split(",");
 const picked = process.argv.includes("--only")
@@ -136,7 +138,8 @@ for (const e of picked) {
   }
   // Phaser tìm khung Aseprite theo số thứ tự; để tên gốc "<key> 0" thì hoạt ảnh không có khung nào.
   sheet.json.frames.forEach((f, i) => (f.filename = String(i)));
-  files.set(`${e.key}.png`, sheet.png);
+  images.set(`${e.key}.webp`, pngPixels(sheet.png));
+  sheet.json.meta.image = `${e.key}.webp`;
   files.set(`${e.key}.json`, JSON.stringify(sheet.json, null, 1) + "\n");
   console.log(`${e.key.padEnd(18)} ${e.id.padEnd(28)} ${r.n} khung`);
 }
@@ -151,12 +154,15 @@ if (check) {
     const p = join(OUT, name);
     return !existsSync(p) || sha(readFileSync(p)) !== sha(data);
   });
+  const badNames = bad.map(([n]) => n);
+  for (const [name, img] of images)
+    if (!(await sameWebp(join(OUT, name), img))) badNames.push(name);
   const stale = existsSync(OUT)
-    ? readdirSync(OUT).filter((f) => f.includes(".") && !files.has(f))
+    ? readdirSync(OUT).filter((f) => f.includes(".") && !files.has(f) && !images.has(f))
     : [];
-  if (bad.length || stale.length) {
+  if (badNames.length || stale.length) {
     console.error("public/fx lệch với fx-manifest. Chạy pnpm bake:fx rồi commit.");
-    for (const [n] of bad) console.error(`  khác: ${n}`);
+    for (const n of badNames) console.error(`  khác: ${n}`);
     for (const n of stale) console.error(`  thừa: ${n}`);
     process.exit(1);
   }
@@ -165,5 +171,8 @@ if (check) {
   if (picked === FX_MANIFEST) rmSync(OUT, { recursive: true, force: true });
   mkdirSync(join(OUT, "LICENSES"), { recursive: true });
   for (const [name, data] of files) writeFileSync(join(OUT, name), data);
-  console.log(`Đã ghi ${files.size} file vào ${OUT}`);
+  await Promise.all(
+    [...images].map(async ([n, img]) => writeFileSync(join(OUT, n), await encodeWebp(img))),
+  );
+  console.log(`Đã ghi ${files.size + images.size} file vào ${OUT}`);
 }

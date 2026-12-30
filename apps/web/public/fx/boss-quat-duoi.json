@@ -246,7 +246,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "boss-quat-duoi.png",
+  "image": "boss-quat-duoi.webp",
   "format": "RGBA8888",
   "size": {
    "w": 904,

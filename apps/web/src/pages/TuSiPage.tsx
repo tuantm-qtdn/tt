@@ -150,7 +150,12 @@ function Portrait({
         ...(big ? { backgroundPosition: "center bottom" } : {}),
       }}
     >
-      <Arrow dir={-1} label="Tu sĩ trước" onClick={() => turn(-1)} />
+      <Arrow
+        dir={-1}
+        label="Tu sĩ trước"
+        onClick={() => turn(-1)}
+        className="[@media(max-height:700px)]:self-end [@media(max-height:700px)]:mb-3"
+      />
       <div className="flex min-w-0 flex-col items-center gap-1 text-center leading-none">
         {/* Tên ở góc như màn Ngoại trang, để cánh và vũ khí dài không che chữ. */}
         <div className="absolute left-2.5 top-2 z-10 flex flex-col items-start gap-1 [text-shadow:2px_2px_0_#000,-1px_0_0_#000,0_-1px_0_#000]">
@@ -169,7 +174,12 @@ function Portrait({
         </span>
         {children}
       </div>
-      <Arrow dir={1} label="Tu sĩ sau" onClick={() => turn(1)} />
+      <Arrow
+        dir={1}
+        label="Tu sĩ sau"
+        onClick={() => turn(1)}
+        className="[@media(max-height:700px)]:self-end [@media(max-height:700px)]:mb-3"
+      />
       {corner ? <div className="absolute right-1.5 top-1.5 grid w-[84px]">{corner}</div> : null}
       {bar ? <div className="absolute inset-x-1.5 bottom-1.5">{bar}</div> : null}
     </section>
