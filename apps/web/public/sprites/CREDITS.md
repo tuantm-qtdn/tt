@@ -8,7 +8,9 @@ Các tác giả của Dungeon Crawl Stone Soup, CC0 1.0
 https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 
 - dcss/dngn/altars/elyvilon.png
+- dcss/dngn/altars/fedhas.png
 - dcss/dngn/altars/generic.png
+- dcss/dngn/altars/gozag0.png
 - dcss/dngn/altars/jiyva01.png
 - dcss/dngn/altars/kikubaaqudgha.png
 - dcss/dngn/altars/lugonu.png
@@ -122,6 +124,15 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/dngn/floor/moss1.png
 - dcss/dngn/floor/moss2.png
 - dcss/dngn/floor/moss3.png
+- dcss/dngn/floor/pebble_brown0.png
+- dcss/dngn/floor/pebble_brown1.png
+- dcss/dngn/floor/pebble_brown2.png
+- dcss/dngn/floor/pebble_brown3.png
+- dcss/dngn/floor/pebble_brown4.png
+- dcss/dngn/floor/pebble_brown5.png
+- dcss/dngn/floor/pebble_brown6.png
+- dcss/dngn/floor/pebble_brown7.png
+- dcss/dngn/floor/pebble_brown8.png
 - dcss/dngn/floor/rect_gray0.png
 - dcss/dngn/floor/rect_gray1.png
 - dcss/dngn/floor/rect_gray2.png
@@ -146,6 +157,10 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/dngn/floor/shoals_deep_water7.png
 - dcss/dngn/floor/shoals_deep_water8.png
 - dcss/dngn/floor/shoals_deep_water9.png
+- dcss/dngn/floor/snake-a0.png
+- dcss/dngn/floor/snake-a1.png
+- dcss/dngn/floor/snake-a2.png
+- dcss/dngn/floor/snake-a3.png
 - dcss/dngn/floor/swamp0.png
 - dcss/dngn/floor/swamp1.png
 - dcss/dngn/floor/swamp2.png
@@ -168,10 +183,12 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/dngn/floor/white_marble7.png
 - dcss/dngn/floor/white_marble8.png
 - dcss/dngn/floor/white_marble9.png
+- dcss/dngn/gateways/stone_arch.png
 - dcss/dngn/statues/crumbled_column_1.png
 - dcss/dngn/statues/crumbled_column_2.png
 - dcss/dngn/statues/crumbled_column_3.png
 - dcss/dngn/statues/crumbled_column_4.png
+- dcss/dngn/statues/crumbled_column_5.png
 - dcss/dngn/statues/crumbled_column_6.png
 - dcss/dngn/statues/statue_ancient_evil.png
 - dcss/dngn/statues/statue_angel.png
@@ -191,12 +208,15 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/dngn/trees/mangrove1.png
 - dcss/dngn/trees/mangrove2.png
 - dcss/dngn/trees/mangrove3.png
+- dcss/dngn/trees/tree1_lightred.png
 - dcss/dngn/trees/tree1_yellow.png
 - dcss/dngn/trees/tree2_red.png
+- dcss/dngn/trees/tree2_yellow.png
 - dcss/dngn/vaults/golden_statue_1.png
 - dcss/dngn/vaults/golden_statue_2.png
 - dcss/dngn/vaults/machine_tukima.png
 - dcss/dngn/vaults/sarcophagus_sealed.png
+- dcss/dngn/vaults/statue_elephant_jade.png
 - dcss/dngn/wall/shadow_n.png
 - dcss/dngn/wall/wall_vines1.png
 - dcss/dngn/wall/wall_vines2.png
@@ -215,6 +235,8 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/animals/adder.png
 - dcss/mon/animals/alligator_snapping_turtle.png
 - dcss/mon/animals/boulder_beetle.png
+- dcss/mon/animals/butterfly7.png
+- dcss/mon/animals/elephant.png
 - dcss/mon/animals/emperor_scorpion.png
 - dcss/mon/animals/fire_bat.png
 - dcss/mon/animals/fire_crab.png
@@ -228,9 +250,13 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/animals/jackal.png
 - dcss/mon/animals/jellyfish.png
 - dcss/mon/animals/jumping_spider.png
+- dcss/mon/animals/killer_bee.png
 - dcss/mon/animals/orb_spider.png
 - dcss/mon/animals/polar_bear.png
+- dcss/mon/animals/queen_bee.png
+- dcss/mon/animals/quokka.png
 - dcss/mon/animals/raiju.png
+- dcss/mon/animals/sheep.png
 - dcss/mon/animals/shock_serpent.png
 - dcss/mon/animals/spider.png
 - dcss/mon/animals/spiny_frog.png
@@ -242,6 +268,7 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/aquatic/electric_eel.png
 - dcss/mon/aquatic/kraken_head.png
 - dcss/mon/aquatic/shark.png
+- dcss/mon/cyclops.png
 - dcss/mon/death_knight.png
 - dcss/mon/demons/balrug.png
 - dcss/mon/demons/blizzard_demon.png
@@ -266,6 +293,7 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/dryad.png
 - dcss/mon/entropy_weaver.png
 - dcss/mon/eyes/great_orb_of_eyes.png
+- dcss/mon/faun.png
 - dcss/mon/fire_giant.png
 - dcss/mon/forest_drake.png
 - dcss/mon/frost_giant.png
@@ -281,6 +309,7 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/fungi_plants/vine_stalker.png
 - dcss/mon/fungi_plants/wandering_mushroom.png
 - dcss/mon/griffon.png
+- dcss/mon/harpy.png
 - dcss/mon/hell_knight.png
 - dcss/mon/holy/angel.png
 - dcss/mon/holy/apis.png
@@ -289,6 +318,7 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/holy/ophan.png
 - dcss/mon/holy/seraph.png
 - dcss/mon/juggernaut.png
+- dcss/mon/manticore.png
 - dcss/mon/merfolk_impaler_water.png
 - dcss/mon/nonliving/ball_lightning.png
 - dcss/mon/nonliving/crystal_guardian.png
@@ -314,6 +344,8 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/salamander.png
 - dcss/mon/salamander_mystic.png
 - dcss/mon/sphinx.png
+- dcss/mon/spriggan/spriggan_berserker.png
+- dcss/mon/spriggan/spriggan_druid.png
 - dcss/mon/statues/block_of_ice.png
 - dcss/mon/statues/block_of_ice2.png
 - dcss/mon/statues/obelisk.png
@@ -321,6 +353,7 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/statues/spooky_statue.png
 - dcss/mon/statues/zot_statue.png
 - dcss/mon/stone_giant.png
+- dcss/mon/tengu_warrior.png
 - dcss/mon/titan.png
 - dcss/mon/undead/ancient_lich.png
 - dcss/mon/undead/bog_body.png
@@ -344,7 +377,10 @@ https://github.com/crawl/tiles/tree/a6ea1655db5c044829d9eea19a232fa6fcac87b0
 - dcss/mon/undead/wight_king.png
 - dcss/mon/unique/ilsuiw_water.png
 - dcss/mon/unique/iron_giant.png
+- dcss/mon/unique/lernaean_hydra09.png
+- dcss/mon/unique/polyphemus.png
 - dcss/mon/vault_guard.png
+- dcss/mon/vault_sentinel.png
 - dcss/mon/vault_warden.png
 - dcss/player/base/human_m.png
 - dcss/player/body/animal_skin.png
@@ -665,6 +701,7 @@ apps/web/art/tu-ve/
 - tu-ve/ngoai-trang/bang-hoang/hair.png
 - tu-ve/ngoai-trang/bang-hoang/weapon.png
 - tu-ve/ngoai-trang/canh/cot-duc.png
+- tu-ve/ngoai-trang/canh/diep-duc.png
 - tu-ve/ngoai-trang/canh/hac-vu.png
 - tu-ve/ngoai-trang/canh/loi-duc.png
 - tu-ve/ngoai-trang/canh/phuong-duc.png
@@ -837,6 +874,7 @@ apps/web/art/tu-ve/
 - tu-ve/ngoai-trang/vet-chan/hoa-an.png
 - tu-ve/ngoai-trang/vet-chan/mac-ngan.png
 - tu-ve/ngoai-trang/vet-chan/sinh-lien.png
+- tu-ve/ngoai-trang/vet-chan/son-an.png
 - tu-ve/ngoai-trang/vet-chan/tinh-tran.png
 - tu-ve/phi-kiem.png
 - tu-ve/player/body/bang-tu.png

@@ -2,7 +2,17 @@ import type * as Phaser from "phaser";
 
 /** Không khí của giới: hoa rơi, sương, tàn lửa, tuyết, mưa, dông, sao băng, bụi cát. */
 export type AmbienceKind =
-  "petals" | "fog" | "embers" | "snow" | "rain" | "storm" | "stars" | "dust" | "bubbles" | "motes";
+  | "petals"
+  | "fog"
+  | "embers"
+  | "snow"
+  | "rain"
+  | "storm"
+  | "stars"
+  | "dust"
+  | "bubbles"
+  | "motes"
+  | "leaves";
 
 interface Look {
   count: number;
@@ -99,6 +109,16 @@ const LOOKS: Readonly<Record<AmbienceKind, Look>> = {
     colors: [0xfef3c7, 0xfde68a],
     alpha: 0.8,
   },
+  leaves: {
+    count: 20,
+    vx: 26,
+    vy: 26,
+    sway: 16,
+    w: 4,
+    h: 2,
+    colors: [0xf59e0b, 0xd9601a, 0xfcd34d],
+    alpha: 0.8,
+  },
   stars: {
     count: 12,
     vx: -120,
@@ -130,6 +150,10 @@ export class Ambience {
   ) {
     this.look = LOOKS[kind];
     this.gfx = scene.add.graphics().setScrollFactor(0).setDepth(800);
+  }
+
+  clear(): void {
+    this.gfx.clear();
   }
 
   /** `t` là giờ trận, nên tạm dừng hoặc chọn thần thông thì hạt cũng đứng yên. */

@@ -124,7 +124,11 @@ const BORROWED: readonly BossMoveId[] = [
   "luc-duc",
   "ep-tuong",
   "hai-ba",
+  "tu-quy",
+  "ap-mon",
 ];
+/** Tứ quý luân hồi mượn hình của đòn nào, theo thứ tự mùa. */
+export const SEASON_MOVES = ["re-dam", "chu-thap", "la-dao", "vong-bang"] as const;
 
 /**
  * Đòn riêng của từng boss. Chạy trong Encounters, dùng RNG nhánh "boss" nên không đổi dãy số của
@@ -887,8 +891,107 @@ export class BossMoves {
             color: 0x38bdf8,
           });
         return 5.2;
+      case "la-dao":
+        this.rooted = 1;
+        for (let n = 0; n < 3; n++) this.after(n * 0.75, () => this.leaves(6, 0.34, n % 2, d));
+        return 3.4;
+      case "tu-quy": {
+        const own = w.hazards.season;
+        const season = own >= 0 ? own : this.rng.int(0, SEASON_MOVES.length - 1);
+        const look = SEASON_MOVES[season] ?? "chu-thap";
+        if (look === "chu-thap") return this.cast(look, d);
+        this.casting = look;
+        if (look === "re-dam") {
+          this.rooted = 2;
+          // Sáu hàng rễ tỏa ra, người chơi bắt đầu ở giữa hai hàng.
+          for (let k = 0; k < 6; k++)
+            for (let n = 1; n <= 5; n++) {
+              const t = a + ((k + 0.5) / 6) * TAU;
+              this.add({
+                x: bx + Math.cos(t) * n * 52,
+                y: by + Math.sin(t) * n * 52,
+                r: 29,
+                wait: n * 0.14,
+                warn: 1,
+                burst: d,
+              });
+            }
+          return 3;
+        }
+        if (look === "la-dao") {
+          this.rooted = 2.4;
+          for (let n = 0; n < 2; n++) this.after(n * 1.2, () => this.leaves(14, TAU / 14, n, d));
+          return 4;
+        }
+        this.cast(look, d);
+        this.after(1.9, () => this.cast(look, d));
+        return 5.4;
+      }
+      case "cuu-thu":
+        this.rooted = 2.8;
+        for (let n = 0; n < 2; n++)
+          for (let k = 0; k < 9; k++)
+            this.add({
+              kind: Shape.Rect,
+              x: bx,
+              y: by,
+              r: 300,
+              half: 17,
+              // Loạt đầu chừa khe ngay chỗ người chơi, loạt sau phun đúng vào các khe đó.
+              angle: a + ((k + (1 - n) / 2) / 9) * TAU,
+              wait: n * 1.3,
+              warn: 1.2,
+              live: 0.25,
+              burst: d,
+              color: 0xd6b370,
+            });
+        return 3.4;
+      case "ap-mon": {
+        const base = this.rng.float(0, Math.PI);
+        for (let n = 0; n < 2; n++)
+          this.after(n * 2.4, () => {
+            const t = base + (n * Math.PI) / 2;
+            const open = this.rng.chance(0.5) ? 1 : -1;
+            for (let k = -3; k <= 3; k++) {
+              if (k === open) continue;
+              this.add({
+                kind: Shape.Rect,
+                x: w.px - Math.sin(t) * k * 66 - Math.cos(t) * 320,
+                y: w.py + Math.cos(t) * k * 66 - Math.sin(t) * 320,
+                r: 640,
+                half: 33,
+                angle: t,
+                warn: 1.7,
+                burst: d * 1.2,
+                color: 0xfcd34d,
+              });
+            }
+          });
+        return 4.8;
+      }
       case "muon-chieu":
         return 0;
+    }
+  }
+
+  /** Một loạt lá xòe về phía người chơi, bay vòng cung. */
+  private leaves(count: number, step: number, side: number, d: number): void {
+    const a = this.toPlayer;
+    for (let k = 0; k < count; k++) {
+      const t = a + (k - (count - 1) / 2) * step;
+      this.add({
+        x: this.bx,
+        y: this.by,
+        r: 13,
+        warn: 0.8,
+        live: 2.4,
+        vx: Math.cos(t) * 180,
+        vy: Math.sin(t) * 180,
+        spin: side ? 0.45 : -0.45,
+        touch: d * 0.8,
+        look: "la-dao",
+        color: 0xfbbf24,
+      });
     }
   }
 

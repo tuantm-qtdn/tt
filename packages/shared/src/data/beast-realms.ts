@@ -4,7 +4,7 @@ import { ZONES } from "./zones.ts";
 
 /**
  * Cảnh giới yêu tộc, cùng thứ tự với 9 đại cảnh giới của tu sĩ, mỗi cảnh giới 9 giai. Bốn tên cuối nằm
- * trên Độ Kiếp, để dành cho giới mới thêm sau này.
+ * trên Độ Kiếp: Yêu Tiên là giới 19, 20 ở độ khó cao, ba tên sau để dành.
  */
 export const BEAST_MAJORS = [
   "Khai Linh",

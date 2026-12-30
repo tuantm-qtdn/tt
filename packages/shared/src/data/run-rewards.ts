@@ -13,7 +13,7 @@ export const RUN_REWARDS = {
     perBoss: 200,
     byTier: [
       0.6, 0.65, 0.66, 1.12, 2.0, 2.2, 2.6, 3.1, 3.8, 4.4, 4.45, 4.5, 5.3, 5.35, 5.4, 5.45, 5.5,
-      5.6,
+      5.6, 5.7, 5.8,
     ],
   },
   /** Linh thạch theo số yêu thú, dao động ±spread. */

@@ -17,6 +17,17 @@ const CRUSH_SEC = 0.25;
 const SHELTER_REACH = 500;
 /** Bánh răng thứ hai trở đi lăn lệch người chơi tối đa ngần này. */
 const GEAR_SPREAD = 190;
+/** Tên mùa và việc nên làm, báo lúc đổi mùa. */
+export const SEASON_NOTICE = [
+  "Xuân sang: vạn vật hồi máu",
+  "Hạ sang: đánh đau hơn, trúng đòn cũng đau hơn",
+  "Thu sang: linh khí rơi nhiều hơn",
+  "Đông sang: vạn vật chậm lại",
+] as const;
+export const Season = { Spring: 0, Summer: 1, Autumn: 2, Winter: 3 } as const;
+/** Thứ tự ba cổng trong poolX, poolY. */
+export const Gate = { Life: 0, Wound: 1, Death: 2 } as const;
+const GATES = 3;
 /** Phần hệ số sát thương của độ khó không áp lên đòn của giới (số mũ). */
 const HAZARD_EASE = 0.84;
 
@@ -75,9 +86,17 @@ export class Hazards {
   gearWarn = 0;
   // Biển sâu
   air = 0;
+  /** Bốn mùa: mùa đang chạy, theo thứ tự Season; -1 ở giới khác. */
+  season = -1;
+  // Thiên Môn: ba cổng ở poolX, poolY; spotLeft là giây còn mở
+  /** Giây yêu thú còn nhanh (Sinh môn), và giây còn tăng sát thương (Thương môn). */
+  hasteLeft = 0;
+  mightLeft = 0;
   private readonly fxLightning: number;
   private readonly fxRevive: number;
   private readonly fxBubbles: number;
+  private readonly fxLife: number;
+  private readonly fxSweep: number;
 
   constructor(
     private readonly w: World,
@@ -87,6 +106,8 @@ export class Hazards {
     this.fxLightning = w.fxIndex("lightning-strike");
     this.fxRevive = w.fxIndex("hon-day");
     this.fxBubbles = w.fxIndex("bubbles");
+    this.fxLife = w.fxIndex("healing-bloom");
+    this.fxSweep = w.fxIndex("ground-slam");
     const m = this.mech;
     if (m?.kind === "tide") this.tideRadius = m.maxRadius;
     if (m?.kind === "lava" || m?.kind === "lightning") this.timer = m.everySec;
@@ -94,6 +115,8 @@ export class Hazards {
     if (m?.kind === "swordLanes" || m?.kind === "soulPillar") this.timer = m.everySec;
     if (m?.kind === "shelter" || m?.kind === "blackHole") this.timer = m.everySec;
     if (m?.kind === "sunWheel" || m?.kind === "gears") this.timer = m.everySec;
+    if (m?.kind === "gates") this.timer = m.everySec;
+    if (m?.kind === "seasons") this.season = Season.Spring;
     if (m?.kind === "fog") this.sight = m.sight;
     if (m?.kind === "breath") this.air = m.maxSec;
   }
@@ -112,6 +135,7 @@ export class Hazards {
       return Math.min(POOL_CAPACITY, m.count);
     if (m?.kind === "gears") return Math.min(POOL_CAPACITY, m.count);
     if (m?.kind === "breath") return Math.min(POOL_CAPACITY, m.bubbles);
+    if (m?.kind === "gates") return GATES;
     return m?.kind === "fog" ? Math.min(POOL_CAPACITY, m.lamps) : 0;
   }
 
@@ -128,6 +152,7 @@ export class Hazards {
   /** Nhân tốc độ chạy của người chơi tại chỗ đang đứng. */
   playerSpeed(): number {
     const m = this.mech;
+    if (m?.kind === "seasons") return this.season === Season.Winter ? m.playerSpeed : 1;
     return m?.kind === "quicksand" && this.inPool(this.w.px, this.w.py, m.radius)
       ? m.playerSpeed
       : 1;
@@ -137,7 +162,29 @@ export class Hazards {
   monsterSpeed(x: number, y: number): number {
     const m = this.mech;
     if (m?.kind === "soulPillar") return this.spotLeft > 0 ? m.speedMult : 1;
+    if (m?.kind === "seasons") return this.season === Season.Winter ? m.monsterSpeed : 1;
+    if (m?.kind === "gates") return this.hasteLeft > 0 ? m.haste : 1;
     return m?.kind === "quicksand" && this.inPool(x, y, m.radius) ? m.monsterSpeed : 1;
+  }
+
+  /** Đang có lợi thế và rủi ro sát thương: mùa Hạ, hoặc vừa qua Thương môn. */
+  private get fierce(): { might: number; hurt: number } | null {
+    const m = this.mech;
+    if (m?.kind === "seasons") return this.season === Season.Summer ? m : null;
+    return m?.kind === "gates" && this.mightLeft > 0 ? m : null;
+  }
+  /** Nhân sát thương người chơi gây ra. */
+  might(): number {
+    return this.fierce?.might ?? 1;
+  }
+  /** Nhân sát thương yêu thú gây cho người chơi. */
+  hurt(): number {
+    return this.fierce?.hurt ?? 1;
+  }
+  /** Nhân linh khí yêu thú rơi ra. */
+  xpMult(): number {
+    const m = this.mech;
+    return m?.kind === "seasons" && this.season === Season.Autumn ? m.xpMult : 1;
   }
 
   /** Khoảng cách từ (x, y) tới giữa làn kiếm gần nhất; vô cực khi không có loạt nào. */
@@ -559,9 +606,89 @@ export class Hazards {
         if (this.air <= 0) w.drainHp(w.maxHp * m.dps * dt);
         break;
       }
+      case "seasons": {
+        const now = Math.floor(w.t / m.seasonSec) % SEASON_NOTICE.length;
+        if (now !== this.season) {
+          this.season = now;
+          w.notice = SEASON_NOTICE[now] ?? null;
+        }
+        if (now !== Season.Spring) break;
+        w.hp = Math.min(w.maxHp, w.hp + w.maxHp * m.playerHeal * dt);
+        if (this.crushNow(dt))
+          w.eachMonster((i) => {
+            if (!w.isBoss(i)) w.healMonster(i, m.monsterHeal * CRUSH_SEC);
+          });
+        break;
+      }
+      case "gates": {
+        if (this.hasteLeft > 0) this.hasteLeft -= dt;
+        if (this.mightLeft > 0) this.mightLeft -= dt;
+        if (this.strikesLeft > 0) {
+          this.strikeTimer -= dt;
+          if (this.strikeTimer <= 0) {
+            this.strikeTimer += m.rockGapSec;
+            this.strikesLeft--;
+            const hit = this.damage(m.rockDamage);
+            w.encounters.telegraph(w.px, w.py, m.rockRadius, m.rockDelay, hit, false, null, 0.5);
+          }
+        }
+        if (this.spotLeft <= 0) {
+          this.timer -= dt;
+          if (this.timer > 0) break;
+          this.timer += m.everySec;
+          const turn = this.rng.float(0, TAU);
+          for (let k = 0; k < GATES; k++) {
+            const a = turn + (k / GATES) * TAU;
+            const [x, y] = [w.px + Math.cos(a) * m.distance, w.py + Math.sin(a) * m.distance];
+            w.obstacles.resolve(x, y, w.playerRadius);
+            this.poolX[k] = w.obstacles.x;
+            this.poolY[k] = w.obstacles.y;
+          }
+          this.spotLeft = m.staySec;
+          w.notice = "Thiên Môn mở: chọn Sinh, Thương hay Tử!";
+          break;
+        }
+        this.spotLeft -= dt;
+        const r = m.radius + w.playerRadius;
+        for (let k = 0; k < GATES; k++)
+          if (Math.hypot(w.px - (this.poolX[k] ?? 0), w.py - (this.poolY[k] ?? 0)) < r) {
+            this.spotLeft = 0;
+            this.enterGate(k);
+            return;
+          }
+        if (this.spotLeft > 0) break;
+        this.strikesLeft = m.rocks;
+        this.strikeTimer = 0;
+        w.notice = "Thiên Môn sập, đá trời giáng xuống!";
+        break;
+      }
       case "ice":
       case "reviveOnce":
         break;
+    }
+  }
+
+  /** Bước vào một trong ba cổng trời. */
+  private enterGate(gate: number): void {
+    const m = this.mech;
+    if (m?.kind !== "gates") return;
+    const w = this.w;
+    if (gate === Gate.Life) {
+      w.hp = Math.min(w.maxHp, w.hp + w.maxHp * m.heal);
+      this.hasteLeft = m.hasteSec;
+      w.fx.push(this.fxLife, w.px, w.py, 60);
+      w.notice = `Sinh môn: hồi máu, yêu thú nhanh hơn ${m.hasteSec} giây`;
+    } else if (gate === Gate.Wound) {
+      this.mightLeft = m.mightSec;
+      w.notice = `Thương môn: đánh và trúng đòn đều đau hơn ${m.mightSec} giây`;
+    } else {
+      // Tính theo máu đang có nên không tự giết người chơi.
+      w.hp -= w.hp * m.hpCost;
+      w.fx.push(this.fxSweep, w.px, w.py, m.sweepRadius / 2);
+      w.eachMonster((i, x, y) => {
+        if (Math.hypot(x - w.px, y - w.py) < m.sweepRadius) w.chipMonster(i, m.sweepHpFraction);
+      });
+      w.notice = "Tử môn: đổi máu, quét sạch yêu thú gần";
     }
   }
 

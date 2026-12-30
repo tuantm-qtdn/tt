@@ -20,8 +20,8 @@ describe("cân bằng leo tháp", () => {
     expect(wins(0, 4)).toBeGreaterThanOrEqual(2);
   }, 60_000);
 
-  it.each([2, 6, 13, 17])(
-    "giới bậc %i trên thang 18 giới (đếm từ 0): cày thêm ở giới đó thì phá được trọng",
+  it.each([2, 6, 13, 17, 19])(
+    "giới bậc %i trên thang 20 giới (đếm từ 0): cày thêm ở giới đó thì phá được trọng",
     (z) => {
       // Boss tháp mạnh theo boss giới, nên chỉ đòi có người phá được, không đòi đa số.
       expect(wins(z, 20)).toBeGreaterThanOrEqual(1);

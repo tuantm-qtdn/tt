@@ -1,5 +1,6 @@
 import { GAME_DATA, type LevelUpChoice, Rng, type RunResult } from "@tt/shared";
 import { Item, ITEM_CAPACITY, TELEGRAPH_CAPACITY } from "../../src/game/sim/encounters.ts";
+import { Gate } from "../../src/game/sim/hazards.ts";
 import { GEM_CAPACITY, type RunStart, World } from "../../src/game/sim/world.ts";
 
 const DT = GAME_DATA.runRules.fixedStep;
@@ -55,6 +56,11 @@ function choose(w: World, skill: BotSkill): [number, number] {
   if (mech?.kind === "breath" && hz.air < mech.maxSec * 0.7)
     for (let k = 0; k < hz.poolCount; k++)
       want(hz.poolX[k] ?? 0, hz.poolY[k] ?? 0, hz.air < mech.maxSec * 0.35 ? 12 : 3);
+  // Thiên Môn: yếu máu thì Sinh, bị vây lúc khỏe thì Tử, còn lại Thương.
+  if (mech?.kind === "gates" && hz.spotLeft > 0) {
+    const gate = hurt < 0.6 ? Gate.Life : near.length > 12 && hurt > 0.8 ? Gate.Death : Gate.Wound;
+    want(hz.poolX[gate] ?? 0, hz.poolY[gate] ?? 0, 8);
+  }
   const gl = Math.hypot(gx, gy) || 1;
 
   const speed = w.moveSpeed;

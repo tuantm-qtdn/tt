@@ -117,6 +117,8 @@ describe("đồ trong phần thưởng trận", () => {
       [1, "tuyet-dia", 6, 15],
       [4, "thuong", 11, 20],
       [18, "hon-don", 101, 110],
+      [19, "thuong", 86, 95],
+      [20, "hon-don", 111, 120],
     ] as const) {
       const seen = new Set<number>();
       for (let i = 0; i < 100; i++)

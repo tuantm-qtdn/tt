@@ -105,6 +105,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
       t(9, r(3000, 60)),
       t(15, r(6000, 120)),
       t(18, r(8000, 150)),
+      t(20, r(10_000, 180)),
     ],
   },
   {
@@ -131,6 +132,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
       t(90, r(4000, 60)),
       t(120, r(6000, 90)),
       t(180, r(8000, 120)),
+      t(200, r(10_000, 150)),
     ],
   },
   {

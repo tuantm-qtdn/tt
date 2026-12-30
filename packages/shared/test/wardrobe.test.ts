@@ -137,7 +137,7 @@ describe("mở rồi còn phải xong điều kiện", () => {
     const ctx = {
       realmLevel: cosmeticLevel("wing"),
       daoTam: 50,
-      towerFloor: 150,
+      towerFloor: 200,
       zones: GAME_DATA.zones.map((z) => ({ zoneId: z.id, mode: "hon-don", cleared: true })),
       spiritStones: 1e6,
     };

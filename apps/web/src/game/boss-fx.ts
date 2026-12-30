@@ -1,6 +1,6 @@
 import type { BossMoveId } from "@tt/shared";
 import type * as Phaser from "phaser";
-import { type LiveShape, Shape } from "./sim/boss-moves.ts";
+import { type LiveShape, SEASON_MOVES, Shape } from "./sim/boss-moves.ts";
 import { slamFx } from "./sim/encounters.ts";
 import type { World } from "./sim/world.ts";
 
@@ -70,6 +70,10 @@ const LOOKS: Readonly<Record<BossMoveId, MoveLook>> = {
   "phi-luan": { body: { key: "boss-banh-rang", scale: 0.85 }, shake: 2 },
   "ep-tuong": { tile: { key: "boss-tuong", step: 40, turn: true }, shake: 6 },
   "xuc-tu": { blast: "boss-xuc-tu", shake: 5 },
+  "la-dao": { body: { key: "la-phong", scale: 0.8, tint: 0xfbbf24 }, shake: 2 },
+  "tu-quy": { shake: 0 },
+  "cuu-thu": { row: { key: "gai-da", step: 48 }, shake: 5 },
+  "ap-mon": { row: { key: "dirt-explosion", step: 90 }, shake: 8 },
   "hai-ba": { tile: { key: "boss-song", step: 30, turn: true }, shake: 4 },
 };
 const EGG = "boss-trung";
@@ -86,6 +90,7 @@ const keysOf = (id: BossMoveId): string[] => {
     l.field,
     l.stand,
     l.tile?.key,
+    ...(id === "tu-quy" ? SEASON_MOVES.flatMap(keysOf) : []),
     ...(id === "niet-ban" ? [EGG, EGG_HATCH] : []),
     ...(id === "sau-lung" ? ["khe-khong-gian"] : []),
   ].filter((k): k is string => !!k && k !== SLAM);

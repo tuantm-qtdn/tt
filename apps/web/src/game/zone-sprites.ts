@@ -662,6 +662,109 @@ export const ZONE_SPRITES: readonly SpriteEntry[] = [
     saturation: 0.35,
     light: 0.8,
   }),
+
+  // Giới nhánh: Kiến Mộc Thần Khư
+  {
+    ...monster("ngoc-diep", "Ngọc điệp", "animals/butterfly7"),
+    recolor: { hue: 160, saturation: 0.7, light: 1.15 },
+  },
+  monster("linh-phong", "Linh phong", "animals/killer_bee"),
+  monster("moc-dong", "Mộc đồng", "faun"),
+  monster("diep-tinh", "Diệp tinh", "spriggan/spriggan_berserker"),
+  {
+    ...monster("thanh-ngoc-tuong", "Thanh ngọc tượng", "animals/elephant"),
+    recolor: { hue: 165, saturation: 0.45, light: 1.05 },
+  },
+  elite(
+    "phong-hau",
+    "Kim Phong Nữ Vương",
+    "animals/queen_bee",
+    { hue: 48, saturation: 0.9, light: 1.1 },
+    "#fde047",
+  ),
+  elite(
+    "van-diep-su",
+    "Vạn Diệp Thần Sư",
+    "spriggan/spriggan_druid",
+    { hue: 130, saturation: 0.6, light: 1.1 },
+    "#4ade80",
+  ),
+  {
+    ...boss("cau-mang", "Câu Mang Yêu Thần", "harpy"),
+    recolor: { hue: 145, saturation: 0.6, light: 1.15 },
+  },
+  tree("prop-kien-cay-1", "Cây Kiến Mộc 1", "tree2_yellow", { hue: 95, saturation: 0.5 }),
+  tree("prop-kien-cay-2", "Cây Kiến Mộc 2", "tree1_lightred", { hue: 335, saturation: 0.45 }),
+  plant("prop-kien-bui", "Bụi linh thảo", "mon/fungi_plants/bush4", {
+    hue: 120,
+    saturation: 0.5,
+    light: 1.1,
+  }),
+  stone("prop-kien-tuong", "Tượng voi ngọc", "dngn/vaults/statue_elephant_jade"),
+  stone("prop-kien-dan", "Hoa đàn", "dngn/altars/fedhas"),
+  stone("prop-kien-tru", "Trụ rêu", "dngn/statues/crumbled_column_5", {
+    hue: 130,
+    saturation: 0.25,
+    light: 0.85,
+  }),
+
+  // Giới nhánh: Côn Luân Thiên Môn
+  monster("thach-thu", "Thạch thử", "animals/quokka"),
+  monster("van-duong", "Vân dương", "animals/sheep"),
+  monster("vu-nhan", "Vũ nhân", "tengu_warrior"),
+  monster("duc-su", "Dực sư", "manticore"),
+  monster("doc-nhan-luc-si", "Độc nhãn lực sĩ", "cyclops"),
+  elite(
+    "thien-mon-ve",
+    "Thiên Môn Vệ Tướng",
+    "vault_sentinel",
+    { hue: 42, saturation: 0.7, light: 1.15 },
+    "#fcd34d",
+  ),
+  elite(
+    "cu-linh-than",
+    "Cự Linh Thần",
+    "unique/polyphemus",
+    { hue: 28, saturation: 0.55 },
+    "#fb923c",
+  ),
+  {
+    ...boss("khai-minh-thu", "Cửu Đầu Khai Minh Thú", "unique/lernaean_hydra09"),
+    recolor: { hue: 40, saturation: 0.75, light: 1.25 },
+  },
+  stone("cong-sinh", "Sinh môn", "dngn/gateways/stone_arch", {
+    hue: 140,
+    saturation: 0.7,
+    light: 1.4,
+  }),
+  stone("cong-thuong", "Thương môn", "dngn/gateways/stone_arch", {
+    hue: 18,
+    saturation: 0.85,
+    light: 1.4,
+  }),
+  stone("cong-tu", "Tử môn", "dngn/gateways/stone_arch", {
+    hue: 275,
+    saturation: 0.7,
+    light: 1.3,
+  }),
+  stone("prop-con-rong", "Tượng thần điểu", "dngn/statues/statue_dragon", {
+    hue: 40,
+    saturation: 0.25,
+    light: 1.05,
+  }),
+  stone("prop-con-ho", "Tượng linh miêu", "dngn/statues/statue_cat", {
+    hue: 40,
+    saturation: 0.25,
+    light: 1.05,
+  }),
+  stone("prop-con-vang", "Kim tượng", "dngn/vaults/golden_statue_1"),
+  stone("prop-con-dan", "Kim đàn", "dngn/altars/gozag0"),
+  stone("prop-con-tru", "Trụ trời", "dngn/statues/crumbled_column_5"),
+  plant("prop-con-co", "Cỏ núi", "mon/fungi_plants/bush2", {
+    hue: 60,
+    saturation: 0.35,
+    light: 1.1,
+  }),
 ];
 
 const tiles = (file: string, from: number, to: number): string[] =>
@@ -847,6 +950,38 @@ export const ZONE_GROUNDS: readonly GroundEntry[] = [
       "khu-tuong",
       "khu-oc",
       "khu-tru",
+    ),
+  },
+  {
+    zoneId: "kien-moc-than-khu",
+    tiles: tiles("snake-a", 0, 3),
+    light: 0.8,
+    ambience: "petals",
+    props: props(
+      "kien-cay-1",
+      "kien-cay-1",
+      "kien-cay-2",
+      "kien-bui",
+      "kien-bui",
+      "kien-tuong",
+      "kien-dan",
+      "kien-tru",
+    ),
+  },
+  {
+    zoneId: "con-luan-thien-mon",
+    tiles: tiles("pebble_brown", 0, 8),
+    light: 1.5,
+    ambience: "dust",
+    props: props(
+      "con-rong",
+      "con-ho",
+      "con-vang",
+      "con-dan",
+      "con-tru",
+      "con-tru",
+      "con-co",
+      "con-co",
     ),
   },
 ];

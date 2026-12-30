@@ -14,7 +14,7 @@ import {
 } from "@tt/shared";
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
-import { Ambience } from "./ambience.ts";
+import { Ambience, type AmbienceKind } from "./ambience.ts";
 import { BossFx, bossFxKeys } from "./boss-fx.ts";
 import { DIGIT_CELL, drawFog, drawVignette, FOG_HOLE, makeDigits } from "./art.ts";
 import { skillEffect } from "./skill-info.ts";
@@ -134,14 +134,28 @@ const BOSS_SLAM = "boss-dap-";
 
 const RIFT_FX = "khe-khong-gian";
 /** Hiệu ứng chỉ giới có cơ chế đó mới nạp. */
-const MECHANIC_FX: Readonly<Partial<Record<ZoneMechanic["kind"], string>>> = {
-  rifts: RIFT_FX,
-  reviveOnce: "hon-day",
-  soulPillar: "hon-day",
-  lightning: "lightning-strike",
-  tribulation: "lightning-strike",
-  breath: "bubbles",
+const MECHANIC_FX: Readonly<Partial<Record<ZoneMechanic["kind"], readonly string[]>>> = {
+  rifts: [RIFT_FX],
+  reviveOnce: ["hon-day"],
+  soulPillar: ["hon-day"],
+  lightning: ["lightning-strike"],
+  tribulation: ["lightning-strike"],
+  breath: ["bubbles"],
+  gates: ["healing-bloom", "ground-slam"],
 };
+/** Mỗi mùa một không khí và một màu, theo thứ tự Season. */
+const SEASON_LOOKS: readonly { air: AmbienceKind; color: number }[] = [
+  { air: "petals", color: 0x4ade80 },
+  { air: "embers", color: 0xf87171 },
+  { air: "leaves", color: 0xfbbf24 },
+  { air: "snow", color: 0x7dd3fc },
+];
+/** Ba cổng trời, theo thứ tự Gate. */
+const GATE_LOOKS = [
+  { key: "cong-sinh", name: "Sinh", color: 0x4ade80, text: "#86efac" },
+  { key: "cong-thuong", name: "Thương", color: 0xfb923c, text: "#fdba74" },
+  { key: "cong-tu", name: "Tử", color: 0xc084fc, text: "#d8b4fe" },
+] as const;
 /** Hiệu ứng của đạo chủng (sim/dao-seeds.ts), chỉ nạp khi trận có đạo chủng đó. */
 const SEED_FX: Readonly<Partial<Record<GameData["daoSeeds"][number]["effect"]["kind"], string>>> = {
   killNova: "kiem-tran",
@@ -197,6 +211,8 @@ export class RunScene extends Phaser.Scene {
   private playerShadow!: Phaser.GameObjects.Ellipse;
   private ground!: Phaser.GameObjects.TileSprite;
   private ambience: Ambience | null = null;
+  /** Kiến Mộc Thần Khư: không khí đổi theo mùa. */
+  private seasonAir: readonly Ambience[] = [];
   private monsterSprites: Phaser.GameObjects.Image[] = [];
   private monsterTex!: Int16Array;
   private monsterHp!: Float32Array;
@@ -253,6 +269,8 @@ export class RunScene extends Phaser.Scene {
   private mechSprites: Phaser.GameObjects.Image[] = [];
   /** Vòng hơi thở (Quy Khư Thâm Uyên): vẽ trên bầy yêu thú để lúc bị vây vẫn thấy. */
   private airRing: Phaser.GameObjects.Graphics | null = null;
+  /** Tên ba cổng trời, luôn nổi trên bầy yêu thú. */
+  private gateNames: Phaser.GameObjects.Text[] = [];
   private fog: Phaser.GameObjects.Image | null = null;
   private riftSprites: Phaser.GameObjects.Sprite[] = [];
   private fxKeyByIndex: readonly string[] = FX_MANIFEST.map((f) => f.key);
@@ -344,7 +362,7 @@ export class RunScene extends Phaser.Scene {
     this.load.image(ground, assetUrl(`sprites/${ground}.png`));
     const kind = GAME_DATA.zones.find((z) => z.id === this.opts.zoneId)?.mechanic?.kind;
     const extra = kind && MECHANIC_FX[kind];
-    this.fxKeys = extra ? [...COMMON_FX, extra] : COMMON_FX;
+    this.fxKeys = extra ? [...COMMON_FX, ...extra] : COMMON_FX;
     for (const key of this.fxKeys) this.queueFx(key);
   }
 
@@ -431,6 +449,7 @@ export class RunScene extends Phaser.Scene {
     const vignette = this.add.image(0, 0, "vignette").setOrigin(0).setScrollFactor(0).setDepth(900);
     const air = GROUNDS.find((g) => g.zoneId === w.zone.id)?.ambience;
     this.ambience = air ? new Ambience(this, air) : null;
+    this.seasonAir = w.hazards.season < 0 ? [] : SEASON_LOOKS.map((s) => new Ambience(this, s.air));
     this.areaGfx = this.add.graphics().setDepth(2);
     for (let a = 0; a < AREA_CAPACITY; a++)
       this.areaSprites.push(this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(3));
@@ -1123,6 +1142,24 @@ export class RunScene extends Phaser.Scene {
       this.fog = this.add.image(0, 0, "fog").setDepth(FOG_DEPTH);
       for (let k = 0; k < hz.poolCount; k++) add("linh-dang", FOG_DEPTH + 1);
     } else if (mech?.kind === "breath") this.airRing = this.add.graphics().setDepth(25);
+    else if (mech?.kind === "seasons") this.airRing = this.add.graphics().setDepth(25);
+    else if (mech?.kind === "gates")
+      for (const gate of GATE_LOOKS) {
+        add(gate.key, 7);
+        this.gateNames.push(
+          this.add
+            .text(0, 0, gate.name, {
+              fontFamily: "VT323",
+              fontSize: "18px",
+              color: gate.text,
+              stroke: "#0e1014",
+              strokeThickness: 4,
+            })
+            .setOrigin(0.5)
+            .setVisible(false)
+            .setDepth(26),
+        );
+      }
     else if (mech?.kind === "soulPillar") add("tru-chieu-hon", 7);
     else if (mech?.kind === "swordLanes")
       for (let k = 0; k < mech.lanes * LANE_SWORDS; k++) add("proj-sword", 24);
@@ -1345,6 +1382,37 @@ export class RunScene extends Phaser.Scene {
           g.fillStyle(0xfbbf24, 1).fillCircle(gx, gy, r * 0.15);
         }
         break;
+      case "seasons": {
+        // Vòng quanh tu sĩ: màu là mùa, cung là phần còn lại của mùa.
+        const look = SEASON_LOOKS[hz.season];
+        const a = this.airRing?.clear();
+        if (!a || !look) break;
+        const share = 1 - (w.t % mech.seasonSec) / mech.seasonSec;
+        a.lineStyle(4, 0x0e1014, 0.5).strokeCircle(w.px, w.py, 24);
+        a.lineStyle(3, look.color, 0.9).beginPath();
+        a.arc(w.px, w.py, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * share);
+        a.strokePath();
+        const v = this.cameras.main.worldView;
+        g.fillStyle(look.color, 0.07).fillRect(v.x, v.y, v.width, v.height);
+        break;
+      }
+      case "gates": {
+        const open = hz.spotLeft > 0;
+        const blink = hz.spotLeft < 3 ? 0.6 + 0.4 * Math.sin(w.t * 14) : 1;
+        GATE_LOOKS.forEach((look, k) => {
+          const gx = hz.poolX[k] ?? 0;
+          const gy = hz.poolY[k] ?? 0;
+          this.mechSprites[k]?.setVisible(open).setPosition(gx, gy).setAlpha(blink);
+          this.gateNames[k]?.setVisible(open).setPosition(gx, gy - 34);
+          if (!open) return;
+          g.fillStyle(look.color, 0.22 * blink).fillCircle(gx, gy, mech.radius);
+          g.lineStyle(2, look.color, 0.9 * blink).strokeCircle(gx, gy, mech.radius);
+          this.pointTo(g, gx, gy, look.color);
+        });
+        if (hz.mightLeft > 0)
+          g.lineStyle(3, 0xfb923c, 0.5 + 0.3 * Math.sin(w.t * 8)).strokeCircle(w.px, w.py, 22);
+        break;
+      }
       case "breath": {
         const share = hz.air / mech.maxSec;
         let near = Infinity;
@@ -1479,7 +1547,9 @@ export class RunScene extends Phaser.Scene {
     const cam = this.cameras.main;
     this.ground.setTilePosition(cam.scrollX, cam.scrollY);
     this.syncProps(cam);
-    this.ambience?.update(w.t, cam);
+    if (this.seasonAir.length > 0)
+      this.seasonAir.forEach((a, k) => (k === w.hazards.season ? a.update(w.t, cam) : a.clear()));
+    else this.ambience?.update(w.t, cam);
 
     const types = w.monsterTypes;
     for (let i = 0; i < w.capacity; i++) {
