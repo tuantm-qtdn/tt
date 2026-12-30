@@ -298,6 +298,26 @@ const FORMS: Readonly<Record<string, Form>> = {
       p.circle(0, 0, 66, fill, edge);
     },
   },
+  "hon-don-tu": {
+    name: "Hỗn độn",
+    danDien: [0, 0],
+    A: "C-70 -20 -120 -90 -70 -160 C-40 -200 -40 -240 -50 -280",
+    C: "C-60 70 -160 60 -200 -20 C-226 40 -214 120 -170 170",
+    E: "C-190 -250 -230 -180 -226 -110",
+    thienMon: [0, -330],
+    diaHo: [0, 180],
+    neHoan: [0, 320],
+    color: "#e07ad6",
+    art: (p, fill, edge) => {
+      p.circle(0, 0, 300, fill, edge);
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const q = (r: number, t: number) => `${Math.cos(a + t) * r} ${Math.sin(a + t) * r}`;
+        p.path(`M${q(60, 0)}C${q(150, 0.1)} ${q(230, 0.5)} ${q(290, 1.2)}`, null, edge);
+      }
+      p.circle(0, 0, 60, fill, edge);
+    },
+  },
 };
 
 /** Người ngồi thiền: các đường không theo nét đều nên ghi thẳng vị trí huyệt. Cũng là hình mặc định. */

@@ -170,6 +170,17 @@ export const SPRITES: readonly SpriteEntry[] = [
       `${OWN_DOLL}/hand1/bang-tu.png`,
     ],
   },
+  {
+    key: "tu-hon-don-tu",
+    name: "Hỗn Độn tu",
+    layers: [
+      `${OWN_DOLL}/cloak/hon-don-tu.png`,
+      `${DOLL}/base/human_m.png`,
+      `${OWN_DOLL}/body/hon-don-tu.png`,
+      `${OWN_DOLL}/hair/hon-don-tu.png`,
+      `${OWN_DOLL}/hand1/hon-don-tu.png`,
+    ],
+  },
 
   // Yêu thú: khóa trùng mã trong shared/data/monsters.
   { key: "moc-yeu", name: "Mộc yêu", layers: [`${MON}/fungi_plants/vine_stalker.png`] },

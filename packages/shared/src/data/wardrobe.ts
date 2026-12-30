@@ -629,6 +629,50 @@ export const OUTFITS: readonly Outfit[] = [
     },
     phantoms: [{ id: "bang-hoang", name: "Băng Hoàng", rank: 13 }],
   },
+  {
+    id: "khai-thien",
+    characterId: "hon-don-tu",
+    tier: 1,
+    name: "Khai Thiên",
+    robe: {
+      id: "khai-thien-dao-bao",
+      name: "Khai Thiên Đạo Bào",
+      desc: "Áo huyền thạch nứt vân tử khí, giáp vai đá, áo choàng tinh vân.",
+    },
+    weapon: {
+      id: "khai-thien-phu",
+      name: "Khai Thiên Phủ",
+      short: "Khai Thiên",
+      tint: 0xffc890,
+      look: "Xoáy hỗn độn đổi sang màu khai thiên.",
+      proc: legend("khe-khong-gian", { do: "rush", count: 3, length: 290, radius: 50, damage: 26 }),
+    },
+    phantoms: [
+      { id: "hon-don-thu", name: "Hỗn Độn Thú", rank: 8 },
+      { id: "hon-don-noan", name: "Hỗn Độn Noãn", rank: 10 },
+    ],
+  },
+  {
+    id: "hong-mong",
+    characterId: "hon-don-tu",
+    tier: 2,
+    name: "Hồng Mông",
+    robe: {
+      id: "hong-mong-dao-y",
+      name: "Hồng Mông Đạo Y",
+      desc: "Áo trắng ngà viền tử kim, mũ đạo quan, áo choàng hồng mông tử khí.",
+    },
+    weapon: {
+      id: "hon-don-chung",
+      name: "Hỗn Độn Chung",
+      short: "Hỗn Độn",
+      tint: 0xa8ffe0,
+      look: "Xoáy hỗn độn đổi sang màu thanh liên.",
+      huntZone: "hon-don-hai",
+      proc: legend("boss-dap-hon-don", { do: "shield", pct: 10, sec: 5 }, blast(230, 46, 1.2)),
+    },
+    phantoms: [{ id: "hon-don-thanh-lien", name: "Thanh Liên", rank: 13 }],
+  },
 ];
 
 /** Đồ dùng chung cho mọi tu sĩ, chỉ để ngắm: hào quang quanh người, cánh sau lưng, vệt chân. */

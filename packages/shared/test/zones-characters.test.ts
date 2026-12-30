@@ -13,10 +13,10 @@ import {
   runModifiers,
 } from "../src/index.ts";
 
-describe("đủ 12 tu sĩ và các giới (T28)", () => {
-  it("12 tu sĩ, mỗi người một thần thông khởi đầu khác nhau và có Kinh mạch đồ", () => {
-    expect(CHARACTERS).toHaveLength(12);
-    expect(new Set(CHARACTERS.map((c) => c.startSkill)).size).toBe(12);
+describe("đủ 13 tu sĩ và các giới (T28)", () => {
+  it("13 tu sĩ, mỗi người một thần thông khởi đầu khác nhau và có Kinh mạch đồ", () => {
+    expect(CHARACTERS).toHaveLength(13);
+    expect(new Set(CHARACTERS.map((c) => c.startSkill)).size).toBe(13);
     for (const c of CHARACTERS)
       expect(meridianTree(c.id, GAME_DATA).length).toBeGreaterThanOrEqual(25);
   });

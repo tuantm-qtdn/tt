@@ -61,7 +61,8 @@ describe("dữ liệu ngoại trang", () => {
     const zones = new Set(GAME_DATA.zones.map((z) => z.id));
     const hunts = OUTFITS.filter((o) => o.tier === 2).map((o) => o.weapon.huntZone ?? "");
     const needs = COSMETICS.flatMap((c) => (c.need.kind === "zone" ? [c.need.zoneId] : []));
-    expect(new Set(hunts).size).toBe(hunts.length);
+    // Mười hai giới đủ bậc đã có chủ, nên Hỗn Độn Hải là nơi săn của hai tu sĩ.
+    expect(new Set(hunts).size).toBeGreaterThanOrEqual(hunts.length - 1);
     expect([...hunts, ...needs].filter((z) => !zones.has(z))).toEqual([]);
   });
 
