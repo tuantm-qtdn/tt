@@ -126,10 +126,15 @@ export const OWN_FX: readonly FxEntry[] = [
   own("no-tin-hoa", "phu-no", "Tín Hỏa Phù nổ", { options: { he: "hoa", ve: "quang", seed: 3 } }),
   own("no-phu", "phu-no", "Bạo Phá Phù nổ"),
 
+  own("bang-lien", "bang-lien", "Băng Liên Thuật: sen băng"),
+
   // Dung hợp: hình riêng, không chỉ đổi màu chiêu gốc
   own("van-phu", "phu-no", "Vạn Phù Oanh Thiên nổ", { options: { ve: "kim", so: 6, seed: 2 } }),
   own("chan-hoa", "sen-lua", "Tam Muội Chân Hỏa: hỏa liên ba tầng"),
   own("van-phat", "sen-lua", "Vạn Phật Kim Quang: kim liên", { options: { he: "quang" } }),
   own("van-doc", "doc-vuc", "Vạn Độc Vực"),
+  own("tuyet-lien", "bang-lien", "Thiên Sơn Tuyết Liên: sen bốn tầng kèm hoa tuyết", {
+    options: { tang: 4, seed: 2 },
+  }),
   own("thi-huyet", "ma-trao", "Thị Huyết Ma Trảo"),
 ];

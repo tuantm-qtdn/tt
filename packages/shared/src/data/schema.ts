@@ -525,6 +525,10 @@ export const CharacterTalent = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("pickupHeal"), mult: z.number().positive() }),
   /** Ngự thú sư: thần thông triệu hồi +pct% sát thương mỗi cấp trong trận. */
   z.object({ kind: z.literal("summonPerLevel"), pct: z.number().positive() }),
+  /** Thủy tu: thần thông +pct% sát thương khi đang di chuyển. */
+  z.object({ kind: z.literal("flow"), pct: z.number().positive() }),
+  /** Băng tu: thần thông +pct% sát thương lên yêu thú đang bị làm chậm. */
+  z.object({ kind: z.literal("chill"), pct: z.number().positive() }),
   /** Phật tu: hồi pct% sinh lực tối đa mỗi giây. */
   z.object({ kind: z.literal("regenPct"), pct: z.number().positive() }),
   /** Ma tu: hút máu +lifesteal% nhưng không nhặt được đan hồi máu. */
