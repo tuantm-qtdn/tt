@@ -24,7 +24,7 @@ describe("đủ 10 tu sĩ và các giới (T28)", () => {
   it("9 giới chính và 9 giới nhánh, mỗi giới 5 thường, 2 tinh anh, 1 boss và một cơ chế riêng", () => {
     expect(MAIN_ZONES).toHaveLength(9);
     expect(ZONES).toHaveLength(18);
-    // Tháp tính trọng theo giới chính, nên giới nhánh không được chen vào giữa.
+    // Giới chính đứng trước, giới nhánh nối sau; thứ tự theo cấp nằm ở ZONE_LADDER.
     expect(ZONES.slice(0, 9)).toEqual(MAIN_ZONES);
     for (const z of ZONES.slice(1)) {
       const ids = new Set(z.waves.flatMap((w) => w.monsters.map((m) => m.id)));

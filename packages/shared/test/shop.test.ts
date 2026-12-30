@@ -47,6 +47,7 @@ describe("rương Bảo Các", () => {
       }
   });
 
+  // Mở hàng chục nghìn rương: máy CI chậm mất hơn 4 giây, sát mức mặc định 5 giây.
   it("bảng tỉ lệ khớp kết quả mở thật ở mọi giới", () => {
     const n = 1500;
     for (const z of zones)
@@ -80,7 +81,7 @@ describe("rương Bảo Các", () => {
         }
         expect([...seen.keys()], `${z.id} ${c.id}: ra thứ không có trong bảng`).toEqual([]);
       }
-  });
+  }, 20_000);
 
   it("rương trang bị ra cấp ngẫu nhiên như đồ rơi ở Lịch luyện của giới đó", () => {
     for (const [tier, min, max] of [

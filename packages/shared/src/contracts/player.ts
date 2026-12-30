@@ -87,7 +87,7 @@ export const GameState = z.object({
           wins: z.number().int().min(0),
           crafts: z.number().int().min(0),
           clearedZones: z.array(Id),
-          /** Tầng cao nhất đã vượt ở Tháp Cửu Trọng, đếm từ chân tháp. */
+          /** Tầng cao nhất đã vượt ở Thông Thiên Tháp, đếm từ chân tháp. */
           towerFloor: z.number().int().min(0).default(0),
         })
         .default({ elitesKilled: 0, wins: 0, crafts: 0, clearedZones: [], towerFloor: 0 }),

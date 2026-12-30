@@ -1,12 +1,12 @@
 import {
   GAME_DATA,
-  MAIN_ZONES,
   TOWER,
   towerFirstClear,
   towerFloorNo,
   towerUnlocked,
   combatElement,
   type CombatElement,
+  ZONE_LADDER,
 } from "@tt/shared";
 import type { ReactNode } from "react";
 import type { Player } from "../api/game.tsx";
@@ -14,7 +14,7 @@ import { Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 
-const ZONES = MAIN_ZONES;
+const ZONES = ZONE_LADDER;
 
 const elementAt = (stage: number): CombatElement => {
   const zone = ZONES[stage];
@@ -30,7 +30,7 @@ export interface TowerRow {
   readonly open: boolean;
 }
 
-/** Tiến độ 9 trọng tháp từ GET /state. */
+/** Tiến độ các trọng tháp từ GET /state. */
 export function towerRows(zones: Player["zones"]): TowerRow[] {
   const mine = zones.filter((z) => z.mode === "leo-thap");
   const cleared = mine.filter((z) => z.cleared).map((z) => z.zoneId);
@@ -47,11 +47,11 @@ export function towerRows(zones: Player["zones"]): TowerRow[] {
 export const nextTowerZone = (rows: readonly TowerRow[]): string =>
   (rows.find((r) => r.open && !r.cleared) ?? rows[rows.length - 1])?.zoneId ?? "";
 
-/** Tầng cao nhất tính từ chân tháp. */
+/** Tổng số tầng đã vượt, cùng cách tính với bảng xếp hạng; leo tuần tự thì cũng là tầng cao nhất. */
 export const towerTop = (rows: readonly TowerRow[]): number =>
-  rows.reduce((m, r) => (r.best > 0 ? Math.max(m, towerFloorNo(r.stage, r.best)) : m), 0);
+  rows.reduce((sum, r) => sum + r.best, 0);
 
-/** Chọn trọng của Tháp Cửu Trọng ở màn Vào trận. */
+/** Chọn trọng của Thông Thiên Tháp ở màn Vào trận. */
 export function ThapPanel(props: {
   zones: Player["zones"];
   characterId: string;
@@ -67,7 +67,7 @@ export function ThapPanel(props: {
   return (
     <>
       <StagePicker
-        label="Tháp Cửu Trọng"
+        label="Thông Thiên Tháp"
         allLabel={`${rows.length} trọng`}
         tag={
           <>

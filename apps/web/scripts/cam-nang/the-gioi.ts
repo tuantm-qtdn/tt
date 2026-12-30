@@ -1,7 +1,9 @@
 import {
+  ACHIEVEMENTS,
   beastRealm,
   BOSS_MOVES,
   BOSSES,
+  CHARACTERS,
   type BossAttack,
   combatElement,
   DIFFICULTIES,
@@ -12,6 +14,8 @@ import {
   GAME_DATA,
   GEAR_SETS,
   GEAR_TEMPLATES,
+  modeRules,
+  modeZone,
   type Monster,
   OUTFITS,
   PET_RULES,
@@ -25,6 +29,9 @@ import {
   TECHNIQUES_BY_ZONE,
   TEMPOS,
   TOWER,
+  towerFirstClear,
+  towerFloorNo,
+  towerFloors,
   type Zone,
   ZONE_LADDER,
   type ZoneMechanic,
@@ -465,7 +472,6 @@ function kyNgo(): string {
 }
 
 function doKho(): string {
-  const thap = TOWER;
   return (
     phan(
       "Năm bậc độ khó",
@@ -504,16 +510,133 @@ function doKho(): string {
       "Các chế độ khác",
       `${danhSach(MODES.map((m) => `${hinhDo(m.icon)} <b class="v">${esc(m.name)}:</b> ${esc(m.desc)}`))}`,
     ) +
+    phan("Vô tận", voTan()) +
+    phan("Tốc độ trận", danhSach(TEMPOS.map((t) => esc(tempoText(t)))))
+  );
+}
+
+/** Luật chung của tháp; số tầng và yêu thú lấy từ trọng 1, vì mọi trọng chia tầng như nhau. */
+function thapChung(): string {
+  const t = TOWER;
+  const goc = ZONE_LADDER[0];
+  if (!goc) throw new Error("thiếu giới");
+  const fc = t.firstClear;
+  const thuong = (r: { spiritStones: number; insight: number }) =>
+    `${so(r.spiritStones)} linh thạch${r.insight ? `, ${r.insight} Ngộ đạo` : ""}`;
+  const moc = [
+    ...COSMETICS.flatMap((c) =>
+      c.need.kind === "tower" ? [{ tang: c.need.floor, chu: `Ngoại trang ${esc(c.name)}` }] : [],
+    ),
+    ...CHARACTERS.flatMap((c) =>
+      c.unlock?.kind === "tower"
+        ? [{ tang: c.unlock.floor, chu: `Tu sĩ ${lien("tusi", c.id, c.name)}` }]
+        : [],
+    ),
+    ...ACHIEVEMENTS.filter((a) => a.metric === "towerFloor").flatMap((a) =>
+      a.tiers.map((x) => ({
+        tang: x.goal,
+        chu: `Thành tựu: ${so(x.reward["linh-thach"] ?? 0)} linh thạch${x.reward["ngo-dao"] ? `, ${x.reward["ngo-dao"]} Ngộ đạo` : ""}`,
+      })),
+    ),
+  ].sort((a, b) => a.tang - b.tang);
+  return (
     phan(
-      "Leo tháp",
+      "Cách leo",
       danhSach([
-        `Mỗi lượt ${thap.floors} tầng, tối đa ${Math.round(thap.maxSec / 60)} phút. Tầng ${thap.bossFloor} có boss, tầng ${thap.floors} có boss tinh anh mang Cương khí và hộ vệ.`,
-        `Tầng đầu ${thap.count.base} yêu thú, mỗi tầng thêm ${thap.count.perFloor}. Mỗi tầng máu tăng ${pct(thap.hpPerFloor)}, sát thương tăng ${pct(thap.damagePerFloor)}.`,
-        `Qua một tầng hồi ${thap.healPct}% sinh lực, qua tầng boss hồi ${thap.bossHealPct}%.`,
-        `Thưởng lần đầu qua tầng thường ${thap.firstClear.normal.spiritStones} linh thạch, tầng boss ${thap.firstClear.boss.spiritStones} linh thạch và ${thap.firstClear.boss.insight} Ngộ đạo, tầng boss tinh anh ${thap.firstClear.eliteBoss.spiritStones} linh thạch và ${thap.firstClear.eliteBoss.insight} Ngộ đạo, linh thạch nhân theo cấp giới của trọng tháp.`,
+        `${ZONE_LADDER.length} trọng ứng với ${ZONE_LADDER.length} giới, mỗi trọng ${t.floors} tầng, tổng cộng ${ZONE_LADDER.length * t.floors} tầng. Trọng 1 mở sẵn, phá trọng dưới thì mở trọng trên, không xét cảnh giới.`,
+        `Mỗi lượt leo từ tầng đầu của trọng. Thua giữa chừng thì lượt sau leo lại từ tầng đầu trọng đó, nhưng thưởng của tầng đã vượt vẫn giữ.`,
+        `Diệt hết yêu thú mới lên tầng. Riêng tầng ${t.floors} chỉ cần hạ boss tinh anh.`,
+        `Lên tầng được nghỉ ${so(t.breakSec)} giây và hồi ${t.healPct}% sinh lực, qua tầng ${t.bossFloor} hồi ${t.bossHealPct}%.`,
+        `Từng tầng không giới hạn giờ, cả lượt quá ${Math.round((t.maxSec + RUN_RULES.bossFightMaxSec) / 60)} phút thì tính là rút lui.`,
+        "Trong tháp không có linh đàn và kỳ ngộ.",
       ]),
     ) +
-    phan("Tốc độ trận", danhSach(TEMPOS.map((t) => esc(tempoText(t)))))
+    phan(
+      "Mười tầng của mỗi trọng",
+      bang(
+        ["Tầng", "Yêu thú", "Máu", "Sát thương", "Có thêm", "Thưởng lần đầu"],
+        towerFloors(goc).map((f) => [
+          `${f.floor}`,
+          `${f.count}`,
+          `×${so(f.hpMult)}`,
+          `×${so(f.damageMult)}`,
+          f.boss?.elite
+            ? `Boss tinh anh mang Cương khí, ${f.guards.length} tinh anh`
+            : f.boss
+              ? "Phân thân boss"
+              : "",
+          thuong(f.boss?.elite ? fc.eliteBoss : f.boss ? fc.boss : fc.normal),
+        ]),
+      ) +
+        `<p>Máu và sát thương là số nhân lên chỉ số gốc của yêu thú trong giới. Từ trọng 2, máu nhân thêm ${so(t.upperStages.hpMult)} và sát thương nhân ${so(t.upperStages.damageMult)}. Linh thạch thưởng nhân theo cấp giới.</p>`,
+    ) +
+    phan(
+      "Mốc tầng",
+      bang(
+        ["Tầng", "Nhận được"],
+        [...new Set(moc.map((m) => m.tang))].map((tang) => [
+          `${tang}`,
+          moc
+            .filter((m) => m.tang === tang)
+            .map((m) => m.chu)
+            .join("<br>"),
+        ]),
+      ),
+    )
+  );
+}
+
+function theTrong(z: Zone, i: number): The {
+  const m = quai(z.boss.id);
+  const tang = towerFloors(z);
+  const mau = (f: number) => so(Math.round(m.hp * (tang[f - 1]?.boss?.hpMult ?? 0)));
+  const danh = (f: number) => so(Math.round(m.damage * (tang[f - 1]?.boss?.damageMult ?? 0)));
+  const r = dropLevelRange(z.tier);
+  const het = towerFirstClear(z, 0, TOWER.floors);
+  return {
+    id: z.id,
+    ten: `Trọng ${i + 1}: tầng ${towerFloorNo(i, 1)} tới ${towerFloorNo(i, TOWER.floors)}`,
+    hinh: hinhTran(m.id),
+    phu: `Thông Thiên Tháp, ${z.name}, boss ${m.name}`,
+    nhan: nhanHe(heQuai(m)),
+    loc: { he: heQuai(m) },
+    html:
+      `<p>Theo giới ${lien("gioi", z.id, z.name)}, boss ${lien("boss", m.id, m.name)}</p>` +
+      chiSo([
+        [`Máu boss tầng ${TOWER.bossFloor}`, mau(TOWER.bossFloor)],
+        [`Máu boss tầng ${TOWER.floors}`, mau(TOWER.floors)],
+        [`Sát thương tầng ${TOWER.bossFloor}`, danh(TOWER.bossFloor)],
+        [`Sát thương tầng ${TOWER.floors}`, danh(TOWER.floors)],
+      ]) +
+      danhSach([
+        `Máu tầng ${TOWER.floors} chưa tính Cương khí, bằng ${pct(RUN_RULES.eliteTraits.shieldFraction)} máu.`,
+        `Hộ vệ tầng ${TOWER.floors}: ${(tang.at(-1)?.guards ?? []).map((g) => lien("tinhanh", g.id, quai(g.id).name)).join(" ")}`,
+        `Đồ rơi cấp ${r.min} tới ${r.max}, không đổi theo tầng.`,
+        `Thưởng lần đầu cả trọng: ${so(het.spiritStones)} linh thạch, ${het.insight} Ngộ đạo.`,
+        `${cachKhac(m)}.`,
+      ]),
+  };
+}
+
+/** Bảng sức yêu thú của Thiên kiếp vô tận, tính từ đúng các đợt mà trận dùng. */
+function voTan(): string {
+  const goc = ZONE_LADDER[0];
+  if (!goc) throw new Error("thiếu giới");
+  const z = modeZone(goc, modeRules("vo-tan"));
+  const hang = [0, 5, 10, 14, 20, 30, 40, 50, 59].flatMap((p) => {
+    const w = z.waves.find((x) => p * 60 >= x.fromSec && p * 60 < x.toSec);
+    return w
+      ? [[`${p}`, `×${so(w.hpScale, 0)}`, `×${so(w.dmgScale ?? 1, 1)}`, so(w.perSec, 1)]]
+      : [];
+  });
+  return (
+    `<p>Trận không có thắng, chỉ dừng khi bạn chết, rút lui hoặc tới phút ${Math.round((z.durationSec + RUN_RULES.bossFightMaxSec) / 60)}. Bảng dưới là giới dài ${goc.durationSec / 60} phút.</p>` +
+    bang(["Phút", "Máu yêu thú", "Sát thương", "Số con mỗi giây"], hang) +
+    danhSach([
+      `Hết giờ của Lịch luyện thì cứ 2 phút yêu thú mạnh thêm một nấc.`,
+      `Đủ ${RUN_RULES.maxAliveMonsters} con thì yêu thú mới không ra mà cộng máu vào con đang sống.`,
+      `Boss ra ở phút ${z.durationSec / 60}. Tinh anh và boss giữ chỉ số gốc.`,
+    ])
   );
 }
 const KHONG_DOI = {
@@ -612,15 +735,26 @@ export function mucTheGioi(): Muc[] {
       ten: "Kỳ ngộ, linh đàn",
       mota: "Được gì, mất gì ở mỗi lựa chọn giữa trận",
       hinh: hinhTran("fortune-merchant"),
-      dau: kyNgo() + `<p class="fxhang">${hinhFx("hologram")}${hinhFx("blessing")}</p>`,
+      dau: kyNgo() + `<p class="fxhang">${hinhFx("dan-cho")}${hinhFx("blessing")}</p>`,
     },
     {
       id: "dokho",
       nhom,
       ten: "Độ khó, chế độ",
-      mota: "Hệ số từng bậc, cấp đồ rơi, Leo tháp",
-      hinh: hinhDo("linh-lung-thap", 2),
+      mota: "Hệ số từng bậc, cấp đồ rơi, tốc độ trận",
+      hinh: hinhDo("phien-thien-an", 2),
       dau: doKho(),
+    },
+    {
+      id: "thap",
+      nhom,
+      ten: "Thông Thiên Tháp",
+      mota: "Boss, số yêu thú, đồ rơi và thưởng của từng trọng",
+      hinh: hinhDo("linh-lung-thap", 2),
+      kieu: "luoi",
+      dau: thapChung(),
+      the: ZONE_LADDER.map(theTrong),
+      loc: [heCo("boss")],
     },
   ];
 }

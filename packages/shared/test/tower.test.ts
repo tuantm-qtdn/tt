@@ -11,8 +11,10 @@ import {
   towerFloors,
   towerLimits,
   towerMinSec,
+  towerStage,
   towerUnlocked,
   validateRunResult,
+  ZONE_LADDER,
   ZONES,
 } from "../src/index.ts";
 
@@ -37,7 +39,7 @@ const check = (r: Partial<RunResult>) =>
     cat,
   ).ok;
 
-describe("Tháp Cửu Trọng", () => {
+describe("Thông Thiên Tháp", () => {
   it("mọi trọng có 10 tầng, tầng 5 boss, tầng 10 boss tinh anh, yêu thú đều có thật", () => {
     for (const z of ZONES) {
       const floors = towerFloors(z);
@@ -57,15 +59,22 @@ describe("Tháp Cửu Trọng", () => {
   });
 
   it("trọng sau mở khi đã phá trọng ngay dưới", () => {
-    const [a, b, c] = ZONES.map((z) => z.id) as [string, string, string];
+    const [a, b, c] = ZONE_LADDER.map((z) => z.id) as [string, string, string];
     expect(towerUnlocked(ZONES, [], a)).toBe(true);
     expect(towerUnlocked(ZONES, [], b)).toBe(false);
     expect(towerUnlocked(ZONES, [a], b)).toBe(true);
     expect(towerUnlocked(ZONES, [a], c)).toBe(false);
     expect(towerUnlocked(ZONES, [], "khong-co")).toBe(false);
-    // Giới nhánh không có trọng, kể cả khi đã phá hết tháp.
-    const all = ZONES.map((z) => z.id);
-    expect(towerUnlocked(ZONES, all, "hon-don-hai")).toBe(false);
+  });
+
+  it("đủ 18 trọng theo cấp giới, giới nhánh cũng có trọng", () => {
+    expect(ZONE_LADDER.map((z) => towerStage(ZONES, z.id))).toEqual(ZONE_LADDER.map((_, i) => i));
+    expect(towerStage(ZONES, "van-kiem-trung")).toBe(6);
+    expect(towerStage(ZONES, "hon-don-hai")).toBe(17);
+    expect(towerUnlocked(ZONES, ["huyet-hai"], "van-kiem-trung")).toBe(true);
+    expect(towerUnlocked(ZONES, ["huyet-hai"], "loi-vuc")).toBe(false);
+    // Người đã phá Lôi Vực từ hồi tháp có 9 trọng thì vẫn vào lại được.
+    expect(towerUnlocked(ZONES, ["huyet-hai", "loi-vuc"], "loi-vuc")).toBe(true);
   });
 
   it("thưởng lần đầu chỉ tính tầng mới, nhân cấp giới", () => {

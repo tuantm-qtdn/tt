@@ -72,16 +72,23 @@ export function towerFloors(zone: Zone): TowerFloor[] {
   });
 }
 
-type Stage = Pick<Zone, "id" | "branch">;
+type Stage = Pick<Zone, "id" | "tier">;
 
-/** Trọng tháp (0..8) của một giới chính; -1 với giới nhánh hoặc mã lạ. */
+/** Mọi giới, kể cả giới nhánh, xếp theo cấp: mỗi giới một trọng. */
+const stagesOf = <T extends Stage>(zones: readonly T[]): T[] =>
+  [...zones].sort((a, b) => a.tier - b.tier);
+
+/** Trọng tháp (0..17) của một giới; -1 với mã lạ. */
 export const towerStage = (zones: readonly Stage[], zoneId: string): number =>
-  zones.filter((z) => !z.branch).findIndex((z) => z.id === zoneId);
+  stagesOf(zones).findIndex((z) => z.id === zoneId);
 
 /** Số tầng tính từ chân tháp: trọng 2 tầng 3 là tầng 13. */
 export const towerFloorNo = (stage: number, floor: number): number => stage * TOWER.floors + floor;
 
-/** Trọng đầu luôn mở; trọng sau mở khi đã phá trọng trước. */
+/**
+ * Trọng đầu luôn mở; trọng sau mở khi đã phá trọng trước. Trọng đã phá thì luôn mở, vì người leo từ
+ * hồi tháp chỉ có 9 giới chính có thể đã phá trọng trên mà chưa phá trọng giới nhánh chen vào giữa.
+ */
 export function towerUnlocked(
   zones: readonly Stage[],
   clearedZones: readonly string[],
@@ -89,7 +96,8 @@ export function towerUnlocked(
 ): boolean {
   const s = towerStage(zones, zoneId);
   if (s <= 0) return s === 0;
-  const below = zones.filter((z) => !z.branch)[s - 1];
+  if (clearedZones.includes(zoneId)) return true;
+  const below = stagesOf(zones)[s - 1];
   return below !== undefined && clearedZones.includes(below.id);
 }
 

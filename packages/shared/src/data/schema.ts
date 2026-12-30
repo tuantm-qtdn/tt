@@ -552,7 +552,7 @@ export const Character = z.object({
     z.object({ kind: z.literal("wins"), count: z.number().int().min(1) }),
     /** Đã phá đảo một giới. */
     z.object({ kind: z.literal("zoneCleared"), zoneId: Id }),
-    /** Đã vượt tầng này của Tháp Cửu Trọng, đếm từ chân tháp. */
+    /** Đã vượt tầng này của Thông Thiên Tháp, đếm từ chân tháp. */
     z.object({ kind: z.literal("tower"), floor: z.number().int().min(1) }),
   ]),
 });

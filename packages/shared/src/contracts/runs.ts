@@ -9,7 +9,7 @@ import { RunResult } from "./run.ts";
 /**
  * Chế độ chơi (mục 1.8c): thuong là Lịch luyện, vo-tan là Thiên kiếp vô tận, ngay là Thử thách ngày,
  * tu-tao là Tự tạo. Tâm ma tới Hỗn Độn là các bậc độ khó của giới (data/difficulties.ts).
- * leo-thap là Tháp Cửu Trọng.
+ * leo-thap là Thông Thiên Tháp.
  */
 export const RunMode = z.enum([
   "thuong",

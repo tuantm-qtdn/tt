@@ -67,7 +67,7 @@ export const ZONES: readonly Zone[] = [
   ...ZONE_PACK,
 ];
 
-/** 9 giới chính, mỗi giới ứng với một đại cảnh giới và một trọng tháp. */
+/** 9 giới chính, mỗi giới ứng với một đại cảnh giới. */
 export const MAIN_ZONES: readonly Zone[] = ZONES.filter((z) => !z.branch);
 
 /** Thang khó 18 giới: xếp theo cấp giới, cảnh giới mở tăng dần, giới sau luôn khó hơn giới trước. */

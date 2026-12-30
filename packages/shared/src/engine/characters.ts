@@ -96,7 +96,7 @@ export function characterUnlock(c: Character, ctx: UnlockContext): { met: boolea
       const n = ctx.towerFloor ?? 0;
       return {
         met: n >= u.floor,
-        text: `Vượt tầng ${u.floor} Tháp Cửu Trọng (${Math.min(n, u.floor)}/${u.floor})`,
+        text: `Vượt tầng ${u.floor} Thông Thiên Tháp (${Math.min(n, u.floor)}/${u.floor})`,
       };
     }
     case "zoneCleared":

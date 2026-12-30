@@ -80,7 +80,7 @@ function needText(n: CosmeticNeed): string {
     case "daoTam":
       return `Hoàn thành ${n.count} thử thách Đạo tâm, tính chung mọi tu sĩ`;
     case "tower":
-      return `Leo Tháp Cửu Trọng tới tầng ${n.floor}`;
+      return `Leo Thông Thiên Tháp tới tầng ${n.floor}`;
     case "zone": {
       const zone = GAME_DATA.zones.find((z) => z.id === n.zoneId)?.name ?? "";
       return `Phá đảo ${zone} ở ${difficultyOf(n.from)?.name ?? ""} trở lên`;
