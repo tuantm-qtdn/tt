@@ -43,7 +43,7 @@ Hiệu ứng pixel (pixelfx, MIT, ghim theo commit):
 pnpm bake:fx      # xuất sprite sheet vào apps/web/public/fx, xem ở /dev/fx
 ```
 
-Thêm hoặc đổi màu hiệu ứng trong `packages/shared/src/data/fx-manifest.ts` rồi bake lại và commit. CI báo đỏ nếu quên bake.
+Thêm hoặc đổi màu hiệu ứng trong `packages/shared/src/data/fx-manifest.ts` rồi bake lại và commit. Hiệu ứng tự vẽ nằm ở `apps/web/fx/tt/*.js`, khai báo trong `own-fx.ts`; `pnpm bake:fx --only <mã,...>` chỉ xuất vài cái cho nhanh. CI báo đỏ nếu quên bake.
 
 Hình màn trận (32×32, CC0; nguồn từng file ghi ở `apps/web/public/sprites/CREDITS.md`):
 
