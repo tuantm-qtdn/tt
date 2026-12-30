@@ -87,5 +87,6 @@ export const AURA_IN_RUN: Readonly<Record<string, { radius: number; dy: number }
   "nhat-thuc": { radius: 40, dy: -18 },
   "linh-hoa": { radius: 42, dy: 14 },
   "van-vu": { radius: 38, dy: 2 },
+  "thong-thien": { radius: 36, dy: -8 },
   "linh-ngu": { radius: 40, dy: 0 },
 };

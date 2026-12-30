@@ -15,9 +15,9 @@ describe("cảnh giới yêu tộc", () => {
     });
   });
 
-  it("cuối thang là Độ Kiếp tầng 9; yêu thú thường dưới tinh anh, tinh anh dưới boss", () => {
-    const last = ZONE_LADDER.at(-1)!.id;
-    expect(beastRealm(last, "hon-don", "boss")).toEqual({
+  it("giới 18 khó nhất là Độ Kiếp tầng 9, giới 20 vượt lên Yêu Tiên; yêu thú thường dưới tinh anh, tinh anh dưới boss", () => {
+    expect(beastRealm(ZONE_LADDER.at(-1)!.id, "hon-don", "boss").equal).toBe("trên Độ Kiếp");
+    expect(beastRealm("hon-don-hai", "hon-don", "boss")).toEqual({
       level: REALMS.length - 1,
       name: "Yêu Tổ cửu giai",
       equal: "Độ Kiếp tầng 9",

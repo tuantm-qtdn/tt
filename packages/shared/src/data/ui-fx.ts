@@ -29,10 +29,10 @@ export const UI_FX: readonly FxEntry[] = [
   wipe("transitions/crt-off", "Kết trận tử trận"),
   wipe("transitions/diamond-wipe", "Kết trận rút lui"),
 
-  sky("weather/cherry-blossoms", "Thời tiết Thanh Vân Sơn, Động phủ buổi sáng"),
+  sky("weather/cherry-blossoms", "Thời tiết Thanh Vân Sơn, Kiến Mộc Thần Khư, Động phủ buổi sáng"),
   sky("weather/aurora", "Thời tiết Hỗn Độn Hải"),
   sky("weather/blizzard", "Thời tiết Hàn Băng Cốc"),
-  sky("weather/clouds", "Thời tiết Thiên Kiếp Đài"),
+  sky("weather/clouds", "Thời tiết Thiên Kiếp Đài, Thiên Cơ Khôi Thành, Côn Luân Thiên Môn"),
   sky("weather/falling-leaves", "Thời tiết Cổ Chiến Trường, Động phủ buổi chiều"),
   sky("weather/fireflies", "Thời tiết Thái Hư Mê Lâm, Động phủ buổi tối"),
   sky("weather/fog", "Thời tiết Vạn Độc Trạch, Cửu U Minh Phủ"),

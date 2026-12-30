@@ -383,6 +383,49 @@ export const ZoneMechanic = z.discriminatedUnion("kind", [
     stunRadius: z.number().positive(),
     stunSec: z.number().positive(),
   }),
+  /** Bốn mùa luân phiên Xuân, Hạ, Thu, Đông; mùa nào cũng tác động cả người chơi lẫn yêu thú. */
+  z.object({
+    kind: z.literal("seasons"),
+    /** Mỗi mùa dài bấy nhiêu giây. */
+    seasonSec: z.number().positive(),
+    /** Xuân: phần sinh lực hồi mỗi giây; boss không hồi. */
+    playerHeal: z.number().positive().max(1),
+    monsterHeal: z.number().positive().max(1),
+    /** Hạ: nhân sát thương gây ra và phải chịu. */
+    might: z.number().min(1),
+    hurt: z.number().min(1),
+    /** Thu: nhân linh khí yêu thú rơi ra. */
+    xpMult: z.number().min(1),
+    /** Đông: nhân tốc độ. */
+    playerSpeed: z.number().positive().max(1),
+    monsterSpeed: z.number().positive().max(1),
+  }),
+  /** Thiên Môn: ba cổng Sinh, Thương, Tử hiện quanh người chơi, bước vào một cổng; bỏ cả ba thì đá trời giáng. */
+  z.object({
+    kind: z.literal("gates"),
+    everySec: z.number().positive(),
+    staySec: z.number().positive(),
+    distance: z.number().positive(),
+    radius: z.number().positive(),
+    /** Sinh môn: hồi phần sinh lực tối đa, đổi lại yêu thú nhanh hơn một lúc. */
+    heal: z.number().positive().max(1),
+    haste: z.number().min(1),
+    hasteSec: z.number().positive(),
+    /** Thương môn: nhân sát thương gây ra và phải chịu một lúc. */
+    might: z.number().min(1),
+    hurt: z.number().min(1),
+    mightSec: z.number().positive(),
+    /** Tử môn: quét yêu thú quanh người chơi, mất phần sinh lực đang có. */
+    sweepRadius: z.number().positive(),
+    sweepHpFraction: z.number().positive().max(1),
+    hpCost: z.number().positive().max(0.9),
+    /** Không chọn: mấy tảng đá rơi đuổi theo người chơi, có báo trước. */
+    rocks: z.number().int().min(1),
+    rockGapSec: z.number().positive(),
+    rockRadius: z.number().positive(),
+    rockDelay: z.number().positive(),
+    rockDamage: z.number().positive(),
+  }),
 ]);
 export type ZoneMechanic = z.infer<typeof ZoneMechanic>;
 
@@ -480,6 +523,10 @@ export const BossMoveId = z.enum([
   "ep-tuong",
   "xuc-tu",
   "hai-ba",
+  "la-dao",
+  "tu-quy",
+  "cuu-thu",
+  "ap-mon",
 ]);
 export type BossMoveId = z.infer<typeof BossMoveId>;
 

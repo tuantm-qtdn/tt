@@ -613,12 +613,100 @@ const SPECS: Spec[] = [
     ],
     boss: ["quy-khu-hai-ma", "Quy Khư Hải Ma"],
   },
+  {
+    id: "kien-moc-than-khu",
+    name: "Kiến Mộc Thần Khư",
+    element: "moc",
+    tier: 19,
+    unlockRealm: realmLevelOf("do-kiep", 8),
+    durationSec: 1200,
+    branch: true,
+    mechanicDesc:
+      "Bốn mùa luân phiên: Xuân hồi máu, Hạ tăng sát thương, Thu nhiều linh khí, Đông làm chậm. Yêu thú cũng chịu theo mùa.",
+    mechanic: {
+      kind: "seasons",
+      seasonSec: 20,
+      playerHeal: 0.01,
+      monsterHeal: 0.03,
+      might: 1.3,
+      hurt: 1.2,
+      xpMult: 1.5,
+      playerSpeed: 0.88,
+      monsterSpeed: 0.65,
+    },
+    monsters: [
+      ["ngoc-diep", "Ngọc điệp"],
+      ["linh-phong", "Linh phong"],
+      ["moc-dong", "Mộc đồng"],
+      ["diep-tinh", "Diệp tinh"],
+      ["thanh-ngoc-tuong", "Thanh ngọc tượng", "tho"],
+    ],
+    elites: [
+      ["phong-hau", "Kim Phong Nữ Vương"],
+      ["van-diep-su", "Vạn Diệp Thần Sư"],
+    ],
+    eliteTraits: [
+      ["fast", "split"],
+      ["shield", "explode"],
+      ["fast", "shield"],
+    ],
+    boss: ["cau-mang", "Câu Mang Yêu Thần"],
+  },
+  {
+    id: "con-luan-thien-mon",
+    name: "Côn Luân Thiên Môn",
+    element: "tho",
+    tier: 20,
+    unlockRealm: realmLevelOf("do-kiep", 9),
+    durationSec: 1200,
+    branch: true,
+    mechanicDesc:
+      "Ba cổng trời mở ra, bước vào một cổng: Sinh hồi máu, Thương tăng sát thương, Tử quét sạch yêu thú gần. Bỏ cả ba thì đá trời giáng.",
+    mechanic: {
+      kind: "gates",
+      everySec: 32,
+      staySec: 12,
+      distance: 170,
+      radius: 26,
+      heal: 0.3,
+      haste: 1.25,
+      hasteSec: 12,
+      might: 1.5,
+      hurt: 1.25,
+      mightSec: 15,
+      sweepRadius: 260,
+      sweepHpFraction: 1,
+      hpCost: 0.3,
+      rocks: 4,
+      rockGapSec: 0.6,
+      rockRadius: 64,
+      rockDelay: 1.1,
+      rockDamage: 0.18,
+    },
+    monsters: [
+      ["thach-thu", "Thạch thử"],
+      ["van-duong", "Vân dương"],
+      ["vu-nhan", "Vũ nhân", "kim"],
+      ["duc-su", "Dực sư"],
+      ["doc-nhan-luc-si", "Độc nhãn lực sĩ"],
+    ],
+    elites: [
+      ["thien-mon-ve", "Thiên Môn Vệ Tướng"],
+      ["cu-linh-than", "Cự Linh Thần"],
+    ],
+    eliteTraits: [
+      ["fast", "explode"],
+      ["shield", "split"],
+      ["shield", "fast"],
+    ],
+    boss: ["khai-minh-thu", "Cửu Đầu Khai Minh Thú"],
+  },
 ];
 
 /** Thủ của yêu thú tăng 8% cộng dồn mỗi chặng cảnh giới, tách khỏi chỉ số gốc của tu sĩ. */
 const DEF_BY_TIER = [
   1, 1.999, 2.72, 3.7, 5.034, 6.848, 7.988, 9.317, 10.868, 12.676, 13.69, 14.785, 15.968, 17.246,
-  18.154, 18.625, 19.606, 20.115,
+  18.154, 18.625, 19.606, 20.115, 20.638, 21.174,
 ] as const;
 /** Đồ cho tới 40% tốc độ chạy, nên yêu thú giới sau cũng nhanh hơn 2% mỗi cấp giới. */
 export const SPEED_PER_TIER = 0.02;

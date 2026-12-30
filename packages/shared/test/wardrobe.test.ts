@@ -61,8 +61,7 @@ describe("dữ liệu ngoại trang", () => {
     const zones = new Set(GAME_DATA.zones.map((z) => z.id));
     const hunts = OUTFITS.filter((o) => o.tier === 2).map((o) => o.weapon.huntZone ?? "");
     const needs = COSMETICS.flatMap((c) => (c.need.kind === "zone" ? [c.need.zoneId] : []));
-    // Mười hai giới đủ bậc đã có chủ, nên Hỗn Độn Hải là nơi săn của hai tu sĩ.
-    expect(new Set(hunts).size).toBeGreaterThanOrEqual(hunts.length - 1);
+    expect(new Set(hunts).size).toBe(hunts.length);
     expect([...hunts, ...needs].filter((z) => !zones.has(z))).toEqual([]);
   });
 
@@ -138,7 +137,7 @@ describe("mở rồi còn phải xong điều kiện", () => {
     const ctx = {
       realmLevel: cosmeticLevel("wing"),
       daoTam: 50,
-      towerFloor: 150,
+      towerFloor: 200,
       zones: GAME_DATA.zones.map((z) => ({ zoneId: z.id, mode: "hon-don", cleared: true })),
       spiritStones: 1e6,
     };

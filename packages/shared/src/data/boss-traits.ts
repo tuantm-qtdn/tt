@@ -48,7 +48,9 @@ const BOSS_TRAITS: Readonly<Record<string, Partial<BossScale>>> = {
   "luc-duc-quang-ton": { speed: 1.1, special: 1.15 }, // sáu cánh, đòn quang nặng
   "ngan-long": { def: 1.4, cooldown: 0.9 }, // thân thủy ngân cứng, đánh dồn
   "quy-khu-hai-ma": { hp: 1.2, radius: 1.15 }, // thân to, xúc tu dài
-  "hon-don-ma-than": { hp: 1.1, special: 1.1, cooldown: 0.9 }, // boss cuối, mạnh đều
+  "hon-don-ma-than": { hp: 1.1, special: 1.1, cooldown: 0.9 }, // mạnh đều
+  "cau-mang": { speed: 1.15, special: 1.1 }, // thân chim, lướt nhanh
+  "khai-minh-thu": { hp: 1.15, damage: 1.1, def: 1.15 }, // chín đầu, thân dày, boss cuối
 };
 
 export function bossScale(id: string): BossScale {

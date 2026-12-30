@@ -67,10 +67,12 @@ describe("Thông Thiên Tháp", () => {
     expect(towerUnlocked(ZONES, [], "khong-co")).toBe(false);
   });
 
-  it("đủ 18 trọng theo cấp giới, giới nhánh cũng có trọng", () => {
+  it("đủ 20 trọng, 200 tầng theo cấp giới, giới nhánh cũng có trọng", () => {
     expect(ZONE_LADDER.map((z) => towerStage(ZONES, z.id))).toEqual(ZONE_LADDER.map((_, i) => i));
     expect(towerStage(ZONES, "van-kiem-trung")).toBe(6);
     expect(towerStage(ZONES, "hon-don-hai")).toBe(17);
+    expect(towerFloorNo(towerStage(ZONES, "con-luan-thien-mon"), TOWER.floors)).toBe(200);
+    expect(towerUnlocked(ZONES, ["hon-don-hai"], "kien-moc-than-khu")).toBe(true);
     expect(towerUnlocked(ZONES, ["huyet-hai"], "van-kiem-trung")).toBe(true);
     expect(towerUnlocked(ZONES, ["huyet-hai"], "loi-vuc")).toBe(false);
     // Người đã phá Lôi Vực từ hồi tháp có 9 trọng thì vẫn vào lại được.

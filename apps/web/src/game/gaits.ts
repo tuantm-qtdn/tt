@@ -8,6 +8,8 @@ export type Gait = "walk" | "hop" | "fly" | "slither" | "stomp";
 /** Con nào không ghi thì đi bộ. */
 const GAITS: Readonly<Record<Exclude<Gait, "walk">, readonly string[]>> = {
   hop: [
+    "thach-thu",
+    "van-duong",
     "khieu-chu",
     "nga-quy",
     "doc-thiem",
@@ -60,6 +62,10 @@ const GAITS: Readonly<Record<Exclude<Gait, "walk">, readonly string[]>> = {
     "ngan-long",
     "hai-mau",
     "xich-lan-ngu",
+    "ngoc-diep",
+    "linh-phong",
+    "phong-hau",
+    "cau-mang",
   ],
   slither: [
     "dang-xa",
@@ -112,6 +118,10 @@ const GAITS: Readonly<Record<Exclude<Gait, "walk">, readonly string[]>> = {
     "huyen-thiet-cu-than",
     "huyen-quy",
     "quy-khu-hai-ma",
+    "thanh-ngoc-tuong",
+    "doc-nhan-luc-si",
+    "cu-linh-than",
+    "khai-minh-thu",
   ],
 };
 
