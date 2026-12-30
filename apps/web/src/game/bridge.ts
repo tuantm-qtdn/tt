@@ -16,6 +16,8 @@ export interface HudSnapshot {
   fps: number;
   dead: boolean;
   timeUp: boolean;
+  /** Boss đang đánh là phân thân (Vô tận trước mốc boss của giới). */
+  bossPhantom: boolean;
   /** Bậc tốc độ đang chọn (chỉ số TEMPOS) và có đang hiệu lực không: tới boss thì về x1. */
   tempo: number;
   tempoHeld: boolean;

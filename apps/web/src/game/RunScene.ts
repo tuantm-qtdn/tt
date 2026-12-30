@@ -284,6 +284,7 @@ export class RunScene extends Phaser.Scene {
     cooldowns: [],
     warning: false,
     timeUp: false,
+    bossPhantom: false,
     tempo: 0,
     tempoHeld: false,
     paused: false,
@@ -789,6 +790,7 @@ export class RunScene extends Phaser.Scene {
           ? (w.mhp[enc.bossIndex] ?? 0) / enc.bossMaxHp
           : null;
       h.bossPhase = enc.bossPhase + 1;
+      h.bossPhantom = enc.bossPhantom;
       const floor = w.floor;
       h.tower = floor
         ? {
