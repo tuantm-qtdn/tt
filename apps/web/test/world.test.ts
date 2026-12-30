@@ -840,6 +840,30 @@ describe("cơ chế riêng của giới (T28)", () => {
     expect(hit("bang-tu", cold) / hit("bang-tu", () => {})).toBeCloseTo(1.25, 1);
     expect(hit("ma-tu", cold) / hit("ma-tu", () => {})).toBeCloseTo(1, 1);
   });
+
+  it("thiên phú Hỗn Độn tu: mỗi hệ khác nhau trong các thần thông +6% sát thương", () => {
+    const m = GAME_DATA.monsters.find((x) => x.id === "son-tinh");
+    if (!m) throw new Error("thiếu yêu thú");
+    const hit = (extra: string[]) => {
+      const id = "hon-don-tu";
+      const stats = {
+        ...computeStats({ characterId: id, realmLevel: 0, buffs: [] }, GAME_DATA),
+        atk: 1e4,
+      };
+      const w = new World({ ...START, characterId: id, stats });
+      const ids = ["hon-nguyen-chau", ...extra];
+      w.skills = { ...w.skills, actives: ids.map((x) => ({ id: x, level: 1 })) };
+      w.refreshStats();
+      const i = w.addMonster(m, w.px + 300, w.py, 1e6);
+      const hp = w.mhp[i] ?? 0;
+      w.hitMonster(i, 0, 0);
+      return hp - (w.mhp[i] ?? 0);
+    };
+    const alone = hit([]);
+    expect(hit(["hoa-cau", "thuy-tien"]) / alone).toBeCloseTo(1.18 / 1.06, 2);
+    // Hai chiêu cùng hệ Thủy chỉ tính một lần.
+    expect(hit(["thuy-tien", "bang-lien"]) / alone).toBeCloseTo(1.12 / 1.06, 2);
+  });
 });
 
 describe("chế độ chơi trong trận (T29)", () => {

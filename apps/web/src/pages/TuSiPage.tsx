@@ -3,7 +3,7 @@ import {
   type CharacterSheet,
   CHARACTER_TIERS,
   characterRow,
-  characterUnlock,
+  characterNeeds,
   highestRealm,
   GAME_DATA,
   type ItemView,
@@ -455,7 +455,8 @@ function Locked({
   const { act } = useGame();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const cond = characterUnlock(c, { realmLevel: highestRealm(player), ...player.records });
+  const needs = characterNeeds(c, { realmLevel: highestRealm(player), ...player.records });
+  const met = needs.every((n) => n.met);
   const unlock = () => {
     setBusy(true);
     setMsg(null);
@@ -475,10 +476,17 @@ function Locked({
       </Portrait>
       <Card className="flex shrink-0 flex-col gap-2 text-lg leading-tight">
         <Intro c={c} />
-        <p className="m-0">
-          <span className="text-muted">Mở khóa: </span>
-          {cond.text}
-        </p>
+        <div>
+          <span className="text-muted">Điều kiện mở khóa</span>
+          <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0">
+            {needs.map((n) => (
+              <li key={n.text} className={n.met ? "text-jade" : ""}>
+                <span aria-hidden>{n.met ? "✓" : "·"}</span> {n.text}
+                {n.met ? <span className="sr-only"> (đã đạt)</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
         {msg ? (
           <p role="alert" className="m-0 text-[#f87171]">
             {msg}
@@ -488,10 +496,10 @@ function Locked({
       <Button
         variant="primary"
         className="min-h-13 shrink-0"
-        disabled={busy || !cond.met}
+        disabled={busy || !met}
         onClick={unlock}
       >
-        {cond.met ? "Mở khóa" : "Chưa đủ điều kiện"}
+        {met ? "Mở khóa" : "Chưa đủ điều kiện"}
       </Button>
     </>
   );

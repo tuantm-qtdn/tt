@@ -61,7 +61,7 @@ describe.skipIf(!DATABASE_URL)("Kinh mạch đồ qua server", () => {
       characterId: "the-tu",
     });
     const st = (await call("GET", "/state")).json().data.player;
-    expect(st.characters).toHaveLength(12);
+    expect(st.characters).toHaveLength(13);
     const theTu = st.characters.find((c: { id: string }) => c.id === "the-tu");
     expect(theTu).toMatchObject({ unlocked: true, spiritRoot: { rerollsLeft: 3 } });
     // Đã chơi một trận thua: 1 tinh anh, 0 trận thắng.

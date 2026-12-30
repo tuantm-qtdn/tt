@@ -1,6 +1,6 @@
 import {
   characterSheet,
-  characterUnlock,
+  characterNeeds,
   type CombatElement,
   elementMatchup,
   GAME_DATA,
@@ -120,7 +120,7 @@ export function DoiTuSi({
                     ? power === undefined
                       ? "đã mở"
                       : `Lực chiến ${shortNumber(power)}`
-                    : characterUnlock(c, progress).text}
+                    : (characterNeeds(c, progress).find((n) => !n.met)?.text ?? "Mở được rồi")}
                 </span>
               </span>
             </button>

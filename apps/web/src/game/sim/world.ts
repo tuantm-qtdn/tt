@@ -259,6 +259,8 @@ export class World {
   private readonly flowMult: number;
   private readonly chillMult: number;
   private walking = false;
+  /** Thiên phú Hỗn Độn tu: hệ số sát thương theo số hệ khác nhau trong các ô thần thông. */
+  private myriadMult = 1;
   /** Nhân hồi máu khi nhặt đan trên đất; 0 là không nhặt được (Ma tu). */
   readonly healPickupMult: number;
   private readonly regenPct: number;
@@ -462,6 +464,11 @@ export class World {
       );
     }
     this.arsenal.setSlots(skills, stats);
+    const talent = this.character.talent;
+    if (talent.kind === "myriad") {
+      const kinds = new Set(skills.flatMap((s) => (s ? [combatElement(s)] : [])));
+      this.myriadMult = 1 + (kinds.size * talent.pct) / 100;
+    }
   }
 
   /** Nhánh đột phá của công pháp mang thần thông này. */
@@ -520,6 +527,7 @@ export class World {
       critDmg: this.baseStats.critDmg,
       extra:
         this.hitExtra(skill.element) *
+        this.myriadMult *
         (this.walking ? this.flowMult : 1) *
         (this.isSlowed(i) ? this.chillMult : 1) *
         AFFINITY[elementMatchup(this.element, this.elementOf(i))].dealt *

@@ -13,10 +13,10 @@ import {
   runModifiers,
 } from "../src/index.ts";
 
-describe("đủ 12 tu sĩ và các giới (T28)", () => {
-  it("12 tu sĩ, mỗi người một thần thông khởi đầu khác nhau và có Kinh mạch đồ", () => {
-    expect(CHARACTERS).toHaveLength(12);
-    expect(new Set(CHARACTERS.map((c) => c.startSkill)).size).toBe(12);
+describe("đủ 13 tu sĩ và các giới (T28)", () => {
+  it("13 tu sĩ, mỗi người một thần thông khởi đầu khác nhau và có Kinh mạch đồ", () => {
+    expect(CHARACTERS).toHaveLength(13);
+    expect(new Set(CHARACTERS.map((c) => c.startSkill)).size).toBe(13);
     for (const c of CHARACTERS)
       expect(meridianTree(c.id, GAME_DATA).length).toBeGreaterThanOrEqual(25);
   });
@@ -69,6 +69,17 @@ describe("đủ 12 tu sĩ và các giới (T28)", () => {
     expect(
       characterUnlock(c("ma-tu"), { realmLevel: 0, clearedZones: ["thien-kiep-dai"] }).met,
     ).toBe(true);
+  });
+
+  it("tu sĩ có hai điều kiện: phải đủ cả hai mới mở", () => {
+    const hon = CHARACTERS.find((c) => c.id === "hon-don-tu")!;
+    const zone = { realmLevel: 80, clearedZones: ["hon-don-hai"] };
+    expect(characterUnlock(hon, zone)).toEqual({
+      met: false,
+      text: "Phá đảo Hỗn Độn Hải; Vượt tầng 150 Thông Thiên Tháp (0/150)",
+    });
+    expect(characterUnlock(hon, { realmLevel: 80, towerFloor: 150 }).met).toBe(false);
+    expect(characterUnlock(hon, { ...zone, towerFloor: 150 }).met).toBe(true);
   });
 
   it("tháp mở Ngự thú sư; bậc cao cộng cả sinh lực lẫn công", () => {

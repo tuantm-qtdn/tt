@@ -113,6 +113,8 @@ export const ActiveSkill = z
     evolved: z.boolean(),
     /** Thần thông riêng của công pháp công kích: chỉ vào bảng lên cấp khi đã lắp công pháp đó. */
     technique: z.boolean().optional(),
+    /** Chỉ tu sĩ khởi đầu bằng thần thông này mới có, không vào bảng lên cấp của người khác. */
+    innate: z.boolean().optional(),
   })
   .refine((s) => s.upgrades.length === (s.evolved ? 0 : 7), {
     message: "thần thông thường có đúng 7 lần nâng (cấp 1 đến 8), thần thông dung hợp không có",
@@ -576,6 +578,8 @@ export const CharacterTalent = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("flow"), pct: z.number().positive() }),
   /** Băng tu: thần thông +pct% sát thương lên yêu thú đang bị làm chậm. */
   z.object({ kind: z.literal("chill"), pct: z.number().positive() }),
+  /** Hỗn Độn tu: thần thông +pct% sát thương với mỗi hệ khác nhau trong các thần thông đang mang. */
+  z.object({ kind: z.literal("myriad"), pct: z.number().positive() }),
   /** Phật tu: hồi pct% sinh lực tối đa mỗi giây. */
   z.object({ kind: z.literal("regenPct"), pct: z.number().positive() }),
   /** Ma tu: hút máu +lifesteal% nhưng không nhặt được đan hồi máu. */
@@ -587,6 +591,22 @@ export type CharacterTalent = z.infer<typeof CharacterTalent>;
 export const CharacterTierId = z.enum(["pham", "linh", "dia", "thien"]);
 export type CharacterTierId = z.infer<typeof CharacterTierId>;
 
+export const CharacterNeed = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("default") }),
+  z.object({ kind: z.literal("realm"), level: z.number().int().min(0) }),
+  /** Tổng số tinh anh đã diệt qua mọi trận. */
+  z.object({ kind: z.literal("elites"), count: z.number().int().min(1) }),
+  /** Tổng số lò đan đã luyện. */
+  z.object({ kind: z.literal("crafts"), count: z.number().int().min(1) }),
+  /** Tổng số trận thắng. */
+  z.object({ kind: z.literal("wins"), count: z.number().int().min(1) }),
+  /** Đã phá đảo một giới. */
+  z.object({ kind: z.literal("zoneCleared"), zoneId: Id }),
+  /** Đã vượt tầng này của Thông Thiên Tháp, đếm từ chân tháp. */
+  z.object({ kind: z.literal("tower"), floor: z.number().int().min(1) }),
+]);
+export type CharacterNeed = z.infer<typeof CharacterNeed>;
+
 export const Character = z.object({
   id: Id,
   name: z.string().min(1),
@@ -595,20 +615,9 @@ export const Character = z.object({
   startSkill: Id,
   talent: CharacterTalent,
   talentDesc: z.string().min(1),
-  unlock: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("default") }),
-    z.object({ kind: z.literal("realm"), level: z.number().int().min(0) }),
-    /** Tổng số tinh anh đã diệt qua mọi trận. */
-    z.object({ kind: z.literal("elites"), count: z.number().int().min(1) }),
-    /** Tổng số lò đan đã luyện. */
-    z.object({ kind: z.literal("crafts"), count: z.number().int().min(1) }),
-    /** Tổng số trận thắng. */
-    z.object({ kind: z.literal("wins"), count: z.number().int().min(1) }),
-    /** Đã phá đảo một giới. */
-    z.object({ kind: z.literal("zoneCleared"), zoneId: Id }),
-    /** Đã vượt tầng này của Thông Thiên Tháp, đếm từ chân tháp. */
-    z.object({ kind: z.literal("tower"), floor: z.number().int().min(1) }),
-  ]),
+  unlock: CharacterNeed,
+  /** Điều kiện thêm, phải đủ hết cùng với `unlock`. */
+  unlockAlso: z.array(CharacterNeed).optional(),
 });
 export type Character = z.infer<typeof Character>;
 

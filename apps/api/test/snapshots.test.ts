@@ -246,7 +246,7 @@ describe.skipIf(!DATABASE_URL)("sao lưu và khôi phục", () => {
     for (const row of save.tables.characters) delete row.dao_heart;
     expect((await call("POST", "/import", save)).statusCode).toBe(200);
     const st = (await call("GET", "/state")).json().data.player;
-    expect(st.characters.length).toBe(12);
+    expect(st.characters.length).toBe(13);
   });
 
   it("bản save từ khi mọi tu sĩ dùng chung cảnh giới: chép sang từng tu sĩ đã mở", async () => {
