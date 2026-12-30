@@ -21,6 +21,10 @@ import {
   shardsToForge,
   validateRunResult,
   legendaryById,
+  characterRow,
+  elementInfo,
+  rootSourceElement,
+  spiritRootInfo,
   phantomById,
 } from "@tt/shared";
 import { Link, useNavigate } from "react-router";
@@ -45,7 +49,7 @@ import {
   TechniqueIcon,
 } from "../components/ui/SheetIcon.tsx";
 import { GearLoot, RareFinds, StackLoot } from "./DoRoi.tsx";
-import { modeName } from "./mode-text.ts";
+import { modeName, times } from "./mode-text.ts";
 import { LevelBadge, SkillCell } from "./OwnedSkills.tsx";
 import { fmtClock } from "./TranHud.tsx";
 
@@ -96,9 +100,13 @@ export function RunSummary({
   const levels = new Map(result.finalSkills.map((s) => [s.id, s.level]));
   const top = Object.entries(result.damageBySkill).sort((a, b) => b[1] - a[1]);
   const total = top.reduce((sum, [, v]) => sum + v, 0) || 1;
-  const nameOf = (id: string) =>
-    (cat.actives.get(id) ?? cat.passives.get(id) ?? pet(id) ?? book(id) ?? legendaryById(id))
-      ?.name ?? id;
+  const nameOf = (id: string) => {
+    const root = rootSourceElement(id);
+    if (root) return `Linh căn ${elementInfo(root)?.name}`;
+    const found =
+      cat.actives.get(id) ?? cat.passives.get(id) ?? pet(id) ?? book(id) ?? legendaryById(id);
+    return found?.name ?? id;
+  };
   /** Món không gây sát thương, chủ yếu là bị động, nên không có dòng trong bảng. */
   const others = result.finalSkills.filter((s) => !(s.id in result.damageBySkill));
 
@@ -183,7 +191,9 @@ export function RunSummary({
             return (
               <div key={id} className="flex items-center gap-2 text-lg leading-none">
                 <span className="relative flex shrink-0">
-                  {legendaryById(id) ? (
+                  {rootSourceElement(id) ? (
+                    <SmallIcon icon={`he-${rootSourceElement(id)}`} zoom={2} />
+                  ) : legendaryById(id) ? (
                     <OutfitIcon item={id} />
                   ) : pet(id) ? (
                     <PetIcon pet={id} />
@@ -233,6 +243,27 @@ export function RunSummary({
         )}
       </Foot>
     </div>
+  );
+}
+
+/** Linh căn đã cộng hay bớt bao nhiêu tu vi của trận này. */
+function RootShare({ characterId, exp }: { characterId: string; exp: number }) {
+  const player = usePlayer();
+  const root = player ? characterRow(player, characterId).spiritRoot : null;
+  if (!root || exp <= 0) return null;
+  const { name, cultivationMultiplier: mult } = spiritRootInfo(root);
+  const gain = Math.round(exp - exp / mult);
+  return (
+    <p className="m-0 text-center text-base leading-tight text-muted">
+      {name}: tu vi {times(mult)}
+      {gain === 0 ? null : (
+        <span className={gain > 0 ? "text-jade" : "text-[#ff8f85]"}>
+          {" "}
+          ({gain > 0 ? "+" : "−"}
+          {shortNumber(Math.abs(gain))})
+        </span>
+      )}
+    </p>
   );
 }
 
@@ -416,6 +447,7 @@ function ServerRewards({
       </Section>
       <RareFinds stacks={o.stacks} />
       <RewardTiles {...o.rewards} />
+      <RootShare characterId={characterId} exp={o.rewards.cultivationExp} />
       {o.items.length > 0 ? <GearLoot items={o.items} characterId={characterId} /> : null}
       {o.stacks.length > 0 ? <StackLoot stacks={o.stacks} /> : null}
       {o.furnace ? (

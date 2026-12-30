@@ -1,4 +1,4 @@
-import type { CombatElement, RunResult, RunSkillState, SheetStat } from "@tt/shared";
+import type { CombatElement, ElementId, RunResult, RunSkillState, SheetStat } from "@tt/shared";
 import type { SkillEffect } from "./skill-info.ts";
 
 /** Kênh giữa Phaser và React (mục 2.8): React chỉ đọc ảnh chụp HUD và gửi lệnh, không đụng mô phỏng. */
@@ -28,6 +28,8 @@ export interface HudSnapshot {
   /** Các hệ của boss, mỗi hệ một thanh máu, và thanh đang đánh. */
   bossElements: readonly CombatElement[];
   bossBar: number;
+  /** Linh căn: các hệ, đã thức tỉnh tới đâu (0, 1, 2) và khiên Thổ so với máu tối đa. */
+  root: { elements: readonly ElementId[]; stage: 0 | 1 | 2; shield: number } | null;
   /** Leo tháp: tầng trong trọng (1..10), yêu thú còn lại, đang nghỉ giữa hai tầng. */
   tower: { floor: number; left: number; resting: boolean; boss: "mid" | "elite" | null } | null;
   /** Linh đàn đang thử thách: tên và tiến độ. */

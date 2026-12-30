@@ -34,7 +34,7 @@ import { LucChienTable } from "../components/ui/LucChien.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { RerollRoot, RootDetail, RootView } from "../components/ui/SpiritRoot.tsx";
+import { RerollRoot, RootAwakening, RootDetail, RootView } from "../components/ui/SpiritRoot.tsx";
 import { homeStyle, IconButton, Screen } from "../components/ui/Screen.tsx";
 import { ItemIcon, OutfitIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { TabRow } from "../components/ui/TabRow.tsx";
@@ -331,6 +331,7 @@ function Unlocked({
             {row.spiritRoot ? null : <p className="m-0 text-muted">Chưa có linh căn.</p>}
             <RootView row={row} />
             {(row.spiritRoot?.elements.length ?? 0) > 1 ? <RootDetail row={row} /> : null}
+            <RootAwakening row={row} />
             <RerollRoot row={row} />
           </div>
         ) : null}

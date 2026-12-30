@@ -129,6 +129,7 @@ export const PlayerRunStatsSchema = z.object({
   extraHerbs: z.number().int().min(0).default(0),
   daoSeeds: z.array(Id).default([]),
   pets: z.array(RunPet).default([]),
+  spiritRoot: z.array(ElementId).default([]),
 });
 
 export const BuffView = z.object({

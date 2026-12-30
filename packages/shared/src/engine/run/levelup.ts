@@ -1,3 +1,5 @@
+import { ROOT_AWAKENING } from "../../data/spirit-roots.ts";
+import { rootShare } from "../spirit-root.ts";
 import type { ErrorCode } from "../../contracts/errors.ts";
 import { TECHNIQUE_RULES } from "../../data/techniques.ts";
 import type { Rng } from "../rng.ts";
@@ -79,13 +81,19 @@ export function rollLevelUpChoices(rng: Rng, state: RunSkillState, cat: Catalog)
     .map((x) => x.c);
 }
 
-/** Thần thông phụ tu và thần thông cùng hệ tâm pháp dễ gặp hơn; hai phần nhân với nhau. */
+/** Thần thông phụ tu, cùng hệ tâm pháp, hợp linh căn dễ gặp hơn; các phần nhân với nhau. */
 function offerWeight(state: RunSkillState, c: LevelUpChoice, cat: Catalog): number {
   if (c.kind !== "active") return 1;
   const w = TECHNIQUE_RULES.offerWeight;
-  const favored =
-    state.favoredElement != null && cat.actives.get(c.id)?.element === state.favoredElement;
-  return (state.unlocked?.includes(c.id) ? w.support : 1) * (favored ? w.favored : 1);
+  const element = cat.actives.get(c.id)?.element;
+  const favored = state.favoredElement != null && element === state.favoredElement;
+  const root = state.spiritRoot ?? [];
+  const fits = element !== undefined && root.includes(element);
+  return (
+    (state.unlocked?.includes(c.id) ? w.support : 1) *
+    (favored ? w.favored : 1) *
+    (fits ? 1 + ROOT_AWAKENING.offerBonus * rootShare(root) : 1)
+  );
 }
 
 function bump(list: readonly OwnedSkill[], id: string, level: number): OwnedSkill[] {

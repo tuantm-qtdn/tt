@@ -4,6 +4,7 @@ import {
   elementInfo,
   type Fusion,
   GAME_DATA,
+  ROOT_AWAKENING,
   makeCatalog,
   type RunMode,
   TEMPOS,
@@ -127,6 +128,7 @@ export function TranHud({
           >
             {vn(Math.max(0, hud.hp))} / {vn(hud.maxHp)}
           </Bar>
+          {hud.root ? <RootMark root={hud.root} tower={hud.tower !== null} /> : null}
         </div>
         <span
           className={`w-[84px] pt-1 text-center text-3xl leading-none ${hud.boss !== null ? "text-[#ff8f85]" : ""}`}
@@ -237,12 +239,42 @@ export function TranHud({
   );
 }
 
+/** Các hệ của linh căn: mờ khi chưa thức tỉnh, kèm mốc kế tiếp. */
+function RootMark({ root, tower }: { root: NonNullable<HudSnapshot["root"]>; tower: boolean }) {
+  const { stage } = root;
+  const next = stage === 2 ? null : stage;
+  return (
+    <span className="mt-1.5 flex items-center gap-1 text-base leading-none" aria-label="Linh căn">
+      {root.elements.map((e) => (
+        <span key={e} className={stage === 0 ? "opacity-40 grayscale" : ""}>
+          <SmallIcon icon={`he-${e}`} label={elementInfo(e)?.name ?? ""} />
+        </span>
+      ))}
+      <span className={`whitespace-nowrap ${stage === 0 ? "text-muted" : "text-gold"}`}>
+        {next === null
+          ? "đại thành"
+          : tower
+            ? `tầng ${ROOT_AWAKENING.atFloor[next]}`
+            : `phút ${ROOT_AWAKENING.atSec[next] / 60}`}
+      </span>
+    </span>
+  );
+}
+
 /** Vạch máu nhỏ dưới chân tu sĩ (luôn ở giữa màn) và dòng báo boss sắp ra đòn. */
 export function AtFeet({ hud }: { hud: HudSnapshot }) {
   return (
     <div className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 translate-y-[30px] flex-col items-center gap-10">
       <span aria-hidden className="block w-14">
         <Bar value={hud.hp / hud.maxHp} label="Sinh lực" color="#ff6b5e" h={5} />
+        {hud.root && hud.root.shield > 0 ? (
+          <Bar
+            value={hud.root.shield / (ROOT_AWAKENING.tho.shieldPct / 100)}
+            label="Khiên linh căn"
+            color="#D6A35C"
+            h={5}
+          />
+        ) : null}
       </span>
       {hud.warning ? (
         <p
