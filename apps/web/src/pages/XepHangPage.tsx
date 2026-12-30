@@ -12,7 +12,7 @@ const BOARDS: readonly { id: LeaderboardId; label: string; note: string }[] = [
     label: "Cảnh giới",
     note: "Tính theo tu sĩ có cảnh giới cao nhất. Cùng cảnh giới thì hơn nhau ở tu vi.",
   },
-  { id: "thap", label: "Leo tháp", note: "Tầng cao nhất đã vượt ở Tháp Cửu Trọng." },
+  { id: "thap", label: "Leo tháp", note: "Tầng cao nhất đã vượt ở Thông Thiên Tháp." },
   { id: "vo-tan", label: "Vô tận", note: "Sống lâu nhất trong một trận Thiên kiếp vô tận." },
 ];
 

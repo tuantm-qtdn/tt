@@ -126,7 +126,7 @@ export function journalLine(e: JournalEntry): JournalLine | null {
       // Leo tháp ghi khi lên tầng cao hơn; phá lại nhanh hơn thì dùng câu kỷ lục giờ ở dưới.
       if (p.mode === "leo-thap" && p.higher)
         return {
-          text: `${charName(p.characterId)} leo tới tầng ${num(p.floor)} Tháp Cửu Trọng!`,
+          text: `${charName(p.characterId)} leo tới tầng ${num(p.floor)} Thông Thiên Tháp!`,
           tone: "gold",
         };
       if (p.firstClear) return { text: `Lần đầu phá đảo ${where}!`, tone: "gold" };

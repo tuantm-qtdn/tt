@@ -119,8 +119,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   {
     id: "dang-thap",
     group: "chinh-chien",
-    name: "Đăng Đỉnh Cửu Trọng",
-    desc: "Vượt tầng {n} Tháp Cửu Trọng.",
+    name: "Đăng Đỉnh Thông Thiên",
+    desc: "Vượt tầng {n} Thông Thiên Tháp.",
     icon: "stat-def",
     metric: "towerFloor",
     tiers: [

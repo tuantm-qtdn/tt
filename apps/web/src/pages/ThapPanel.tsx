@@ -51,7 +51,7 @@ export const nextTowerZone = (rows: readonly TowerRow[]): string =>
 export const towerTop = (rows: readonly TowerRow[]): number =>
   rows.reduce((sum, r) => sum + r.best, 0);
 
-/** Chọn trọng của Tháp Cửu Trọng ở màn Vào trận. */
+/** Chọn trọng của Thông Thiên Tháp ở màn Vào trận. */
 export function ThapPanel(props: {
   zones: Player["zones"];
   characterId: string;
@@ -67,7 +67,7 @@ export function ThapPanel(props: {
   return (
     <>
       <StagePicker
-        label="Tháp Cửu Trọng"
+        label="Thông Thiên Tháp"
         allLabel={`${rows.length} trọng`}
         tag={
           <>

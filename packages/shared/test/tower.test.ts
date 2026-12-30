@@ -39,7 +39,7 @@ const check = (r: Partial<RunResult>) =>
     cat,
   ).ok;
 
-describe("Tháp Cửu Trọng", () => {
+describe("Thông Thiên Tháp", () => {
   it("mọi trọng có 10 tầng, tầng 5 boss, tầng 10 boss tinh anh, yêu thú đều có thật", () => {
     for (const z of ZONES) {
       const floors = towerFloors(z);

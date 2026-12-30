@@ -22,7 +22,7 @@ export type LoginError = (typeof LOGIN_ERRORS)[number];
 
 export const LEADERBOARD_SIZE = 50;
 
-/** canh-gioi: tu sĩ cao nhất; thap: tầng Tháp Cửu Trọng; vo-tan: sống lâu nhất ở Thiên kiếp vô tận. */
+/** canh-gioi: tu sĩ cao nhất; thap: tầng Thông Thiên Tháp; vo-tan: sống lâu nhất ở Thiên kiếp vô tận. */
 export const LeaderboardId = z.enum(["canh-gioi", "thap", "vo-tan"]);
 export type LeaderboardId = z.infer<typeof LeaderboardId>;
 
