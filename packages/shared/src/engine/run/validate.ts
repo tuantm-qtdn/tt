@@ -4,7 +4,7 @@ import { PETS } from "../../data/pets.ts";
 import type { Zone } from "../../data/schema.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
 import { elitesSpawnedBy, spawnBudget } from "./spawn.ts";
-import { modeZone } from "./modes.ts";
+import { endlessBossesBy, modeZone } from "./modes.ts";
 import { MAX_TEMPO_RATE } from "../../data/tempo.ts";
 import { towerIssues, towerLimits } from "./tower.ts";
 import type { ModeRules } from "../../contracts/runs.ts";
@@ -57,7 +57,9 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
 
   const tower = config.rules?.tower ? towerLimits(baseZone, r.floorsCleared ?? 0) : null;
   if (tower) issues.push(...towerIssues(baseZone, r));
-  const elitesMax = tower?.elites ?? elitesSpawnedBy(zone, r.survivedSec);
+  // Vô tận: chỉ boss đầu tiên từ mốc boss của giới trở đi tính là hạ boss, các boss khác tính như tinh anh.
+  const extraBosses = config.rules?.endless ? endlessBossesBy(r.survivedSec) : 0;
+  const elitesMax = tower?.elites ?? elitesSpawnedBy(zone, r.survivedSec) + extraBosses;
   if (r.elitesKilled > elitesMax)
     issues.push(`diệt ${r.elitesKilled} tinh anh, tới lúc đó chỉ có ${elitesMax}`);
 

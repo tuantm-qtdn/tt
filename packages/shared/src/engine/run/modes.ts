@@ -3,9 +3,12 @@ import { difficultyOf } from "../../data/difficulties.ts";
 import type { Zone } from "../../data/schema.ts";
 import { TOWER } from "../../data/tower.ts";
 import { Rng } from "../rng.ts";
+import { waveAt } from "./spawn.ts";
 
 /** Thiên kiếp vô tận dừng sinh thêm đợt mới ở mốc này (một giờ). */
 export const ENDLESS_SEC = 3600;
+/** Vô tận: cứ ngần này giây đồng hồ trận lại có một boss, tới mốc cuối là boss ở đúng một giờ. */
+export const ENDLESS_BOSS_SEC = 600;
 /** Thử thách ngày lần đầu trong ngày nhận thưởng gấp rưỡi. */
 export const DAILY_REWARD_MULT = 1.5;
 
@@ -61,6 +64,23 @@ export function modeRules(mode: RunMode, custom?: CustomRules): ModeRules {
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
+/** Số lượt boss Vô tận đã tới giờ ra ở giây `t`. */
+export const endlessBossesBy = (t: number): number =>
+  Math.floor(Math.min(t, ENDLESS_SEC) / ENDLESS_BOSS_SEC);
+
+/**
+ * Tinh anh và boss Vô tận mạnh theo yêu thú thường cùng lúc, lấy đợt cuối của Lịch luyện làm mốc ×1.
+ * Trước mốc đó thì nhỏ hơn 1. `zone` là giới đã qua modeZone.
+ */
+export function endlessPower(zone: Zone, t: number): { hp: number; damage: number } {
+  const now = waveAt(zone, t);
+  const base = waveAt(zone, zone.boss.atSec - 1);
+  return {
+    hp: r3(now.hpScale / base.hpScale),
+    damage: r3((now.dmgScale ?? 1) / (base.dmgScale ?? 1)),
+  };
+}
+
 /**
  * Giới đã áp chế độ: mật độ, thời lượng, và với vô tận thì thêm đợt mạnh dần sau mốc của giới.
  * Client sinh yêu thú theo giới này, server kiểm tra kết quả cũng theo giới này.
@@ -76,7 +96,6 @@ export function modeZone(zone: Zone, rules: ModeRules): Zone {
     const last = zone.waves[zone.waves.length - 1];
     const normals = [...new Set(zone.waves.flatMap((w) => w.monsters.map((m) => m.id)))];
     const extra: Zone["waves"] = [];
-    const elites: Zone["elites"] = [...zone.elites];
     const eliteIds = [...new Set(zone.elites.map((e) => e.id))];
     if (last) {
       for (let from = zone.durationSec, n = 1; from < ENDLESS_SEC; from += 120, n++) {
@@ -89,17 +108,26 @@ export function modeZone(zone: Zone, rules: ModeRules): Zone {
           monsters: normals.map((id) => ({ id, weight: 1 })),
         });
       }
+    }
+    const waves = [...zone.waves, ...extra].map(density);
+    const out = { ...zone, durationSec: ENDLESS_SEC, waves };
+    const elites: Zone["elites"] = [...zone.elites];
+    if (last) {
       for (let at = zone.durationSec + 300, n = 0; at < ENDLESS_SEC; at += 300, n++) {
         const id = eliteIds[n % eliteIds.length];
-        if (id) elites.push({ atSec: at, id, count: 1 + Math.floor(n / 2), traits: ["shield"] });
+        const power = endlessPower(out, at);
+        if (id)
+          elites.push({
+            atSec: at,
+            id,
+            count: 1 + Math.floor(n / 2),
+            traits: ["shield"],
+            hpScale: power.hp,
+            dmgScale: power.damage,
+          });
       }
     }
-    return {
-      ...zone,
-      durationSec: ENDLESS_SEC,
-      waves: [...zone.waves, ...extra].map(density),
-      elites,
-    };
+    return { ...out, elites };
   }
   const extra = (e: Zone["elites"][number]) => ({ ...e, count: e.count + rules.eliteExtra });
   const d = rules.durationSec;

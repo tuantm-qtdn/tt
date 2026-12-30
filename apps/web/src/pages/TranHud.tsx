@@ -162,7 +162,7 @@ export function TranHud({
               {zone ? <SmallIcon icon={`he-${combatElement(zone)}`} /> : null}
               {hud.tower?.boss === "elite"
                 ? "Tinh anh "
-                : hud.tower?.boss === "mid"
+                : hud.tower?.boss === "mid" || hud.bossPhantom
                   ? "Phân thân "
                   : ""}
               {bossName}

@@ -8,6 +8,7 @@ import {
   combatElement,
   DIFFICULTIES,
   dropLevelRange,
+  ENDLESS_BOSS_SEC,
   type EliteTrait,
   FORTUNE_RULES as F,
   FURNACES,
@@ -635,7 +636,9 @@ function voTan(): string {
     danhSach([
       `Hết giờ của Lịch luyện thì cứ 2 phút yêu thú mạnh thêm một nấc.`,
       `Đủ ${RUN_RULES.maxAliveMonsters} con thì yêu thú mới không ra mà cộng máu vào con đang sống.`,
-      `Boss ra ở phút ${z.durationSec / 60}. Tinh anh và boss giữ chỉ số gốc.`,
+      `Cứ ${ENDLESS_BOSS_SEC / 60} phút có một boss; boss trước còn sống thì bỏ lượt. Boss ra trước phút ${z.boss.atSec / 60} là phân thân, yếu hơn.`,
+      "Boss và tinh anh ra thêm mạnh lên cùng nhịp với yêu thú thường.",
+      "Thưởng hạ boss tính một lần mỗi trận, các boss còn lại thưởng như tinh anh.",
     ])
   );
 }

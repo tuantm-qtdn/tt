@@ -35,7 +35,7 @@ export const MODES: readonly {
     icon: "phien-thien-an",
     name: "Vô tận",
     short: "Vô tận",
-    desc: "Thiên kiếp vô tận: không giới hạn giờ, sống càng lâu càng tốt.",
+    desc: "Thiên kiếp vô tận: sống càng lâu càng tốt, cứ 10 phút có một boss mạnh hơn.",
   },
   {
     id: "ngay",

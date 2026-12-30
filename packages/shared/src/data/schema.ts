@@ -403,6 +403,9 @@ export const Zone = z.object({
       count: z.number().int().min(1),
       /** 1 đến 2 thuộc tính (mục 1.9). */
       traits: z.array(EliteTrait).min(1).max(2),
+      /** Nhân máu và sát thương; bỏ trống là 1. Chỉ Vô tận dùng. */
+      hpScale: z.number().positive().optional(),
+      dmgScale: z.number().positive().optional(),
     }),
   ),
   boss: z.object({ atSec: z.number().int().min(0), id: Id }),

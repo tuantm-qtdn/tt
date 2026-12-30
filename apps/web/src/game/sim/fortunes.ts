@@ -133,7 +133,7 @@ export class Fortunes {
       this.left -= dt;
       const dx = w.px - this.x;
       const dy = w.py - this.y;
-      if (this.left <= 0 || w.timeUp) this.close();
+      if (this.left <= 0 || w.bossTime) this.close();
       else if (dx * dx + dy * dy <= TOUCH * TOUCH) this.state = "open";
     } else if (this.state === "duel") this.updateDuel(dt);
   }
@@ -153,7 +153,7 @@ export class Fortunes {
 
   private appear(): void {
     const w = this.w;
-    if (w.floors || w.clock < this.nextAt) return;
+    if (w.floors || w.bossTime || w.clock < this.nextAt) return;
     if (w.clock > w.zone.durationSec - F.quietBeforeBossSec) return;
     // Hết suất rương thưởng (chỉ Vô tận mới tới mức này): để phần còn lại cho linh đàn.
     if (w.encounters.bonusChests + F.cave.chests > w.data.runRules.maxBonusChests) return;
@@ -243,7 +243,7 @@ export class Fortunes {
       return;
     }
     this.left -= dt;
-    if (w.timeUp) this.endDuel(0, "Boss tới, trận so tài bỏ dở");
+    if (w.bossTime) this.endDuel(0, "Boss tới, trận so tài bỏ dở");
     else if (this.left <= 0)
       this.endDuel(F.duel.loseMight, `Thua so tài: sát thương ${F.duel.loseMight}%`);
     else {

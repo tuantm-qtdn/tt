@@ -3,6 +3,8 @@ import {
   cultivationMultOf,
   DIFFICULTIES,
   ENDLESS_SEC,
+  endlessBossesBy,
+  endlessPower,
   GAME_DATA,
   NORMAL_RULES,
   RUN_REWARDS,
@@ -143,6 +145,15 @@ describe("chế độ chơi (T29)", () => {
     expect(z.durationSec).toBe(ENDLESS_SEC);
     expect(z.waves.at(-1)?.toSec).toBe(ENDLESS_SEC);
     expect(elitesSpawnedBy(z, 2000)).toBeGreaterThan(elitesSpawnedBy(zone, 900));
+    // Tinh anh và boss mạnh cùng nhịp với yêu thú thường, mốc ×1 là đợt cuối của Lịch luyện.
+    expect(endlessPower(z, 899)).toEqual({ hp: 1, damage: 1 });
+    expect(endlessPower(z, 600).hp).toBeLessThan(1);
+    expect(endlessPower(z, 1800).hp).toBeGreaterThan(endlessPower(z, 1200).hp);
+    expect(z.elites.slice(0, zone.elites.length)).toEqual(zone.elites);
+    const late = z.elites.slice(zone.elites.length).map((e) => e.hpScale ?? 0);
+    expect(late[0]).toBeGreaterThan(1);
+    expect(late).toEqual([...late].sort((x, y) => x - y));
+    expect([599, 600, 1999, 3600, 4200].map(endlessBossesBy)).toEqual([0, 1, 3, 6, 6]);
     const cat = makeCatalog(GAME_DATA);
     const base = {
       survivedSec: 2000,
@@ -157,6 +168,11 @@ describe("chế độ chơi (T29)", () => {
     const cfg = { zoneId: zone.id, characterId: "kiem-tu", rules: r };
     expect(validateRunResult({ ...base, status: "dead" }, cfg, cat).ok).toBe(true);
     expect(validateRunResult({ ...base, status: "victory" }, cfg, cat).ok).toBe(false);
+    // Boss ngoài con đầu tiên tính như tinh anh, nên trần tinh anh nới theo số lượt boss.
+    const most = elitesSpawnedBy(z, 2000) + 3;
+    const many = { ...base, status: "dead", kills: 5000, level: 30 };
+    expect(validateRunResult({ ...many, elitesKilled: most }, cfg, cat).ok).toBe(true);
+    expect(validateRunResult({ ...many, elitesKilled: most + 1 }, cfg, cat).ok).toBe(false);
     // Lịch luyện: 2000 giây là quá thời lượng.
     expect(
       validateRunResult({ ...base, status: "dead" }, { ...cfg, rules: undefined }, cat).ok,

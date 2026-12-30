@@ -797,4 +797,53 @@ describe("chế độ chơi trong trận (T29)", () => {
     expect(endless.alive).toBeGreaterThan(0);
     expect(endless.encounters.itype).toContain(Item.BossChest);
   });
+
+  it("Vô tận: 10 phút một boss, trước mốc của giới là phân thân, còn boss cũ thì bỏ lượt", async () => {
+    const { modeRules, endlessPower, validateRunResult } = await import("@tt/shared");
+    const rules = modeRules("vo-tan");
+    const w = new World({ ...START, rules });
+    const enc = w.encounters;
+    const base = GAME_DATA.monsters.find((m) => m.id === w.zone.boss.id)?.hp ?? 0;
+    /** Nhảy đồng hồ tới giây `t`, không sinh bù yêu thú, giữ người chơi sống. */
+    const jump = (t: number) => {
+      w.steps += Math.ceil((t - w.clock) / DT);
+      w.spawned = 1e9;
+      w.hp = w.maxHp;
+      w.step(DT, 0, 0);
+    };
+    w.setTempo(2);
+    jump(590);
+    expect(enc.bossIndex).toBe(-1);
+    expect(w.tempoHeld).toBe(false);
+    jump(600);
+    expect(enc.bossPhantom).toBe(true);
+    expect(w.tempoHeld).toBe(true);
+    expect(enc.bossMaxHp).toBeCloseTo(base * endlessPower(w.zone, 600).hp, 0);
+    const elites = w.elitesKilled;
+    w.killMonster(enc.bossIndex);
+    expect([w.bossKilled, w.elitesKilled]).toEqual([false, elites + 1]);
+    w.step(DT, 0, 0);
+    expect(w.tempoHeld).toBe(false);
+
+    jump(1200);
+    expect(enc.bossPhantom).toBe(false);
+    const second = enc.bossMaxHp;
+    expect(second).toBeCloseTo(base * endlessPower(w.zone, 1200).hp, 0);
+    jump(1800);
+    expect(enc.bossMaxHp).toBe(second);
+    w.killMonster(enc.bossIndex);
+    expect([w.bossKilled, w.status]).toEqual([true, null]);
+    w.step(DT, 0, 0);
+    expect(enc.bossIndex).toBe(-1);
+
+    jump(2400);
+    expect(enc.bossMaxHp).toBeGreaterThan(second);
+    w.killMonster(enc.bossIndex);
+    expect(w.elitesKilled).toBe(elites + 2);
+    w.retreat();
+    const cfg = { zoneId: START.zoneId, characterId: START.characterId, rules };
+    expect(validateRunResult(w.toResult(), cfg, makeCatalog(GAME_DATA))).toMatchObject({
+      ok: true,
+    });
+  });
 });

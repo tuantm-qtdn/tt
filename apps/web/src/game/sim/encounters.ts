@@ -4,6 +4,8 @@ import {
   combatElement,
   type CombatElement,
   type EliteTrait,
+  endlessBossesBy,
+  endlessPower,
   type Monster,
   type Rng,
   type TowerFloor,
@@ -83,6 +85,12 @@ export class Encounters {
   /** Boss tinh anh của tháp: đòn mạnh hơn, dồn hơn. */
   bossElite = false;
   private bossDamage = 1;
+  /** Máu nhân thêm cho yêu thú boss gọi ra (Vô tận). */
+  private minionHp = 1;
+  /** Boss Vô tận chưa tới mốc boss của giới: yếu hơn, hạ được tính như tinh anh. */
+  bossPhantom = false;
+  /** Lượt boss Vô tận gần nhất đã xét. */
+  private endlessTurn = 0;
   private bossCooldown = 1;
   private readonly boss: Boss | undefined;
   /** Đòn riêng của boss, xen kẽ với đòn chung từ pha 2. */
@@ -134,7 +142,8 @@ export class Encounters {
   update(dt: number): void {
     const w = this.w;
     this.spawnElites();
-    if (w.timeUp && !this.bossSpawned && !w.floors) this.spawnBoss();
+    if (w.rules.endless) this.spawnEndlessBoss();
+    else if (w.timeUp && !this.bossSpawned && !w.floors) this.spawnBoss();
     this.updateBoss(dt);
     this.moves.update(dt);
     this.updateTelegraphs(dt);
@@ -163,6 +172,8 @@ export class Encounters {
           m,
           w.px + Math.cos(a) * w.spawnRadius,
           w.py + Math.sin(a) * w.spawnRadius,
+          e.hpScale,
+          e.dmgScale,
         );
         if (i >= 0) this.applyTraits(i, bits);
       }
@@ -204,6 +215,22 @@ export class Encounters {
       );
       if (i >= 0) this.applyTraits(i, traitBits(g.traits));
     }
+  }
+
+  /** Tới lượt mà boss trước còn sống thì bỏ lượt đó, không ra hai boss cùng lúc. */
+  private spawnEndlessBoss(): void {
+    const w = this.w;
+    const turn = endlessBossesBy(w.clock);
+    if (turn <= this.endlessTurn) return;
+    this.endlessTurn = turn;
+    if (this.bossIndex >= 0) return;
+    const power = endlessPower(w.zone, w.clock);
+    this.bossPhantom = w.clock < w.zone.boss.atSec;
+    this.bossDamage = power.damage;
+    this.minionHp = power.hp;
+    this.spawnBoss(power.hp);
+    if (this.bossIndex >= 0) w.mdmg[this.bossIndex] = power.damage;
+    w.notice = this.bossPhantom ? "Phân thân boss xuất hiện!" : "Boss xuất hiện!";
   }
 
   private spawnBoss(hpScale = 1): void {
@@ -294,7 +321,13 @@ export class Encounters {
       if (!m) return;
       for (let k = 0; k < a.count; k++) {
         const ang = (k / a.count) * TAU;
-        const i = w.addMonster(m, bx + Math.cos(ang) * 60, by + Math.sin(ang) * 60);
+        const i = w.addMonster(
+          m,
+          bx + Math.cos(ang) * 60,
+          by + Math.sin(ang) * 60,
+          this.minionHp,
+          w.rules.endless ? this.bossDamage : 1,
+        );
         if (i >= 0) w.mminion[i] = 1;
       }
     }
@@ -369,6 +402,13 @@ export class Encounters {
         w.elitesKilled++;
         this.dropItem(Item.Chest, x, y);
         w.notice = "Phân thân boss đã tan!";
+        return;
+      }
+      // Vô tận có nhiều boss nhưng thưởng boss chỉ tính một lần mỗi trận.
+      if (w.rules.endless && (this.bossPhantom || w.bossKilled)) {
+        w.elitesKilled++;
+        this.dropItem(Item.Chest, x, y);
+        w.notice = this.bossPhantom ? "Phân thân boss đã tan!" : "Đã hạ boss!";
         return;
       }
       w.bossKilled = true;

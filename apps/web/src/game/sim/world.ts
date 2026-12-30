@@ -749,9 +749,14 @@ export class World {
     return true;
   }
 
+  /** Hết giờ chờ boss, hoặc boss Vô tận đang có mặt. */
+  get bossTime(): boolean {
+    return this.timeUp || (this.rules.endless && this.encounters.bossIndex >= 0);
+  }
+
   /** Đang đánh boss: tốc độ về x1 dù người chơi chọn bậc nào. */
   get tempoHeld(): boolean {
-    return this.timeUp || this.floor?.boss != null;
+    return this.bossTime || this.floor?.boss != null;
   }
 
   private updatePace(): void {
