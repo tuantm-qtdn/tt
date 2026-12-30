@@ -796,7 +796,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "time-stop.png",
+  "image": "time-stop.webp",
   "format": "RGBA8888",
   "size": {
    "w": 960,

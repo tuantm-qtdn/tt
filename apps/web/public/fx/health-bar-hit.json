@@ -554,7 +554,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "health-bar-hit.png",
+  "image": "health-bar-hit.webp",
   "format": "RGBA8888",
   "size": {
    "w": 532,

@@ -224,7 +224,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "so-doc.png",
+  "image": "so-doc.webp",
   "format": "RGBA8888",
   "size": {
    "w": 136,

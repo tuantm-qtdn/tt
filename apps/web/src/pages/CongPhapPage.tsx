@@ -482,7 +482,11 @@ function Board({
                 <span
                   className={`mt-0.5 block text-lg leading-none ${spare.length > 0 ? "text-jade" : "text-muted"}`}
                 >
-                  {spare.length > 0 ? `Chọn (${spare.length} quyển)` : "chưa có quyển"}
+                  {spare.length === 0
+                    ? "chưa có"
+                    : wide
+                      ? `Chọn (${spare.length} quyển)`
+                      : `Chọn (${spare.length})`}
                 </span>
               )}
             </span>

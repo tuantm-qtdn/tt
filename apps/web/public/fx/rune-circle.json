@@ -1324,7 +1324,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "rune-circle.png",
+  "image": "rune-circle.webp",
   "format": "RGBA8888",
   "size": {
    "w": 952,

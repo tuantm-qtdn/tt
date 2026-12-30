@@ -510,7 +510,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "life-steal.png",
+  "image": "life-steal.webp",
   "format": "RGBA8888",
   "size": {
    "w": 477,

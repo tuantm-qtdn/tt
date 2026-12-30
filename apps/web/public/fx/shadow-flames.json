@@ -642,7 +642,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "shadow-flames.png",
+  "image": "shadow-flames.webp",
   "format": "RGBA8888",
   "size": {
    "w": 406,

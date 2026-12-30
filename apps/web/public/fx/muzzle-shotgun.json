@@ -158,7 +158,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "muzzle-shotgun.png",
+  "image": "muzzle-shotgun.webp",
   "format": "RGBA8888",
   "size": {
    "w": 256,

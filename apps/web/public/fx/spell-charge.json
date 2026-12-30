@@ -422,7 +422,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "spell-charge.png",
+  "image": "spell-charge.webp",
   "format": "RGBA8888",
   "size": {
    "w": 444,

@@ -20,7 +20,7 @@ export function luat(id: string): string {
   if (!s) throw new RangeError(`hướng dẫn trong game không có mục "${id}"`);
   return renderToStaticMarkup(<s.body />)
     .replace(/ class="([^"]*)"/g, (_, l: string) => doiLop(l))
-    .replace(/url\([^)]*sprites\/([\w-]+\.png)[^)]*\)/g, "url(hinh/$1)")
+    .replace(/url\([^)]*sprites\/([\w-]+\.(?:png|webp))[^)]*\)/g, "url(hinh/$1)")
     .replace(/ \(0\/\d+\)/g, "");
 }
 export const luatChung = (id: string): string =>

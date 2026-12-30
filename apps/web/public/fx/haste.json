@@ -312,7 +312,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "haste.png",
+  "image": "haste.webp",
   "format": "RGBA8888",
   "size": {
    "w": 216,

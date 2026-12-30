@@ -796,7 +796,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "divine-shield.png",
+  "image": "divine-shield.webp",
   "format": "RGBA8888",
   "size": {
    "w": 528,

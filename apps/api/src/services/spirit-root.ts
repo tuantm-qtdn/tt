@@ -52,11 +52,11 @@ export async function rerollSpiritRoot(db: Db, characterId: string, seed: string
       throw new AppError(
         "SPIRIT_ROOT_LOCKED",
         409,
-        "Tu sĩ này đã vào trận nên không roll lại linh căn được",
+        "Tu sĩ này đã vào trận nên không đổi lại linh căn được",
       );
     const old = spiritRootOf(c, p);
     if (old.rerollsLeft <= 0)
-      throw new AppError("NO_SPIRIT_ROOT_REROLLS", 409, "Đã hết lượt roll lại linh căn");
+      throw new AppError("NO_SPIRIT_ROOT_REROLLS", 409, "Đã hết lượt đổi lại linh căn");
 
     const spiritRoot: StoredSpiritRoot = {
       elements: newSpiritRoot(seed, characterId).elements,

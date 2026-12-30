@@ -1,6 +1,7 @@
 import type { RunPet } from "../contracts/pets.ts";
 import { CHARACTER_TIERS } from "../data/characters.ts";
 import type { GameData } from "../data/index.ts";
+import { realmPower } from "../data/realms.ts";
 import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
 import { PETS } from "../data/pets.ts";
 import { characterElement } from "./characters.ts";
@@ -100,6 +101,8 @@ export interface StatsInput {
   readonly spiritRoot?: readonly ElementId[];
   /** false: bỏ phần linh căn hợp hay xung hệ, để bảng chỉ số tách riêng nguồn này. */
   readonly rootAffinity?: boolean;
+  /** false: bỏ phần cảnh giới nhân vào chỉ số cuối, để bảng chỉ số tách riêng nguồn này. */
+  readonly realmPower?: boolean;
   /** Hệ của tu sĩ khi chưa đưa `characterId`; bảng chỉ số dùng để tách phần của trang bị. */
   readonly element?: ElementId;
   /** Nút Linh mạch đã mua. */
@@ -159,7 +162,7 @@ const GEAR_TO_RUN: Partial<Record<GearStat, RunStat>> = {
 
 /**
  * Hàm duy nhất tính chỉ số cuối (mục 1.4): gốc theo cảnh giới, cộng phẳng từ trang bị, nhân
- * tổng % bonus, rồi buff. Công pháp cộng phẳng như trang bị.
+ * tổng % bonus và cảnh giới, rồi buff. Công pháp cộng phẳng như trang bị.
  */
 export function computeStats(input: StatsInput, data: GameData): PlayerRunStats {
   const realm = data.realms[input.realmLevel];
@@ -225,10 +228,12 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   }
   for (const [k, cap] of Object.entries(GEAR_CAPS) as [RunStat, number][])
     if ((mods[k] ?? 0) > cap) mods[k] = cap;
+  const stage = input.realmPower === false ? 1 : realmPower(input.realmLevel);
+  if (mods.regen) mods.regen = Math.round(mods.regen * stage * 100) / 100;
   // Hiệu ứng bộ nhân vào chỉ số cuối, sau mọi nguồn cộng.
   const sets = setEffects(input.gear ?? [], data);
   const boost = (k: keyof typeof sets.boost) => 1 + sets.boost[k] / 100;
-  if (sum.def) mods.armor = Math.round(sum.def * DEF_TO_ARMOR * boost("armor") * 10) / 10;
+  if (sum.def) mods.armor = Math.round(sum.def * DEF_TO_ARMOR * boost("armor") * stage * 10) / 10;
 
   // Đạo chủng: phần chạy trong trận thì trận tự đọc từ mã, ở đây chỉ cộng phần thuộc chỉ số.
   const seeds = activeDaoSeeds(input.daoSeeds ?? [], input.realmLevel, data);
@@ -265,14 +270,16 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
       (p.baseHp * realm.statMultiplier + (sum.hp ?? 0)) *
         (1 + (sum.hpPct ?? 0) / 100) *
         power *
-        boost("hp"),
+        boost("hp") *
+        stage,
     ),
     atk: r1(
       (p.baseAtk * realm.statMultiplier + (sum.atk ?? 0)) *
         power *
         root *
         sameElement *
-        boost("atk"),
+        boost("atk") *
+        stage,
     ),
     damagePct: r1(damagePct),
     crit: r1(Math.min(100, p.baseCrit + (sum.crit ?? 0))),

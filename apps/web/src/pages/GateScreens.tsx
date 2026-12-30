@@ -196,7 +196,7 @@ export function CreatePlayerScreen() {
   return (
     <Shell title="Bước vào tiên lộ">
       <p className="m-0 text-lg leading-tight text-muted">
-        Đặt đạo hiệu. Mỗi tu sĩ có linh căn riêng, roll lại được 3 lần trước trận đầu của tu sĩ đó.
+        Đặt đạo hiệu. Mỗi tu sĩ có linh căn riêng, đổi lại được 3 lần trước trận đầu của tu sĩ đó.
       </p>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-xl">

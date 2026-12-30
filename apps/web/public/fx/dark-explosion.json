@@ -488,7 +488,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "dark-explosion.png",
+  "image": "dark-explosion.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1235,

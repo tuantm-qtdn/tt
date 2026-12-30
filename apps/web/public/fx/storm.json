@@ -1764,7 +1764,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "storm.png",
+  "image": "storm.webp",
   "format": "RGBA8888",
   "size": {
    "w": 2240,

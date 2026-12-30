@@ -224,7 +224,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "la-phong.png",
+  "image": "la-phong.webp",
   "format": "RGBA8888",
   "size": {
    "w": 112,

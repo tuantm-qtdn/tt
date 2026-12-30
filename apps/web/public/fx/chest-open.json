@@ -3062,7 +3062,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "chest-open.png",
+  "image": "chest-open.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1760,

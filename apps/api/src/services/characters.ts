@@ -27,7 +27,8 @@ export async function playerRecords(db: Db | Tx, playerId: string): Promise<Game
         wins: sql<string>`count(*) filter (where ${runs.result}->>'status' = 'victory')`,
       })
       .from(runs)
-      .where(eq(runs.playerId, playerId)),
+      // Trận Tự tạo chỉnh được máu yêu thú nên không tính vào điều kiện mở khóa.
+      .where(and(eq(runs.playerId, playerId), ne(runs.mode, "tu-tao"))),
     db
       .select({
         crafts: sql<string>`coalesce(sum(coalesce((${eventLog.payload}->'req'->>'times')::int, 1)), 0)`,

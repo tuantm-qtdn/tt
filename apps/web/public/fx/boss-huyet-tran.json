@@ -532,7 +532,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "boss-huyet-tran.png",
+  "image": "boss-huyet-tran.webp",
   "format": "RGBA8888",
   "size": {
    "w": 960,

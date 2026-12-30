@@ -422,7 +422,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "drip.png",
+  "image": "drip.webp",
   "format": "RGBA8888",
   "size": {
    "w": 270,

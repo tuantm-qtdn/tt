@@ -532,7 +532,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "root-snare.png",
+  "image": "root-snare.webp",
   "format": "RGBA8888",
   "size": {
    "w": 295,

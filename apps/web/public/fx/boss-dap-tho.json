@@ -400,7 +400,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "boss-dap-tho.png",
+  "image": "boss-dap-tho.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1125,

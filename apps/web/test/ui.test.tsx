@@ -51,7 +51,7 @@ describe("hình trong khung giao diện", () => {
   it("mỗi tu sĩ có một nền động phủ riêng", () => {
     const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "sprites");
     const scenes = GAME_DATA.characters.map((c) =>
-      readFileSync(join(dir, `${homeScene(c.id)}.png`)).toString("base64"),
+      readFileSync(join(dir, `${homeScene(c.id)}.webp`)).toString("base64"),
     );
     expect(new Set(scenes).size).toBe(GAME_DATA.characters.length);
   });

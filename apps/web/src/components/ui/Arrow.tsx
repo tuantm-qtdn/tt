@@ -4,11 +4,13 @@ export function Arrow({
   label,
   onClick,
   disabled = false,
+  className = "",
 }: {
   dir: -1 | 1;
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  className?: string;
 }) {
   return (
     <button
@@ -16,7 +18,7 @@ export function Arrow({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="px-btn grid size-11 shrink-0 place-items-center bg-panel pb-1 text-3xl leading-none disabled:opacity-35"
+      className={`px-btn grid size-11 shrink-0 place-items-center bg-panel pb-1 text-3xl leading-none disabled:opacity-35 ${className}`}
     >
       {dir < 0 ? "‹" : "›"}
     </button>

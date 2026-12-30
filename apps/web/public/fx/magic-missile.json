@@ -70,7 +70,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "magic-missile.png",
+  "image": "magic-missile.webp",
   "format": "RGBA8888",
   "size": {
    "w": 124,

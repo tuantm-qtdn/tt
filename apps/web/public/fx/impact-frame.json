@@ -114,7 +114,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "impact-frame.png",
+  "image": "impact-frame.webp",
   "format": "RGBA8888",
   "size": {
    "w": 640,

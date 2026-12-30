@@ -29,6 +29,7 @@ import {
   PASSIVE_ULTIMATES,
   ATTACK_ULTIMATES,
   REALMS,
+  realmPower,
   RECIPES,
   RUN_RULES,
   STAGES_PER_MAJOR,
@@ -163,7 +164,7 @@ function theBo(o: Outfit): The {
       `<div class="mac"><figure>${hinhBuBe(`doll-${c.id}`, 2)}<figcaption>Hình gốc</figcaption></figure><figure>${hinhBuBe(`doll-${c.id}-${o.id}-${o.id}`, 2)}<figcaption>Mặc đủ bộ</figcaption></figure>${o.phantoms
         .map(
           (p) =>
-            `<figure><img src="hinh/phap-tuong-${p.id}.png" alt="Pháp tướng ${esc(p.name)}" width="224" height="208" loading="lazy"><figcaption>Pháp tướng ${esc(p.name)}</figcaption></figure>`,
+            `<figure><img src="hinh/phap-tuong-${p.id}.webp" alt="Pháp tướng ${esc(p.name)}" width="224" height="208" loading="lazy"><figcaption>Pháp tướng ${esc(p.name)}</figcaption></figure>`,
         )
         .join("")}</div>` +
       `<div class="cot2">${khoi(
@@ -199,8 +200,8 @@ function theDeo(c: Cosmetic): The {
     c.kind === "aura"
       ? hinhFx(c.fx, 1.5)
       : c.kind === "wing"
-        ? `<img src="hinh/canh-${c.id}.png" alt="" width="144" height="112" loading="lazy">`
-        : `<img src="hinh/vet-${c.id}.png" alt="" width="64" height="48" loading="lazy">`;
+        ? `<img src="hinh/canh-${c.id}.webp" alt="" width="144" height="112" loading="lazy">`
+        : `<img src="hinh/vet-${c.id}.webp" alt="" width="64" height="48" loading="lazy">`;
   const ten = COSMETIC_NAMES[c.kind];
   const Ten = ten.charAt(0).toUpperCase() + ten.slice(1);
   return {
@@ -223,7 +224,14 @@ function canhGioi(): string {
     phan(
       "Chín đại cảnh giới",
       bang(
-        ["Cảnh giới", "Tu vi cả chín tầng", "Sinh lực, công gốc", "Đan độ kiếp", "Tỉ lệ gốc"],
+        [
+          "Cảnh giới",
+          "Tu vi cả chín tầng",
+          "Sinh lực, công gốc",
+          "Nhân sức cuối",
+          "Đan độ kiếp",
+          "Tỉ lệ gốc",
+        ],
         lon.map((r) => {
           const tang = REALMS.filter((x) => x.major === r.major);
           const dan = RECIPES.find((x) => x.id === r.breakthrough?.pill);
@@ -231,6 +239,7 @@ function canhGioi(): string {
             esc(r.majorName),
             so(tang.reduce((s, x) => s + (x.expToNext ?? 0), 0)),
             `×${so(r.statMultiplier)} tới ×${so(tang[STAGES_PER_MAJOR - 1]?.statMultiplier ?? 0)}`,
+            `×${so(realmPower(r.level))} tới ×${so(realmPower(tang[STAGES_PER_MAJOR - 1]?.level ?? 0))}`,
             dan ? lien("luyendan", dan.id, dan.name, hinhDan(dan.id)) : "Không cần",
             r.breakthrough ? pct(r.breakthrough.baseChance) : "",
           ];

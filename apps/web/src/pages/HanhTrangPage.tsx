@@ -122,7 +122,7 @@ export function HanhTrangPage() {
     };
   }, [player, items, worn, characterId]);
 
-  /** Món nút Mặc nhanh sẽ mặc; món ghép bộ có thể chỉ đáng giá khi mặc cùng nhau. */
+  /** Món nút Mặc tốt nhất sẽ mặc; món ghép bộ có thể chỉ đáng giá khi mặc cùng nhau. */
   const picks = useMemo(
     () => (player && items ? bestGear(player, characterId, items) : []),
     [player, items, characterId],
@@ -237,7 +237,10 @@ export function HanhTrangPage() {
               Lọc
               {q ? <span style={{ color: quality(q)?.color }}> · {quality(q)?.name}</span> : null}
             </Button>
-            <span className="min-w-0 flex-1 truncate text-base text-muted">{bag.length} món</span>
+            <span className="min-w-0 flex-1 truncate text-base text-muted">
+              {bag.length}
+              <span className="max-[380px]:hidden"> món</span>
+            </span>
             <Button
               className="whitespace-nowrap px-2.5! text-lg"
               aria-haspopup="dialog"

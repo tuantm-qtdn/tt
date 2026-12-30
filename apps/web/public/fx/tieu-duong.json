@@ -224,7 +224,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "tieu-duong.png",
+  "image": "tieu-duong.webp",
   "format": "RGBA8888",
   "size": {
    "w": 148,

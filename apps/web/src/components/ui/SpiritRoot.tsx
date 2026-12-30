@@ -134,15 +134,15 @@ export function RerollRoot({ row, compact = false }: { row: CharacterRow; compac
     <div className={`flex flex-col gap-1 ${compact ? "max-w-[45%] shrink-0" : ""}`}>
       {sure ? (
         <p className={`m-0 text-gold ${compact ? "text-base" : "text-lg"}`}>
-          {spiritRootInfo(root).name} là loại hiếm. Roll lại thì mất, không lấy về được.
+          {spiritRootInfo(root).name} là loại hiếm. Đổi lại thì mất, không lấy về được.
         </p>
       ) : null}
       <Button disabled={busy} onClick={roll}>
         {sure
-          ? "Vẫn roll lại"
+          ? "Vẫn đổi"
           : compact
-            ? `Roll lại (${root.rerollsLeft})`
-            : `Roll lại linh căn (còn ${root.rerollsLeft} lần)`}
+            ? `Đổi lại (${root.rerollsLeft})`
+            : `Đổi lại linh căn (còn ${root.rerollsLeft} lần)`}
       </Button>
       {error ? (
         <p role="alert" className="m-0 text-lg text-[#f87171]">

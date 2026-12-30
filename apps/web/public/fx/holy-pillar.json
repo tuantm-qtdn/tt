@@ -422,7 +422,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "holy-pillar.png",
+  "image": "holy-pillar.webp",
   "format": "RGBA8888",
   "size": {
    "w": 960,

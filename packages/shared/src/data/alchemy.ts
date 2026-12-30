@@ -414,7 +414,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: "tay-tuy-dan",
     name: "Tẩy Tủy Đan",
-    desc: "Rửa sạch kinh mạch, roll lại linh căn. Cần Thiên phẩm trở lên.",
+    desc: "Rửa sạch kinh mạch, đổi lại linh căn. Cần Thiên phẩm trở lên.",
     level: 15,
     baseChance: 0.5,
     herbs: [

@@ -34,7 +34,7 @@ export interface StagePickerProps {
   children?: ReactNode;
 }
 
-const ground = (zoneId: string) => `url(${assetUrl(`sprites/${groundTexture(zoneId)}.png`)})`;
+const ground = (zoneId: string) => `url(${assetUrl(`sprites/${groundTexture(zoneId)}.webp`)})`;
 
 /** Thẻ lớn có nền và boss thật của giới, lấp hết chỗ trống còn lại của màn. */
 export function StageCard(props: {
