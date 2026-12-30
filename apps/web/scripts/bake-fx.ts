@@ -2,6 +2,7 @@
  * Xuất hiệu ứng pixelfx thành sprite sheet PNG + JSON (định dạng Aseprite) cho Phaser.
  *
  *   pnpm bake:fx           ghi vào apps/web/public/fx/
+ *   pnpm bake:fx --only boss-,dan-   chỉ ghi các khóa có tiền tố này
  *   pnpm bake:fx --check   chỉ báo lỗi nếu file đã commit khác với bản bake lại
  */
 import { createHash } from "node:crypto";
@@ -19,7 +20,7 @@ interface Rendered {
   frames: { clear: Uint8ClampedArray }[];
 }
 interface FxLib {
-  loadEffect(id: string): Promise<unknown>;
+  loadEffect(id: string, dir?: string): Promise<{ meta: { reach?: number } }>;
   renderFrames(
     fx: unknown,
     opts: {
@@ -45,6 +46,8 @@ interface FxLib {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const PIXELFX = join(ROOT, "node_modules", "pixelfx");
+/** Hiệu ứng tự vẽ của game, cùng khuôn với pixelfx; id bắt đầu bằng `tt/`. */
+const OWN = join(ROOT, "apps", "web", "fx");
 const OUT = join(ROOT, "apps", "web", "public", "fx");
 const check = process.argv.includes("--check");
 
@@ -96,8 +99,14 @@ function compact(r: Rendered): { x: number; y: number; midY: number } {
 }
 
 const files = new Map<string, Uint8Array | string>();
-for (const e of FX_MANIFEST) {
-  const fx = await lib.loadEffect(e.id);
+/** `pnpm bake:fx --only <tiền tố khóa,...>` chỉ ghi vài hiệu ứng, để vẽ thử cho nhanh. */
+const only = process.argv[process.argv.indexOf("--only") + 1]?.split(",");
+const picked = process.argv.includes("--only")
+  ? FX_MANIFEST.filter((e) => only?.some((k) => e.key.startsWith(k)))
+  : FX_MANIFEST;
+
+for (const e of picked) {
+  const fx = await lib.loadEffect(e.id, e.id.startsWith("tt/") ? OWN : undefined);
   const r = lib.renderFrames(fx, {
     seed: e.seed,
     bg: "none",
@@ -118,9 +127,12 @@ for (const e of FX_MANIFEST) {
     // Hình hướng ngang không đứng trên đất thì xoay quanh trục giữa của chính nó.
     const y = e.directional && !e.grounded ? Math.round(cut.midY) : info.pivot[1];
     info.pivot = [e.fromEdge ? 0 : info.pivot[0] - cut.x, y - cut.y];
-    info.reach = e.directional
-      ? r.w - info.pivot[0]
-      : Math.max(info.pivot[0], r.w - info.pivot[0], e.grounded ? 0 : r.h / 2);
+    // Hình tự vẽ khai sẵn bán kính vùng đòn, vì tia lửa văng ra ngoài vùng đó.
+    info.reach =
+      fx.meta.reach ??
+      (e.directional
+        ? r.w - info.pivot[0]
+        : Math.max(info.pivot[0], r.w - info.pivot[0], e.grounded ? 0 : r.h / 2));
   }
   // Phaser tìm khung Aseprite theo số thứ tự; để tên gốc "<key> 0" thì hoạt ảnh không có khung nào.
   sheet.json.frames.forEach((f, i) => (f.filename = String(i)));
@@ -150,7 +162,7 @@ if (check) {
   }
   console.log("public/fx khớp với fx-manifest.");
 } else {
-  rmSync(OUT, { recursive: true, force: true });
+  if (picked === FX_MANIFEST) rmSync(OUT, { recursive: true, force: true });
   mkdirSync(join(OUT, "LICENSES"), { recursive: true });
   for (const [name, data] of files) writeFileSync(join(OUT, name), data);
   console.log(`Đã ghi ${files.size} file vào ${OUT}`);

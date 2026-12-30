@@ -13,6 +13,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "homing",
     element: "kim",
     fx: "hit-spark-kim",
+    body: "phi-kiem",
     base: { damage: 1.0, cooldown: 1.2, amount: 1, area: 12, speed: 440, duration: 1.5, pierce: 1 },
     upgrades: [
       { amount: 1 },
@@ -89,7 +90,8 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     desc: "Ném phù theo vòng cung, chạm đất thì nổ.",
     kind: "arc",
     element: "hoa",
-    fx: "fire-burst",
+    fx: "no-phu",
+    body: "phu-bao-pha",
     base: { damage: 1.6, cooldown: 1.8, amount: 1, area: 40, speed: 280, duration: 0, pierce: 1 },
     upgrades: [
       { amount: 1 },
@@ -128,6 +130,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "arc",
     element: "moc",
     fx: "toxic-puddle",
+    body: "doc-dan-vien",
     base: {
       damage: 0.4,
       cooldown: 3.0,
@@ -213,7 +216,8 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     desc: "Bắn tên nước thẳng về hướng đang đi, xuyên nhiều yêu thú.",
     kind: "homing",
     element: "thuy",
-    fx: "hit-spark-bang",
+    fx: "no-nuoc",
+    body: "thuy-tien-bay",
     base: { damage: 0.9, cooldown: 1.0, amount: 1, area: 10, speed: 520, duration: 1.2, pierce: 3 },
     upgrades: [
       { amount: 1 },
@@ -233,6 +237,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "aura",
     element: "moc",
     fx: null,
+    body: "la-phong",
     base: {
       damage: 0.7,
       cooldown: 3.0,
@@ -262,7 +267,8 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     desc: "Kiếm khí sắc bén xuyên thẳng qua hàng yêu thú.",
     kind: "homing",
     element: "kim",
-    fx: "hit-spark-kim",
+    fx: "no-kiem-khi",
+    body: "kiem-khi",
     base: { damage: 1.2, cooldown: 1.4, amount: 2, area: 12, speed: 560, duration: 1.4, pierce: 4 },
     upgrades: [
       { amount: 1 },
@@ -303,6 +309,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "homing",
     element: "thuy",
     fx: "hit-spark-bang",
+    body: "bang-cham",
     base: { damage: 0.85, cooldown: 1.1, amount: 3, area: 8, speed: 600, duration: 1.0, pierce: 2 },
     upgrades: [
       { amount: 1 },
@@ -367,6 +374,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "homing",
     element: "kim",
     fx: "kiem-tran",
+    body: "kiem-quang",
     base: { damage: 1.5, cooldown: 0.6, amount: 8, area: 16, speed: 600, duration: 2, pierce: 3 },
     upgrades: [],
     evolved: true,
@@ -423,6 +431,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "arc",
     element: "moc",
     fx: "van-doc",
+    body: "so-doc",
     base: { damage: 1.1, cooldown: 1.8, amount: 3, area: 82, speed: 280, duration: 6, pierce: 99 },
     upgrades: [],
     evolved: true,
@@ -435,6 +444,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     element: "hoa",
     rider: { kind: "burn", pct: 50, sec: 3 },
     fx: "van-phu",
+    body: "phu-van",
     base: { damage: 2.2, cooldown: 1.3, amount: 6, area: 64, speed: 320, duration: 0, pierce: 1 },
     upgrades: [],
     evolved: true,
@@ -485,7 +495,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     element: "thuy",
     body: "nhuoc-thuy-tien",
     rider: { kind: "slow", pct: 40, sec: 1.5 },
-    fx: "hit-spark-bang",
+    fx: "no-nhuoc-thuy",
     base: {
       damage: 1.3,
       cooldown: 0.8,
@@ -505,6 +515,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     kind: "aura",
     element: "moc",
     fx: null,
+    body: "la-bo-de",
     base: { damage: 1.6, cooldown: 3, amount: 9, area: 110, speed: 480, duration: 3, pierce: 99 },
     upgrades: [],
     evolved: true,

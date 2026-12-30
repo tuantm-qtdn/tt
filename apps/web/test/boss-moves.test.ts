@@ -2,12 +2,14 @@ import {
   BOSS_MOVES,
   type BossMoveId,
   computeStats,
+  FX_MANIFEST,
   GAME_DATA,
   modeRules,
   TOWER,
   ZONE_LADDER,
 } from "@tt/shared";
 import { describe, expect, it } from "vitest";
+import { bossFxKeys } from "../src/game/boss-fx.ts";
 import { World } from "../src/game/sim/world.ts";
 
 const DT = GAME_DATA.runRules.fixedStep;
@@ -45,6 +47,16 @@ const setBoss = (w: World, ratio: number) => {
 const bossRatio = (w: World) => (w.mhp[w.encounters.bossIndex] ?? 0) / w.encounters.bossMaxHp;
 
 describe("đòn riêng của boss", () => {
+  it.each(ZONE_LADDER.map((z) => [z.name, z.id] as const))(
+    "%s: hiệu ứng đòn boss đều có thật và có đòn nện theo hệ",
+    (_, zoneId) => {
+      const keys = bossFxKeys(fight(zoneId));
+      const real = new Set(FX_MANIFEST.map((f) => f.key));
+      expect(keys.some((k) => k.startsWith("boss-dap-"))).toBe(true);
+      expect(keys.filter((k) => !real.has(k))).toEqual([]);
+    },
+  );
+
   it("18 boss có 36 đòn khác nhau, đủ tên và cách né", () => {
     const used = GAME_DATA.bosses.flatMap((b) => [b.special.move, b.special.ultimate]);
     expect(GAME_DATA.bosses).toHaveLength(ZONE_LADDER.length);

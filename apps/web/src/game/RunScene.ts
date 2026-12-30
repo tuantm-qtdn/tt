@@ -15,6 +15,7 @@ import {
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
 import { Ambience } from "./ambience.ts";
+import { BossFx, bossFxKeys } from "./boss-fx.ts";
 import { DIGIT_CELL, drawFog, drawVignette, FOG_HOLE, makeDigits } from "./art.ts";
 import { skillEffect } from "./skill-info.ts";
 import { skillOrigin } from "./skill-origin.ts";
@@ -42,7 +43,6 @@ import {
   Shape,
   SUMMON_CAPACITY,
 } from "./sim/arsenal.ts";
-import { Shape as MoveShape } from "./sim/boss-moves.ts";
 import { Item, ITEM_CAPACITY, SHRINE_LABEL, TELEGRAPH_CAPACITY } from "./sim/encounters.ts";
 import { FORTUNE_TEXT, type FortuneKind } from "./sim/fortunes.ts";
 import { LANE_FLY_SEC } from "./sim/hazards.ts";
@@ -81,7 +81,8 @@ export interface RunSceneOptions {
   /** Mở màn ở trạng thái tạm dừng (chơi tiếp sau khi mở lại app). */
   startPaused?: boolean;
 }
-const ONE_SHOT_POOL = 48;
+const ONE_SHOT_POOL = 80;
+const ONE_SHOT_DEPTH = 25;
 const NUMBER_LIFE = 0.6;
 const ATLAS = "sprites";
 const HERB_TEXTURE = "alchemy";
@@ -127,6 +128,9 @@ const skillFx = (id: string): string[] => {
   const fx = s.kind === "summon" ? null : s.fx;
   return [fx, s.body, s.hit, s.cast, markOf(s)].filter((k): k is string => !!k).concat(fused);
 };
+
+/** Tiền tố hiệu ứng đòn nện của boss, xem slamFx. */
+const BOSS_SLAM = "boss-dap-";
 
 const RIFT_FX = "khe-khong-gian";
 /** Hiệu ứng chỉ giới có cơ chế đó mới nạp. */
@@ -237,6 +241,9 @@ export class RunScene extends Phaser.Scene {
   private numberNext = 0;
   private loops = new Set<string>();
   private worldFx!: WorldFx;
+  private bossFx!: BossFx;
+  /** Boss đã nạp hiệu ứng; tháp đổi boss giữa trận. */
+  private bossLoaded: unknown = null;
   private fxKeys: readonly string[] = [];
   private fxAsked = new Set<string>();
   private fxInfo = new Map<string, FxMeta>();
@@ -400,6 +407,7 @@ export class RunScene extends Phaser.Scene {
     this.needFx([
       ...EVENT_FX,
       ...decorFx(w.zone.id),
+      ...bossFxKeys(w),
       "slowed",
       "stunned",
       "burning",
@@ -461,7 +469,7 @@ export class RunScene extends Phaser.Scene {
     });
     if (this.petViews.length > 0) this.needFx(["claw-swipe", "blunt-hit"]);
     for (let k = 0; k < ONE_SHOT_POOL; k++) {
-      const s = this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(25);
+      const s = this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(ONE_SHOT_DEPTH);
       s.on(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.setVisible(false));
       this.oneShots.push(s);
     }
@@ -486,6 +494,16 @@ export class RunScene extends Phaser.Scene {
           if (s) this.selfShots.add(s);
           return s;
         },
+      },
+      ATLAS,
+    );
+    this.bossFx = new BossFx(
+      this,
+      w,
+      {
+        info: (key) => this.fxInfo.get(key),
+        origin: (key) => this.fxOrigin.get(key) ?? [0.5, 0.5],
+        once: (key, x, y, radius, angle) => this.playOnce(key, x, y, radius, angle),
       },
       ATLAS,
     );
@@ -1057,7 +1075,8 @@ export class RunScene extends Phaser.Scene {
     this.oneShotNext = (this.oneShotNext + 1) % ONE_SHOT_POOL;
     if (!s) return null;
     this.selfShots.delete(s);
-    s.setVisible(true).setPosition(x, y).setAlpha(1).setData("up", 0);
+    this.tweens.killTweensOf(s);
+    s.setVisible(true).setPosition(x, y).setAlpha(1).setDepth(ONE_SHOT_DEPTH).setData("up", 0);
     this.startFx(s, key, size, angle);
     return s;
   }
@@ -1105,77 +1124,6 @@ export class RunScene extends Phaser.Scene {
     else if (mech?.kind === "soulPillar") add("tru-chieu-hon", 7);
     else if (mech?.kind === "swordLanes")
       for (let k = 0; k < mech.lanes * LANE_SWORDS; k++) add("proj-sword", 24);
-  }
-
-  /** Đòn riêng của boss: vùng báo trước màu đỏ, lúc còn tác dụng mang màu của đòn. */
-  private drawBossMoves(g: Phaser.GameObjects.Graphics): void {
-    const w = this.world;
-    const enc = w.encounters;
-    const moves = enc.moves;
-    for (const s of moves.shapes) {
-      if (!s.on || s.wait > 0) continue;
-      const p = s.fired ? 1 : 1 - s.warn / Math.max(0.001, s.warnMax);
-      const color = s.fired ? s.color : 0xf87171;
-      const alpha = s.fired ? 0.4 * Math.min(1, s.live * 3) : 0.1 + 0.22 * p;
-      const line = s.fired ? 0.9 * Math.min(1, s.live * 3) : 0.85;
-      g.fillStyle(color, alpha);
-      if (s.kind === MoveShape.Circle) {
-        const flying = s.vx !== 0 || s.vy !== 0;
-        if (flying && !s.fired) {
-          // Vật sắp bay: vạch chỉ hướng.
-          const v = Math.hypot(s.vx, s.vy) || 1;
-          const len = 40 + 90 * p;
-          g.lineStyle(2, color, 0.7).lineBetween(
-            s.x,
-            s.y,
-            s.x + (s.vx / v) * len,
-            s.y + (s.vy / v) * len,
-          );
-        }
-        g.fillCircle(s.x, s.y, s.fired ? s.r : s.r * p);
-        g.lineStyle(flying ? 2 : 1, color, line).strokeCircle(s.x, s.y, s.r);
-        if (s.fired && (flying || s.orbit > 0))
-          g.fillStyle(0xffffff, 0.75).fillCircle(s.x, s.y, s.r * 0.45);
-      } else if (s.kind === MoveShape.Ring) {
-        const from = s.angle + s.gap;
-        g.lineStyle(s.half * 2, color, s.fired ? 0.7 : alpha + 0.1);
-        g.beginPath();
-        g.arc(s.x, s.y, Math.max(1, s.r), from, s.angle - s.gap + Math.PI * 2);
-        g.strokePath();
-      } else if (s.kind === MoveShape.Cone) {
-        g.slice(s.x, s.y, s.r, s.angle - s.half, s.angle + s.half).fillPath();
-        g.lineStyle(1, color, line);
-        g.slice(s.x, s.y, s.r, s.angle - s.half, s.angle + s.half).strokePath();
-      } else {
-        const cos = Math.cos(s.angle);
-        const sin = Math.sin(s.angle);
-        const at = (along: number, across: number) =>
-          new Phaser.Math.Vector2(
-            s.x + cos * along - sin * across,
-            s.y + sin * along + cos * across,
-          );
-        const corners = [at(0, -s.half), at(s.r, -s.half), at(s.r, s.half), at(0, s.half)];
-        g.fillPoints(corners, true);
-        g.lineStyle(1, color, line).strokePoints(corners, true);
-      }
-    }
-    const b = enc.bossIndex;
-    if (b < 0) return;
-    const x = w.mx[b] ?? 0;
-    const y = w.my[b] ?? 0;
-    for (const i of moves.sprouts) {
-      const sx = w.mx[i] ?? 0;
-      const sy = w.my[i] ?? 0;
-      g.lineStyle(2, 0x4ade80, 0.35 + 0.25 * Math.sin(w.t * 8)).lineBetween(sx, sy, x, y);
-      g.lineStyle(2, 0x4ade80, 0.9).strokeCircle(sx, sy, 16);
-    }
-    if (moves.eggLeft > 0) {
-      const r = w.monsterRadius(b) + 26;
-      g.fillStyle(0xfb923c, 0.35).fillEllipse(x, y, r * 1.8, r * 2.3);
-      g.lineStyle(3, 0xfde047, 0.9).strokeEllipse(x, y, r * 1.8, r * 2.3);
-      g.fillStyle(0x0e1014, 0.8).fillRect(x - 30, y - r * 1.15 - 14, 60, 6);
-      g.fillStyle(0xfde047, 1).fillRect(x - 29, y - r * 1.15 - 13, 58 * moves.eggBroken, 4);
-    }
   }
 
   private syncMechanic(g: Phaser.GameObjects.Graphics): void {
@@ -1755,7 +1703,11 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(1, 0xf87171, 0.9).strokeCircle(enc.tx[k] ?? 0, enc.ty[k] ?? 0, r);
     }
 
-    this.drawBossMoves(warn);
+    if (enc.special && enc.special !== this.bossLoaded) {
+      this.bossLoaded = enc.special;
+      this.needFx(bossFxKeys(w));
+    }
+    this.bossFx.update(warn);
 
     // Cơ chế riêng của giới (T28)
     const hz = w.hazards;
@@ -1796,7 +1748,12 @@ export class RunScene extends Phaser.Scene {
     // Hiệu ứng trúng đòn
     w.fx.drain((kind, x, y, size) => {
       const key = this.fxKeyByIndex[kind];
-      if (key) this.playOnce(key, x, y, Math.max(12, size));
+      if (!key) return;
+      const s = this.playOnce(key, x, y, Math.max(12, size));
+      // Đòn nện của boss phủ mặt đất: nằm dưới tu sĩ, kèm rung màn hình.
+      if (!key.startsWith(BOSS_SLAM)) return;
+      s?.setDepth(7);
+      this.bossFx.shake(3 + size / 28);
     });
     w.selfFx.drain((kind, x, y, size) => {
       const key = this.fxKeyByIndex[kind];

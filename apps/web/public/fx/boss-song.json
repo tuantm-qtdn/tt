@@ -1,0 +1,260 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 36,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 108,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 49,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 36,
+    "y": 49,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 72,
+    "y": 49,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 108,
+    "y": 49,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 98,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 36,
+    "y": 98,
+    "w": 36,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 49
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "boss-song.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 144,
+   "h": 147
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "boss-song",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/manh-vong",
+   "name": "Mảnh vòng",
+   "fps": 12,
+   "loop": true,
+   "frames": 10,
+   "frameSize": [
+    36,
+    49
+   ],
+   "pivot": [
+    17,
+    24
+   ],
+   "columns": 4,
+   "reach": 19
+  }
+ }
+}

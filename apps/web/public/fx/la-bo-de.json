@@ -1,0 +1,260 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 33,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 66,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 99,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 34,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 33,
+    "y": 34,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 66,
+    "y": 34,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 99,
+    "y": 34,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 68,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 33,
+    "y": 68,
+    "w": 33,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 33,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 33,
+    "h": 34
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "la-bo-de.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 132,
+   "h": 102
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "la-bo-de",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/la",
+   "name": "Lá bay",
+   "fps": 12,
+   "loop": true,
+   "frames": 10,
+   "frameSize": [
+    33,
+    34
+   ],
+   "pivot": [
+    16,
+    17
+   ],
+   "columns": 4,
+   "reach": 17
+  }
+ }
+}

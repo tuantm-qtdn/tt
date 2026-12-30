@@ -27,6 +27,7 @@ describe("bậc độ khó", () => {
       });
       expect(climbed).toBe(true);
     },
-    180_000,
+    // Máy CI chậm mất gần 180 giây cho Thiên Kiếp Đài, nên để dư.
+    300_000,
   );
 });

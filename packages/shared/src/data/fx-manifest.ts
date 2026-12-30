@@ -1,3 +1,4 @@
+import { OWN_FX } from "./own-fx.ts";
 import { PROC_ART_FX } from "./proc-arts-fx.ts";
 import { ATTACK_ART_FX } from "./attack-arts-fx.ts";
 import { UI_FX } from "./ui-fx.ts";
@@ -11,7 +12,7 @@ import { WORLD_FX } from "./world-fx.ts";
 export interface FxEntry {
   /** Tên file và khóa animation trong Phaser. */
   key: string;
-  /** Id hiệu ứng trong pixelfx: <nhóm>/<tên>. */
+  /** Id hiệu ứng trong pixelfx: <nhóm>/<tên>. Nhóm `tt` là hình tự vẽ ở apps/web/fx. */
   id: string;
   /** Dùng ở đâu trong game. */
   use: string;
@@ -146,17 +147,6 @@ export const FX_MANIFEST: readonly FxEntry[] = [
     grounded: true,
   },
   {
-    key: "chan-hoa",
-    id: "explosions/plasma-explosion",
-    use: "Tam Muội Chân Hỏa",
-    seed: 2,
-    fps: 20,
-    options: {
-      palette: ["#120a2e", "#2c1670", "#4b2bb8", "#6f5af0", "#7fa8ff", "#b9e0ff", "#ffffff"],
-      accent: ["#2a1258", "#6b2fc0", "#b06cff", "#e0b8ff", "#fff4ff"],
-    },
-  },
-  {
     key: "huyen-loi",
     id: "lightning/thunderclap",
     use: "Cửu Thiên Huyền Lôi",
@@ -175,26 +165,6 @@ export const FX_MANIFEST: readonly FxEntry[] = [
     grounded: true,
   },
   {
-    key: "van-doc",
-    id: "nature/toxic-puddle",
-    use: "Vạn Độc Vực",
-    seed: 2,
-    fps: 12,
-    grounded: true,
-    options: { palette: ["#160a24", "#34145a", "#5f2596", "#9340cf", "#c77bf2", "#f0c8ff"] },
-  },
-  {
-    key: "van-phu",
-    id: "explosions/plasma-explosion",
-    use: "Vạn Phù Oanh Thiên",
-    seed: 3,
-    fps: 20,
-    options: {
-      palette: ["#2a1204", "#6b2c08", "#b8560e", "#e8902a", "#f8c04a", "#ffe58a", "#ffffff"],
-      accent: ["#4a0c10", "#a01c1c", "#e2401f", "#ff8a4a", "#fff0c0"],
-    },
-  },
-  {
     key: "thon-linh",
     id: "water/whirlpool",
     use: "Thôn Linh Đại Trận",
@@ -209,33 +179,6 @@ export const FX_MANIFEST: readonly FxEntry[] = [
         "#c2913f",
         "#e8c25a",
         "#c8f0b0",
-        "#ffffff",
-      ],
-    },
-  },
-  {
-    key: "van-phat",
-    id: "holy/sunburst",
-    use: "Vạn Phật Kim Quang",
-    seed: 2,
-    compact: true,
-    to: 1,
-  },
-  {
-    key: "thi-huyet",
-    id: "melee/claw-swipe",
-    use: "Thị Huyết Ma Trảo",
-    seed: 2,
-    fps: 20,
-    options: {
-      palette: [
-        "#1a0410",
-        "#3d0720",
-        "#6e0c30",
-        "#a5123c",
-        "#dc2348",
-        "#ff5a6e",
-        "#ffb0b8",
         "#ffffff",
       ],
     },
@@ -277,4 +220,5 @@ export const FX_MANIFEST: readonly FxEntry[] = [
   ...PROC_ART_FX,
   ...WORLD_FX,
   ...UI_FX,
+  ...OWN_FX,
 ];

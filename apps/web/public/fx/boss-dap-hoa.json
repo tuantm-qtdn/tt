@@ -1,0 +1,436 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 225,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 450,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 675,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 900,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 0,
+    "y": 215,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 225,
+    "y": 215,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 450,
+    "y": 215,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 675,
+    "y": 215,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 900,
+    "y": 215,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 0,
+    "y": 430,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 225,
+    "y": 430,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "12",
+   "frame": {
+    "x": 450,
+    "y": 430,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "13",
+   "frame": {
+    "x": 675,
+    "y": 430,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "14",
+   "frame": {
+    "x": 900,
+    "y": 430,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "15",
+   "frame": {
+    "x": 0,
+    "y": 645,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "16",
+   "frame": {
+    "x": 225,
+    "y": 645,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  },
+  {
+   "filename": "17",
+   "frame": {
+    "x": 450,
+    "y": 645,
+    "w": 225,
+    "h": 215
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 225,
+    "h": 215
+   },
+   "sourceSize": {
+    "w": 225,
+    "h": 215
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "boss-dap-hoa.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1125,
+   "h": 860
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "boss-dap-hoa",
+    "from": 0,
+    "to": 17,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/dap",
+   "name": "Boss nện đất",
+   "fps": 12,
+   "loop": false,
+   "frames": 18,
+   "frameSize": [
+    225,
+    215
+   ],
+   "pivot": [
+    105,
+    111
+   ],
+   "columns": 5,
+   "reach": 100
+  }
+ }
+}

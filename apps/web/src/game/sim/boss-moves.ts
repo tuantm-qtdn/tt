@@ -2,6 +2,8 @@ import { type Boss, BOSS_MOVES, type BossMoveId, combatElement, type Rng } from 
 import type { World } from "./world.ts";
 
 export const SHAPE_CAPACITY = 72;
+/** Chạy thử không có hình thì không ai lấy, nên có trần. */
+const BLAST_CAPACITY = 64;
 export const Shape = { Circle: 0, Ring: 1, Rect: 2, Cone: 3 } as const;
 type ShapeKind = (typeof Shape)[keyof typeof Shape];
 
@@ -15,7 +17,6 @@ const EGG_BREAK = 0.025;
 const EGG_HEAL = 0.2;
 const RISE_HP = 0.15;
 const CLONE_SEC = 9;
-const FX_EVERY = 0.35;
 
 /** Một vùng đòn: chờ → báo trước → nổ, rồi có thể còn lại trên đất hoặc bay đi. */
 interface ShapeSpec {
@@ -59,7 +60,8 @@ interface ShapeSpec {
   slow: number;
   /** Phần máu yêu thú thường mất khi nổ. */
   monsters: number;
-  fx: string;
+  /** Đòn sinh ra vùng này, để chọn hình vẽ. */
+  look: BossMoveId;
   color: number;
 }
 
@@ -90,7 +92,7 @@ const NONE: ShapeSpec = {
   push: 0,
   slow: 0,
   monsters: 0,
-  fx: "fire-burst",
+  look: "re-dam",
   color: 0xf87171,
 };
 
@@ -102,7 +104,6 @@ export interface LiveShape extends ShapeSpec {
   fired: boolean;
   /** Người chơi đã dính lần chạm này (vật bay chỉ trúng một lần). */
   spent: boolean;
-  fxIn: number;
 }
 
 /** Tuyệt chiêu Hỗn Độn Ma Thần mượn được. Quy hồn chỉ xảy ra khi boss hết máu nên không mượn. */
@@ -137,7 +138,6 @@ export class BossMoves {
     liveMax: 0,
     fired: false,
     spent: false,
-    fxIn: 0,
   }));
   /** Boss đang ẩn (lặn vào sương): không vẽ, không chạm, không mất máu. */
   hidden = false;
@@ -150,6 +150,9 @@ export class BossMoves {
   readonly sprouts = new Set<number>();
   readonly fakes = new Set<number>();
 
+  /** Vùng vừa nổ, chờ phần vẽ lấy đi. Mô phỏng không đọc. */
+  readonly blasts: LiveShape[] = [];
+  private casting: BossMoveId = "re-dam";
   private readonly queue: { at: number; run: () => void }[] = [];
   private readonly seen = new Set<BossMoveId>();
   private rooted = 0;
@@ -246,8 +249,9 @@ export class BossMoves {
     this.risen = true;
     w.mhp[i] = enc.bossMaxHp * RISE_HP;
     this.rooted = 1.5;
+    this.casting = "quy-hoi";
     this.announce("quy-hoi", true);
-    this.nova(150, 1.5, enc.specialDamage * 1.1, "hon-day", 0xc4b5fd);
+    this.nova(150, 1.5, enc.specialDamage * 1.1, 0xc4b5fd);
     return true;
   }
 
@@ -280,20 +284,26 @@ export class BossMoves {
   private add(spec: Partial<ShapeSpec>): void {
     const s = this.shapes.find((x) => !x.on);
     if (!s) return;
-    Object.assign(s, NONE, spec);
+    Object.assign(s, NONE, { look: this.casting }, spec);
     s.on = true;
     s.warnMax = s.warn;
     s.liveMax = s.live;
     s.fired = s.spent = false;
-    s.fxIn = 0;
   }
 
   private after(sec: number, run: () => void): void {
-    this.queue.push({ at: this.w.t + sec, run });
+    const look = this.casting;
+    this.queue.push({
+      at: this.w.t + sec,
+      run: () => {
+        this.casting = look;
+        run();
+      },
+    });
   }
 
-  private nova(r: number, warn: number, burst: number, fx: string, color: number): void {
-    this.add({ x: this.bx, y: this.by, r, warn, burst, follow: "boss", fx, color });
+  private nova(r: number, warn: number, burst: number, color: number): void {
+    this.add({ x: this.bx, y: this.by, r, warn, burst, follow: "boss", color });
   }
 
   private dash(x: number, y: number, sec: number, trail = 0): void {
@@ -324,6 +334,7 @@ export class BossMoves {
 
   /** Bắt đầu một đòn với sát thương chuẩn `d`; trả số giây boss bận. */
   cast(id: BossMoveId, d: number): number {
+    this.casting = id;
     const w = this.w;
     const { px, py } = w;
     const { bx, by, toPlayer: a } = this;
@@ -339,7 +350,6 @@ export class BossMoves {
             wait: k * 0.12,
             warn: 0.9,
             burst: d,
-            fx: "re-cay",
           });
         return 2;
       case "mam-cay": {
@@ -368,7 +378,6 @@ export class BossMoves {
           angle: a,
           warn: 1.1,
           burst: d,
-          fx: "van-doc",
         });
         for (let k = 0; k < 4; k++) {
           const t = a + (k - 1.5) * 0.26;
@@ -380,7 +389,6 @@ export class BossMoves {
             warn: 1.1,
             live: 5,
             drain: 0.05,
-            fx: "van-doc",
             color: 0x84cc16,
           });
         }
@@ -400,7 +408,6 @@ export class BossMoves {
           live: 5.2,
           spin: dir * 1.1,
           touch: d * 0.7,
-          fx: "van-doc",
           color: 0x84cc16,
         });
         return 6.5;
@@ -437,7 +444,6 @@ export class BossMoves {
               live: 0.5,
               burst: d,
               touch: d * 0.5,
-              fx: "cot-lua",
               color: 0xfb923c,
             });
         return 3.8;
@@ -455,7 +461,6 @@ export class BossMoves {
             vy: Math.sin(t) * 190,
             touch: d * 0.8,
             slow: 2,
-            fx: "hit-spark-bang",
             color: 0x7dd3fc,
           });
         }
@@ -474,7 +479,6 @@ export class BossMoves {
           grow: -58,
           touch: d,
           slow: 1.5,
-          fx: "hit-spark-bang",
           color: 0x7dd3fc,
         });
         return 3.6;
@@ -489,7 +493,6 @@ export class BossMoves {
           angle: a,
           warn: 1.2,
           burst: d * 1.2,
-          fx: "gai-da",
         });
         return 1.8;
       case "quan-hon": {
@@ -509,7 +512,6 @@ export class BossMoves {
               warn: 1.3,
               live: 0.25,
               burst: d,
-              fx: "hon-day",
               color: 0xe2e8f0,
             });
           }
@@ -521,7 +523,7 @@ export class BossMoves {
           this.after(n * 1.25, () => {
             const x = w.px;
             const y = w.py;
-            this.add({ x, y, r: 62, warn: 1.05, burst: d, fx: "dia-chan" });
+            this.add({ x, y, r: 62, warn: 1.05, burst: d });
             this.after(0.7, () => this.dash(x, y, 0.35));
           });
         return 4.2;
@@ -537,7 +539,6 @@ export class BossMoves {
           drain: 0.06,
           leech: 0.012,
           follow: "boss",
-          fx: "fire-burst",
           color: 0xdc2626,
         });
         return 5.6;
@@ -556,7 +557,6 @@ export class BossMoves {
             ax: -Math.cos(t) * 167,
             ay: -Math.sin(t) * 167,
             touch: d * 0.8,
-            fx: "kiem-tran",
             color: 0xfde68a,
           });
         }
@@ -576,7 +576,6 @@ export class BossMoves {
                 wait: n * 1.4,
                 warn: 1.3,
                 burst: d,
-                fx: "kiem-tran",
               });
             }
         return 3.4;
@@ -590,7 +589,6 @@ export class BossMoves {
           burst: d * 1.4,
           follow: "player",
           monsters: 0.6,
-          fx: "lightning-strike",
         });
         return 2.5;
       case "loi-cau":
@@ -607,7 +605,6 @@ export class BossMoves {
             spin: outer ? -0.8 : 1.3,
             follow: "boss",
             touch: d * 0.8,
-            fx: "huyen-loi",
             color: 0xc4b5fd,
           });
         }
@@ -624,11 +621,10 @@ export class BossMoves {
             warn: 0.8,
             live: 2.2,
             touch: d * 0.6,
-            fx: "gai-da",
             color: 0xe7e5e4,
           });
         }
-        this.add({ x: px, y: py, r: 100, wait: 0.6, warn: 2.1, burst: d * 1.2, fx: "hon-day" });
+        this.add({ x: px, y: py, r: 100, wait: 0.6, warn: 2.1, burst: d * 1.2 });
         return 3.2;
       }
       case "quy-hoi":
@@ -639,7 +635,7 @@ export class BossMoves {
         this.moveBoss(x, py);
         w.fx.push(w.fxIndex("khe-khong-gian"), x, py, 50);
         this.rooted = 1.1;
-        this.nova(108, 1.1, d * 1.1, "khe-khong-gian", 0xc084fc);
+        this.nova(108, 1.1, d * 1.1, 0xc084fc);
         return 2;
       }
       case "phan-than": {
@@ -675,12 +671,11 @@ export class BossMoves {
           warn: 2,
           burst: d * 1.2,
           follow: "player",
-          fx: "dia-chan",
         });
         return 3;
       case "quat-duoi":
         this.rooted = 1.2;
-        this.nova(150, 1.2, d * 1.1, "dia-chan", 0x86efac);
+        this.nova(150, 1.2, d * 1.1, 0x86efac);
         this.dim = 6;
         return 2;
       case "long-lua":
@@ -694,7 +689,6 @@ export class BossMoves {
             wait: k * 0.13,
             warn: 1.4,
             burst: d,
-            fx: "chan-hoa",
           });
         }
         return 2.6;
@@ -719,7 +713,6 @@ export class BossMoves {
           live: 4.2,
           spin: dir * 0.75,
           touch: d * 0.9,
-          fx: "hit-spark-kim",
           color: 0xfde047,
         });
         return 5.6;
@@ -733,7 +726,6 @@ export class BossMoves {
             warn: last ? 1.5 : 0.9,
             burst: last ? d * 1.6 : d * 0.8,
             aim: true,
-            fx: "lightning-strike",
           });
         }
         return 5.8;
@@ -747,7 +739,6 @@ export class BossMoves {
           burst: d * 0.7,
           follow: "boss",
           push: 170,
-          fx: "dia-chan",
         });
         return 2;
       case "loc-cat":
@@ -764,7 +755,6 @@ export class BossMoves {
             // Bay theo đường cong rộng, chiều xen kẽ.
             spin: k % 2 ? 0.55 : -0.55,
             touch: d * 0.7,
-            fx: "gai-da",
             color: 0xd6b370,
           });
         }
@@ -779,7 +769,6 @@ export class BossMoves {
           burst: d * 1.3,
           follow: "boss",
           push: -62,
-          fx: "khe-khong-gian",
         });
         return 3;
       case "nhat-thuc":
@@ -794,7 +783,6 @@ export class BossMoves {
           warn: 1.7,
           burst: d * 1.1,
           follow: "boss",
-          fx: "holy-smite",
           color: 0xfde68a,
         });
         return 2.4;
@@ -814,7 +802,6 @@ export class BossMoves {
             live: 4.5,
             spin: dir * 0.5,
             touch: d * 0.9,
-            fx: "holy-smite",
             color: 0xfde68a,
           });
         return 6.2;
@@ -833,7 +820,6 @@ export class BossMoves {
               vx: Math.cos(t) * 235,
               vy: Math.sin(t) * 235,
               touch: d * 0.9,
-              fx: "kiem-tran",
               color: 0xcbd5e1,
             });
           });
@@ -859,7 +845,6 @@ export class BossMoves {
               vx: -ux * side * 105,
               vy: -uy * side * 105,
               touch: d,
-              fx: "gai-da",
               color: 0x94a3b8,
             });
           }
@@ -879,7 +864,6 @@ export class BossMoves {
               angle: t,
               warn: 1,
               burst: d * 0.9,
-              fx: "splash",
             });
           });
         return 3.8;
@@ -900,7 +884,6 @@ export class BossMoves {
             grow: 115,
             touch: d * 0.9,
             slow: 1,
-            fx: "hit-spark-bang",
             color: 0x38bdf8,
           });
         return 5.2;
@@ -949,7 +932,7 @@ export class BossMoves {
       warn: 0.3,
       live: 4,
       drain: this.trailDamage,
-      fx: "cot-lua",
+      look: "lao-lua",
       color: 0xfb923c,
     });
   }
@@ -1022,11 +1005,6 @@ export class BossMoves {
       return;
     }
     this.travel(s, dt);
-    s.fxIn -= dt;
-    if (s.fxIn <= 0) {
-      s.fxIn = FX_EVERY;
-      this.show(s);
-    }
     if (this.depth(s, w.px, w.py) <= 0) return;
     if (s.drain > 0) w.drainHp(w.maxHp * s.drain * dt);
     if (s.leech > 0) this.healBoss(s.leech * dt);
@@ -1057,7 +1035,8 @@ export class BossMoves {
 
   private fire(s: LiveShape): void {
     const w = this.w;
-    this.show(s);
+    // Bản chụp lúc nổ: vùng nổ một lần tắt ngay trong bước này nên phần vẽ không kịp thấy.
+    if (this.blasts.length < BLAST_CAPACITY) this.blasts.push({ ...s });
     if (this.hidden) {
       // Yêu giao trồi lên đúng chỗ đã báo.
       this.hidden = false;
@@ -1085,30 +1064,6 @@ export class BossMoves {
     const d = Math.hypot(dx, dy);
     if (d < 20 || d > 420) return;
     w.slideTo(w.px - (dx / d) * s.push * dt, w.py - (dy / d) * s.push * dt);
-  }
-
-  private show(s: LiveShape): void {
-    const w = this.w;
-    const fx = w.fxIndex(s.fx);
-    if (s.kind === Shape.Rect && s.r > 100) {
-      for (let at = 60; at < s.r; at += 90)
-        w.fx.push(fx, s.x + Math.cos(s.angle) * at, s.y + Math.sin(s.angle) * at, s.half * 1.6);
-    } else if (s.kind === Shape.Rect)
-      w.fx.push(
-        fx,
-        s.x + (Math.cos(s.angle) * s.r) / 2,
-        s.y + (Math.sin(s.angle) * s.r) / 2,
-        s.half,
-      );
-    else if (s.kind === Shape.Cone)
-      for (const at of [0.4, 0.8])
-        w.fx.push(
-          fx,
-          s.x + Math.cos(s.angle) * s.r * at,
-          s.y + Math.sin(s.angle) * s.r * at,
-          s.r * 0.3,
-        );
-    else if (s.kind === Shape.Circle && s.vx === 0 && s.vy === 0) w.fx.push(fx, s.x, s.y, s.r);
   }
 }
 

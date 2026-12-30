@@ -113,9 +113,11 @@ const DECOR_CELL = 300;
 const DECOR_POOL = 9;
 const DECOR_CHANCE = 0.45;
 
-const SHRINE_WAIT = "hologram";
-const SHRINE_STAND = "tractor-beam";
-const SHRINE_FIGHT = "laser-grid";
+const SHRINE_WAIT = "dan-cho";
+const SHRINE_STAND = "dan-bat-quai";
+const SHRINE_FIGHT = "dan-sat";
+/** Bán kính vòng ngoài của trận bát quái trong hình gốc. */
+const STAND_REACH = 80;
 
 /** Nạp cho mọi trận. */
 export const EVENT_FX = [
@@ -197,7 +199,7 @@ export class WorldFx {
     this.marks = pool(MARK_POOL, 12);
     this.items = pool(ITEM_CAPACITY, 7);
     this.decor = pool(DECOR_POOL, -4);
-    this.shrine = scene.add.image(0, 0, atlas, "gem").setVisible(false).setDepth(7);
+    this.shrine = scene.add.image(0, 0, atlas, "gem").setVisible(false).setDepth(5);
     this.look = ZONE_DECOR[world.zone.id] ?? [];
     this.hp = world.hp;
     this.arrived = world.t > 1;
@@ -318,13 +320,12 @@ export class WorldFx {
       return;
     }
     const { shrineX: x, shrineY: y } = enc;
-    if (enc.shrineState === "idle") this.show(this.shrine, SHRINE_WAIT, 0, x, y - 12, 0.6);
+    // Trận pháp nằm trên mặt đất, dưới chân tu sĩ và yêu thú.
+    if (enc.shrineState === "idle") this.show(this.shrine, SHRINE_WAIT, 0, x, y, 0.75);
     else if (enc.shrineKind === "stand") {
       const r = w.data.runRules.shrines.standRadius;
-      if (this.show(this.shrine, SHRINE_STAND, 0, x, y + 8, Math.min(1.6, r / 42)))
-        this.shrine.setAlpha(0.7);
-    } else this.show(this.shrine, SHRINE_FIGHT, 0, x, y + 14, 0.5);
-    if (enc.shrineState === "idle" || enc.shrineKind !== "stand") this.shrine.setAlpha(1);
+      this.show(this.shrine, SHRINE_STAND, 0, x, y, r / STAND_REACH);
+    } else this.show(this.shrine, SHRINE_FIGHT, 0, x, y, 0.8);
   }
 
   private syncSelf(): void {
