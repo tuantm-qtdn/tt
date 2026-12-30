@@ -80,10 +80,14 @@ describe("hitDamage", () => {
     expect(new Set(GAME_DATA.characters.map((c) => characterElement(c))).size).toBe(5);
   });
 
-  it("Quang và Ám khắc lẫn nhau, không liên quan ngũ hành; Hỗn Độn trung tính với mọi hệ", () => {
+  it("Quang và Ám khắc lẫn nhau, không liên quan ngũ hành; Hỗn Độn mạnh hơn cả, không bị khắc", () => {
     expect(elementMatchup("quang", "am")).toBe("clash");
     expect(elementMatchup("am", "quang")).toBe("clash");
-    expect(elementMultiplier("quang", "am")).toBe(1.25);
+    expect(elementMultiplier("quang", "am")).toBe(1.4);
+    expect(elementMultiplier("am", "kim")).toBe(1.15);
+    for (const e of [...ELEMENTS, ...ASPECTS])
+      expect(elementMultiplier("hon-don", e.id), e.id).toBe(1.35);
+    expect(elementMultiplier("hoa", "am")).toBe(1);
     const all = [...ELEMENTS, ...ASPECTS].map((e) => e.id);
     for (const a of ASPECTS)
       for (const e of all) {

@@ -1,5 +1,7 @@
 import {
   beastRealm,
+  bossBarFill,
+  elementInfo,
   type Fusion,
   GAME_DATA,
   makeCatalog,
@@ -101,6 +103,8 @@ export function TranHud({
   children?: ReactNode;
 }) {
   const bossName = GAME_DATA.monsters.find((m) => m.id === zone?.boss.id)?.name ?? "Boss";
+  const bars = hud.bossElements.length;
+  const element = hud.bossElements[hud.bossBar] ?? (zone ? combatElement(zone) : null);
   const low = hud.hp / hud.maxHp < 0.3;
   const rate = `×${(TEMPOS[hud.tempo]?.rate ?? 1).toLocaleString("vi-VN")}`;
   return (
@@ -159,7 +163,9 @@ export function TranHud({
         <div className="px-3 pt-3">
           <div className="mb-1.5 flex items-end justify-between gap-2">
             <span className="flex min-w-0 items-center gap-1 text-xl leading-none text-gold">
-              {zone ? <SmallIcon icon={`he-${combatElement(zone)}`} /> : null}
+              {element ? (
+                <SmallIcon icon={`he-${element}`} label={elementInfo(element)?.name ?? ""} />
+              ) : null}
               {hud.tower?.boss === "elite"
                 ? "Tinh anh "
                 : hud.tower?.boss === "mid" || hud.bossPhantom
@@ -171,7 +177,28 @@ export function TranHud({
               giai đoạn {hud.bossPhase}
             </span>
           </div>
-          <Bar value={hud.boss} label="Máu boss" color="var(--color-cinnabar)" h={16} ticks />
+          {bars > 1 && element ? (
+            <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1">
+                <Bar
+                  value={bossBarFill(hud.boss, bars, hud.bossBar)}
+                  label={`Máu boss, hệ ${elementInfo(element)?.name ?? ""}`}
+                  color={elementInfo(element)?.color ?? "var(--color-cinnabar)"}
+                  h={16}
+                  ticks
+                />
+              </div>
+              {hud.bossElements.slice(hud.bossBar + 1).map((e) => (
+                <SmallIcon
+                  key={e}
+                  icon={`he-${e}`}
+                  label={`Còn hệ ${elementInfo(e)?.name ?? ""}`}
+                />
+              ))}
+            </div>
+          ) : (
+            <Bar value={hud.boss} label="Máu boss" color="var(--color-cinnabar)" h={16} ticks />
+          )}
           {hud.tower || !zone ? null : (
             <span className="mt-1.5 block text-base leading-none">
               <BeastRealm realm={beastRealm(zone.id, mode, "boss")} />

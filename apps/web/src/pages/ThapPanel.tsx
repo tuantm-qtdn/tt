@@ -4,13 +4,14 @@ import {
   towerFirstClear,
   towerFloorNo,
   towerUnlocked,
+  bossElements,
   combatElement,
   type CombatElement,
   ZONE_LADDER,
 } from "@tt/shared";
 import type { ReactNode } from "react";
 import type { Player } from "../api/game.tsx";
-import { Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
+import { BossElements, Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { StagePicker } from "../components/ui/StagePicker.tsx";
 
@@ -97,6 +98,7 @@ export function ThapPanel(props: {
                 <span className="text-muted">, boss </span>
                 {GAME_DATA.monsters.find((m) => m.id === zone.boss.id)?.name}
               </p>
+              <BossElements list={bossElements(zone)} />
               <ZoneAffinity element={combatElement(zone)} characterId={props.characterId} />
               {zone.mechanicDesc ? <p className="m-0 text-muted">{zone.mechanicDesc}</p> : null}
               {left && left.floors > 0 ? (

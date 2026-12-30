@@ -43,6 +43,8 @@ export const ModeRules = z.object({
   cultivationMult: z.number().min(0).max(5).nullable().default(null),
   /** Nhân thời gian nghỉ giữa hai đòn của boss; nhỏ hơn 1 là đánh dồn hơn. */
   bossCooldownMult: z.number().min(0.25).max(2).default(1),
+  /** Boss từ giới 15 có thêm ngần này hệ. */
+  bossExtraElements: z.number().int().min(0).max(1).default(0),
   /** Thêm ngần này con vào mỗi đợt tinh anh. */
   eliteExtra: z.number().int().min(0).max(5).default(0),
   /** Cộng vào Cơ duyên và cấp đồ khi rút phần thưởng. */

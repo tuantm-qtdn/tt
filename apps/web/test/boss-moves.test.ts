@@ -199,3 +199,21 @@ describe("đòn riêng của boss", () => {
     );
   });
 });
+
+describe("boss nhiều hệ", () => {
+  it("hết một thanh máu thì đổi hệ, hồi máu không quay về hệ cũ", () => {
+    const w = fight("hon-don-hai");
+    const enc = w.encounters;
+    expect(enc.bossElement).toBe("quang");
+    setBoss(w, 0.6);
+    w.step(DT, 0, 0);
+    expect(enc.bossElement).toBe("am");
+    expect(w.elementOf(enc.bossIndex)).toBe("am");
+    setBoss(w, 0.9);
+    w.step(DT, 0, 0);
+    expect(enc.bossElement).toBe("am");
+    setBoss(w, 0.2);
+    w.step(DT, 0, 0);
+    expect(enc.bossElement).toBe("hon-don");
+  });
+});

@@ -25,6 +25,9 @@ export interface HudSnapshot {
   /** Máu boss 0..1, null khi chưa có boss. */
   boss: number | null;
   bossPhase: number;
+  /** Các hệ của boss, mỗi hệ một thanh máu, và thanh đang đánh. */
+  bossElements: readonly CombatElement[];
+  bossBar: number;
   /** Leo tháp: tầng trong trọng (1..10), yêu thú còn lại, đang nghỉ giữa hai tầng. */
   tower: { floor: number; left: number; resting: boolean; boss: "mid" | "elite" | null } | null;
   /** Linh đàn đang thử thách: tên và tiến độ. */

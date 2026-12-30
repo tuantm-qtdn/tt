@@ -13,7 +13,10 @@ import {
   RECIPE_FIND,
   BREAKTHROUGH_RULES,
   ELEMENT_COUNTERS,
+  ASPECT_POWER,
   ELEMENT_MULTIPLIER,
+  MAX_BOSS_ELEMENTS,
+  MULTI_ELEMENT_TIER,
   ELEMENTS,
   ENHANCE_FAIL_PER_LEVEL,
   ENHANCE_MAIN_PER_LEVEL,
@@ -236,8 +239,16 @@ function NguHanh() {
       </ul>
       <P>
         <B>Ngoài ngũ hành:</B> <ElementTag id="quang" /> và <ElementTag id="am" /> khắc lẫn nhau:{" "}
-        {affinityText("clash")}. <ElementTag id="hon-don" /> không khắc ai và không ai khắc được. Ba
-        hệ này không liên quan tới năm hệ trên.
+        {affinityText("clash")}. <ElementTag id="hon-don" /> không ai khắc được. Thần thông ba hệ
+        này mạnh hơn ngũ hành: Quang và Ám đánh hệ nào cũng ×{num(ASPECT_POWER.quang)}, đánh lẫn
+        nhau ×{num(ELEMENT_MULTIPLIER.clash)}; Hỗn Độn đánh hệ nào cũng ×
+        {num(ASPECT_POWER["hon-don"])}.
+      </P>
+      <P>
+        <B>Boss nhiều hệ:</B> từ giới {MULTI_ELEMENT_TIER} boss mang nhiều hệ, mỗi hệ một thanh máu.
+        Đánh hết một thanh thì boss đổi hệ, nên mang vài thần thông khác hệ sẽ dễ hơn. Từ Thiên phạt
+        boss có thêm một hệ Quang hoặc Ám. Vô tận cứ mỗi lượt boss lại thêm một hệ, tới{" "}
+        {MAX_BOSS_ELEMENTS} hệ ở phút 60.
       </P>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {ASPECTS.filter((a) => a.id !== "hon-don").map((a) => (

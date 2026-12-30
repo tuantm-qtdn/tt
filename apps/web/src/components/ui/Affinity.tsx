@@ -24,6 +24,19 @@ export function ElementTag({ id }: { id: CombatElement }) {
   );
 }
 
+/** Các hệ của boss theo thứ tự lộ ra; boss một hệ thì không cần ghi. */
+export function BossElements({ list }: { list: readonly CombatElement[] }) {
+  if (list.length < 2) return null;
+  return (
+    <span className="flex flex-wrap gap-x-2">
+      <span className="text-muted">Boss đổi hệ:</span>
+      {list.map((e) => (
+        <ElementTag key={e} id={e} />
+      ))}
+    </span>
+  );
+}
+
 /** Hệ khắc được hệ này; Hỗn Độn thì không có. */
 export const counterOf = (id: CombatElement): CombatElement | null =>
   ASPECT_CLASHES[id] ?? ELEMENTS.find((e) => ELEMENT_COUNTERS[e.id] === id)?.id ?? null;
