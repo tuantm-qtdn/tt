@@ -51,7 +51,7 @@ export async function playerRecords(db: Db | Tx, playerId: string): Promise<Game
       .where(and(eq(zoneProgress.playerId, playerId), eq(zoneProgress.mode, "leo-thap"))),
   ]);
   return {
-    // Trọng trên chỉ mở khi đã phá trọng dưới, nên tổng số tầng chính là tầng cao nhất.
+    // Tổng số tầng đã vượt; leo tuần tự từ trọng 1 thì cũng là tầng cao nhất.
     towerFloor: Number(t?.floor ?? 0),
     elitesKilled: Number(r?.elites ?? 0),
     wins: Number(r?.wins ?? 0),

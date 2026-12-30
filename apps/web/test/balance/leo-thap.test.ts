@@ -1,4 +1,4 @@
-import { GAME_DATA } from "@tt/shared";
+import { ZONE_LADDER } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import { profileEntering } from "./progression.ts";
 
@@ -6,7 +6,7 @@ const SEEDS = ["a", "b", "c"];
 
 /** Số lượt phá trọng của ba hồ sơ, sau khi cày thêm `grinds` trận ở giới cùng cấp. */
 function wins(zone: number, grinds: number): number {
-  const id = GAME_DATA.zones[zone]?.id ?? "";
+  const id = ZONE_LADDER[zone]?.id ?? "";
   return SEEDS.filter((s) => {
     const p = profileEntering("kiem-tu", id, s);
     for (let k = 0; k < grinds; k++) p.grind(id);
@@ -20,8 +20,8 @@ describe("cân bằng leo tháp", () => {
     expect(wins(0, 4)).toBeGreaterThanOrEqual(2);
   }, 60_000);
 
-  it.each([2, 5, 8])(
-    "giới thứ %i (đếm từ 0): cày thêm ở giới đó thì phá được trọng",
+  it.each([2, 6, 13, 17])(
+    "giới bậc %i trên thang 18 giới (đếm từ 0): cày thêm ở giới đó thì phá được trọng",
     (z) => {
       // Boss tháp mạnh theo boss giới, nên chỉ đòi có người phá được, không đòi đa số.
       expect(wins(z, 20)).toBeGreaterThanOrEqual(1);

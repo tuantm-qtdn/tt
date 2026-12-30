@@ -16,7 +16,7 @@ const BOARDS: Record<LeaderboardId, SQL> = {
     from characters
     where unlocked and (realm_level > 0 or cultivation_exp > 0)
     order by player_id, realm_level desc, cultivation_exp desc, character_id`,
-  // Trọng trên chỉ mở khi đã phá trọng dưới, nên tổng số tầng là tầng cao nhất.
+  // Tổng số tầng đã vượt; leo tuần tự từ trọng 1 thì cũng là tầng cao nhất.
   thap: sql`
     select player_id, sum(best_floor)::int as value, 0::numeric as extra,
       null::text as character_id, null::text as zone_id
