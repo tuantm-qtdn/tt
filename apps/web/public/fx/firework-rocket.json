@@ -1038,7 +1038,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "firework-rocket.png",
+  "image": "firework-rocket.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1984,

@@ -109,7 +109,7 @@ b.v,
 .q {
   width: calc(var(--w) * var(--z) * 1px);
   height: calc(var(--h) * var(--z) * 1px);
-  background-image: url(hinh/atlas.png);
+  background-image: url(hinh/atlas.webp);
   background-size: calc(512px * var(--z)) auto;
   background-position: calc(var(--x) * var(--z) * -1px) calc(var(--y) * var(--z) * -1px);
 }
@@ -129,7 +129,7 @@ b.v,
 .ps {
   width: 168px;
   height: 156px;
-  background-image: url(hinh/pet-anim.png);
+  background-image: url(hinh/pet-anim.webp);
   background-size: 2184px auto;
   background-position: 0 calc(var(--y) * -156px);
   animation: sung 0.9s steps(4) infinite;
@@ -294,7 +294,7 @@ main {
   margin-bottom: 24px;
   padding: 0 4%;
   overflow: hidden;
-  background: url(hinh/ground-thien-kiep-dai.png) center / 512px;
+  background: url(hinh/ground-thien-kiep-dai.webp) center / 512px;
   image-rendering: pixelated;
   box-shadow: 0 0 0 2px var(--vien);
 }

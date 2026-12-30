@@ -136,7 +136,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "laser-bolt.png",
+  "image": "laser-bolt.webp",
   "format": "RGBA8888",
   "size": {
    "w": 224,

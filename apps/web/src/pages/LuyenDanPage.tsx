@@ -241,7 +241,7 @@ export function LuyenDanPage() {
         <>
           <section
             aria-label={recipe.name}
-            className="px-frame relative h-[190px] shrink-0 overflow-hidden [--px-c:var(--color-gold)]"
+            className="px-frame relative h-[190px] [@media(max-height:700px)]:h-[156px] shrink-0 overflow-hidden [--px-c:var(--color-gold)]"
             style={homeStyle("hoa-phap-tu", 3, "11172273")}
           >
             <span className="absolute inset-x-0 top-1 grid place-items-center">

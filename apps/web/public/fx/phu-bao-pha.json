@@ -224,7 +224,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "phu-bao-pha.png",
+  "image": "phu-bao-pha.webp",
   "format": "RGBA8888",
   "size": {
    "w": 140,

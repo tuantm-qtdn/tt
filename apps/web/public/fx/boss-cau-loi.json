@@ -224,7 +224,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "boss-cau-loi.png",
+  "image": "boss-cau-loi.webp",
   "format": "RGBA8888",
   "size": {
    "w": 168,

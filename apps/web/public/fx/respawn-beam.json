@@ -488,7 +488,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "respawn-beam.png",
+  "image": "respawn-beam.webp",
   "format": "RGBA8888",
   "size": {
    "w": 648,

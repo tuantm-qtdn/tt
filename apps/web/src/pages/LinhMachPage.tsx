@@ -44,7 +44,8 @@ export function LinhMachPage() {
   const player = usePlayer();
   const { act } = useGame();
   const [sel, setSel] = useState(ROOT);
-  const [near, setNear] = useState(false);
+  // Màn hẹp thì toàn cảnh có nút chỉ hơn 10 px, nên mở sẵn ở mức lại gần.
+  const [near, setNear] = useState(() => window.innerWidth < 380);
   const [group, setGroup] = useState<number | null>(null);
   const [hit, setHit] = useState<MachHit | null>(null);
   const [msg, setMsg] = useState<string | null>(null);

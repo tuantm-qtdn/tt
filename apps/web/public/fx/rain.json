@@ -1412,7 +1412,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "rain.png",
+  "image": "rain.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1920,

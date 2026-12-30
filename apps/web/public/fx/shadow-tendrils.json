@@ -752,7 +752,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "shadow-tendrils.png",
+  "image": "shadow-tendrils.webp",
   "format": "RGBA8888",
   "size": {
    "w": 575,

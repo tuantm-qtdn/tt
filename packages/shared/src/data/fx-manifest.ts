@@ -6,7 +6,7 @@ import { WORLD_FX } from "./world-fx.ts";
 
 /**
  * Danh sách hiệu ứng pixelfx được xuất thành sprite sheet (tài liệu thiết kế, mục 5).
- * `pnpm bake:fx` đọc file này và ghi ra apps/web/public/fx/<key>.png + <key>.json.
+ * `pnpm bake:fx` đọc file này và ghi ra apps/web/public/fx/<key>.webp + <key>.json.
  * Đổi `options` (palette, text...) rồi bake lại là có màu mới, không cần sửa code game.
  */
 export interface FxEntry {
@@ -41,7 +41,7 @@ export interface FxEntry {
 export const FX_MANIFEST: readonly FxEntry[] = [
   { key: "hit-spark", id: "impacts/hit-spark", use: "Đòn đánh trúng", seed: 1 },
   { key: "poof", id: "spawn/poof", use: "Yêu thú xuất hiện, biến mất", seed: 1 },
-  { key: "level-up", id: "ui/level-up", use: "Lên cấp trong trận", seed: 1 },
+  { key: "level-up", id: "ui/level-up", use: "Lên cấp trong trận", seed: 1, fps: 15 },
   {
     key: "lightning-strike",
     id: "lightning/lightning-strike",

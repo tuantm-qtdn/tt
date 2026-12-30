@@ -752,7 +752,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "star-iris.png",
+  "image": "star-iris.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1600,

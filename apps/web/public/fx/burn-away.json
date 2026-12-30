@@ -554,7 +554,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "burn-away.png",
+  "image": "burn-away.webp",
   "format": "RGBA8888",
   "size": {
    "w": 1280,

@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FX_MANIFEST } from "@tt/shared";
 import { PNG } from "pngjs";
+import { type Pixels, readWebp } from "../webp.ts";
 
 const CONG_KHAI = join(dirname(fileURLToPath(import.meta.url)), "../../public");
 const SPRITES = join(CONG_KHAI, "sprites");
@@ -34,10 +35,10 @@ export function atlas(): Readonly<Record<string, AtlasFrame>> {
 export function chepHinh(dich: string): void {
   mkdirSync(dich, { recursive: true });
   for (const f of readdirSync(SPRITES)) {
-    if (!f.endsWith(".png") || /^(scene|dong-phu)-/.test(f)) continue;
+    if (!f.endsWith(".webp") || /^(scene|dong-phu)-/.test(f)) continue;
     // doll-<tu sĩ>-<áo>-<vũ khí>: chỉ cần hình gốc và đủ bộ.
     const bo = LAN_BO.exec(f);
-    if (bo && !f.endsWith(`-${bo[1]}-${bo[1]}.png`)) continue;
+    if (bo && !f.endsWith(`-${bo[1]}-${bo[1]}.webp`)) continue;
     copyFileSync(join(SPRITES, f), join(dich, f));
   }
 }
@@ -45,7 +46,7 @@ let LAN_BO = /^$/;
 /** Mã các bộ ngoại trang, để nhận ra dải mặc đủ một bộ. */
 export function datMaBo(ma: readonly string[]): void {
   const g = ["goc", ...ma].join("|");
-  LAN_BO = new RegExp(`^doll-.+?-(?:${g})-(${g})\\.png$`);
+  LAN_BO = new RegExp(`^doll-.+?-(?:${g})-(${g})\\.webp$`);
 }
 
 const O = 96;
@@ -61,7 +62,7 @@ export interface DaiFx {
 const daiFx = new Map<string, DaiFx>();
 
 /** Hộp nhỏ nhất ôm hết phần nhìn thấy của mọi khung. */
-function hop(png: PNG, frames: readonly AtlasFrame[]) {
+function hop(png: Pixels, frames: readonly AtlasFrame[]) {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -1, -1];
   for (const f of frames)
     for (let y = 0; y < f.h; y++)
@@ -79,14 +80,14 @@ function hop(png: PNG, frames: readonly AtlasFrame[]) {
  * Ghép mọi hiệu ứng thành vài tờ, mỗi hàng một hiệu ứng, tối đa 12 khung 96×96: nhẹ hơn nhiều lần so
  * với bản dùng trong game mà vẫn thấy được chuyển động.
  */
-export function ghepFx(dich: string): number {
+export async function ghepFx(dich: string): Promise<number> {
   mkdirSync(dich, { recursive: true });
   const soTo = Math.ceil(FX_MANIFEST.length / HANG);
   for (let to = 0; to < soTo; to++) {
     const nhom = FX_MANIFEST.slice(to * HANG, (to + 1) * HANG);
     const ra = new PNG({ width: O * KHUNG, height: O * nhom.length });
-    nhom.forEach((e, hang) => {
-      const png = PNG.sync.read(readFileSync(join(FX, `${e.key}.png`)));
+    for (const [hang, e] of nhom.entries()) {
+      const png = await readWebp(join(FX, `${e.key}.webp`));
       const doc = JSON.parse(readFileSync(join(FX, `${e.key}.json`), "utf8")) as {
         frames: AseFrame[];
       };
@@ -99,7 +100,7 @@ export function ghepFx(dich: string): number {
         png,
         het.map((f) => f.frame),
       );
-      if (!b) return;
+      if (!b) continue;
       const canh = Math.max(b.w, b.h);
       // Lớn hơn ô thì gộp điểm ảnh theo số nguyên, nhỏ hơn nửa ô thì phóng nguyên lần.
       const thu = Math.max(1, Math.ceil(canh / O));
@@ -133,7 +134,7 @@ export function ghepFx(dich: string): number {
             ra.data[q + 3] = Math.round(a / (thu * thu));
           }
       });
-    });
+    }
     writeFileSync(join(dich, `fx-${to}.png`), PNG.sync.write(ra, { deflateLevel: 9 }));
   }
   return soTo;

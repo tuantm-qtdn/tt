@@ -202,7 +202,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "dash-strike.png",
+  "image": "dash-strike.webp",
   "format": "RGBA8888",
   "size": {
    "w": 594,

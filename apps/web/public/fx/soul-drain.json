@@ -532,7 +532,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "soul-drain.png",
+  "image": "soul-drain.webp",
   "format": "RGBA8888",
   "size": {
    "w": 732,

@@ -268,7 +268,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "muzzle-smg.png",
+  "image": "muzzle-smg.webp",
   "format": "RGBA8888",
   "size": {
    "w": 276,

@@ -664,7 +664,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "achievement.png",
+  "image": "achievement.webp",
   "format": "RGBA8888",
   "size": {
    "w": 531,

@@ -32,6 +32,7 @@
     "pixelfx": "https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826",
     "pngjs": "7.0.0",
     "prettier": "3.10.3",
+    "sharp": "0.35.6",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"

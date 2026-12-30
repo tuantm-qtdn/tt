@@ -92,7 +92,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "cartoon-pow.png",
+  "image": "cartoon-pow.webp",
   "format": "RGBA8888",
   "size": {
    "w": 292,

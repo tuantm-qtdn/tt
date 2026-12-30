@@ -642,7 +642,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "force-field.png",
+  "image": "force-field.webp",
   "format": "RGBA8888",
   "size": {
    "w": 616,

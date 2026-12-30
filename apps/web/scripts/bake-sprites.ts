@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { outfitsOf, TRAILS, WINGS } from "@tt/shared";
 import { PNG } from "pngjs";
+import { encodeWebp, sameWebp } from "./webp.ts";
 import { DOLL_ACTIONS, DOLL_FRAME, dollAnim, DOLLS, dollSheet } from "../src/game/doll-anim.ts";
 import { PET_ACTIONS, PET_COLUMNS, PET_FRAME, PET_LOOKS, PET_SHEET } from "../src/game/pet-anim.ts";
 import {
@@ -210,7 +211,7 @@ for (const e of SPRITES) {
 const atlas = blank(ATLAS_W, cy + rowH + 2);
 for (const p of placed) over(atlas, p.img, p.x, p.y);
 
-const images = new Map<string, PNG>([["atlas.png", atlas]]);
+const images = new Map<string, PNG>([["atlas.webp", atlas]]);
 for (const g of GROUNDS) {
   const tiles = g.tiles.map(load);
   const img = blank(GROUND_TILES * TILE, GROUND_TILES * TILE);
@@ -222,7 +223,7 @@ for (const g of GROUNDS) {
   for (let i = 0; i < img.data.length; i++) {
     if (i % 4 !== 3) img.data[i] = Math.min(255, Math.round((img.data[i] ?? 0) * g.light));
   }
-  images.set(`${groundTexture(g.zoneId)}.png`, img);
+  images.set(`${groundTexture(g.zoneId)}.webp`, img);
 }
 
 const sprites = new Map(SPRITES.map((e) => [e.key, e]));
@@ -236,7 +237,7 @@ for (const id of DOLLS) {
   const bake = (name: string, worn: readonly DollLayer[]) => {
     const strip = blank(DOLL_FRAME.w * poses.length, DOLL_FRAME.h);
     poses.forEach((p, i) => over(strip, poseDoll(worn, p), i * DOLL_FRAME.w, 0));
-    images.set(`${name}.png`, strip);
+    images.set(`${name}.webp`, strip);
   };
   bake(dollSheet(id), layers);
 
@@ -277,10 +278,10 @@ for (const id of DOLLS) {
       ...(worn.get(look.weapon ?? "")?.weapon ?? layers.filter(inHand)),
     ]);
   for (const p of outfitsOf(id).flatMap((o) => o.phantoms))
-    images.set(`${phantomTexture(p.id)}.png`, sized(`phap-tuong/${p.id}`, PHANTOM));
+    images.set(`${phantomTexture(p.id)}.webp`, sized(`phap-tuong/${p.id}`, PHANTOM));
 }
-for (const w of WINGS) images.set(`${wingTexture(w.id)}.png`, sized(`canh/${w.id}`, WING));
-for (const t of TRAILS) images.set(`${trailTexture(t.id)}.png`, sized(`vet-chan/${t.id}`, TRAIL));
+for (const w of WINGS) images.set(`${wingTexture(w.id)}.webp`, sized(`canh/${w.id}`, WING));
+for (const t of TRAILS) images.set(`${trailTexture(t.id)}.webp`, sized(`vet-chan/${t.id}`, TRAIL));
 
 // Linh sủng và linh thú triệu hồi: chung một ảnh, mỗi con một hàng.
 {
@@ -299,7 +300,7 @@ for (const t of TRAILS) images.set(`${trailTexture(t.id)}.png`, sized(`vet-chan/
       over(sheet, cut, i * PET_FRAME.w, row * PET_FRAME.h);
     });
   });
-  images.set(`${PET_SHEET}.png`, sheet);
+  images.set(`${PET_SHEET}.webp`, sheet);
 }
 
 for (const sheet of ICON_SHEETS) {
@@ -335,10 +336,10 @@ for (const s of SCENES) {
     if (p.sprite && !e) throw new Error(`${s.key}: không có hình ${p.sprite}`);
     over(img, e ? compose(e) : load(p.file ?? ""), p.x, p.y);
   }
-  images.set(`${s.key}.png`, img);
+  images.set(`${s.key}.webp`, img);
 }
 
-for (const id of DOLLS) images.set(`${homeScene(id)}.png`, load(`tu-ve/dong-phu/${id}.png`));
+for (const id of DOLLS) images.set(`${homeScene(id)}.webp`, load(`tu-ve/dong-phu/${id}.png`));
 
 // Icon ứng dụng: phóng bội số nguyên rồi kéo mép ra cho đủ cỡ.
 const logo = load("tu-ve/logo.png");
@@ -382,7 +383,7 @@ texts.set(
   JSON.stringify(
     {
       frames,
-      meta: { image: "atlas.png", size: { w: atlas.width, h: atlas.height }, scale: "1" },
+      meta: { image: "atlas.webp", size: { w: atlas.width, h: atlas.height }, scale: "1" },
     },
     null,
     1,
@@ -398,16 +399,20 @@ const own = SPRITES.filter((e) => e.draw).map((e) => e.key);
 credits += `\n## Tự vẽ trong sprite-manifest.ts\n\n${own.map((k) => `- ${k}`).join("\n")}\n`;
 texts.set("CREDITS.md", credits);
 
-/** So theo pixel vì cùng một ảnh có thể nén ra byte khác nhau giữa các bản zlib. */
+/** Icon ứng dụng giữ PNG vì iOS và manifest cần; so theo điểm ảnh như WebP. */
 function samePng(path: string, img: PNG): boolean {
   if (!existsSync(path)) return false;
   const old = PNG.sync.read(readFileSync(path));
   return old.width === img.width && old.height === img.height && old.data.equals(img.data);
 }
+const same = (n: string, img: PNG) =>
+  n.endsWith(".webp") ? sameWebp(join(OUT, n), img) : samePng(join(OUT, n), img);
 
 if (check) {
+  const wrong: string[] = [];
+  for (const [n, img] of images) if (!(await same(n, img))) wrong.push(n);
   const bad = [
-    ...[...images].filter(([n, img]) => !samePng(join(OUT, n), img)).map(([n]) => n),
+    ...wrong,
     ...[...texts]
       .filter(([n, t]) => !existsSync(join(OUT, n)) || readFileSync(join(OUT, n), "utf8") !== t)
       .map(([n]) => n),
@@ -425,7 +430,14 @@ if (check) {
 } else {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
-  for (const [n, img] of images) writeFileSync(join(OUT, n), PNG.sync.write(img));
+  await Promise.all(
+    [...images].map(async ([n, img]) =>
+      writeFileSync(
+        join(OUT, n),
+        n.endsWith(".webp") ? await encodeWebp(img) : PNG.sync.write(img),
+      ),
+    ),
+  );
   for (const [n, t] of texts) writeFileSync(join(OUT, n), t);
   console.log(
     `${SPRITES.length} hình trận, ${ICON_SHEETS.reduce((n, s) => n + s.keys.length, 0)} icon, ghi vào ${OUT}`,

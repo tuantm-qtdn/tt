@@ -290,7 +290,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "quang-kiem-roi.png",
+  "image": "quang-kiem-roi.webp",
   "format": "RGBA8888",
   "size": {
    "w": 504,

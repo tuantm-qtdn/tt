@@ -1060,7 +1060,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "wisp.png",
+  "image": "wisp.webp",
   "format": "RGBA8888",
   "size": {
    "w": 896,

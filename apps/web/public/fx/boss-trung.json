@@ -312,7 +312,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "boss-trung.png",
+  "image": "boss-trung.webp",
   "format": "RGBA8888",
   "size": {
    "w": 384,

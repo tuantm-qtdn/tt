@@ -30,7 +30,7 @@ export function WornCharacter({
             top: WING.oy * zoom,
             width: WING.w * zoom,
             height: WING.h * zoom,
-            backgroundImage: `url(${assetUrl(`sprites/${wingTexture(look.wing)}.png`)})`,
+            backgroundImage: `url(${assetUrl(`sprites/${wingTexture(look.wing)}.webp`)})`,
             backgroundSize: "100% 100%",
             imageRendering: "pixelated",
           }}
@@ -43,7 +43,7 @@ export function WornCharacter({
           top: -oy * zoom,
           width: w * zoom,
           height: h * zoom,
-          backgroundImage: `url(${assetUrl(`sprites/${lookSheet(character, look)}.png`)})`,
+          backgroundImage: `url(${assetUrl(`sprites/${lookSheet(character, look)}.webp`)})`,
           backgroundSize: "auto 100%",
           backgroundPosition: `${-frame * w * zoom}px 0`,
           imageRendering: "pixelated",

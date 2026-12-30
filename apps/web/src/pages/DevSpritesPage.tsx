@@ -32,7 +32,7 @@ export function DevSpritesPage() {
     };
   }, []);
 
-  const ground = GROUNDS[0] ? `url(/sprites/${groundTexture(GROUNDS[0].zoneId)}.png)` : undefined;
+  const ground = GROUNDS[0] ? `url(/sprites/${groundTexture(GROUNDS[0].zoneId)}.webp)` : undefined;
 
   return (
     <div className="flex flex-col gap-3 p-5">
@@ -55,7 +55,7 @@ export function DevSpritesPage() {
                       width: f.w,
                       height: f.h,
                       transform: `scale(${ZOOM})`,
-                      background: `url(/sprites/atlas.png) -${f.x}px -${f.y}px`,
+                      background: `url(/sprites/atlas.webp) -${f.x}px -${f.y}px`,
                       imageRendering: "pixelated",
                     }}
                   />

@@ -37,6 +37,12 @@ const EXP_EXTRA: Partial<Record<string, number>> = { "dai-thua": 1.1 };
  * sinh lực và công gốc. Trang bị, công pháp cộng thêm sau và không nhân với hệ số này.
  */
 export const STAT_PER_STAGE = 0.1;
+/**
+ * Mỗi tầng còn nhân thêm chừng này vào sinh lực, công, giáp và hồi máu cuối cùng, tính cả trang bị: đồ
+ * tăng theo cấp số nhân nên riêng phần gốc ở trên từ giữa game gần như không còn đáng kể.
+ */
+export const REALM_POWER_PER_STAGE = 0.02;
+export const realmPower = (level: number): number => 1 + REALM_POWER_PER_STAGE * level;
 /** Phần tu vi của tầng 9 bị mất khi độ kiếp thất bại, lần lên Trúc Cơ và các lần sau. */
 const FAIL_EXP_LOSS = { first: 0.2, later: 0.4 } as const;
 

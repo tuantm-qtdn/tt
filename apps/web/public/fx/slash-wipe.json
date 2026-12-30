@@ -356,7 +356,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "slash-wipe.png",
+  "image": "slash-wipe.webp",
   "format": "RGBA8888",
   "size": {
    "w": 960,

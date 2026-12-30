@@ -115,7 +115,7 @@ describe("hình ngoại trang", () => {
         ...dresses(o.characterId).map((l) => lookSheet(o.characterId, l)),
         ...o.phantoms.map((p) => phantomTexture(p.id)),
       ];
-      for (const f of files) expect(existsSync(join(SPRITES, `${f}.png`)), f).toBe(true);
+      for (const f of files) expect(existsSync(join(SPRITES, `${f}.webp`)), f).toBe(true);
     }
   });
 
@@ -124,6 +124,6 @@ describe("hình ngoại trang", () => {
       ...WINGS.map((w) => wingTexture(w.id)),
       ...TRAILS.map((t) => trailTexture(t.id)),
     ];
-    for (const f of files) expect(existsSync(join(SPRITES, `${f}.png`)), f).toBe(true);
+    for (const f of files) expect(existsSync(join(SPRITES, `${f}.webp`)), f).toBe(true);
   });
 });

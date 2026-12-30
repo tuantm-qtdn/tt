@@ -25,7 +25,7 @@ export const FullScreen = ({
 
 /** Nền động phủ mờ cho khung lớn của linh sủng. `x` là chỗ bắt đầu cắt ảnh. */
 export const hallStyle = (x: number): CSSProperties => ({
-  backgroundImage: `linear-gradient(#0a0d14c4, #0a0d14c4), url(${assetUrl("sprites/scene-dong-phu.png")})`,
+  backgroundImage: `linear-gradient(#0a0d14c4, #0a0d14c4), url(${assetUrl("sprites/scene-dong-phu.webp")})`,
   backgroundSize: "auto, 1536px 384px",
   backgroundPosition: `0 0, ${x}px -100px`,
   imageRendering: "pixelated",
@@ -34,7 +34,7 @@ export const hallStyle = (x: number): CSSProperties => ({
 /** Nền động phủ riêng của tu sĩ, ảnh gốc 160×112. `dim` làm tối bớt để chữ đặt trên nền dễ đọc. */
 export const homeStyle = (characterId: string, zoom = 3, dim = "0a0d1400"): CSSProperties => ({
   backgroundColor: "var(--color-ink)",
-  backgroundImage: `linear-gradient(#${dim}, #${dim}), url(${assetUrl(`sprites/${homeScene(characterId)}.png`)})`,
+  backgroundImage: `linear-gradient(#${dim}, #${dim}), url(${assetUrl(`sprites/${homeScene(characterId)}.webp`)})`,
   backgroundSize: `auto, ${160 * zoom}px ${112 * zoom}px`,
   backgroundPosition: "center",
   backgroundRepeat: "no-repeat",

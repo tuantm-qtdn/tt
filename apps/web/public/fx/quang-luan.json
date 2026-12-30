@@ -246,7 +246,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "quang-luan.png",
+  "image": "quang-luan.webp",
   "format": "RGBA8888",
   "size": {
    "w": 904,

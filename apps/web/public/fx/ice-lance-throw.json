@@ -378,7 +378,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "ice-lance-throw.png",
+  "image": "ice-lance-throw.webp",
   "format": "RGBA8888",
   "size": {
    "w": 654,

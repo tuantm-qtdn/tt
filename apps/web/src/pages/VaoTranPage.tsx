@@ -64,6 +64,10 @@ export function VaoTranPage() {
   );
   const me = useSelectedRow(player);
   const characterId = me.id;
+  // Tải sẵn phần vẽ trận trong lúc chọn giới; hỏng thì màn trận tự báo.
+  useEffect(() => {
+    import("../game/createGame.ts").catch(() => undefined);
+  }, []);
   const summary = useSheet(player, characterId, items);
   const { start: startRun, busy, error: startError } = useStartRun();
   const [dailyError, setDailyError] = useState<string | null>(null);
@@ -224,7 +228,7 @@ export function VaoTranPage() {
             }`}
           >
             <ItemIcon item={m.icon} />
-            {m.short}
+            <span className="max-[400px]:text-[16px] max-[380px]:tracking-[-1px]">{m.short}</span>
           </button>
         ))}
       </div>

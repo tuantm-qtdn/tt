@@ -1060,7 +1060,7 @@
  "meta": {
   "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
-  "image": "dan-cho.png",
+  "image": "dan-cho.webp",
   "format": "RGBA8888",
   "size": {
    "w": 574,

@@ -20,7 +20,7 @@ export function DevFxPage() {
       class FxScene extends Phaser.Scene {
         preload() {
           for (const e of FX_MANIFEST)
-            this.load.aseprite(e.key, `/fx/${e.key}.png`, `/fx/${e.key}.json`);
+            this.load.aseprite(e.key, `/fx/${e.key}.webp`, `/fx/${e.key}.json`);
         }
         create() {
           FX_MANIFEST.forEach((e, i) => {

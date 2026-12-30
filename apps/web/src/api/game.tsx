@@ -15,6 +15,8 @@ type Status =
 
 interface GameContextValue {
   status: Status;
+  /** Lần tải gần nhất hỏng nên hồ sơ đang hiện có thể đã cũ. */
+  stale: boolean;
   /** Mở game từ đầu: hiện màn chờ và đợi máy chủ dậy. */
   open: () => Promise<void>;
   /** Gọi lại GET /state (mục 2.3: sau mỗi lệnh). */
@@ -39,10 +41,12 @@ const GameContext = createContext<GameContextValue | null>(null);
 export function GameProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>({ kind: "loading" });
 
-  const setState = useCallback(
-    (s: GameState) => setStatus({ kind: "ready", player: s.player }),
-    [],
-  );
+  const [stale, setStale] = useState(false);
+
+  const setState = useCallback((s: GameState) => {
+    setStale(false);
+    setStatus({ kind: "ready", player: s.player });
+  }, []);
 
   const load = useCallback(
     async (call: () => Promise<GameState>) => {
@@ -50,7 +54,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setState(await call());
       } catch (e) {
         if (e instanceof ApiError && e.code === "UNAUTHORIZED") setStatus({ kind: "login" });
-        else setStatus({ kind: "offline", message: e instanceof Error ? e.message : String(e) });
+        else {
+          // Đã có hồ sơ thì giữ màn đang xem: mạng rớt một nhịp không đáng mất chỗ đang làm dở.
+          setStale(true);
+          const message = e instanceof Error ? e.message : String(e);
+          setStatus((now) => (now.kind === "ready" ? now : { kind: "offline", message }));
+        }
       }
     },
     [setState],
@@ -86,7 +95,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
     void open();
   }, [open]);
 
-  return <GameContext value={{ status, open, refresh, setState, act }}>{children}</GameContext>;
+  // Có mạng lại thì tự tải lại, khỏi chờ bấm.
+  useEffect(() => {
+    if (!stale || status.kind !== "ready") return;
+    const again = () => void refresh();
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [stale, status.kind, refresh]);
+
+  return (
+    <GameContext value={{ status, stale, open, refresh, setState, act }}>{children}</GameContext>
+  );
 }
 
 export function useGame(): GameContextValue {
