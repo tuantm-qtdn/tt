@@ -653,6 +653,7 @@ const KHONG_DOI = {
   densityMult: 1,
   eliteExtra: 0,
   bossCooldownMult: 1,
+  bossExtraElements: 0,
   endless: false,
   durationSec: null,
   rewardMult: 1,

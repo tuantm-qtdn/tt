@@ -22,6 +22,7 @@ export const NORMAL_RULES: ModeRules = {
   rewardMult: 1,
   cultivationMult: null,
   bossCooldownMult: 1,
+  bossExtraElements: 0,
   eliteExtra: 0,
   lootLuck: 0,
   itemLevelBonus: 0,

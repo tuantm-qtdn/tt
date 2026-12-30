@@ -492,6 +492,13 @@ export class World {
     return (1 + pct / 100) * (1 + this.pace.damagePct / 100) * this.hazards.might();
   }
 
+  /** Hệ của yêu thú i lúc này; boss nhiều hệ thì theo thanh máu đang đánh. */
+  elementOf(i: number): CombatElement {
+    if (i === this.encounters.bossIndex) return this.encounters.bossElement;
+    const m = this.monsterTypes[this.mtype[i] ?? 0];
+    return m ? combatElement(m) : combatElement(this.zone);
+  }
+
   /** Thần thông ở ô `slot` đánh trúng yêu thú i. */
   hitMonster(i: number, slot: number, knockback: number): void {
     if (!this.malive[i]) return;
@@ -504,14 +511,14 @@ export class World {
       coefficient: st.damage,
       monsterDef: m.def,
       skillElement: combatElement(skill),
-      monsterElement: combatElement(m),
+      monsterElement: this.elementOf(i),
       crit: this.talentFirstCrit && !this.firstHitDone ? 100 : this.baseStats.crit,
       critDmg: this.baseStats.critDmg,
       extra:
         this.hitExtra(skill.element) *
         (this.walking ? this.flowMult : 1) *
         (this.isSlowed(i) ? this.chillMult : 1) *
-        AFFINITY[elementMatchup(this.element, combatElement(m))].dealt *
+        AFFINITY[elementMatchup(this.element, this.elementOf(i))].dealt *
         (m.tier === "normal"
           ? 1
           : (1 + this.baseStats.bossDamage / 100) *
@@ -532,7 +539,7 @@ export class World {
       y - m.radius,
       damage,
       crit,
-      elementMatchup(combatElement(skill), combatElement(m)),
+      elementMatchup(combatElement(skill), this.elementOf(i)),
     );
     if (skill.rider) this.ride(i, skill, damage, m.tier === "boss");
     if (skill.hit) {
@@ -637,7 +644,7 @@ export class World {
       coefficient: coefficient * Math.max(0, 1 + this.mods.might / 100),
       monsterDef: m.def,
       skillElement: combatElement(by),
-      monsterElement: combatElement(m),
+      monsterElement: this.elementOf(i),
       crit: this.baseStats.crit,
       critDmg: this.baseStats.critDmg,
       extra:
@@ -653,7 +660,7 @@ export class World {
       (this.my[i] ?? 0) - m.radius,
       damage,
       crit,
-      elementMatchup(combatElement(by), combatElement(m)),
+      elementMatchup(combatElement(by), this.elementOf(i)),
     );
     if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
     return damage;
@@ -1065,7 +1072,7 @@ export class World {
         const cy = this.py - y;
         const r = pr + m.radius;
         if (cx * cx + cy * cy < r * r)
-          this.hurtPlayer(m.damage * (this.mdmg[i] ?? 1), false, combatElement(m));
+          this.hurtPlayer(m.damage * (this.mdmg[i] ?? 1), false, this.elementOf(i));
       }
     }
   }

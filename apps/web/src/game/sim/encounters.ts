@@ -1,7 +1,11 @@
 import {
   type Boss,
   type BossAttack,
+  bossBarAt,
+  bossElements,
   combatElement,
+  elementInfo,
+  endlessBossElements,
   type CombatElement,
   type EliteTrait,
   endlessBossesBy,
@@ -77,6 +81,9 @@ export class Encounters {
   bossSpawned = false;
   bossMaxHp = 1;
   bossPhase = 0;
+  /** Các hệ của boss đang đánh, mỗi hệ một thanh máu, và thanh đang đánh. */
+  bossElements: readonly CombatElement[] = [];
+  bossBar = 0;
   private readonly telement: (CombatElement | null)[] = Array.from(
     { length: TELEGRAPH_CAPACITY },
     () => null,
@@ -243,6 +250,10 @@ export class Encounters {
     this.bossMaxHp = m.hp * hpScale * w.rules.hpMult;
     this.bossCd = 2;
     this.bossPhase = 0;
+    this.bossElements = w.rules.endless
+      ? endlessBossElements(w.zone, this.endlessTurn)
+      : bossElements(w.zone, w.rules.bossExtraElements);
+    this.bossBar = 0;
     this.specialNext = true;
     this.moves.reset();
     w.fx.push(
@@ -253,11 +264,20 @@ export class Encounters {
     );
   }
 
+  /** Hệ của boss lúc này: hệ của thanh máu đang đánh. */
+  get bossElement(): CombatElement {
+    return this.bossElements[this.bossBar] ?? combatElement(this.w.zone);
+  }
+
   private updateBoss(dt: number): void {
     const w = this.w;
     const b = this.bossIndex;
     if (b < 0 || !w.malive[b] || !this.boss) return;
     const ratio = (w.mhp[b] ?? 0) / this.bossMaxHp;
+    // Boss hồi máu thì không quay về hệ cũ.
+    const bar = Math.max(this.bossBar, bossBarAt(ratio, this.bossElements.length));
+    const turned = bar !== this.bossBar;
+    this.bossBar = bar;
     let phase = 0;
     this.boss.phases.forEach((ph, k) => {
       if (ratio <= ph.hpBelow) phase = k;
@@ -269,6 +289,7 @@ export class Encounters {
       w.notice = `Boss sang pha ${phase + 1}`;
       this.specialNext = true;
     }
+    if (turned) w.notice = `Boss đổi sang hệ ${elementInfo(this.bossElement)?.name ?? ""}!`;
     w.mspeed[b] = this.moves.bossFree ? ph.speedScale : 0;
     this.bossCd -= dt;
     if (this.bossCd > 0) return;
@@ -299,7 +320,7 @@ export class Encounters {
           a.delay,
           a.damage * this.bossDamage,
           false,
-          combatElement(w.zone),
+          this.bossElement,
           0,
           fx,
         );
@@ -312,7 +333,7 @@ export class Encounters {
         a.delay,
         a.damage * this.bossDamage,
         true,
-        combatElement(w.zone),
+        this.bossElement,
         0,
         fx,
       );

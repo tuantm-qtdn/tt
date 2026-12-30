@@ -1,4 +1,9 @@
-import { ASPECT_CLASHES, ELEMENT_COUNTERS, ELEMENT_MULTIPLIER } from "../../data/elements.ts";
+import {
+  ASPECT_CLASHES,
+  ASPECT_POWER,
+  ELEMENT_COUNTERS,
+  ELEMENT_MULTIPLIER,
+} from "../../data/elements.ts";
 import type {
   ActiveSkill,
   Character,
@@ -94,7 +99,9 @@ export function elementMatchup(mine: CombatElement, theirs: CombatElement): Matc
 
 export function elementMultiplier(attacker: CombatElement, defender: CombatElement): number {
   const m = elementMatchup(attacker, defender);
-  return m === "neutral" ? 1 : ELEMENT_MULTIPLIER[m];
+  if (m !== "neutral") return ELEMENT_MULTIPLIER[m];
+  const power: Partial<Record<CombatElement, number>> = ASPECT_POWER;
+  return power[attacker] ?? 1;
 }
 
 export interface HitInput {
