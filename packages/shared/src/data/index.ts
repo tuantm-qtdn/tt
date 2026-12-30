@@ -325,8 +325,12 @@ export function checkGameData(data: GameData): string[] {
     if (!s) errors.push(`${c.id}: không có thần thông khởi đầu "${c.startSkill}"`);
     else if (s.evolved)
       errors.push(`${c.id}: thần thông khởi đầu không được là thần thông dung hợp`);
-    if (c.unlock.kind === "realm" && !data.realms[c.unlock.level])
-      errors.push(`${c.id}: mở khóa ở cảnh giới ${c.unlock.level} không có`);
+    for (const u of [c.unlock, ...(c.unlockAlso ?? [])]) {
+      if (u.kind === "realm" && !data.realms[u.level])
+        errors.push(`${c.id}: mở khóa ở cảnh giới ${u.level} không có`);
+      if (u.kind === "zoneCleared" && !data.zones.some((z) => z.id === u.zoneId))
+        errors.push(`${c.id}: mở khóa ở giới "${u.zoneId}" không có`);
+    }
   }
 
   data.realms.forEach((r, i) => {

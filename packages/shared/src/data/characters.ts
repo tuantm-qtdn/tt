@@ -11,7 +11,7 @@ export const CHARACTER_TIERS: Readonly<
   thien: { name: "Thiên", power: 45 },
 };
 
-/** 12 tu sĩ (mục 1.8b). */
+/** 13 tu sĩ (mục 1.8b). */
 export const CHARACTERS: readonly Character[] = [
   {
     id: "kiem-tu",
@@ -122,6 +122,7 @@ export const CHARACTERS: readonly Character[] = [
     talent: { kind: "flow", pct: 20 },
     talentDesc: "Thần thông +20% sát thương khi đang di chuyển.",
     unlock: { kind: "zoneCleared", zoneId: "hoa-diem-son" },
+    unlockAlso: [{ kind: "wins", count: 30 }],
   },
   {
     id: "bang-tu",
@@ -132,5 +133,17 @@ export const CHARACTERS: readonly Character[] = [
     talent: { kind: "chill", pct: 25 },
     talentDesc: "Thần thông +25% sát thương lên yêu thú đang bị làm chậm.",
     unlock: { kind: "zoneCleared", zoneId: "han-bang-coc" },
+    unlockAlso: [{ kind: "elites", count: 200 }],
+  },
+  {
+    id: "hon-don-tu",
+    name: "Hỗn Độn tu",
+    tier: "thien",
+    desc: "Bước ra từ thuở trời đất chưa phân, không hệ nào khắc được, nuốt vạn pháp vào một châu.",
+    startSkill: "hon-nguyen-chau",
+    talent: { kind: "myriad", pct: 6 },
+    talentDesc: "Mỗi hệ khác nhau trong các thần thông đang mang: +6% sát thương thần thông.",
+    unlock: { kind: "zoneCleared", zoneId: "hon-don-hai" },
+    unlockAlso: [{ kind: "tower", floor: 150 }],
   },
 ];

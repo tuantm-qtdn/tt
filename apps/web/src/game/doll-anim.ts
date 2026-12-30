@@ -115,6 +115,7 @@ const ATTACK: Readonly<Record<string, DollAnim>> = {
   "ma-tu": SLASH,
   "thuy-tu": CAST,
   "bang-tu": CAST,
+  "hon-don-tu": CAST,
 };
 
 /** Mã tu sĩ có dải động tác. */

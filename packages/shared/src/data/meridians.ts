@@ -168,6 +168,13 @@ const SIGNATURE: Record<string, [S[], S[]]> = {
       { stat: "def", value: 3 },
     ],
   ],
+  "hon-don-tu": [
+    [{ stat: "duration", value: 12 }],
+    [
+      { stat: "might", value: 8 },
+      { stat: "area", value: 5 },
+    ],
+  ],
 };
 const DEFAULT_SIGNATURE: [S[], S[]] = [
   [{ stat: "might", value: 8 }],
@@ -339,6 +346,16 @@ const EXTRA: Record<string, Extra> = {
     crown: [
       { stat: "area", value: 6 },
       { stat: "critDmg", value: 10 },
+    ],
+  },
+  "hon-don-tu": {
+    vessels: [
+      { vessel: "doi", stat: "duration", from: "thien-phu" },
+      { vessel: "xung", stat: "might", from: "giap-xa" },
+    ],
+    crown: [
+      { stat: "might", value: 5 },
+      { stat: "area", value: 5 },
     ],
   },
 };

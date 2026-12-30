@@ -36,6 +36,7 @@ export function levelUpCandidates(state: RunSkillState, cat: Catalog): LevelUpCh
     if (banned.has(s.id) || s.evolved || replaced.has(s.id)) continue;
     if (s.technique && !unlocked.has(s.id) && !ownedActive.has(s.id)) continue;
     const lv = ownedActive.get(s.id);
+    if (s.innate && lv === undefined) continue;
     if (lv === undefined) {
       if (state.actives.length < rules.maxActiveSkills)
         out.push({ kind: "active", id: s.id, level: 1 });
