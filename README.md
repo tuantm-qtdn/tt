@@ -67,7 +67,7 @@ Sửa `apps/api/src/db/schema.ts` thì chạy `pnpm db:generate` để tạo mig
 
 Một web service trên Render (Frankfurt) phục vụ cả web lẫn API, dữ liệu nằm ở Supabase (project `tutien`).
 
-Render **chưa tự deploy** khi merge vào `main`, vì service được tạo từ link repo công khai. Mỗi lần merge phải vào service `tutien` trên Render, bấm Manual Deploy → Deploy latest commit. Muốn tự động thì nối tài khoản GitHub cho service trong Settings.
+Render **tự deploy** mỗi khi có commit mới trên `main`, nên merge xong không cần bấm gì. Bản mới lên sau vài phút; xem tiến độ ở mục Events của service `tutien`.
 
 Sau khi deploy, kiểm tra `/health` trả 200 và `POST /api/v1/dev/grant` trả 404. Nếu bản deploy lỗi thì Render giữ nguyên bản đang chạy.
 
