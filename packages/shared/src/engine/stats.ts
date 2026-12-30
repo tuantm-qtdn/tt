@@ -75,6 +75,8 @@ export interface PlayerRunStats {
   readonly daoSeeds: readonly string[];
   /** Linh sủng theo vào trận. */
   readonly pets: readonly RunPet[];
+  /** Các hệ của linh căn, thức tỉnh giữa trận. */
+  readonly spiritRoot?: readonly ElementId[] | undefined;
 }
 
 /** Một món đang mặc, đủ để tính chỉ số. */
@@ -310,6 +312,7 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
     extraHerbs: meta.extraHerbs + dao.herbs,
     daoSeeds: seeds.map((s) => s.id),
     pets: input.pets ?? [],
+    spiritRoot: input.spiritRoot ?? [],
   };
 }
 

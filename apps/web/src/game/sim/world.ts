@@ -47,6 +47,7 @@ import {
   type Zone,
 } from "@tt/shared";
 import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
+import { Awakening } from "./awakening.ts";
 import { Procs } from "./procs.ts";
 import { DaoSeeds } from "./dao-seeds.ts";
 import { Encounters } from "./encounters.ts";
@@ -126,6 +127,7 @@ export class World {
   readonly fortunes: Fortunes;
   readonly dao: DaoSeeds;
   readonly procs: Procs;
+  readonly awakening: Awakening;
   readonly pets: Pets;
   readonly obstacles: Obstacles;
   readonly hazards: Hazards;
@@ -388,6 +390,7 @@ export class World {
     this.fortunes = new Fortunes(this, root.fork("fortune"));
     this.dao = new DaoSeeds(this, this.baseStats.daoSeeds);
     this.procs = new Procs(this, this.baseStats.procs ?? []);
+    this.awakening = new Awakening(this, this.baseStats.spiritRoot ?? [], root.fork("root"));
     this.pets = new Pets(this, this.baseStats.pets);
     if (this.dao.rebirthPct > 0) this.revives.push(this.dao.rebirthPct);
     this.hazards = new Hazards(this, root.fork("hazard"));
@@ -409,6 +412,7 @@ export class World {
       // Công pháp phụ tu và tâm pháp ảnh hưởng thứ gặp khi lên cấp.
       unlocked: this.baseStats.poolSkills,
       favoredElement: this.baseStats.favoredElement,
+      spiritRoot: this.baseStats.spiritRoot ?? [],
     };
     this.mods = runModifiers(this.skills, this.cat, character);
     this.applySkills();
@@ -549,6 +553,7 @@ export class World {
       crit,
       elementMatchup(combatElement(skill), this.elementOf(i)),
     );
+    this.awakening.onHit(i, damage, crit);
     if (skill.rider) this.ride(i, skill, damage, m.tier === "boss");
     if (skill.hit) {
       if (this.arsenal.takeHitFx()) this.fx.push(this.fxIndex(skill.hit), x, y, 18);
@@ -873,6 +878,7 @@ export class World {
     this.pets.update(dt);
     this.dao.update(dt, ix, iy);
     this.procs.update(dt, ix, iy);
+    this.awakening.update(dt);
     this.encounters.update(dt);
     this.fortunes.update(dt);
     this.hazards.update(dt);
@@ -1040,7 +1046,8 @@ export class World {
           this.pace.monsterSpeed *
           this.hazards.monsterSpeed(x, y) *
           this.dao.monsterSpeed(d, m.tier === "boss") *
-          this.pets.monsterSpeed(d, m.tier === "boss");
+          this.pets.monsterSpeed(d, m.tier === "boss") *
+          this.awakening.monsterSpeed(d, m.tier === "boss");
         x += (dx / d) * sp * dt;
         y += (dy / d) * sp * dt;
         this.mflip[i] = dx < 0 ? 1 : 0;
@@ -1108,7 +1115,7 @@ export class World {
       this.mods.armor,
     );
     const hurt = Math.max(1, this.dao.soften(taken * this.damageTakenMult, telegraphed));
-    this.hp -= this.procs.absorb(hurt);
+    this.hp -= this.awakening.absorb(this.procs.absorb(hurt));
     this.hitsTaken++;
     this.dao.onHurt();
     this.procs.onHurt();
@@ -1197,6 +1204,11 @@ export class World {
     return this.monsterTypes[this.mtype[i] ?? 0]?.tier === "elite";
   }
 
+  /** Đang bị thiêu đốt: sát thương mỗi giây, 0 là không cháy. */
+  burnOf(i: number): number {
+    return (this.mburnSec[i] ?? 0) > 0 ? (this.mburn[i] ?? 0) : 0;
+  }
+
   /** Đang bị chậm, để vẽ. */
   isSlowed(i: number): boolean {
     return (this.mslowSec[i] ?? 0) > 0;
@@ -1232,6 +1244,7 @@ export class World {
     if (this.encounters.moves.rises(i)) return;
     const m = this.monsterTypes[this.mtype[i] ?? 0];
     if (m) this.encounters.onKill(i);
+    this.awakening.onKill(i);
     this.malive[i] = 0;
     this.alive--;
     this.freeMonsters[this.freeMonsterTop++] = i;

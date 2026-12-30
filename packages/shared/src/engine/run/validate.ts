@@ -1,3 +1,5 @@
+import { ELEMENTS } from "../../data/elements.ts";
+import { rootSource } from "../spirit-root.ts";
 import { playSecOf, RunResult } from "../../contracts/run.ts";
 import { OUTFITS } from "../../data/wardrobe.ts";
 import { PETS } from "../../data/pets.ts";
@@ -117,6 +119,7 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
     ...cat.data.techniques.filter((t) => t.proc).map((t) => t.id),
     ...cat.data.gearSets.map((x) => x.id),
     ...OUTFITS.map((o) => o.weapon.id),
+    ...ELEMENTS.map((e) => rootSource(e.id)),
   ]);
   for (const id of Object.keys(r.damageBySkill)) {
     if (!cat.actives.has(id) && !PETS.some((p) => p.id === id) && !procOwners.has(id))

@@ -21,4 +21,6 @@ export interface RunSkillState {
   readonly unlocked?: readonly string[];
   /** Hệ của tâm pháp: thần thông hệ này dễ gặp hơn. */
   readonly favoredElement?: ElementId | null;
+  /** Linh căn: thần thông cùng hệ dễ gặp hơn, càng ít hệ càng rõ. */
+  readonly spiritRoot?: readonly ElementId[];
 }

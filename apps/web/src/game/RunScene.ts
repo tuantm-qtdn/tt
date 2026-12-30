@@ -3,6 +3,9 @@ import {
   FX_MANIFEST,
   fusionHint,
   GAME_DATA,
+  ELEMENTS,
+  type ElementId,
+  ROOT_AWAKENING,
   type GameData,
   type Look,
   maxLevelOf,
@@ -118,6 +121,17 @@ const PROP_POOL = 64;
  * bảng lên cấp, nên thêm bao nhiêu thần thông cũng không làm vào trận chậm hơn.
  */
 const COMMON_FX = ["hit-spark", "poof", "potion", "fire-burst", "level-up", "divine-shield"];
+
+/** Hiệu ứng linh căn thức tỉnh (sim/awakening.ts), chỉ nạp hệ tu sĩ có. */
+const ROOT_FX: Readonly<Record<ElementId, readonly string[]>> = {
+  kim: ["kiem-khi"],
+  moc: ["healing-bloom"],
+  thuy: ["frost-nova"],
+  hoa: ["small-explosion"],
+  tho: ["shield-block", "ground-slam"],
+};
+/** Kiếm khí của linh căn Kim bay hết làn trong chừng này. */
+const BEAM_MS = 260;
 
 const skillFx = (id: string): string[] => {
   const s = GAME_DATA.activeSkills.find((x) => x.id === id);
@@ -280,6 +294,7 @@ export class RunScene extends Phaser.Scene {
   private speed = 1;
   private god = false;
   private shownLevelUp = false;
+  private shownRoot = 0;
   /** Số tầng tháp đã báo; đổi thì lóe sáng lên tầng. */
   private shownFloor = 0;
   /** Trị số khung trước, để biết lúc nào cần phát tiếng. */
@@ -310,6 +325,7 @@ export class RunScene extends Phaser.Scene {
     bossPhase: 0,
     bossElements: [],
     bossBar: 0,
+    root: null,
     tower: null,
     shrine: null,
     duel: null,
@@ -434,6 +450,8 @@ export class RunScene extends Phaser.Scene {
       "burning",
       ...w.skills.actives.flatMap((s) => skillFx(s.id)),
       ...(w.baseStats.procs ?? []).flatMap((p) => (p.fxEnd ? [p.fx, p.fxEnd] : [p.fx])),
+      ...(w.awakening.elements.length > 0 ? ["holy-pillar"] : []),
+      ...w.awakening.elements.flatMap((e) => ROOT_FX[e]),
       ...w.baseStats.daoSeeds.flatMap((id) => {
         const kind = w.data.daoSeeds.find((x) => x.id === id)?.effect.kind;
         return (kind && SEED_FX[kind]) || [];
@@ -545,6 +563,7 @@ export class RunScene extends Phaser.Scene {
     this.createDoll(this.opts.characterId);
     this.createOutfit();
     this.playerFeel.hp = w.hp;
+    this.shownRoot = w.awakening.stage;
     this.playerFeel.casts = w.arsenal.casts;
     cam.startFollow(this.player, true);
     this.input2 = new MoveInput(this);
@@ -772,6 +791,13 @@ export class RunScene extends Phaser.Scene {
       audio.play("len-cap");
     }
 
+    if (w.awakening.stage !== this.shownRoot) {
+      this.shownRoot = w.awakening.stage;
+      const color = Phaser.Display.Color.ValueToColor(rootColor(w.awakening.elements[0]));
+      this.cameras.main.flash(450, color.red, color.green, color.blue);
+      audio.play("len-cap");
+    }
+
     if (w.notice) {
       this.bridge.emitNotice(w.notice);
       w.notice = null;
@@ -814,6 +840,8 @@ export class RunScene extends Phaser.Scene {
       h.bossElements = enc.bossElements;
       h.bossBar = enc.bossBar;
       h.bossPhantom = enc.bossPhantom;
+      const { elements, stage, shieldRatio } = w.awakening;
+      h.root = elements.length > 0 ? { elements, stage, shield: shieldRatio } : null;
       const floor = w.floor;
       h.tower = floor
         ? {
@@ -943,6 +971,39 @@ export class RunScene extends Phaser.Scene {
     // Vòng dưới chân đặt ở gót, hiệu ứng bay quanh người đặt ngang thân.
     const feet = this.fxOrigin.has(def.fx);
     au.setPosition(w.px, w.py + (at?.dy ?? (feet ? 14 : 0))).setVisible(!w.dead);
+  }
+
+  /** Linh căn đã thức tỉnh: vòng dưới chân theo màu từng hệ, vùng hàn khí và kiếm khí bay ra. */
+  private syncRoot(gfx: Phaser.GameObjects.Graphics): void {
+    const w = this.world;
+    const { elements, stage, chilling } = w.awakening;
+    w.awakening.beams.drain((_, x, y, angle) => {
+      const s = this.playOnce("kiem-khi", x, y, 22, angle);
+      if (!s) return;
+      this.tweens.add({
+        targets: s,
+        x: x + Math.cos(angle) * ROOT_AWAKENING.kim.length,
+        y: y + Math.sin(angle) * ROOT_AWAKENING.kim.length,
+        alpha: 0.2,
+        duration: BEAM_MS,
+        onComplete: () => s.setVisible(false),
+      });
+    });
+    if (stage === 0 || w.dead) return;
+    if (chilling) {
+      gfx.fillStyle(rootColor("thuy"), 0.07).fillCircle(w.px, w.py, ROOT_AWAKENING.thuy.radius);
+      gfx
+        .lineStyle(1, rootColor("thuy"), 0.35)
+        .strokeCircle(w.px, w.py, ROOT_AWAKENING.thuy.radius);
+    }
+    const arc = (Math.PI * 2) / elements.length;
+    elements.forEach((e, k) => {
+      const from = w.t * 1.2 + k * arc;
+      gfx.lineStyle(stage === 2 ? 3 : 2, rootColor(e), 0.8);
+      gfx.beginPath();
+      gfx.arc(w.px, w.py + 13, stage === 2 ? 19 : 16, from, from + arc * 0.8);
+      gfx.strokePath();
+    });
   }
 
   private syncSteps(dt: number): void {
@@ -1571,7 +1632,8 @@ export class RunScene extends Phaser.Scene {
           this.monsterTex[i] = tex;
         }
         const hp = w.mhp[i] ?? 0;
-        if (s.visible && hp < (this.monsterHp[i] ?? 0)) {
+        // Lửa cháy bào máu từng khung: đã có màu lửa, không chớp trắng liên tục.
+        if (s.visible && (this.monsterHp[i] ?? 0) - hp > w.burnOf(i) * BURN_FLASH_SEC) {
           this.monsterFlash[i] = FLASH_SEC;
           s.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
         }
@@ -1827,6 +1889,7 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(2, 0xfca5a5, 0.8).strokeCircle(0, 0, hz.tideRadius);
     }
     this.syncMechanic(warn);
+    this.syncRoot(warn);
     this.worldFx.update(cam);
 
     // Hiệu ứng trúng đòn
@@ -1875,6 +1938,12 @@ export class RunScene extends Phaser.Scene {
     }
   }
 }
+
+/** Mất ít hơn chừng này giây cháy thì coi là do cháy, không phải trúng đòn. */
+const BURN_FLASH_SEC = 0.1;
+
+const rootColor = (id: ElementId | undefined): number =>
+  Number.parseInt((ELEMENTS.find((e) => e.id === id)?.color ?? "#ffffff").slice(1), 16);
 
 /** Số sát thương: cam khi thần thông khắc hệ yêu thú, xám khi bị khắc. */
 const MATCHUP_TINT = {
