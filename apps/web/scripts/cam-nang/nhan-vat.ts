@@ -108,7 +108,7 @@ function theTuSi(c: Character): The {
         [
           `<b class="v">Thiên phú:</b> ${esc(c.talentDesc)}`,
           `<b class="v">Bậc ${esc(bac.name)}:</b> ${bac.power ? `sinh lực và công +${bac.power}%` : "không cộng thêm"}`,
-          `<b class="v">Mở khóa:</b> ${esc(characterUnlock(c, { realmLevel: 0 }).text.replace(/ \(0\/\d+\)/, ""))}`,
+          `<b class="v">Mở khóa:</b> ${esc(characterUnlock(c, { realmLevel: 0 }).text.replace(/ \(0\/\d+\)/g, ""))}`,
           chieu
             ? `<b class="v">Khởi đầu:</b> ${lien("thanthong", chieu.id, chieu.name, hinhChieu(chieu.id))}`
             : "",

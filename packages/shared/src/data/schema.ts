@@ -544,6 +544,22 @@ export type CharacterTalent = z.infer<typeof CharacterTalent>;
 export const CharacterTierId = z.enum(["pham", "linh", "dia", "thien"]);
 export type CharacterTierId = z.infer<typeof CharacterTierId>;
 
+export const CharacterNeed = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("default") }),
+  z.object({ kind: z.literal("realm"), level: z.number().int().min(0) }),
+  /** Tổng số tinh anh đã diệt qua mọi trận. */
+  z.object({ kind: z.literal("elites"), count: z.number().int().min(1) }),
+  /** Tổng số lò đan đã luyện. */
+  z.object({ kind: z.literal("crafts"), count: z.number().int().min(1) }),
+  /** Tổng số trận thắng. */
+  z.object({ kind: z.literal("wins"), count: z.number().int().min(1) }),
+  /** Đã phá đảo một giới. */
+  z.object({ kind: z.literal("zoneCleared"), zoneId: Id }),
+  /** Đã vượt tầng này của Thông Thiên Tháp, đếm từ chân tháp. */
+  z.object({ kind: z.literal("tower"), floor: z.number().int().min(1) }),
+]);
+export type CharacterNeed = z.infer<typeof CharacterNeed>;
+
 export const Character = z.object({
   id: Id,
   name: z.string().min(1),
@@ -552,20 +568,9 @@ export const Character = z.object({
   startSkill: Id,
   talent: CharacterTalent,
   talentDesc: z.string().min(1),
-  unlock: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("default") }),
-    z.object({ kind: z.literal("realm"), level: z.number().int().min(0) }),
-    /** Tổng số tinh anh đã diệt qua mọi trận. */
-    z.object({ kind: z.literal("elites"), count: z.number().int().min(1) }),
-    /** Tổng số lò đan đã luyện. */
-    z.object({ kind: z.literal("crafts"), count: z.number().int().min(1) }),
-    /** Tổng số trận thắng. */
-    z.object({ kind: z.literal("wins"), count: z.number().int().min(1) }),
-    /** Đã phá đảo một giới. */
-    z.object({ kind: z.literal("zoneCleared"), zoneId: Id }),
-    /** Đã vượt tầng này của Thông Thiên Tháp, đếm từ chân tháp. */
-    z.object({ kind: z.literal("tower"), floor: z.number().int().min(1) }),
-  ]),
+  unlock: CharacterNeed,
+  /** Điều kiện thêm, phải đủ hết cùng với `unlock`. */
+  unlockAlso: z.array(CharacterNeed).optional(),
 });
 export type Character = z.infer<typeof Character>;
 

@@ -71,6 +71,17 @@ describe("đủ 13 tu sĩ và các giới (T28)", () => {
     ).toBe(true);
   });
 
+  it("tu sĩ có hai điều kiện: phải đủ cả hai mới mở", () => {
+    const hon = CHARACTERS.find((c) => c.id === "hon-don-tu")!;
+    const zone = { realmLevel: 80, clearedZones: ["hon-don-hai"] };
+    expect(characterUnlock(hon, zone)).toEqual({
+      met: false,
+      text: "Phá đảo Hỗn Độn Hải; Vượt tầng 150 Thông Thiên Tháp (0/150)",
+    });
+    expect(characterUnlock(hon, { realmLevel: 80, towerFloor: 150 }).met).toBe(false);
+    expect(characterUnlock(hon, { ...zone, towerFloor: 150 }).met).toBe(true);
+  });
+
   it("tháp mở Ngự thú sư; bậc cao cộng cả sinh lực lẫn công", () => {
     const su = CHARACTERS.find((c) => c.id === "ngu-thu-su")!;
     expect(characterUnlock(su, { realmLevel: 80, towerFloor: 59 }).met).toBe(false);

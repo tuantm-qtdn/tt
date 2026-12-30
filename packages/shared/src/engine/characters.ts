@@ -4,7 +4,13 @@ import { EMPTY_WARDROBE } from "../contracts/wardrobe.ts";
 import type { GameState } from "../contracts/player.ts";
 import { ACTIVE_SKILLS } from "../data/skills.ts";
 import { combatElement } from "../data/elements.ts";
-import type { ActiveSkill, Character, CombatElement, ElementId } from "../data/schema.ts";
+import type {
+  ActiveSkill,
+  Character,
+  CharacterNeed,
+  CombatElement,
+  ElementId,
+} from "../data/schema.ts";
 
 type Player = NonNullable<GameState["player"]>;
 export type CharacterRow = Player["characters"][number];
@@ -60,9 +66,22 @@ export interface UnlockContext {
   readonly towerFloor?: number;
 }
 
-/** Đủ điều kiện mở khóa chưa, và dòng mô tả điều kiện cho giao diện. */
-export function characterUnlock(c: Character, ctx: UnlockContext): { met: boolean; text: string } {
-  const u = c.unlock;
+interface NeedState {
+  readonly met: boolean;
+  readonly text: string;
+}
+
+/** Từng điều kiện mở khóa của tu sĩ, đã đạt hay chưa. */
+export const characterNeeds = (c: Character, ctx: UnlockContext): readonly NeedState[] =>
+  [c.unlock, ...(c.unlockAlso ?? [])].map((u) => needState(u, ctx));
+
+/** Đủ mọi điều kiện mở khóa chưa, và dòng mô tả điều kiện cho giao diện. */
+export function characterUnlock(c: Character, ctx: UnlockContext): NeedState {
+  const needs = characterNeeds(c, ctx);
+  return { met: needs.every((n) => n.met), text: needs.map((n) => n.text).join("; ") };
+}
+
+function needState(u: CharacterNeed, ctx: UnlockContext): NeedState {
   switch (u.kind) {
     case "default":
       return { met: true, text: "Có sẵn" };

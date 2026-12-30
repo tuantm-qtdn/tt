@@ -122,6 +122,7 @@ export const CHARACTERS: readonly Character[] = [
     talent: { kind: "flow", pct: 20 },
     talentDesc: "Thần thông +20% sát thương khi đang di chuyển.",
     unlock: { kind: "zoneCleared", zoneId: "hoa-diem-son" },
+    unlockAlso: [{ kind: "wins", count: 30 }],
   },
   {
     id: "bang-tu",
@@ -132,6 +133,7 @@ export const CHARACTERS: readonly Character[] = [
     talent: { kind: "chill", pct: 25 },
     talentDesc: "Thần thông +25% sát thương lên yêu thú đang bị làm chậm.",
     unlock: { kind: "zoneCleared", zoneId: "han-bang-coc" },
+    unlockAlso: [{ kind: "elites", count: 200 }],
   },
   {
     id: "hon-don-tu",
@@ -142,5 +144,6 @@ export const CHARACTERS: readonly Character[] = [
     talent: { kind: "myriad", pct: 6 },
     talentDesc: "Mỗi hệ khác nhau trong các thần thông đang mang: +6% sát thương thần thông.",
     unlock: { kind: "zoneCleared", zoneId: "hon-don-hai" },
+    unlockAlso: [{ kind: "tower", floor: 150 }],
   },
 ];
