@@ -23,6 +23,7 @@ import { Fragment, type ReactNode } from "react";
 import { ElementTag } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Price } from "../components/ui/Kit.tsx";
+import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
@@ -65,19 +66,17 @@ export function BookFrame({
   );
 }
 
-/** Sức vốn có của quyển: bốn vạch, khác hẳn màu phẩm để không lẫn hai thứ. */
+/** Sức vốn có của quyển: một tới bốn thanh kiếm, khác hẳn màu phẩm để không lẫn hai thứ. */
 export function Strength({ t, label = false }: { t: Technique; label?: boolean }) {
   const rank = gradeRank(t);
   const name = TECHNIQUE_GRADES[rank - 1]?.name;
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span role="img" aria-label={`Sức mạnh: ${name}`} className="inline-flex items-end gap-0.5">
+      <span role="img" aria-label={`Sức mạnh: ${name}`} className="inline-flex gap-0.5">
         {TECHNIQUE_GRADES.map((g, i) => (
-          <span
-            key={g.id}
-            className={`w-1 ${i < rank ? "bg-gold" : "bg-line"}`}
-            style={{ height: 6 + i * 3 }}
-          />
+          <span key={g.id} className={`flex ${i < rank ? "text-gold" : "text-line"}`}>
+            <PixelIcon name="sword" size={16} />
+          </span>
         ))}
       </span>
       {label ? <span className="text-text">{name}</span> : null}
