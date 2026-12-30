@@ -13,10 +13,16 @@ export function gridRows(height: number, row: number): { rows: number; high: num
   return { rows, high: Math.max(row, Math.min(row + STRETCH, fit)) };
 }
 
+/** Số cột vừa trong `width` px, ít nhất `least`. */
+export const gridCols = (width: number, cell: number, least: number): number =>
+  Math.max(least, Math.floor((width + GAP) / (cell + GAP)));
+
 export interface PagedGridProps<T> {
   label: string;
   list: readonly T[];
   cols: number;
+  /** Bề ngang một ô mong muốn, px: khung rộng (iPad) thì thêm cột cho vừa, không bớt dưới `cols`. */
+  cell?: number;
   /** Chiều cao tối thiểu của một hàng, px. */
   row: number;
   render: (item: T) => ReactNode;
@@ -35,7 +41,8 @@ export interface PagedGridProps<T> {
 export function PagedGrid<T>({
   label,
   list,
-  cols,
+  cols: least,
+  cell,
   row,
   render,
   start = 0,
@@ -44,17 +51,22 @@ export function PagedGrid<T>({
 }: PagedGridProps<T>) {
   const box = useRef<HTMLDivElement>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
-  const [{ rows, high }, setSize] = useState({ rows: 1, high: row });
+  const [{ rows, high, cols }, setSize] = useState({ rows: 1, high: row, cols: least });
   const [turned, setTurned] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const measure = () => setSize(gridRows(el.clientHeight, row));
+    const measure = () => {
+      const cols = cell ? gridCols(el.clientWidth, cell, least) : least;
+      // Ô vuông rộng ra thì cũng cao lên theo.
+      const side = fixed && cols > least ? (el.clientWidth - 4 - (cols - 1) * GAP) / cols : row;
+      setSize({ ...gridRows(el.clientHeight, Math.max(row, side)), cols });
+    };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [row]);
+  }, [row, cell, least, fixed]);
   const per = rows * cols;
   const pages = Math.max(1, Math.ceil(list.length / per));
   const page = Math.min(turned ?? Math.floor(Math.max(0, start) / per), pages - 1);

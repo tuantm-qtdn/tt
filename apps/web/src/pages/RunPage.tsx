@@ -405,7 +405,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : null}
 
       {hud?.tower?.resting && !hud.status && !choosing ? (
-        <p className="pointer-events-none absolute inset-x-6 top-1/3 m-0 text-center text-4xl text-gold [text-shadow:2px_2px_0_#000]">
+        <p className="pointer-events-none absolute inset-x-6 pad:mx-auto pad:max-w-[600px] top-1/3 m-0 text-center text-4xl text-gold [text-shadow:2px_2px_0_#000]">
           <span className="absolute inset-x-0 top-0 grid h-10 place-items-center overflow-visible">
             <Fx key={hud.tower.floor} name="quest-complete" zoom={2} className="absolute" />
           </span>
@@ -440,13 +440,13 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : null}
 
       {notice ? (
-        <p className="px-frame pointer-events-none absolute inset-x-6 top-[calc(11rem+var(--mep-tren))] m-0 bg-panel/90 p-2 text-center text-xl text-gold">
+        <p className="px-frame pointer-events-none absolute inset-x-6 pad:mx-auto pad:max-w-[480px] top-[calc(11rem+var(--mep-tren))] m-0 bg-panel/90 p-2 text-center text-xl text-gold">
           {notice}
         </p>
       ) : null}
 
       {hint && hud && !hud.status && !hud.paused && !choosing ? (
-        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-32 m-0 bg-panel/90 p-2 text-center text-xl">
+        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-32 pad:mx-auto pad:max-w-[480px] m-0 bg-panel/90 p-2 text-center text-xl">
           Chạm giữ và kéo để di chuyển.
           <span className="block text-muted">Thần thông tự đánh. Nhặt linh khí để lên cấp.</span>
         </p>

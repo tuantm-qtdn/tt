@@ -132,7 +132,7 @@ export function RunSummary({
           <Fx name="confetti" zoom={2} />
         </span>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 pb-3 pt-[calc(24px+var(--mep-tren))]">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 pad:px-[max(14px,calc(50%-320px))] pb-3 pt-[calc(24px+var(--mep-tren))]">
         <Ribbon
           color={won ? "var(--color-gold)" : "#ff8f85"}
           sub={[zone?.name, floor ?? (result.bossKilled ? "đã hạ boss" : null)]
@@ -228,7 +228,7 @@ export function RunSummary({
           </div>
         ) : null}
       </div>
-      <Foot>
+      <Foot center>
         {server ? (
           <NextSteps server={server} characterId={characterId} won={won} onChoose={onRestart} />
         ) : (

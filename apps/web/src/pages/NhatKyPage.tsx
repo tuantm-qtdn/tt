@@ -62,8 +62,14 @@ export function NhatKyPage() {
           className="-mx-2.5 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-2.5 pb-[var(--day)]"
         >
           {days.map(({ day, rows }) => (
-            <section key={day} aria-label={day} className="flex flex-col gap-1.5">
-              <Section title={day === today ? "Hôm nay" : day} />
+            <section
+              key={day}
+              aria-label={day}
+              className="flex flex-col gap-1.5 pad:grid pad:grid-cols-2"
+            >
+              <div className="pad:col-span-2">
+                <Section title={day === today ? "Hôm nay" : day} />
+              </div>
               {rows.map((r) => (
                 <Entry key={r.id} row={r} onClick={() => setSeen(r)} />
               ))}

@@ -69,6 +69,7 @@ export function DanDuocList({ show }: { show: "pills" | "herbs" }) {
               label="Thảo dược"
               list={herbs}
               cols={3}
+              cell={150}
               row={104}
               render={(h) => (
                 <button

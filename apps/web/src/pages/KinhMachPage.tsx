@@ -16,7 +16,7 @@ import { MachBar, MachChip, MachSheet } from "../components/mach/MachSheet.tsx";
 import { type MachHit, MachLegend, MachView } from "../components/mach/MachView.tsx";
 import { DoiTuSi } from "../components/ui/DoiTuSi.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
-import { FullScreen } from "../components/ui/Screen.tsx";
+import { FullScreen, STAGE_FLUSH } from "../components/ui/Screen.tsx";
 import { CharacterIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { meridianText } from "./meta-text.ts";
@@ -129,8 +129,8 @@ function KinhMach({ player, def, row }: { player: Player; def: Character; row: C
   };
 
   return (
-    <FullScreen>
-      <div className="relative min-h-44 flex-1">
+    <FullScreen split>
+      <div className={`relative min-h-44 flex-1 ${STAGE_FLUSH}`}>
         <MachView
           map={map}
           nodes={nodes}

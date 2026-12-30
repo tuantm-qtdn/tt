@@ -34,11 +34,26 @@
   --color-qi: #7dd3fc;
 }
 
+/* iPad và màn máy tính: `pad` là cả dọc lẫn ngang, `ngang` thêm khi nằm ngang (thanh tab đứng bên trái,
+   màn chia hai cột). Điện thoại không bao giờ khớp hai điều kiện này. */
+@custom-variant pad {
+  @media (min-width: 700px) and (min-height: 600px) {
+    @slot;
+  }
+}
+@custom-variant ngang {
+  @media (min-width: 960px) and (min-height: 600px) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 /* Khoảng chừa ở mép trên. iOS 26 trở lên phủ kính mờ lên mép trên của app mở từ màn hình chính,
    nhạt dần và gần hết ở 30 px dưới thanh trạng thái (đo từ ảnh chụp); trang web không tắt được nên
    phải né. Máy không có tai thỏ có inset 0 thì không thêm gì. */
 :root {
   --mep-tren: env(safe-area-inset-top, 0px);
+  /* Bề rộng cột phải ở màn ngang: bằng một chiếc điện thoại, nên bố cục điện thoại đặt vào vừa khít. */
+  --cot-phai: clamp(400px, 36vw, 480px);
 }
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone), (display-mode: fullscreen) {

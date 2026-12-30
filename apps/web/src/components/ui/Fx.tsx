@@ -1,5 +1,5 @@
 import type { CombatElement } from "@tt/shared";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { assetUrl } from "../../asset.ts";
 
 /** Phần của file /fx/<khóa>.json mà giao diện cần. */
@@ -179,15 +179,33 @@ export const skyAt = (hour: number): string =>
             ? "fireflies"
             : "shooting-stars";
 
+const WEATHER_ZOOM = 1.36;
+
 /** Lớp thời tiết phủ khung cha (khung phải có `relative` và cắt phần tràn). */
 export function Weather({ name }: { name: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [zoom, setZoom] = useState(WEATHER_ZOOM);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    // Hiệu ứng rộng 320 px: khung iPad thì phóng thêm cho kín bề ngang.
+    const fit = () => setZoom(Math.max(WEATHER_ZOOM, el.clientWidth / 316));
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   return (
-    <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden opacity-80">
+    <span
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 overflow-hidden opacity-80"
+    >
       <Fx
         key={name}
         name={name}
         loop
-        zoom={1.36}
+        zoom={zoom}
         className="absolute bottom-0 left-1/2 -translate-x-1/2"
       />
     </span>

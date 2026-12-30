@@ -131,7 +131,7 @@ export function ThanhTuuPage() {
       </Section>
       <div
         key={group}
-        className="-mx-2.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-2.5 pb-1"
+        className="-mx-2.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-2.5 pb-1 pad:grid pad:auto-rows-max pad:grid-cols-2"
       >
         {shown.map((r) => (
           <Line key={r.a.id} row={r} busy={busy} onClaim={() => claim(r.a.id)} />

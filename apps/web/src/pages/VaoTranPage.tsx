@@ -192,6 +192,7 @@ export function VaoTranPage() {
 
   return (
     <SubScreen
+      split
       footer={
         <>
           {error ? (
@@ -315,7 +316,10 @@ export function VaoTranPage() {
       ) : null}
 
       {mode === "thuong" && zone && lockOf(zone) === null ? (
-        <DoKhoPicker zones={player.zones} zoneId={zone.id} value={level} onChange={setLevel} />
+        // Màn ngang đã có danh sách bậc ngay trong chi tiết giới.
+        <div className="contents ngang:hidden">
+          <DoKhoPicker zones={player.zones} zoneId={zone.id} value={level} onChange={setLevel} />
+        </div>
       ) : null}
       {mode === "vo-tan" ? (
         <div className="grid shrink-0 grid-cols-3 gap-2">

@@ -46,6 +46,7 @@ export function XepHangPage({ start = "canh-gioi" }: { start?: Tab }) {
   };
   return (
     <SubScreen
+      narrow
       footer={
         tab !== "ky-luc" && me ? <RankRow board={tab} row={me} note="Hạng của bạn" /> : undefined
       }

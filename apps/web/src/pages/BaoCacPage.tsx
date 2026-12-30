@@ -116,37 +116,39 @@ export function BaoCacPage() {
           </span>
         </p>
       )}
-      {CHESTS.map((c) => (
-        <section
-          key={c.id}
-          aria-label={c.name}
-          className="px-frame flex min-h-[132px] flex-1 items-center gap-3 bg-panel p-3"
-        >
-          <span className="grid w-[84px] shrink-0 place-items-center">
-            <ItemIcon item={`ruong-${c.id}`} zoom={2} />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <h2 className="m-0 text-2xl font-normal leading-none text-gold">{c.name}</h2>
-                <p className="m-0 mt-1 text-base leading-none text-muted">
-                  {c.rolls} {UNIT[c.id]} mỗi rương
-                </p>
+      <div className="contents pad:grid pad:min-h-0 pad:flex-1 pad:grid-cols-2 pad:content-center pad:gap-4">
+        {CHESTS.map((c) => (
+          <section
+            key={c.id}
+            aria-label={c.name}
+            className="px-frame flex min-h-[132px] flex-1 items-center gap-3 bg-panel p-3 pad:max-h-[420px] pad:flex-col pad:justify-center pad:gap-6 pad:p-5"
+          >
+            <span className="grid w-[84px] shrink-0 place-items-center pad:my-6 pad:scale-[1.75]">
+              <ItemIcon item={`ruong-${c.id}`} zoom={2} />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-2 pad:w-full pad:flex-none pad:gap-4">
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <h2 className="m-0 text-2xl font-normal leading-none text-gold">{c.name}</h2>
+                  <p className="m-0 mt-1 text-base leading-none text-muted">
+                    {c.rolls} {UNIT[c.id]} mỗi rương
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Tỉ lệ ra đồ của ${c.name}`}
+                  aria-haspopup="dialog"
+                  onClick={() => setOddsOf(c)}
+                  className="px-btn h-11 shrink-0 bg-panel-2 px-2.5 pb-1 text-lg leading-none"
+                >
+                  Tỉ lệ
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label={`Tỉ lệ ra đồ của ${c.name}`}
-                aria-haspopup="dialog"
-                onClick={() => setOddsOf(c)}
-                className="px-btn h-11 shrink-0 bg-panel-2 px-2.5 pb-1 text-lg leading-none"
-              >
-                Tỉ lệ
-              </button>
+              {buttons(c, "grid-cols-2 gap-2")}
             </div>
-            {buttons(c, "grid-cols-2 gap-2")}
-          </div>
-        </section>
-      ))}
+          </section>
+        ))}
+      </div>
 
       {oddsOf ? (
         <Modal open title={oddsOf.name} onClose={() => setOddsOf(null)}>

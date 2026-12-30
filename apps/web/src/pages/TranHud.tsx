@@ -111,7 +111,7 @@ export function TranHud({
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 bg-[linear-gradient(rgba(8,11,18,.86)_55%,transparent)] pb-6 pt-[var(--mep-tren)] leading-none [text-shadow:1px_1px_0_#000]">
       <Bar value={hud.xp / hud.xpNext} label="Linh khí" color="var(--color-qi)" h={8} />
-      <div className="flex items-start gap-2 px-2 pt-2">
+      <div className="flex items-start gap-2 px-2 pt-2 pad:mx-auto pad:max-w-[760px]">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex justify-between text-xl leading-none">
             <span className="text-gold">Cấp {hud.level}</span>
@@ -162,7 +162,7 @@ export function TranHud({
         </div>
       </div>
       {hud.boss !== null ? (
-        <div className="px-3 pt-3">
+        <div className="px-3 pt-3 pad:mx-auto pad:max-w-[760px]">
           <div className="mb-1.5 flex items-end justify-between gap-2">
             <span className="flex min-w-0 items-center gap-1 text-xl leading-none text-gold">
               {element ? (
@@ -209,7 +209,7 @@ export function TranHud({
         </div>
       ) : null}
       {hud.shrine ? (
-        <div className="px-3 pt-3">
+        <div className="px-3 pt-3 pad:mx-auto pad:max-w-[760px]">
           <p className="m-0 mb-1.5 flex justify-between text-lg leading-none text-jade">
             <span>Linh đàn: {hud.shrine.label}</span>
             <span>
@@ -226,7 +226,7 @@ export function TranHud({
         </div>
       ) : null}
       {hud.duel ? (
-        <div className="px-3 pt-3">
+        <div className="px-3 pt-3 pad:mx-auto pad:max-w-[760px]">
           <p className="m-0 mb-1.5 flex justify-between text-lg leading-none text-[#ff8f85]">
             <span>So tài</span>
             <span>còn {Math.ceil(hud.duel.timeLeft)}s</span>
@@ -301,7 +301,7 @@ export function HopKich({ fusion, onDone }: { fusion: Fusion; onDone: () => void
     <div
       role="dialog"
       aria-label={`Hợp kích ${def?.name}`}
-      className="absolute inset-0 z-20 flex flex-col justify-center gap-6 bg-[#080b12d9] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-[calc(24px+var(--mep-tren))]"
+      className="absolute inset-0 z-20 flex flex-col justify-center gap-6 bg-[#080b12d9] px-5 pad:px-[max(14px,calc(50%-320px))] pb-[max(24px,env(safe-area-inset-bottom))] pt-[calc(24px+var(--mep-tren))]"
     >
       <div className="mt-auto">
         <Ribbon>Hợp kích</Ribbon>

@@ -36,7 +36,7 @@ import { Modal } from "../components/ui/Modal.tsx";
 import { PagedGrid } from "../components/ui/PagedGrid.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { hallStyle } from "../components/ui/Screen.tsx";
+import { hallStyle, STAGE, useSceneZoom } from "../components/ui/Screen.tsx";
 import { AlchemyIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { Badge } from "../components/ui/TabRow.tsx";
 import { petTalentText } from "./pet-text.ts";
@@ -59,6 +59,7 @@ const PANEL_TITLE: Record<Panel, string> = {
 
 /** Màn Linh sủng: chọn con mang theo, xem chỉ số; ấp trứng, dung hợp, cho ăn mở bằng nút. */
 export function LinhSungPage() {
+  const { ref, zoom, big } = useSceneZoom<HTMLElement>(4);
   const player = usePlayer();
   const { act } = useGame();
   const [sel, setSel] = useState<string | null>(null);
@@ -97,6 +98,7 @@ export function LinhSungPage() {
 
   return (
     <SubScreen
+      split
       footer={
         <>
           <div className={`grid gap-2 ${view ? "grid-cols-4" : "grid-cols-1"}`}>
@@ -132,9 +134,13 @@ export function LinhSungPage() {
       }
     >
       <section
+        ref={ref}
         aria-label={def.name}
-        className="px-frame relative flex min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[164px] items-center justify-between px-2"
-        style={{ ...hallStyle(-240), ["--px-c" as string]: q?.color }}
+        className={`px-frame relative flex min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[164px] items-center justify-between px-2 ${STAGE}`}
+        style={{
+          ...hallStyle(-240, big ? Math.ceil((zoom * 224) / 384) / 2 : 1),
+          ["--px-c" as string]: q?.color,
+        }}
       >
         <Arrow dir={-1} label="Linh sủng trước" onClick={() => pick(around(ids, def.id, -1))} />
         <div className="flex min-w-0 flex-col items-center gap-1.5 text-center leading-none">
@@ -147,7 +153,9 @@ export function LinhSungPage() {
             </span>
             {q ? <span style={{ color: q.color }}> · {q.name}</span> : null}
           </span>
-          <span className={view ? "" : "brightness-[.35] grayscale"}>
+          <span
+            className={`pad:my-10 pad:scale-[1.75] ${view ? "" : "brightness-[.35] grayscale"}`}
+          >
             <PetIcon pet={def.id} zoom={4} />
           </span>
         </div>
