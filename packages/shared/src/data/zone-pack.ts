@@ -239,7 +239,7 @@ const SPECS: Spec[] = [
     tier: 14,
     unlockRealm: realmLevelOf("do-kiep", 1),
     durationSec: 1200,
-    mechanicDesc: "Lôi kiếp giáng theo đợt, mạnh dần. Boss cuối game.",
+    mechanicDesc: "Lôi kiếp giáng theo đợt, mạnh dần.",
     mechanic: {
       kind: "tribulation",
       everySec: 30,
