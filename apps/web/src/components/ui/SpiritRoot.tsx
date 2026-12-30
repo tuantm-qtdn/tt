@@ -1,10 +1,13 @@
 import {
+  awakeningText,
   type CharacterRow,
   type ElementId,
   type GameState,
   ROOT_AFFINITY,
+  ROOT_AWAKENING,
   rootDamagePct,
   rootRelation,
+  rootShare,
   spiritRootInfo,
 } from "@tt/shared";
 import { useState } from "react";
@@ -48,6 +51,38 @@ export function RootView({ row }: { row: CharacterRow }) {
         {pct === 0 ? "" : `: sát thương ${signed(pct)}`}
       </span>
     </span>
+  );
+}
+
+/** Mỗi hệ thức tỉnh thành hiệu ứng gì trong trận, đã chia theo số hệ. */
+export function RootAwakening({ row }: { row: CharacterRow }) {
+  if (!row.spiritRoot) return null;
+  const { elements } = row.spiritRoot;
+  const share = rootShare(elements);
+  const [first, second] = ROOT_AWAKENING.atSec.map((s) => s / 60);
+  return (
+    <section aria-label="Thức tỉnh trong trận" className="flex flex-col gap-2 leading-tight">
+      <p className="m-0 text-gold">
+        Thức tỉnh trong trận
+        {elements.length > 1 ? (
+          <span className="text-muted"> · mỗi hệ {Math.round(share * 100)}% sức mạnh</span>
+        ) : null}
+      </p>
+      {elements.map((e) => {
+        const [wake, peak] = awakeningText(e, share);
+        return (
+          <div key={e}>
+            <ElementTag id={e} />
+            <span className="block">
+              <span className="text-muted">Phút {first}:</span> {wake}
+            </span>
+            <span className="block">
+              <span className="text-muted">Phút {second}:</span> {peak}
+            </span>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 

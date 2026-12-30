@@ -9,6 +9,7 @@ import {
   TOWER,
   computeStats,
   GAME_DATA,
+  ELEMENTS,
   maxLevelOf,
   PETS,
   type RunOutcome,
@@ -84,10 +85,22 @@ const practiceStats = () => {
     quality: "linh" as const,
     level: 1,
   }));
+  // ?linhcan=kim,hoa: chơi thử có linh căn thức tỉnh.
+  const roots = query().get("linhcan")?.split(",") ?? [];
+  const spiritRoot = ELEMENTS.filter((e) => roots.includes(e.id)).map((e) => e.id);
   const legendary = practiceSet(practiceCharacter())?.weapon.id ?? null;
-  if (startSkills.length + techniques.length + pets.length === 0 && !legendary) return {};
+  if (startSkills.length + techniques.length + pets.length + spiritRoot.length === 0 && !legendary)
+    return {};
   const stats = computeStats(
-    { realmLevel: 0, buffs: [], techniques, pets, legendary, characterId: practiceCharacter() },
+    {
+      realmLevel: 0,
+      buffs: [],
+      techniques,
+      pets,
+      legendary,
+      spiritRoot,
+      characterId: practiceCharacter(),
+    },
     GAME_DATA,
   );
   return { stats: { ...stats, startSkills: [...stats.startSkills, ...startSkills] } };
