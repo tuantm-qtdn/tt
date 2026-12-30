@@ -295,6 +295,10 @@ function coCheText(m: ZoneMechanic): string {
       return `Cứ ${m.everySec} giây mọc trụ quang, ${m.arms} tia quay trong ${m.lifeSec} giây. Chạm tia mất ${pct(m.damage)} sinh lực.`;
     case "gears":
       return `Cứ ${m.everySec} giây lăn ${m.count} bánh răng, báo trước ${so(m.delay)} giây. Trúng mất ${pct(m.damage)} sinh lực.`;
+    case "seasons":
+      return `Mỗi mùa ${m.seasonSec} giây. Xuân: bạn hồi ${pct(m.playerHeal)} sinh lực mỗi giây, yêu thú (trừ boss) hồi ${pct(m.monsterHeal)}. Hạ: bạn đánh đau hơn ${pct(m.might - 1)}, yêu thú đánh đau hơn ${pct(m.hurt - 1)}. Thu: linh khí thêm ${pct(m.xpMult - 1)}. Đông: bạn còn ${pct(m.playerSpeed)} tốc độ, yêu thú còn ${pct(m.monsterSpeed)}.`;
+    case "gates":
+      return `Cứ ${m.everySec} giây mở ba cổng trong ${m.staySec} giây, bước vào một cổng. Sinh: hồi ${pct(m.heal)} sinh lực, yêu thú nhanh hơn ${pct(m.haste - 1)} trong ${m.hasteSec} giây. Thương: đánh đau hơn ${pct(m.might - 1)}, trúng đòn đau hơn ${pct(m.hurt - 1)} trong ${m.mightSec} giây. Tử: mất ${pct(m.hpCost)} sinh lực đang có, quét sạch yêu thú thường gần đó. Không chọn thì ${m.rocks} tảng đá rơi theo bạn, mỗi tảng mất ${pct(m.rockDamage)} sinh lực.`;
     case "breath":
       return `Hơi thở đủ ${m.maxSec} giây. Mỗi bọt khí thêm ${m.refillSec} giây và choáng yêu thú gần đó ${m.stunSec} giây. Hết hơi thì mất ${pct(m.dps)} sinh lực mỗi giây.`;
   }

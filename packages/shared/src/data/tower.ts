@@ -10,7 +10,7 @@ interface TowerBossSpec {
 }
 
 /**
- * Thông Thiên Tháp: 18 trọng ứng với 18 giới theo cấp, mỗi trọng 10 tầng. Diệt hết yêu thú mới lên tầng;
+ * Thông Thiên Tháp: 20 trọng ứng với 20 giới theo cấp, mỗi trọng 10 tầng. Diệt hết yêu thú mới lên tầng;
  * tầng 5 có boss, tầng 10 có boss tinh anh. Mọi số ở đây là hệ số nhân lên yêu thú của giới.
  */
 export const TOWER = {

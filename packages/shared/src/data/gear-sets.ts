@@ -36,7 +36,7 @@ export const GEAR_SETS: readonly GearSet[] = [
     name: "Huyền Băng",
     short: "Băng",
     element: "thuy",
-    zones: ["han-bang-coc", "cuu-u-minh-phu", "hon-don-hai"],
+    zones: ["han-bang-coc", "cuu-u-minh-phu", "hon-don-hai", "kien-moc-than-khu"],
     two: { armor: 25 },
     four: {
       when: { on: "hurt", sec: 10 },
@@ -68,7 +68,7 @@ export const GEAR_SETS: readonly GearSet[] = [
     name: "Tử Lôi",
     short: "Lôi",
     element: "kim",
-    zones: ["loi-vuc", "hu-khong-loan-luu", "thien-kiep-dai"],
+    zones: ["loi-vuc", "hu-khong-loan-luu", "thien-kiep-dai", "con-luan-thien-mon"],
     two: { critDmg: 10 },
     four: {
       when: { on: "every", sec: 4 },

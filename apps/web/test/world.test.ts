@@ -733,6 +733,77 @@ describe("cơ chế riêng của giới (T28)", () => {
     expect(w.mstun[i]).toBeGreaterThan(0.5);
   });
 
+  it("bốn mùa: Xuân hồi máu cả hai bên, Hạ đau hơn, Thu nhiều linh khí, Đông chậm", () => {
+    const w = zoneWorld("kien-moc-than-khu");
+    const hz = w.hazards;
+    const m = GAME_DATA.monsters.find((x) => x.id === "thanh-ngoc-tuong");
+    if (!m || hz.mech?.kind !== "seasons") throw new Error("thiếu dữ liệu");
+    const { seasonSec } = hz.mech;
+    const i = w.addMonster(m, w.px + 300, w.py);
+    const full = w.mhp[i] ?? 0;
+    w.mhp[i] = full * 0.5;
+    w.hp = w.maxHp * 0.5;
+    for (let k = 0; k < 1 / DT; k++) w.step(DT, 0, 0);
+    expect(w.mhp[i]).toBeGreaterThan(full * 0.52);
+    expect(w.hp).toBeGreaterThan(w.maxHp * 0.505);
+    const at = (season: number) => {
+      w.t = (season + 0.5) * seasonSec;
+      hz.update(DT);
+      return [hz.might(), hz.hurt(), hz.xpMult(), hz.playerSpeed(), hz.monsterSpeed(0, 0)];
+    };
+    const [spring, summer, autumn, winter] = [0, 1, 2, 3].map(at) as [
+      number[],
+      number[],
+      number[],
+      number[],
+    ];
+    expect(spring).toEqual([1, 1, 1, 1, 1]);
+    expect(summer.map((v) => v > 1)).toEqual([true, true, false, false, false]);
+    expect(autumn.map((v) => v > 1)).toEqual([false, false, true, false, false]);
+    expect(winter[4]).toBeLessThan(winter[3] ?? 0);
+    expect(winter[3]).toBeLessThan(1);
+  });
+
+  it("Thiên Môn: mỗi cổng một đánh đổi, bỏ cả ba thì đá rơi có báo trước", () => {
+    const open = (gate: number) => {
+      const w = zoneWorld("con-luan-thien-mon");
+      const hz = w.hazards;
+      hz.spotLeft = 5;
+      hz.poolX.fill(w.px + 5000);
+      if (gate >= 0) [hz.poolX[gate], hz.poolY[gate]] = [w.px, w.py];
+      return w;
+    };
+    const life = open(0);
+    life.hp = life.maxHp * 0.4;
+    life.step(DT, 0, 0);
+    expect(life.hp).toBeCloseTo(life.maxHp * 0.7, 1);
+    expect(life.hazards.monsterSpeed(0, 0)).toBeGreaterThan(1);
+
+    const wound = open(1);
+    wound.step(DT, 0, 0);
+    expect(wound.hazards.might()).toBeGreaterThan(1);
+    expect(wound.hazards.hurt()).toBeGreaterThan(1);
+    wound.hazards.mightLeft = 0;
+    expect(wound.hazards.might()).toBe(1);
+
+    const death = open(2);
+    const m = GAME_DATA.monsters.find((x) => x.id === "thach-thu");
+    if (!m) throw new Error("thiếu yêu thú");
+    death.addMonster(m, death.px + 120, death.py);
+    death.step(DT, 0, 0);
+    expect(death.kills).toBeGreaterThan(0);
+    expect(death.hp).toBeGreaterThan(0);
+    expect(death.hp).toBeLessThan(death.maxHp);
+
+    const none = open(-1);
+    none.hazards.spotLeft = DT / 2;
+    const before = none.hp;
+    for (let k = 0; k < 1 / DT; k++) none.step(DT, 0, 0);
+    expect(none.hp).toBe(before);
+    for (let k = 0; k < 1 / DT; k++) none.step(DT, 0, 0);
+    expect(none.hp).toBeLessThan(before);
+  });
+
   it("thiên phú Ma tu: không nhặt được đan hồi máu; Phật tu hồi máu theo giây", () => {
     const ma = zoneWorld("thanh-van-son", "ma-tu");
     expect(ma.healPickupMult).toBe(0);

@@ -46,6 +46,13 @@ export const BOSS_MOVES: Readonly<Record<BossMoveId, BossMoveInfo>> = {
   "phi-luan": { name: "Phi luân liên hoàn", hint: "né ngang từng bánh răng bay tới" },
   "ep-tuong": { name: "Thiết bích giáp công", hint: "chui qua khe của hai bức tường đang ép lại" },
   "xuc-tu": { name: "Xúc tu quật", hint: "chạy liên tục, đừng đứng trên vệt đỏ" },
+  "la-dao": { name: "Lạc diệp phi đao", hint: "lá bay vòng cung, lách qua khe giữa hai lá" },
+  "tu-quy": {
+    name: "Tứ quý luân hồi",
+    hint: "đòn đổi theo mùa: rễ mùa Xuân, lửa mùa Hạ, lá mùa Thu, băng mùa Đông",
+  },
+  "cuu-thu": { name: "Cửu thủ thổ tức", hint: "đứng giữa hai luồng, rồi dời sang khe kế bên" },
+  "ap-mon": { name: "Thiên Môn áp đỉnh", hint: "chạy vào làn trống duy nhất trước khi cổng sập" },
   "hai-ba": { name: "Tam trùng hải ba", hint: "lách qua khe hở của từng vòng sóng" },
 };
 
@@ -68,4 +75,6 @@ export const BOSS_SPECIALS: Readonly<Record<string, readonly [BossMoveId, BossMo
   "ngan-long": ["phi-luan", "ep-tuong"],
   "quy-khu-hai-ma": ["xuc-tu", "hai-ba"],
   "hon-don-ma-than": ["hut-loi", "muon-chieu"],
+  "cau-mang": ["la-dao", "tu-quy"],
+  "khai-minh-thu": ["cuu-thu", "ap-mon"],
 };

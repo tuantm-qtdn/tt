@@ -108,6 +108,8 @@ export const ZONE_DECOR: Readonly<Record<string, readonly Decor[]>> = {
   "thien-quang-dien": [CANDLE, BUTTERFLY],
   "thien-co-thanh": [BRAZIER, PLASMA],
   "quy-khu-tham-uyen": [FISH, FOUNTAIN],
+  "kien-moc-than-khu": [BUTTERFLY, FOUNTAIN],
+  "con-luan-thien-mon": [BRAZIER, BIRD],
 };
 const DECOR_CELL = 300;
 const DECOR_POOL = 9;

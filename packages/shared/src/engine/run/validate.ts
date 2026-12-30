@@ -82,7 +82,10 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
       0,
       ...cat.data.passiveSkills.filter((p) => p.stat === "growth").flatMap((p) => p.values),
     );
-  const xpCap = (r.kills * maxXp(normals) + r.elitesKilled * maxXp(elites)) * (1 + maxGrowth / 100);
+  // Mùa Thu ở Kiến Mộc Thần Khư cho linh khí nhiều hơn.
+  const zoneXp = baseZone.mechanic?.kind === "seasons" ? baseZone.mechanic.xpMult : 1;
+  const xpCap =
+    (r.kills * maxXp(normals) + r.elitesKilled * maxXp(elites)) * (1 + maxGrowth / 100) * zoneXp;
   const levelMax = levelForXp(xpCap, rules);
   if (r.level > levelMax) issues.push(`cấp ${r.level} cao hơn mức linh khí cho phép (${levelMax})`);
 

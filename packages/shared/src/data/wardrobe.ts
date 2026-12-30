@@ -626,6 +626,7 @@ export const AURAS: readonly Aura[] = [
   aura("nhat-thuc", "Nhật thực", "eclipse", tower(80), true),
   aura("linh-hoa", "Linh hỏa", "necro-skulls", cleared("cuu-u-minh-phu"), true),
   aura("van-vu", "Vân vũ", "storm-cloud", buy(80_000), true),
+  aura("thong-thien", "Thông Thiên", "sunburst", tower(200), true),
   aura("linh-ngu", "Linh ngư", "fish-school", buy(100_000), false),
 ];
 export const WINGS: readonly Wing[] = [
@@ -633,6 +634,7 @@ export const WINGS: readonly Wing[] = [
   wing("phuong-duc", "Phượng Dực", cleared("phan-thien-co-tran")),
   wing("loi-duc", "Lôi Dực", cleared("thien-kiep-dai")),
   wing("cot-duc", "Cốt Dực", tower(70)),
+  wing("diep-duc", "Diệp Dực", cleared("kien-moc-than-khu")),
 ];
 export const TRAILS: readonly Trail[] = [
   trail("sinh-lien", "Sinh Liên", daoTam(25)),
@@ -640,6 +642,7 @@ export const TRAILS: readonly Trail[] = [
   trail("hoa-an", "Hỏa Ấn", cleared("hoa-diem-son")),
   trail("tinh-tran", "Tinh Trần", tower(40)),
   trail("bang-tich", "Băng Tích", buy(50_000)),
+  trail("son-an", "Sơn Ấn", cleared("con-luan-thien-mon")),
 ];
 export const COSMETICS: readonly Cosmetic[] = [...AURAS, ...WINGS, ...TRAILS];
 

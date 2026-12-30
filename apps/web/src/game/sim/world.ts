@@ -220,6 +220,8 @@ export class World {
   private readonly mmark: (string | null)[];
   /** 1 nếu là phân thân hoặc yêu thú boss gọi ra: không tính vào số diệt, không thả đồ. */
   readonly mminion: Uint8Array;
+  /** Máu lúc sinh ra, trần khi được cơ chế giới hồi máu. */
+  private readonly mfull: Float32Array;
   private readonly freeMonsters: Int32Array;
   private freeMonsterTop: number;
   alive = 0;
@@ -349,6 +351,7 @@ export class World {
     this.mdmg = new Float32Array(cap);
     this.mshield = new Float32Array(cap);
     this.mminion = new Uint8Array(cap);
+    this.mfull = new Float32Array(cap);
     this.mstun = new Float32Array(cap);
     this.mslow = new Float32Array(cap);
     this.mslowSec = new Float32Array(cap);
@@ -480,7 +483,7 @@ export class World {
   private hitExtra(element: ElementId): number {
     let pct = this.baseStats.elementDamage[element] ?? 0;
     for (const l of this.lowHpMight) if (this.hp < this.maxHp * l.below) pct += l.value;
-    return (1 + pct / 100) * (1 + this.pace.damagePct / 100);
+    return (1 + pct / 100) * (1 + this.pace.damagePct / 100) * this.hazards.might();
   }
 
   /** Thần thông ở ô `slot` đánh trúng yêu thú i. */
@@ -943,6 +946,7 @@ export class World {
     this.mx[i] = x;
     this.my[i] = y;
     this.mhp[i] = m.hp * hpScale * this.rules.hpMult;
+    this.mfull[i] = this.mhp[i] ?? 0;
     this.mtype[i] = this.typeIndex.get(m.id) ?? 0;
     this.malive[i] = 1;
     this.mtraits[i] = 0;
@@ -1075,7 +1079,10 @@ export class World {
     }
     if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
     const affinity = element ? AFFINITY[elementMatchup(this.element, element)].taken : 1;
-    const taken = damageAfterArmor(dmg * this.rules.damageMult * affinity, this.mods.armor);
+    const taken = damageAfterArmor(
+      dmg * this.rules.damageMult * affinity * (element ? this.hazards.hurt() : 1),
+      this.mods.armor,
+    );
     const hurt = Math.max(1, this.dao.soften(taken * this.damageTakenMult, telegraphed));
     this.hp -= this.procs.absorb(hurt);
     this.hitsTaken++;
@@ -1189,6 +1196,12 @@ export class World {
     if ((this.mhp[i] ?? 0) <= 0) this.killMonster(i);
   }
 
+  /** Cơ chế giới hồi máu yêu thú, không vượt quá máu lúc sinh ra. */
+  healMonster(i: number, fraction: number): void {
+    const [hp, full] = [this.mhp[i] ?? 0, this.mfull[i] ?? 0];
+    if (this.malive[i] && hp < full) this.mhp[i] = Math.min(full, hp + full * fraction);
+  }
+
   /** Diệt yêu thú ở ô i: rơi linh khí, giải phóng ô. */
   killMonster(i: number): void {
     if (!this.malive[i]) return;
@@ -1213,7 +1226,8 @@ export class World {
     if (m.tier === "elite" && !minion) this.elitesKilled++;
     if (m.tier !== "boss" && m.radius >= 10)
       this.fx.push(this.fxIndex("poof"), this.mx[i] ?? 0, this.my[i] ?? 0, m.radius);
-    if (m.xp > 0 && !minion) this.dropGem(this.mx[i] ?? 0, this.my[i] ?? 0, m.xp);
+    if (m.xp > 0 && !minion)
+      this.dropGem(this.mx[i] ?? 0, this.my[i] ?? 0, m.xp * this.hazards.xpMult());
     if (m.tier === "normal" && !minion)
       this.hazards.maybeRevive(this.mtype[i] ?? 0, this.mx[i] ?? 0, this.my[i] ?? 0);
   }

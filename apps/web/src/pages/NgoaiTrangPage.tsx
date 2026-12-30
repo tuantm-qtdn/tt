@@ -70,6 +70,7 @@ const AURA_AT: Readonly<Record<string, { zoom: number; bottom: number }>> = {
   "nhat-thuc": { zoom: 2, bottom: 0 },
   "linh-hoa": { zoom: 2, bottom: 0 },
   "van-vu": { zoom: 1, bottom: -10 },
+  "thong-thien": { zoom: 2, bottom: 0 },
   "linh-ngu": { zoom: 2, bottom: 0 },
 };
 /** Chỗ các dấu chân mẫu so với chân tu sĩ, xa dần thì mờ dần. */
@@ -280,7 +281,7 @@ function TuDo({
   };
   const cells = listOf[tab]();
   const aura = look.aura ? auraById(look.aura) : undefined;
-  const auraAt = aura && AURA_AT[aura.id];
+  const auraAt = aura && (AURA_AT[aura.id] ?? { zoom: 2, bottom: 0 });
   const auraFx =
     aura && auraAt ? (
       <Fx
