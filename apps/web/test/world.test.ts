@@ -1,5 +1,6 @@
 import {
   AFFINITY,
+  ASPECT_POWER,
   ELEMENT_MULTIPLIER,
   type CombatElement,
   type ElementId,
@@ -387,7 +388,8 @@ describe("Quang và Ám khắc lẫn nhau", () => {
       return (before - (w.mhp[i] ?? 0)) * (1 + type.def / 100);
     };
     const ratio = dealt("du-hon") / dealt("tinh-nhuc");
-    expect(ratio).toBeCloseTo(ELEMENT_MULTIPLIER.clash * AFFINITY.clash.dealt, 2);
+    const clash = ELEMENT_MULTIPLIER.clash / ASPECT_POWER.quang;
+    expect(ratio).toBeCloseTo(clash * AFFINITY.clash.dealt, 2);
   });
 });
 

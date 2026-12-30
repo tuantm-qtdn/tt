@@ -34,7 +34,7 @@ export const ELEMENT_COUNTERS: Readonly<Record<ElementId, ElementId>> = {
   hoa: "kim",
 };
 
-/** Quang và Ám khắc lẫn nhau. Hỗn Độn không khắc ai và không ai khắc được. */
+/** Quang và Ám khắc lẫn nhau. Hỗn Độn không ai khắc được. */
 export const ASPECT_CLASHES: Readonly<Partial<Record<CombatElement, AspectId>>> = {
   quang: "am",
   am: "quang",
@@ -52,8 +52,18 @@ export const ELEMENT_GENERATES: Readonly<Record<ElementId, ElementId>> = {
 /** Trang bị cùng hệ với tu sĩ đang mặc: % nhân vào công mỗi món, tính tối đa `maxPieces` món. */
 export const GEAR_ELEMENT = { atkPct: 5, maxPieces: 3 } as const;
 
-/** Hệ của thần thông so với hệ của yêu thú trúng đòn. */
-export const ELEMENT_MULTIPLIER = { counters: 1.25, clash: 1.25, countered: 0.8 } as const;
+/** Hệ của thần thông so với hệ của yêu thú trúng đòn. `clash` là thần thông Quang đánh Ám, Ám đánh Quang. */
+export const ELEMENT_MULTIPLIER = { counters: 1.25, clash: 1.4, countered: 0.8 } as const;
+
+/**
+ * Thần thông ngoài ngũ hành mạnh hơn với mọi hệ khác: ngũ hành < Quang, Ám < Hỗn Độn. Độ hiếm của
+ * công pháp ba hệ này giữ cân bằng.
+ */
+export const ASPECT_POWER: Readonly<Record<AspectId, number>> = {
+  quang: 1.15,
+  am: 1.15,
+  "hon-don": 1.35,
+};
 
 /**
  * Hệ của tu sĩ so với hệ của yêu thú: `dealt` nhân mọi đòn đánh ra (cộng với hệ của thần thông),

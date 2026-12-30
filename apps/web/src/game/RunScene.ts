@@ -308,6 +308,8 @@ export class RunScene extends Phaser.Scene {
     paused: false,
     boss: null,
     bossPhase: 0,
+    bossElements: [],
+    bossBar: 0,
     tower: null,
     shrine: null,
     duel: null,
@@ -809,6 +811,8 @@ export class RunScene extends Phaser.Scene {
           ? (w.mhp[enc.bossIndex] ?? 0) / enc.bossMaxHp
           : null;
       h.bossPhase = enc.bossPhase + 1;
+      h.bossElements = enc.bossElements;
+      h.bossBar = enc.bossBar;
       h.bossPhantom = enc.bossPhantom;
       const floor = w.floor;
       h.tower = floor
@@ -1765,6 +1769,14 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(2, 0xf3d98b, 0.9).strokeCircle(w.mx[b] ?? 0, w.my[b] ?? 0, r);
       if ((w.mshield[b] ?? 0) > 0)
         warn.lineStyle(2, 0x7dd3fc, 0.9).strokeCircle(w.mx[b] ?? 0, w.my[b] ?? 0, r + 6);
+    }
+    if (enc.bossElements.length > 1 && enc.bossIndex >= 0) {
+      // Boss nhiều hệ: vòng dưới chân theo màu hệ đang mang.
+      const b = enc.bossIndex;
+      const tint = ELEMENT_TINT[enc.bossElement];
+      const r = w.monsterRadius(b) * 1.35 + 2 * Math.sin(w.t * 5);
+      warn.fillStyle(tint, 0.25).fillCircle(w.mx[b] ?? 0, w.my[b] ?? 0, r);
+      warn.lineStyle(3, tint, 0.95).strokeCircle(w.mx[b] ?? 0, w.my[b] ?? 0, r);
     }
     for (let k = 0; k < TELEGRAPH_CAPACITY; k++) {
       const left = enc.tleft[k] ?? 0;

@@ -15,7 +15,10 @@ import {
   setOfZone,
   setPieces,
   towerFloorNo,
+  bossElements,
   combatElement,
+  endlessBossElements,
+  MAX_BOSS_ELEMENTS,
 } from "@tt/shared";
 import { type ReactNode, useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
@@ -27,7 +30,7 @@ import { useStartRun } from "../api/start-run.ts";
 import { readLastRun } from "../app/last-run.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { shortNumber } from "../app/short-number.ts";
-import { ElementTag, Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
+import { BossElements, ElementTag, Matchup, ZoneAffinity } from "../components/ui/Affinity.tsx";
 import { BeastRealm } from "../components/ui/BeastRealm.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
@@ -152,6 +155,11 @@ export function VaoTranPage() {
     : [];
   /** Cảnh giới yêu tộc ở giới và độ khó đang xem. */
   const realm = (kind: "normal" | "elite" | "boss") => beastRealm(zoneId, runMode, kind);
+  /** Các hệ boss sẽ đi qua; Vô tận ghi đủ tới boss cuối. */
+  const bossOf = (z: (typeof zones)[number]) =>
+    mode === "vo-tan"
+      ? endlessBossElements(z, MAX_BOSS_ELEMENTS)
+      : bossElements(z, modeRules(runMode, custom).bossExtraElements);
   const about = (
     <>
       <p className="m-0 text-muted">{MODES.find((m) => m.id === mode)?.desc}</p>
@@ -262,6 +270,7 @@ export function VaoTranPage() {
                 <span className="text-muted">Boss </span>
                 {nameOf(zone.boss.id)}, <BeastRealm realm={realm("boss")} />
               </p>
+              <BossElements list={bossOf(zone)} />
               <p className="m-0">
                 <span className="text-muted">Tinh anh </span>
                 {names(zone.elites.map((e) => e.id))}, <BeastRealm realm={realm("elite")} />
