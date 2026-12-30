@@ -86,6 +86,7 @@ describe.skipIf(!DATABASE_URL)("Đạo tâm và kỷ lục qua server", () => {
         cleared: true,
         bestTimeSec: 960,
         bestKills: 3800,
+        longestSec: 960,
         bestFloor: null,
       },
     ]);
@@ -98,6 +99,8 @@ describe.skipIf(!DATABASE_URL)("Đạo tâm và kỷ lục qua server", () => {
         bestLevel: 42,
         longestSec: 960,
         playSec: 1920,
+        bestWin: { zoneId: "thanh-van-son", mode: "thuong" },
+        fastestBoss: { zoneId: "thanh-van-son", mode: "thuong", sec: 60 },
       },
     ]);
   });

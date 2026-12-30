@@ -1,4 +1,4 @@
-import { GAME_DATA, type RecordsView, towerFloorNo, towerStage } from "@tt/shared";
+import { bossKillSec, GAME_DATA, type RecordsView, towerFloorNo, towerStage } from "@tt/shared";
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import { PagedGrid } from "../components/ui/PagedGrid.tsx";
@@ -96,6 +96,20 @@ function Totals({ totals: t }: { totals: RecordsView["totals"] }) {
 
 const ROW = "px-frame flex min-w-0 items-center gap-3 bg-panel px-3 text-lg leading-tight";
 
+/** Số đáng khoe của một giới: Vô tận là sống lâu và diệt nhiều, còn lại là hạ boss nhanh. */
+export function zoneBest(z: RecordsView["zones"][number]): [string, string][] {
+  const zone = GAME_DATA.zones.find((x) => x.id === z.zoneId);
+  if (z.mode === "vo-tan")
+    return [
+      ["Lâu nhất", fmtDuration(z.bestTimeSec ?? z.longestSec)],
+      ["Diệt", vn(z.bestKills)],
+    ];
+  if (z.mode === "leo-thap")
+    return z.bestTimeSec === null ? [] : [["Nhanh nhất", fmtDuration(z.bestTimeSec)]];
+  if (z.bestTimeSec === null || !zone) return [["Trụ được", fmtDuration(z.longestSec)]];
+  return [["Hạ boss", fmtDuration(bossKillSec(zone, z.bestTimeSec))]];
+}
+
 function ZoneRecord({ rec: z }: { rec: RecordsView["zones"][number] }) {
   const tower = z.mode === "leo-thap";
   return (
@@ -116,42 +130,43 @@ function ZoneRecord({ rec: z }: { rec: RecordsView["zones"][number] }) {
             {towerFloorNo(towerStage(GAME_DATA.zones, z.zoneId), z.bestFloor)}
           </div>
         ) : null}
-        {z.bestTimeSec !== null ? (
-          <div>
-            <span className="text-muted">{z.mode === "vo-tan" ? "Lâu nhất" : "Nhanh nhất"} </span>
-            {fmtDuration(z.bestTimeSec)}
+        {zoneBest(z).map(([name, value]) => (
+          <div key={name}>
+            <span className="text-muted">{name} </span>
+            {value}
           </div>
-        ) : null}
-        <div>
-          <span className="text-muted">Diệt </span>
-          {vn(z.bestKills)}
-        </div>
+        ))}
       </div>
     </div>
   );
 }
 
 function CharacterRecord({ rec: c }: { rec: RecordsView["characters"][number] }) {
-  const best = [
-    ["Cấp cao nhất", vn(c.bestLevel)],
-    ["Diệt", vn(c.bestKills)],
-    ["Lâu nhất", fmtDuration(c.longestSec)],
-  ] as const;
   return (
     <div className={ROW}>
       <CharacterIcon character={c.characterId} zoom={2} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-xl leading-tight text-gold">{charName(c.characterId)}</div>
-        <div className="text-muted">{vn(c.runs)} trận</div>
-        <div className="text-muted">Thắng {vn(c.wins)}</div>
+        <div className="truncate text-muted">
+          {vn(c.runs)} trận, thắng {vn(c.wins)}
+        </div>
+        <div className="text-muted">Cấp cao nhất {vn(c.bestLevel)}</div>
       </div>
-      <div className="shrink-0 text-right">
-        {best.map(([name, value]) => (
-          <div key={name}>
-            <span className="text-muted">{name} </span>
-            {value}
+      <div className="max-w-[50%] shrink-0 text-right">
+        {c.bestWin ? (
+          <>
+            <div className="truncate">{zoneName(c.bestWin.zoneId)}</div>
+            <div className="truncate text-jade">{modeName(c.bestWin.mode)}</div>
+          </>
+        ) : (
+          <div className="text-muted">Chưa hạ boss</div>
+        )}
+        {c.fastestBoss ? (
+          <div>
+            <span className="text-muted">Hạ boss </span>
+            {fmtDuration(c.fastestBoss.sec)}
           </div>
-        ))}
+        ) : null}
       </div>
     </div>
   );

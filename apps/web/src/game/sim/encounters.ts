@@ -360,8 +360,9 @@ export class Encounters {
         return;
       }
       w.bossKilled = true;
-      this.dropItem(Item.BossChest, x, y);
-      w.notice = "Đã hạ boss! Nhặt rương để kết thúc";
+      // Chế độ khác thì World mở rương này và kết thúc trận ngay cuối bước.
+      if (w.rules.endless) this.dropItem(Item.BossChest, x, y);
+      w.notice = "Đã hạ boss!";
       return;
     }
     if (m.tier === "elite" && !w.mminion[i]) {
@@ -399,7 +400,7 @@ export class Encounters {
 
   private dropItem(type: number, x: number, y: number): void {
     const w = this.w;
-    // Đất đã đầy vật phẩm: rương thay chỗ một món thường, vì mất rương boss là không thắng được trận.
+    // Đất đã đầy vật phẩm: rương thay chỗ một món thường.
     const chest = type === Item.Chest || type === Item.BossChest;
     let slot = this.itype.indexOf(Item.None);
     if (slot < 0 && chest) slot = this.itype.findIndex((t) => t < Item.Chest);
@@ -412,6 +413,15 @@ export class Encounters {
       this.ix[k] = w.obstacles.x;
       this.iy[k] = w.obstacles.y;
       return;
+    }
+  }
+
+  /** Mở hết rương tinh anh còn trên đất, dùng khi trận vừa thắng. */
+  openAllChests(): void {
+    for (let k = 0; k < ITEM_CAPACITY; k++) {
+      if (this.itype[k] !== Item.Chest) continue;
+      this.itype[k] = Item.None;
+      this.w.collectChest(false);
     }
   }
 

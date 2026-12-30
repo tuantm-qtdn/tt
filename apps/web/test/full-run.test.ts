@@ -41,7 +41,7 @@ function pickLevelUps(w: World) {
 }
 
 describe("trọn một trận Thanh Vân Sơn", () => {
-  it("chơi đủ 15 phút, gặp tinh anh, boss ra lúc hết giờ, hạ boss, nhặt rương thì thắng; kết quả hợp lệ", () => {
+  it("chơi đủ 15 phút, gặp tinh anh, boss ra lúc hết giờ, hạ boss là thắng; kết quả hợp lệ", () => {
     const w = new World({
       seed: "tron-tran",
       zoneId: "thanh-van-son",

@@ -111,6 +111,10 @@ export const runRank = (mode: string, zoneTier: number): number | null => {
   return step < 0 ? null : zoneTier + step;
 };
 
+/** Số giây hạ boss của một trận thắng: boss luôn ra đúng lúc hết giờ của giới. */
+export const bossKillSec = (zone: Zone, survivedSec: number): number =>
+  Math.max(0, Math.round(survivedSec - zone.boss.atSec));
+
 /**
  * Giới đã mở ở độ khó này chưa; chế độ không có độ khó (Vô tận, Tự tạo) tính như Lịch luyện.
  * Phá đảo một giới (độ khó nào cũng được) thì mở Lịch luyện ở giới kế. Độ khó thì mỗi giới leo riêng:

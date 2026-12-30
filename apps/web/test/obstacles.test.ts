@@ -77,13 +77,13 @@ describe("vật cản", () => {
     expect(inside).toBeLessThanOrEqual(w.alive * 0.05);
   });
 
-  it("boss chết giữa cây thì rương vẫn nằm ở chỗ nhặt được", () => {
+  it("tinh anh chết giữa cây thì rương vẫn nằm ở chỗ nhặt được", () => {
     const w = new World(start);
     const tree = solids(w.obstacles, 0, 0, 1200)[0];
-    const boss = GAME_DATA.monsters.find((m) => m.tier === "boss");
-    if (!tree || !boss) throw new Error("thiếu dữ liệu");
-    w.killMonster(w.addMonster(boss, tree.x, tree.y));
-    const k = w.encounters.itype.indexOf(Item.BossChest);
+    const elite = GAME_DATA.monsters.find((m) => m.tier === "elite");
+    if (!tree || !elite) throw new Error("thiếu dữ liệu");
+    w.killMonster(w.addMonster(elite, tree.x, tree.y));
+    const k = w.encounters.itype.indexOf(Item.Chest);
     const x = w.encounters.ix[k] ?? 0;
     const y = w.encounters.iy[k] ?? 0;
     expect(gap(w.obstacles, x, y, w.playerRadius)).toBeGreaterThan(-0.01);
