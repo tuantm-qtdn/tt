@@ -49,10 +49,7 @@ export const WORLD_FX: readonly FxEntry[] = [
   fx("pickups/loot-beam", "Cột sáng rương boss", ground),
 
   // Linh đàn
-  fx("scifi/hologram", "Linh đàn đang chờ", ground),
   fx("scifi/scanner", "Thần thức dò xét khi boss xuất hiện", { ...ground, from: 0.4, to: 1.75 }),
-  fx("scifi/laser-grid", "Linh đàn: diệt yêu thú", ground),
-  fx("scifi/tractor-beam", "Linh đàn: đứng trong vòng", ground),
   fx("holy/blessing", "Phúc lành linh đàn", ground),
 
   // Cảnh vật động từng giới

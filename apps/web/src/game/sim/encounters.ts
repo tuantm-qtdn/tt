@@ -7,6 +7,7 @@ import {
   type Monster,
   type Rng,
   type TowerFloor,
+  type Zone,
 } from "@tt/shared";
 import { BossMoves, type BossSpecial } from "./boss-moves.ts";
 import type { World } from "./world.ts";
@@ -31,6 +32,12 @@ export const TRAIT_BIT: Readonly<Record<EliteTrait, number>> = {
 
 const traitBits = (traits: readonly EliteTrait[]): number =>
   traits.reduce((bits, t) => bits | TRAIT_BIT[t], 0);
+
+/** Giới của sấm sét: đòn thường của boss là lôi kiếp chứ không phải kiếm quang. */
+const THUNDER_ZONES: ReadonlySet<string> = new Set(["loi-vuc", "thien-kiep-dai"]);
+/** Hình đòn đập và nổ thường của boss ở giới này. */
+export const slamFx = (zone: Zone): string =>
+  `boss-dap-${THUNDER_ZONES.has(zone.id) ? "loi" : combatElement(zone)}`;
 
 export type ShrineKind = "kill" | "stand" | "noHit";
 export const SHRINE_LABEL: Readonly<Record<ShrineKind, string>> = {
@@ -250,6 +257,7 @@ export class Encounters {
 
   private bossAttack(a: BossAttack): void {
     const w = this.w;
+    const fx = w.fxIndex(slamFx(w.zone));
     const b = this.bossIndex;
     const bx = w.mx[b] ?? 0;
     const by = w.my[b] ?? 0;
@@ -265,6 +273,8 @@ export class Encounters {
           a.damage * this.bossDamage,
           false,
           combatElement(w.zone),
+          0,
+          fx,
         );
       }
     } else if (a.kind === "nova") {
@@ -276,6 +286,8 @@ export class Encounters {
         a.damage * this.bossDamage,
         true,
         combatElement(w.zone),
+        0,
+        fx,
       );
     } else {
       const m = w.monsterTypes.find((x) => x.id === a.monster);

@@ -1,0 +1,282 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 226,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 452,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 678,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 226,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 226,
+    "y": 226,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 452,
+    "y": 226,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 678,
+    "y": 226,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 452,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 226,
+    "y": 452,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 452,
+    "y": 452,
+    "w": 226,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 226,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 226,
+    "h": 226
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "boss-quat-duoi.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 904,
+   "h": 678
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "boss-quat-duoi",
+    "from": 0,
+    "to": 10,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/nguyet",
+   "name": "Bán nguyệt",
+   "fps": 12,
+   "loop": false,
+   "frames": 11,
+   "frameSize": [
+    226,
+    226
+   ],
+   "pivot": [
+    113,
+    116
+   ],
+   "columns": 4,
+   "reach": 104
+  }
+ }
+}

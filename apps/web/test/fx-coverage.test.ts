@@ -15,8 +15,19 @@ const walk = (dir: string): string[] =>
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 
+/**
+ * Cố ý không dùng: hình khoa học viễn tưởng (đĩa bay, lưới laser, hình chiếu) không hợp tu tiên, và
+ * quả cầu sét tự trôi trong khung nên hình lệch khỏi chỗ trúng đòn.
+ */
+const UNFIT = [
+  "lightning/ball-lightning",
+  "scifi/hologram",
+  "scifi/laser-grid",
+  "scifi/tractor-beam",
+];
+
 describe("hiệu ứng pixelfx", () => {
-  it("dùng đủ mọi hiệu ứng có trong bộ", () => {
+  it("dùng đủ mọi hiệu ứng có trong bộ, trừ các hình cố ý bỏ", () => {
     const dir = join(ROOT, "node_modules", "pixelfx", "src", "fx");
     const all = walk(dir)
       .map((p) => p.slice(dir.length + 1).replaceAll("\\", "/"))
@@ -24,11 +35,11 @@ describe("hiệu ứng pixelfx", () => {
       .map((p) => p.slice(0, -3));
     const have = new Set(FX_MANIFEST.map((f) => f.id));
     expect(all.length).toBeGreaterThanOrEqual(244);
-    expect(all.filter((id) => !have.has(id))).toEqual([]);
+    expect(all.filter((id) => !have.has(id)).sort()).toEqual(UNFIT);
   });
 
   it("file nào xuất ra cũng có chỗ dùng trong game", () => {
-    const manifests = /(fx-manifest|attack-arts-fx|proc-arts-fx|world-fx|ui-fx)\.ts$/;
+    const manifests = /(fx-manifest|attack-arts-fx|proc-arts-fx|world-fx|ui-fx|own-fx)\.ts$/;
     const src = [
       ...walk(join(ROOT, "packages", "shared", "src")).filter((p) => !manifests.test(p)),
       ...walk(join(HERE, "..", "src")),
@@ -36,10 +47,32 @@ describe("hiệu ứng pixelfx", () => {
       .filter((p) => /\.tsx?$/.test(p))
       .map((p) => readFileSync(p, "utf8"))
       .join("\n");
+    // Tên đòn nện của boss ghép theo hệ, test ở boss-moves.test.ts.
     const idle = FX_MANIFEST.filter(
-      (f) => !src.includes(`"${f.key}"`) && !src.includes(`/fx/${f.key}.`),
+      (f) =>
+        !f.key.startsWith("boss-dap-") &&
+        !src.includes(`"${f.key}"`) &&
+        !src.includes(`/fx/${f.key}.`),
     );
     expect(idle.map((f) => f.key)).toEqual([]);
+  });
+
+  it("không có hai thần thông nào dùng chung hình đạn hay hình trúng đòn", () => {
+    for (const part of ["body", "fx"] as const) {
+      const users = new Map<string, string[]>();
+      for (const s of GAME_DATA.activeSkills) {
+        // Linh thú có hình riêng theo mã chiêu, `fx` của chúng không hiện trong trận.
+        const key = s.kind === "summon" ? null : s[part];
+        if (key) users.set(key, [...(users.get(key) ?? []), s.id]);
+      }
+      expect(
+        [...users].filter(([, ids]) => ids.length > 1),
+        part,
+      ).toEqual([]);
+    }
+    // Đạn không có hình riêng sẽ rơi về hình chung theo hệ.
+    const flying = GAME_DATA.activeSkills.filter((s) => s.kind === "homing" || s.kind === "arc");
+    expect(flying.filter((s) => !s.body).map((s) => s.id)).toEqual([]);
   });
 
   it("dấu trạng thái, cảnh vật và thời tiết đều trỏ tới hiệu ứng có thật", () => {

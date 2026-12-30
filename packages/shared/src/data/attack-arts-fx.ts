@@ -28,7 +28,6 @@ export const ATTACK_ART_FX: readonly FxEntry[] = [
   fx("impacts/ricochet", "Truy Tinh Tiễn trúng đích"),
   fx("lightning/zap-hit", "Dẫn Lôi Thuật, chỗ sét nhảy tới"),
   fx("lightning/charge-up", "Dẫn Lôi Thuật tụ lôi", { from: 0.8, to: 2.4 }),
-  fx("lightning/ball-lightning", "Lôi Cầu đang bay", { to: 1.5 }),
   fx("scifi/emp-blast", "Lôi Cầu nổ", { ...ground, from: 0.7, to: 2.4 }),
   fx("holy/smite", "Phật Quang Trừng Phạt", { ...ground, from: 0.5, to: 2.3 }),
   fx("holy/sunburst", "Đại Nhật Kim Luân", { to: 2 }),
