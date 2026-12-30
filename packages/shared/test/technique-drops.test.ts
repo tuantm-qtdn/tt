@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  NO_MISSES,
+  RARE_GROUPS,
+  RARE_SCROLLS,
+  rareBooks,
+  rollRareScrolls,
   GAME_DATA,
   pickTechnique,
   Rng,
@@ -69,4 +74,54 @@ describe("mở khóa công pháp theo giới", () => {
     expect(mean("cuc")).toBeGreaterThan(0);
     // 20.000 lần bốc mất 1 tới 2 giây, máy bận thì quá hạn 5 giây mặc định.
   }, 20_000);
+});
+
+describe("bí tịch vô cùng hiếm", () => {
+  const all = RARE_GROUPS.flatMap((g) => rareBooks(g).map((t) => t.id));
+
+  it("có 8 quyển Quang, Ám và 3 quyển Hỗn Độn, không lẫn vào đồ rơi thường hay Bảo Các", () => {
+    expect(rareBooks("quang-am")).toHaveLength(8);
+    expect(rareBooks("hon-don")).toHaveLength(3);
+    for (const z of zones) expect(techniquesIn(z).some((x) => x.technique.rare)).toBe(false);
+  });
+
+  it("trung bình đúng số lần hạ boss đã hứa, không bao giờ quá mức chắc chắn", () => {
+    const rng = Rng.fromSeed("hiem");
+    let misses = NO_MISSES;
+    const found = { "quang-am": 0, "hon-don": 0 };
+    const runs = 120_000;
+    for (let i = 0; i < runs; i++) {
+      const r = rollRareScrolls(rng.fork(`${i}`), last, { misses, owned: [] });
+      misses = r.misses;
+      for (const g of RARE_GROUPS) {
+        expect(misses[g]).toBeLessThan(RARE_SCROLLS[g].pity);
+        if (misses[g] === 0) found[g]++;
+      }
+    }
+    for (const g of RARE_GROUPS) {
+      const mean = runs / found[g];
+      expect(mean / RARE_SCROLLS[g].average, g).toBeGreaterThan(0.92);
+      expect(mean / RARE_SCROLLS[g].average, g).toBeLessThan(1.08);
+    }
+  }, 30_000);
+
+  it("giới chưa tới thì không rơi và không cộng dồn", () => {
+    const at = (tier: number) => zones.find((z) => z.tier === tier) as Zone;
+    const misses = { "quang-am": 59, "hon-don": 249 };
+    const roll = (z: Zone) => rollRareScrolls(Rng.fromSeed("x"), z, { misses, owned: [] });
+    expect(roll(at(14))).toEqual({ scrolls: [], misses });
+    expect(roll(at(17)).misses).toEqual({ "quang-am": 0, "hon-don": 249 });
+    expect(roll(at(18)).scrolls).toHaveLength(2);
+  });
+
+  it("ưu tiên quyển chưa có, đủ hết rồi mới ra bản trùng", () => {
+    const misses = { "quang-am": 59, "hon-don": 249 };
+    const wanted = rareBooks("hon-don")[1]!.id;
+    for (let i = 0; i < 20; i++) {
+      const roll = (owned: string[]) =>
+        rollRareScrolls(Rng.fromSeed(`u${i}`), last, { misses, owned }).scrolls;
+      expect(roll(all.filter((id) => id !== wanted)).at(-1)?.techniqueId).toBe(wanted);
+      expect(roll(all)).toHaveLength(2);
+    }
+  });
 });

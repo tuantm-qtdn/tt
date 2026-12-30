@@ -13,6 +13,9 @@ export type ElementId = z.infer<typeof ElementId>;
  */
 export const AspectId = z.enum(["quang", "am", "hon-don"]);
 export type AspectId = z.infer<typeof AspectId>;
+/** Nhóm bí tịch vô cùng hiếm: Quang và Ám chung một nhóm, Hỗn Độn một nhóm. */
+export const RareScroll = z.enum(["quang-am", "hon-don"]);
+export type RareScroll = z.infer<typeof RareScroll>;
 /** Hệ dùng khi xét khắc chế. */
 export type CombatElement = ElementId | AspectId;
 
@@ -953,6 +956,8 @@ export const Technique = z
     /** Tâm pháp: % tu vi nhận sau trận. */
     expPct: z.number().positive().optional(),
     /** Công kích: % sát thương cho thần thông cùng hệ. */
+    /** Chỉ boss giới cuối rơi, rất hiếm (engine/rare-scrolls.ts); không có trong rương Bảo Các. */
+    rare: RareScroll.optional(),
     elementDamage: z.number().positive().optional(),
     /** Công kích: thần thông riêng, chủ tu thì có sẵn từ đầu trận, phụ tu thì vào bảng lên cấp. */
     skill: Id.optional(),

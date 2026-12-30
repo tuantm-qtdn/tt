@@ -46,6 +46,8 @@ import {
   TECHNIQUE_KINDS,
   TECHNIQUE_PATHS,
   techniqueMasteryFor,
+  RARE_HARD_MULT,
+  RARE_SCROLLS,
   TECHNIQUES,
   techniqueUltimate,
   techniqueZone,
@@ -386,7 +388,11 @@ function theQuyen(t: Technique): The {
           `<b class="v">Tuyệt kỹ ${esc(tk.name)}</b> ở ${TECHNIQUE_BREAKS[2]?.name ?? ""}: ${esc(procText(tk.proc))}`,
         ]),
       ) +
-      (z ? `<p>Bí tịch rơi từ ${lien("gioi", z.id, `${z.tier}. ${z.name}`)} trở lên.</p>` : ""),
+      (t.rare
+        ? `<p>Vô cùng hiếm: chỉ boss từ giới ${RARE_SCROLLS[t.rare].tier} rơi, trung bình ${RARE_SCROLLS[t.rare].average} lần hạ boss được một quyển cùng nhóm, chậm nhất lần thứ ${RARE_SCROLLS[t.rare].pity}. Từ Thiên phạt tỉ lệ gấp ${RARE_HARD_MULT}.</p>`
+        : z
+          ? `<p>Bí tịch rơi từ ${lien("gioi", z.id, `${z.tier}. ${z.name}`)} trở lên.</p>`
+          : ""),
   };
 }
 

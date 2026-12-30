@@ -1,0 +1,326 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 148,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 296,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 444,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 155,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 148,
+    "y": 155,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 296,
+    "y": 155,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 444,
+    "y": 155,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 310,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 148,
+    "y": 310,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 296,
+    "y": 310,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 444,
+    "y": 310,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  },
+  {
+   "filename": "12",
+   "frame": {
+    "x": 0,
+    "y": 465,
+    "w": 148,
+    "h": 155
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 148,
+    "h": 155
+   },
+   "sourceSize": {
+    "w": 148,
+    "h": 155
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "bach-lien.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 592,
+   "h": 620
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "bach-lien",
+    "from": 0,
+    "to": 12,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/bang-lien",
+   "name": "Băng liên",
+   "fps": 12,
+   "loop": false,
+   "frames": 13,
+   "frameSize": [
+    148,
+    155
+   ],
+   "pivot": [
+    70,
+    78
+   ],
+   "columns": 4,
+   "reach": 64
+  }
+ }
+}

@@ -9,9 +9,10 @@ import type { Rng } from "./rng.ts";
 export const techniqueZone = (techniqueId: string): Zone | undefined =>
   ZONES.find((z) => TECHNIQUES_BY_ZONE[z.id]?.includes(techniqueId));
 
-/** Bí tịch có thể rơi ở giới này: mọi quyển mở ở giới này hoặc giới cấp thấp hơn. */
+/** Bí tịch thường (không tính nhóm hiếm) có thể rơi ở giới này: mọi quyển mở ở giới này hoặc giới cấp thấp hơn. */
 export function techniquesIn(zone: Zone): { technique: Technique; weight: number }[] {
   return TECHNIQUES.flatMap((technique) => {
+    if (technique.rare) return [];
     const from = techniqueZone(technique.id);
     if (!from || (from.id !== zone.id && from.tier >= zone.tier)) return [];
     const grade = TECHNIQUE_GRADES.find((g) => g.id === technique.grade);

@@ -32,6 +32,8 @@ import {
   REALMS,
   STAGES_PER_MAJOR,
   STAT_PER_STAGE,
+  RARE_HARD_MULT,
+  RARE_SCROLLS,
   RUN_REWARDS,
   RUN_RULES,
   SPEED_PER_TIER,
@@ -251,7 +253,7 @@ function NguHanh() {
         {MAX_BOSS_ELEMENTS} hệ ở phút 60.
       </P>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {ASPECTS.filter((a) => a.id !== "hon-don").map((a) => (
+        {ASPECTS.map((a) => (
           <li key={a.id}>
             <ElementTag id={a.id} />:{" "}
             {[
@@ -263,6 +265,14 @@ function NguHanh() {
           </li>
         ))}
       </ul>
+      <P>
+        <B>Bí tịch vô cùng hiếm:</B> boss từ giới {RARE_SCROLLS["quang-am"].tier} có thể rơi công
+        pháp Quang, Ám riêng, trung bình {RARE_SCROLLS["quang-am"].average} lần hạ boss một quyển,
+        chậm nhất lần thứ {RARE_SCROLLS["quang-am"].pity}. Boss từ giới{" "}
+        {RARE_SCROLLS["hon-don"].tier} còn rơi công pháp Hỗn Độn, trung bình{" "}
+        {RARE_SCROLLS["hon-don"].average} lần, chậm nhất lần thứ {RARE_SCROLLS["hon-don"].pity}. Từ
+        Thiên phạt tỉ lệ gấp {RARE_HARD_MULT}. Quyển chưa có được ưu tiên, Bảo Các không bán.
+      </P>
       <P>
         <B>Hệ gốc:</B> tu sĩ và công pháp hệ Quang, Ám vẫn có một hệ gốc trong ngũ hành. Linh căn,
         linh mạch và đồ có hệ tính theo hệ gốc; giới hệ mới cũng rơi đồ theo hệ gốc của giới.

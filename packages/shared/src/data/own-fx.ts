@@ -142,3 +142,35 @@ export const OWN_FX: readonly FxEntry[] = [
   }),
   own("thi-huyet", "ma-trao", "Thị Huyết Ma Trảo"),
 ];
+
+/** Thần thông của bí tịch vô cùng hiếm (rare-arts.ts). */
+export const RARE_ART_FX: readonly FxEntry[] = [
+  own("quang-kiem-roi", "roi", "Thiên Quang Kiếm Vũ", {
+    ...ground,
+    options: { he: "quang", kieu: "kiem" },
+  }),
+  own("quang-kiem", "kiem-bay", "Quang Minh Thần Kiếm đang bay", {
+    ...facing,
+    options: { he: "quang", dai: 24, doi: 2 },
+  }),
+  own("no-quang-kiem", "trung-dich", "Quang Minh Thần Kiếm trúng đích", {
+    options: { he: "quang", kieu: "sao" },
+  }),
+  own("bach-lien", "bang-lien", "Tịnh Thế Bạch Liên", { options: { he: "quang", tang: 4 } }),
+  own("quang-luan", "nguyet", "Vô Lượng Quang Luân", {
+    options: { he: "quang", span: Math.PI * 2 },
+  }),
+  own("u-trao", "ma-trao", "Cửu U Ma Trảo", { options: { he: "am" } }),
+  own("minh-ha", "doc-vuc", "Minh Hà Vực", { options: { he: "am" } }),
+  own("hac-vu", "roi", "Hắc Vũ Thiên La", { ...ground, options: { he: "am", kieu: "long" } }),
+  own("vinh-da", "loc", "Vĩnh Dạ Toàn Phong", { options: { he: "am" } }),
+  own("hong-lien", "sen-lua", "Hỗn Độn Hồng Liên", { options: { he: "hon-don" } }),
+  own("quy-nguyen-kiem", "kiem-bay", "Vạn Đạo Quy Nguyên đang bay", {
+    ...facing,
+    options: { he: "hon-don", dai: 26, doi: 3 },
+  }),
+  own("no-quy-nguyen", "trung-dich", "Vạn Đạo Quy Nguyên trúng đích", {
+    options: { he: "hon-don", kieu: "sao" },
+  }),
+  own("hong-mong", "huyet-tran", "Hồng Mông Tạo Hóa Trận", { options: { he: "hon-don" } }),
+];

@@ -312,7 +312,10 @@ const lienQuai = (muc: string, id: string) => lien(muc, id, quai(id).name, hinhT
 function theGioi(z: Zone, i: number): The {
   const truoc = ZONE_LADDER[i - 1];
   const bo = GEAR_SETS.find((s) => s.zones.includes(z.id));
-  const quyen = TECHNIQUES_BY_ZONE[z.id] ?? [];
+  // Quyển vô cùng hiếm rơi theo luật riêng nên không tính là quyển mở ở giới này.
+  const quyen = (TECHNIQUES_BY_ZONE[z.id] ?? []).filter(
+    (id) => !TECHNIQUES.some((t) => t.id === id && t.rare),
+  );
   const he = heQuai(z);
   const lo = FURNACES.find((f) => f.zoneId === z.id);
   const dan = GAME_DATA.recipes.filter((r) => RECIPE_FIND[r.id] === z.tier);

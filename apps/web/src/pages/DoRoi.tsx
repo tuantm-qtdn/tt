@@ -1,4 +1,5 @@
 import {
+  combatElement,
   gearWith,
   GAME_DATA,
   type ItemView,
@@ -25,6 +26,8 @@ import { Section } from "../components/ui/Kit.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { AlchemyIcon, PetIcon, TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
+import { rareColor, skillOf, techniqueDef } from "./cong-phap-text.ts";
+import { BookFrame } from "./CongPhapParts.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 
 type Stack = RunOutcome["stacks"][number];
@@ -193,21 +196,65 @@ function StackIcon({ code }: { code: string }) {
   return <AlchemyIcon code={pillOf(code)?.recipe.id ?? code} />;
 }
 
+/** Màn lộ bí tịch vô cùng hiếm, đứng trước mọi đồ khác để nhặt được là biết ngay. */
+export function RareFinds({ stacks }: { stacks: readonly Stack[] }) {
+  return stacks.map((s) => {
+    const t = techniqueDef(scrollTechnique(s.code) ?? "");
+    const color = t && rareColor(t.id);
+    if (!t || !color) return null;
+    const q = quality(s.quality);
+    return (
+      <section
+        key={`${s.code}-${s.quality}`}
+        aria-label={`Bí tịch vô cùng hiếm: ${t.name}`}
+        className="px-frame relative overflow-hidden bg-ink px-3 py-5 text-center"
+        style={{ ["--px-c" as string]: color, ["--hiem-c" as string]: color }}
+      >
+        <span aria-hidden className="hiem-tia" />
+        <span aria-hidden className="hiem-loe" />
+        <div className="relative flex flex-col items-center gap-2">
+          <span className="text-lg leading-none" style={{ color }}>
+            Bí tịch vô cùng hiếm
+          </span>
+          <span className="hiem-roi my-2 inline-block">
+            <BookFrame id={t.id} quality={s.quality} zoom={2} />
+          </span>
+          <span className="text-2xl leading-none" style={{ color }}>
+            {t.name}
+          </span>
+          <span className="text-base leading-tight">
+            <ElementTag id={combatElement(t)} /> ·{" "}
+            <span style={{ color: q?.color }}>{q?.name}</span>
+          </span>
+          <span className="text-base leading-tight">{skillOf(t)?.desc}</span>
+          <Link to="/cong-phap" className="min-h-11 content-center text-lg text-gold">
+            Tới Công pháp để học ›
+          </Link>
+        </div>
+      </section>
+    );
+  });
+}
+
 /** Thảo dược, đan, trứng, bí tịch nhận sau trận. */
 export function StackLoot({ stacks }: { stacks: readonly Stack[] }) {
   const cells = [...stacks]
     .sort((a, b) => tier(b.quality) - tier(a.quality))
     .map((s): Cell => {
       const q = quality(s.quality);
+      const rare = rareColor(scrollTechnique(s.code) ?? "");
       return {
         key: `${s.code}-${s.quality}`,
         label: `${stackName(s.code)}, ${q?.name}`,
         qty: s.qty,
         face: (
           <span
-            className="px-frame relative grid aspect-square w-full place-items-center"
+            className={`px-frame relative grid aspect-square w-full place-items-center ${
+              rare ? "khung-hiem" : ""
+            }`}
             style={{
               ["--px-c" as string]: q?.color,
+              ["--hiem-c" as string]: rare,
               backgroundColor: `color-mix(in srgb, ${q?.color} 16%, var(--color-panel-2))`,
             }}
           >

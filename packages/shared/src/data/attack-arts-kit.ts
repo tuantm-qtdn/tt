@@ -1,4 +1,4 @@
-import type { AspectId, SkillKind, SkillRider, TechniqueGrade } from "./schema.ts";
+import type { AspectId, RareScroll, SkillKind, SkillRider, TechniqueGrade } from "./schema.ts";
 
 /** Một chiêu cùng công pháp dạy nó. */
 export interface Art {
@@ -7,6 +7,8 @@ export interface Art {
   /** Hệ ngoài ngũ hành của chiêu và công pháp. */
   aspect?: AspectId;
   grade: TechniqueGrade;
+  /** Quyển vô cùng hiếm: chỉ boss rơi, theo RARE_SCROLLS. */
+  rare?: RareScroll;
   /** Tên thần thông và tên công pháp. */
   name: string;
   book: string;

@@ -1,4 +1,6 @@
 import {
+  combatElement,
+  elementInfo,
   type CharacterRow,
   ELEMENTS,
   type EquippedTechnique,
@@ -27,6 +29,12 @@ import {
 import type { Player } from "../api/game.tsx";
 import { fmtStat } from "./HanhTrangPage.tsx";
 import { procText } from "./proc-text.ts";
+
+/** Màu khung riêng của bí tịch vô cùng hiếm theo hệ; quyển thường thì không có. */
+export const rareColor = (id: string): string | undefined => {
+  const t = techniqueDef(id);
+  return t?.rare ? elementInfo(combatElement(t))?.color : undefined;
+};
 
 export const techniqueDef = (id: string) => GAME_DATA.techniques.find((t) => t.id === id);
 export const qualityOf = (id: QualityId) => QUALITIES.find((q) => q.id === id);

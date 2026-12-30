@@ -230,6 +230,83 @@ canvas {
   }
 }
 
+/* Bí tịch vô cùng hiếm: khung hai lớp màu hệ, quầng sáng thở đều. */
+.khung-hiem {
+  outline: 2px solid var(--hiem-c);
+  outline-offset: 2px;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--hiem-c) 40%, transparent),
+    transparent 72%
+  );
+}
+.khung-hiem::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  box-shadow: 0 0 10px 3px var(--hiem-c);
+  animation: hiem-tho 2.4s steps(8) infinite alternate;
+}
+@keyframes hiem-tho {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+/* Lúc nhặt được: tia sáng xoay sau quyển, quyển rơi vào giữa rồi lóe một lần. */
+.hiem-tia {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 460px;
+  height: 460px;
+  margin: -230px 0 0 -230px;
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--hiem-c) 34%, transparent) 0 12deg,
+    transparent 12deg 30deg
+  );
+  mask-image: radial-gradient(circle, #000 12%, transparent 68%);
+  animation: hiem-xoay 24s linear infinite;
+}
+@keyframes hiem-xoay {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.hiem-roi {
+  animation: hiem-roi 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes hiem-roi {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) scale(2.4);
+  }
+}
+.hiem-loe {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: hiem-loe 0.9s 0.35s ease-out;
+}
+@keyframes hiem-loe {
+  15% {
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .khung-hiem::after,
+  .hiem-tia,
+  .hiem-roi,
+  .hiem-loe {
+    animation: none;
+  }
+}
+
 /* Bốn góc vuông quanh nút đang chọn trên sơ đồ Linh mạch, Kinh mạch. */
 .mach-chon {
   position: absolute;
