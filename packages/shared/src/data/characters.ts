@@ -11,7 +11,7 @@ export const CHARACTER_TIERS: Readonly<
   thien: { name: "Thiên", power: 45 },
 };
 
-/** 10 tu sĩ (mục 1.8b). */
+/** 12 tu sĩ (mục 1.8b). */
 export const CHARACTERS: readonly Character[] = [
   {
     id: "kiem-tu",
@@ -112,5 +112,25 @@ export const CHARACTERS: readonly Character[] = [
     talent: { kind: "bloodPact", lifesteal: 8 },
     talentDesc: "Hút máu 8% nhưng không nhặt được đan hồi máu.",
     unlock: { kind: "zoneCleared", zoneId: "thien-kiep-dai" },
+  },
+  {
+    id: "thuy-tu",
+    name: "Thủy tu",
+    tier: "linh",
+    desc: "Thân pháp như nước chảy, tên nước xuyên qua cả hàng yêu thú.",
+    startSkill: "thuy-tien",
+    talent: { kind: "flow", pct: 20 },
+    talentDesc: "Thần thông +20% sát thương khi đang di chuyển.",
+    unlock: { kind: "zoneCleared", zoneId: "hoa-diem-son" },
+  },
+  {
+    id: "bang-tu",
+    name: "Băng tu",
+    tier: "dia",
+    desc: "Gieo sen băng dưới chân yêu thú, làm chậm rồi kết liễu.",
+    startSkill: "bang-lien",
+    talent: { kind: "chill", pct: 25 },
+    talentDesc: "Thần thông +25% sát thương lên yêu thú đang bị làm chậm.",
+    unlock: { kind: "zoneCleared", zoneId: "han-bang-coc" },
   },
 ];

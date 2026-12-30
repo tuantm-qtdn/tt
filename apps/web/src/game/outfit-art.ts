@@ -49,6 +49,10 @@ export const OUTFIT_ART: Readonly<Record<string, OutfitArt>> = {
   "thuong-lang": { hand: "hand1", hair: [0, -4], weapon: [-10, -8] },
   "minh-vuong": { hand: "hand1", hair: [0, -3], weapon: [-13, -12] },
   "bach-cot": { hand: "hand1", hair: [0, -1], weapon: [-14, -20] },
+  "thuong-hai": { hand: "hand1", hair: [0, -1], weapon: [-12, -20] },
+  "thuy-nguyet": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-9, -3] },
+  "tuyet-phach": { hand: "hand1", hair: [0, -1], weapon: [-10, -20] },
+  "bang-hoang": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-10, -2] },
 };
 
 type Dress = Pick<Look, "robe" | "weapon">;

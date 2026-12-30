@@ -154,6 +154,20 @@ const SIGNATURE: Record<string, [S[], S[]]> = {
       { stat: "critDmg", value: 15 },
     ],
   ],
+  "thuy-tu": [
+    [{ stat: "spd", value: 5 }],
+    [
+      { stat: "might", value: 7 },
+      { stat: "cooldown", value: 3 },
+    ],
+  ],
+  "bang-tu": [
+    [{ stat: "area", value: 11 }],
+    [
+      { stat: "critDmg", value: 14 },
+      { stat: "def", value: 3 },
+    ],
+  ],
 };
 const DEFAULT_SIGNATURE: [S[], S[]] = [
   [{ stat: "might", value: 8 }],
@@ -305,6 +319,26 @@ const EXTRA: Record<string, Extra> = {
     crown: [
       { stat: "lifesteal", value: 0.5 },
       { stat: "might", value: 5 },
+    ],
+  },
+  "thuy-tu": {
+    vessels: [
+      { vessel: "am-kieu", stat: "spd", from: "thai-uyen" },
+      { vessel: "duong-duy", stat: "might", from: "tuc-tam-ly" },
+    ],
+    crown: [
+      { stat: "spd", value: 3 },
+      { stat: "cooldown", value: 2 },
+    ],
+  },
+  "bang-tu": {
+    vessels: [
+      { vessel: "am-duy", stat: "area", from: "thien-phu" },
+      { vessel: "xung", stat: "critDmg", from: "giap-xa" },
+    ],
+    crown: [
+      { stat: "area", value: 6 },
+      { stat: "critDmg", value: 10 },
     ],
   },
 };

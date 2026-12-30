@@ -253,6 +253,10 @@ export class World {
   // Thiên phú tu sĩ (mục 1.8b).
   private readonly damageTakenMult: number;
   private readonly stun: { chance: number; sec: number } | null;
+  /** Thiên phú Thủy tu và Băng tu: hệ số sát thương thần thông khi đang đi, khi đánh con bị chậm. */
+  private readonly flowMult: number;
+  private readonly chillMult: number;
+  private walking = false;
   /** Nhân hồi máu khi nhặt đan trên đất; 0 là không nhặt được (Ma tu). */
   readonly healPickupMult: number;
   private readonly regenPct: number;
@@ -324,6 +328,8 @@ export class World {
     const ct = character.talent;
     this.damageTakenMult = ct.kind === "tank" ? 1 - ct.damageTakenPct / 100 : 1;
     this.stun = ct.kind === "stun" ? { chance: ct.chance / 100, sec: ct.sec } : null;
+    this.flowMult = ct.kind === "flow" ? 1 + ct.pct / 100 : 1;
+    this.chillMult = ct.kind === "chill" ? 1 + ct.pct / 100 : 1;
     this.healPickupMult =
       ct.kind === "bloodPact"
         ? 0
@@ -503,6 +509,8 @@ export class World {
       critDmg: this.baseStats.critDmg,
       extra:
         this.hitExtra(skill.element) *
+        (this.walking ? this.flowMult : 1) *
+        (this.isSlowed(i) ? this.chillMult : 1) *
         AFFINITY[elementMatchup(this.element, combatElement(m))].dealt *
         (m.tier === "normal"
           ? 1
@@ -812,6 +820,7 @@ export class World {
     if (!this.timeUp && this.clock >= this.zone.durationSec) this.timeUp = true;
 
     const len = Math.hypot(ix, iy);
+    this.walking = len > 0;
     if (len > 1) {
       ix /= len;
       iy /= len;

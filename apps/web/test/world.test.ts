@@ -485,7 +485,8 @@ describe("cơ chế riêng của giới (T28)", () => {
       for (const z of GAME_DATA.zones) {
         const w = zoneWorld(
           z.id,
-          GAME_DATA.characters[GAME_DATA.zones.indexOf(z) % 10]?.id ?? "kiem-tu",
+          GAME_DATA.characters[GAME_DATA.zones.indexOf(z) % GAME_DATA.characters.length]?.id ??
+            "kiem-tu",
         );
         w.fillTo(300);
         const t0 = performance.now();
@@ -812,6 +813,30 @@ describe("cơ chế riêng của giới (T28)", () => {
     const before = phat.hp;
     phat.step(DT, 0, 0);
     expect(phat.hp - before).toBeCloseTo(phat.maxHp * 0.01 * DT, 3);
+  });
+
+  it("thiên phú Thủy tu: đánh đau hơn khi đang đi; Băng tu: đánh đau hơn lên yêu thú bị chậm", () => {
+    const m = GAME_DATA.monsters.find((x) => x.id === "son-tinh");
+    if (!m) throw new Error("thiếu yêu thú");
+    /** Sát thương một đòn của thần thông khởi đầu, cùng hạt giống nên chỉ khác nhau vì thiên phú. */
+    const hit = (id: string, before: (w: World, i: number) => void) => {
+      const stats = {
+        ...computeStats({ characterId: id, realmLevel: 0, buffs: [] }, GAME_DATA),
+        atk: 1e4,
+      };
+      const w = new World({ ...START, characterId: id, stats });
+      const i = w.addMonster(m, w.px + 300, w.py, 1e6);
+      before(w, i);
+      const hp = w.mhp[i] ?? 0;
+      w.hitMonster(i, 0, 0);
+      return hp - (w.mhp[i] ?? 0);
+    };
+    const step = (ix: number) => (w: World) => w.step(DT, ix, 0);
+    expect(hit("thuy-tu", step(1)) / hit("thuy-tu", step(0))).toBeCloseTo(1.2, 1);
+    expect(hit("kiem-tu", step(1)) / hit("kiem-tu", step(0))).toBeCloseTo(1, 1);
+    const cold = (w: World, i: number) => w.slowMonster(i, 30, 1);
+    expect(hit("bang-tu", cold) / hit("bang-tu", () => {})).toBeCloseTo(1.25, 1);
+    expect(hit("ma-tu", cold) / hit("ma-tu", () => {})).toBeCloseTo(1, 1);
   });
 });
 

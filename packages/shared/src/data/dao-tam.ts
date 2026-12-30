@@ -18,6 +18,8 @@ const THEME: Record<string, { zoneId: string; stat: GearStat; value: number; tit
   "ngu-thu-su": { zoneId: "han-bang-coc", stat: "might", value: 6, title: "Vạn Thú Chi Chủ" },
   "phat-tu": { zoneId: "huyet-hai", stat: "def", value: 5, title: "Kim Cang Bồ Tát" },
   "ma-tu": { zoneId: "thien-kiep-dai", stat: "lifesteal", value: 1, title: "Huyết Ma Tổ" },
+  "thuy-tu": { zoneId: "huyet-hai", stat: "cooldown", value: 4, title: "Thủy Thần" },
+  "bang-tu": { zoneId: "hoa-diem-son", stat: "critDmg", value: 12, title: "Băng Phách Tiên" },
 };
 const DEFAULT_THEME = {
   zoneId: "hoa-diem-son",
@@ -37,7 +39,7 @@ const zoneName: Record<string, string> = {
   "thien-kiep-dai": "Thiên Kiếp Đài",
 };
 
-/** 5 thử thách Đạo tâm cho mỗi tu sĩ: 50 thử thách. */
+/** 5 thử thách Đạo tâm cho mỗi tu sĩ: 60 thử thách. */
 export const DAO_TAM: readonly DaoChallenge[] = CHARACTERS.flatMap((c) => {
   const t = THEME[c.id] ?? DEFAULT_THEME;
   const id = (n: string) => `${c.id}-${n}`;

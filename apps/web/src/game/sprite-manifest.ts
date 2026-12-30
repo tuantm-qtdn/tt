@@ -32,6 +32,8 @@ export interface SpriteEntry {
 }
 
 const DOLL = "dcss/player";
+/** Lớp tự vẽ, cùng cách chia thư mục với DOLL. */
+const OWN_DOLL = "tu-ve/player";
 const MON = "dcss/mon";
 const TREE = "dcss/dngn/trees";
 const COLUMN = "dcss/dngn/statues/crumbled_column";
@@ -144,6 +146,28 @@ export const SPRITES: readonly SpriteEntry[] = [
       `${DOLL}/body/robe_black_red.png`,
       `${DOLL}/head/hood_black2.png`,
       `${DOLL}/hand1/scythe.png`,
+    ],
+  },
+  {
+    key: "tu-thuy-tu",
+    name: "Thủy tu",
+    layers: [
+      `${OWN_DOLL}/cloak/thuy-tu.png`,
+      `${DOLL}/base/human_m.png`,
+      `${OWN_DOLL}/body/thuy-tu.png`,
+      `${OWN_DOLL}/hair/thuy-tu.png`,
+      `${OWN_DOLL}/hand1/thuy-tu.png`,
+    ],
+  },
+  {
+    key: "tu-bang-tu",
+    name: "Băng tu",
+    layers: [
+      `${OWN_DOLL}/cloak/bang-tu.png`,
+      `${DOLL}/base/human_m.png`,
+      `${OWN_DOLL}/body/bang-tu.png`,
+      `${OWN_DOLL}/hair/bang-tu.png`,
+      `${OWN_DOLL}/hand1/bang-tu.png`,
     ],
   },
 
