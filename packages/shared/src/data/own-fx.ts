@@ -145,41 +145,25 @@ export const OWN_FX: readonly FxEntry[] = [
 
 /** Chiêu bản mệnh của từng tu sĩ (signature-arts.ts). */
 export const SIGNATURE_FX: readonly FxEntry[] = [
-  own("that-tinh-kiem", "kiem-bay", "Thất Tinh Kiếm Trận: kiếm xoay quanh người", {
-    ...facing,
-    options: { he: "ngoc", dai: 28 },
-  }),
-  own("no-that-tinh", "trung-dich", "Thất Tinh Kiếm Trận trúng đích", { options: { he: "ngoc" } }),
-  own("chu-tuoc-vu", "roi", "Chu Tước Hỏa Vũ", {
-    ...ground,
-    options: { he: "huyet", kieu: "long", seed: 3 },
-  }),
-  own("tran-nhac", "dap", "Trấn Nhạc Thần Quyền", {
-    ...ground,
-    options: { he: "xuong", kieu: "da", seed: 4 },
-  }),
-  own("no-tu-dien", "trung-dich", "Tử Điện Cuồng Long, chỗ sét nhảy tới", {
-    options: { he: "am", kieu: "loi", seed: 2 },
-  }),
-  own("truy-hon-phu", "phu", "Truy Hồn Phù đang bay", {
-    options: { giay: ["#2a0408", "#7a1018", "#c02830"], he: "quang" },
-  }),
-  own("no-truy-hon", "trung-dich", "Truy Hồn Phù trúng đích", {
-    options: { he: "hoa", kieu: "chu" },
-  }),
-  own("bat-quai-tran", "dan-bat-quai", "Bát Quái Mê Trận", { options: { he: "tho" } }),
-  own("bach-doc-chuong", "doc-vuc", "Bách Độc Chướng", { options: { he: "ngoc" } }),
+  own("that-tinh-kiem", "sao-kiem", "Thất Tinh Kiếm Trận: kiếm sao xoay quanh người", facing),
+  own("no-that-tinh", "bac-dau", "Thất Tinh Kiếm Trận trúng đích: chòm Bắc Đẩu"),
+  own("chu-tuoc-vu", "chu-tuoc", "Chu Tước Hỏa Vũ: chim lửa bổ xuống", ground),
+  own("tran-nhac", "nui-quyen", "Trấn Nhạc Thần Quyền: nắm đấm đá", ground),
+  own("no-tu-dien", "long-dien", "Tử Điện Cuồng Long: đầu rồng cắn chỗ sét nhảy tới", ground),
+  own("truy-hon-phu", "phu-hon", "Truy Hồn Phù đang bay: oan hồn dán phù", facing),
+  own("no-truy-hon", "hon-hoa", "Truy Hồn Phù trúng đích: hồn hỏa", ground),
+  own("bat-quai-tran", "me-tran", "Bát Quái Mê Trận: tám cột đá", ground),
+  own("bach-doc-chuong", "doc-xa", "Bách Độc Chướng: hai rắn khói"),
+  own("no-thanh-loan", "loan-vu", "Triệu Thanh Loan mổ: lông vũ"),
   own("nhu-lai-chuong", "chuong", "Như Lai Thần Chưởng", ground),
-  own("phe-huyet", "nguyet", "Phệ Huyết Trảm", { ...facing, options: { he: "huyet", span: 1.7 } }),
+  own("phe-huyet", "huyet-nhan", "Phệ Huyết Trảm: huyết đao", {
+    ...facing,
+    ...ground,
+  }),
   own("thuong-lang", "song-du", "Thương Lãng Quyết", facing),
   own("cuc-han", "bang-hoan", "Cực Hàn Băng Hoàn", ground),
-  own("thai-so-tinh", "dan-vien", "Thái Sơ Tinh Vẫn đang bay", {
-    options: { he: "hon-don", kieu: "nhat" },
-  }),
-  own("no-thai-so", "dap", "Thái Sơ Tinh Vẫn nổ", {
-    ...ground,
-    options: { he: "hon-don", kieu: "sang", seed: 5 },
-  }),
+  own("thai-so-tinh", "tinh-cau", "Thái Sơ Tinh Vẫn đang bay", facing),
+  own("no-thai-so", "tinh-van", "Thái Sơ Tinh Vẫn nổ: tinh vân"),
 ];
 
 /** Thần thông của bí tịch vô cùng hiếm (rare-arts.ts). */

@@ -6,7 +6,7 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "rotated": false,
    "trimmed": false,
@@ -14,11 +14,11 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "sourceSize": {
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "duration": 83
   },
@@ -28,7 +28,7 @@
     "x": 72,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "rotated": false,
    "trimmed": false,
@@ -36,11 +36,11 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "sourceSize": {
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "duration": 83
   },
@@ -50,7 +50,7 @@
     "x": 144,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "rotated": false,
    "trimmed": false,
@@ -58,11 +58,11 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "sourceSize": {
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "duration": 83
   },
@@ -70,9 +70,9 @@
    "filename": "3",
    "frame": {
     "x": 0,
-    "y": 66,
+    "y": 68,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "rotated": false,
    "trimmed": false,
@@ -80,11 +80,11 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "sourceSize": {
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "duration": 83
   },
@@ -92,9 +92,9 @@
    "filename": "4",
    "frame": {
     "x": 72,
-    "y": 66,
+    "y": 68,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "rotated": false,
    "trimmed": false,
@@ -102,11 +102,11 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "sourceSize": {
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "duration": 83
   },
@@ -114,9 +114,9 @@
    "filename": "5",
    "frame": {
     "x": 144,
-    "y": 66,
+    "y": 68,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "rotated": false,
    "trimmed": false,
@@ -124,11 +124,11 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "sourceSize": {
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "duration": 83
   },
@@ -136,9 +136,9 @@
    "filename": "6",
    "frame": {
     "x": 0,
-    "y": 132,
+    "y": 136,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "rotated": false,
    "trimmed": false,
@@ -146,11 +146,11 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "sourceSize": {
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "duration": 83
   },
@@ -158,9 +158,9 @@
    "filename": "7",
    "frame": {
     "x": 72,
-    "y": 132,
+    "y": 136,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "rotated": false,
    "trimmed": false,
@@ -168,11 +168,11 @@
     "x": 0,
     "y": 0,
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "sourceSize": {
     "w": 72,
-    "h": 66
+    "h": 68
    },
    "duration": 83
   }
@@ -184,7 +184,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 216,
-   "h": 198
+   "h": 204
   },
   "scale": "1",
   "frameTags": [
@@ -196,21 +196,21 @@
    }
   ],
   "pixelfx": {
-   "id": "tt/trung-dich",
-   "name": "Trúng đích",
+   "id": "tt/bac-dau",
+   "name": "Bắc Đẩu",
    "fps": 12,
    "loop": false,
    "frames": 8,
    "frameSize": [
     72,
-    66
+    68
    ],
    "pivot": [
     36,
-    29
+    34
    ],
    "columns": 3,
-   "reach": 36
+   "reach": 32
   }
  }
 }

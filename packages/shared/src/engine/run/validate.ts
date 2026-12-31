@@ -22,6 +22,8 @@ export interface RunConfig {
   readonly characterId: string;
   /** Quy tắc chế độ lúc vào trận; bỏ trống là Lịch luyện. */
   readonly rules?: ModeRules | undefined;
+  /** Seed của trận, để kiểm cửa tháp đã chọn; bỏ trống thì chỉ kiểm mã cửa. */
+  readonly seed?: string | undefined;
 }
 
 export type RunValidation =
@@ -61,8 +63,8 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   if (playSec > r.survivedSec + 1 || r.survivedSec > playSec * MAX_TEMPO_RATE + 1)
     issues.push(`chơi ${playSec}s mà đồng hồ trận là ${r.survivedSec}s`);
 
-  const tower = config.rules?.tower ? towerLimits(baseZone, r.floorsCleared ?? 0) : null;
-  if (tower) issues.push(...towerIssues(baseZone, r));
+  const tower = config.rules?.tower ? towerLimits(baseZone, r.floorsCleared ?? 0, r.doors) : null;
+  if (tower) issues.push(...towerIssues(baseZone, r, config.seed));
   // Vô tận: chỉ boss đầu tiên từ mốc boss của giới trở đi tính là hạ boss, các boss khác tính như tinh anh.
   const extraBosses = config.rules?.endless ? endlessBossesBy(r.survivedSec) : 0;
   const elitesMax = tower?.elites ?? elitesSpawnedBy(zone, r.survivedSec) + extraBosses;

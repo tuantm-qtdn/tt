@@ -99,6 +99,8 @@ export class Arsenal {
   readonly ly1 = new Float32Array(LINK_CAPACITY);
   readonly lx2 = new Float32Array(LINK_CAPACITY);
   readonly ly2 = new Float32Array(LINK_CAPACITY);
+  /** Ô chiêu đã phóng ra tia nối này. */
+  readonly lslot = new Int8Array(LINK_CAPACITY);
   readonly llife = new Float32Array(LINK_CAPACITY);
   private lnext = 0;
   private hitFx = 0;
@@ -377,6 +379,7 @@ export class Arsenal {
       this.ly1[l] = y;
       this.lx2[l] = tx;
       this.ly2[l] = ty;
+      this.lslot[l] = s;
       this.llife[l] = LINK_SEC;
       if (skill?.fx) w.fx.push(w.fxIndex(skill.fx), tx, ty, 24);
       w.hitMonster(t, s, 0);
@@ -764,7 +767,12 @@ export class Arsenal {
         this.damageArea(s, this.sx[k] ?? 0, this.sy[k] ?? 0, st.area, false);
         const skill = this.slotSkill[s];
         if (skill)
-          this.w.fx.push(this.w.fxIndex("hit-spark"), this.sx[k] ?? 0, this.sy[k] ?? 0, st.area);
+          this.w.fx.push(
+            this.w.fxIndex(skill.hit ?? "hit-spark"),
+            this.sx[k] ?? 0,
+            this.sy[k] ?? 0,
+            st.area,
+          );
       }
     }
   }

@@ -25,7 +25,11 @@ export class Obstacles {
   x = 0;
   y = 0;
 
-  constructor(zoneId: string) {
+  /** `room`: bán kính phòng kín quanh (0, 0) của tháp; bỏ trống là bản đồ vô tận. */
+  constructor(
+    zoneId: string,
+    readonly room = Infinity,
+  ) {
     this.keys = GROUNDS.find((g) => g.zoneId === zoneId)?.props ?? [];
     this.radii = this.keys.map((k) => spriteSolid(k)?.radius ?? 0);
     this.offsets = this.keys.map((k) => spriteSolid(k)?.dy ?? 0);
@@ -80,6 +84,13 @@ export class Obstacles {
     const x1 = Math.floor((this.x + reach) / CELL);
     const y1 = Math.floor((this.y + reach) / CELL);
     let hit = false;
+    const far = Math.hypot(this.x, this.y);
+    const edge = this.room - r;
+    if (far > edge + 0.01) {
+      this.x *= edge / far;
+      this.y *= edge / far;
+      hit = true;
+    }
     for (let cy = Math.floor((this.y - reach) / CELL); cy <= y1; cy++) {
       for (let cx = Math.floor((this.x - reach) / CELL); cx <= x1; cx++) {
         const h = this.hash(cx, cy);

@@ -5,108 +5,108 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
   {
    "filename": "1",
    "frame": {
-    "x": 98,
+    "x": 121,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
   {
    "filename": "2",
    "frame": {
-    "x": 196,
+    "x": 242,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
   {
    "filename": "3",
    "frame": {
-    "x": 294,
+    "x": 363,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
   {
    "filename": "4",
    "frame": {
-    "x": 392,
+    "x": 484,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
@@ -114,109 +114,109 @@
    "filename": "5",
    "frame": {
     "x": 0,
-    "y": 188,
-    "w": 98,
-    "h": 188
+    "y": 187,
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
   {
    "filename": "6",
    "frame": {
-    "x": 98,
-    "y": 188,
-    "w": 98,
-    "h": 188
+    "x": 121,
+    "y": 187,
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
   {
    "filename": "7",
    "frame": {
-    "x": 196,
-    "y": 188,
-    "w": 98,
-    "h": 188
+    "x": 242,
+    "y": 187,
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
   {
    "filename": "8",
    "frame": {
-    "x": 294,
-    "y": 188,
-    "w": 98,
-    "h": 188
+    "x": 363,
+    "y": 187,
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
   {
    "filename": "9",
    "frame": {
-    "x": 392,
-    "y": 188,
-    "w": 98,
-    "h": 188
+    "x": 484,
+    "y": 187,
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   },
@@ -224,21 +224,21 @@
    "filename": "10",
    "frame": {
     "x": 0,
-    "y": 376,
-    "w": 98,
-    "h": 188
+    "y": 374,
+    "w": 121,
+    "h": 187
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "sourceSize": {
-    "w": 98,
-    "h": 188
+    "w": 121,
+    "h": 187
    },
    "duration": 83
   }
@@ -249,8 +249,8 @@
   "image": "phe-huyet.webp",
   "format": "RGBA8888",
   "size": {
-   "w": 490,
-   "h": 564
+   "w": 605,
+   "h": 561
   },
   "scale": "1",
   "frameTags": [
@@ -262,18 +262,18 @@
    }
   ],
   "pixelfx": {
-   "id": "tt/nguyet",
-   "name": "Bán nguyệt",
+   "id": "tt/huyet-nhan",
+   "name": "Phệ huyết trảm",
    "fps": 12,
    "loop": false,
    "frames": 11,
    "frameSize": [
-    98,
-    188
+    121,
+    187
    ],
    "pivot": [
-    -18,
-    90
+    13,
+    100
    ],
    "columns": 5,
    "reach": 104

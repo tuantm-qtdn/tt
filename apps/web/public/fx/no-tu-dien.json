@@ -5,174 +5,174 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "sourceSize": {
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "duration": 83
   },
   {
    "filename": "1",
    "frame": {
-    "x": 76,
+    "x": 68,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "sourceSize": {
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "duration": 83
   },
   {
    "filename": "2",
    "frame": {
-    "x": 152,
+    "x": 136,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "sourceSize": {
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "duration": 83
   },
   {
    "filename": "3",
    "frame": {
-    "x": 0,
-    "y": 75,
-    "w": 76,
-    "h": 75
+    "x": 204,
+    "y": 0,
+    "w": 68,
+    "h": 132
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "sourceSize": {
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "duration": 83
   },
   {
    "filename": "4",
    "frame": {
-    "x": 76,
-    "y": 75,
-    "w": 76,
-    "h": 75
+    "x": 0,
+    "y": 132,
+    "w": 68,
+    "h": 132
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "sourceSize": {
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "duration": 83
   },
   {
    "filename": "5",
    "frame": {
-    "x": 152,
-    "y": 75,
-    "w": 76,
-    "h": 75
+    "x": 68,
+    "y": 132,
+    "w": 68,
+    "h": 132
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "sourceSize": {
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "duration": 83
   },
   {
    "filename": "6",
    "frame": {
-    "x": 0,
-    "y": 150,
-    "w": 76,
-    "h": 75
+    "x": 136,
+    "y": 132,
+    "w": 68,
+    "h": 132
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "sourceSize": {
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "duration": 83
   },
   {
    "filename": "7",
    "frame": {
-    "x": 76,
-    "y": 150,
-    "w": 76,
-    "h": 75
+    "x": 204,
+    "y": 132,
+    "w": 68,
+    "h": 132
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "sourceSize": {
-    "w": 76,
-    "h": 75
+    "w": 68,
+    "h": 132
    },
    "duration": 83
   }
@@ -183,8 +183,8 @@
   "image": "no-tu-dien.webp",
   "format": "RGBA8888",
   "size": {
-   "w": 228,
-   "h": 225
+   "w": 272,
+   "h": 264
   },
   "scale": "1",
   "frameTags": [
@@ -196,21 +196,21 @@
    }
   ],
   "pixelfx": {
-   "id": "tt/trung-dich",
-   "name": "Trúng đích",
+   "id": "tt/long-dien",
+   "name": "Rồng điện",
    "fps": 12,
    "loop": false,
    "frames": 8,
    "frameSize": [
-    76,
-    75
+    68,
+    132
    ],
    "pivot": [
-    41,
-    35
+    34,
+    97
    ],
-   "columns": 3,
-   "reach": 41
+   "columns": 4,
+   "reach": 26
   }
  }
 }

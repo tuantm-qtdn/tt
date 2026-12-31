@@ -5,42 +5,42 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "sourceSize": {
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "duration": 83
   },
   {
    "filename": "1",
    "frame": {
-    "x": 72,
+    "x": 99,
     "y": 0,
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "sourceSize": {
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "duration": 83
   },
@@ -48,43 +48,43 @@
    "filename": "2",
    "frame": {
     "x": 0,
-    "y": 14,
-    "w": 72,
-    "h": 14
+    "y": 30,
+    "w": 99,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "sourceSize": {
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "duration": 83
   },
   {
    "filename": "3",
    "frame": {
-    "x": 72,
-    "y": 14,
-    "w": 72,
-    "h": 14
+    "x": 99,
+    "y": 30,
+    "w": 99,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "sourceSize": {
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "duration": 83
   },
@@ -92,43 +92,65 @@
    "filename": "4",
    "frame": {
     "x": 0,
-    "y": 28,
-    "w": 72,
-    "h": 14
+    "y": 60,
+    "w": 99,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "sourceSize": {
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "duration": 83
   },
   {
    "filename": "5",
    "frame": {
-    "x": 72,
-    "y": 28,
-    "w": 72,
-    "h": 14
+    "x": 99,
+    "y": 60,
+    "w": 99,
+    "h": 30
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
    },
    "sourceSize": {
-    "w": 72,
-    "h": 14
+    "w": 99,
+    "h": 30
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 99,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 99,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 99,
+    "h": 30
    },
    "duration": 83
   }
@@ -139,34 +161,34 @@
   "image": "that-tinh-kiem.webp",
   "format": "RGBA8888",
   "size": {
-   "w": 144,
-   "h": 42
+   "w": 198,
+   "h": 120
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "that-tinh-kiem",
     "from": 0,
-    "to": 5,
+    "to": 6,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "tt/kiem-bay",
-   "name": "Phi kiếm",
+   "id": "tt/sao-kiem",
+   "name": "Kiếm sao",
    "fps": 12,
    "loop": true,
-   "frames": 6,
+   "frames": 7,
    "frameSize": [
-    72,
-    14
+    99,
+    30
    ],
    "pivot": [
-    38,
-    7
+    60,
+    17
    ],
    "columns": 2,
-   "reach": 34
+   "reach": 39
   }
  }
 }

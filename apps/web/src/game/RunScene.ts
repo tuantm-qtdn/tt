@@ -15,6 +15,9 @@ import {
   PLAIN_LOOK,
   type ZoneMechanic,
   combatElement,
+  TOWER,
+  towerFloorNo,
+  towerStage,
 } from "@tt/shared";
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
@@ -131,6 +134,8 @@ const ROOT_FX: Readonly<Record<ElementId, readonly string[]>> = {
   hoa: ["small-explosion"],
   tho: ["shield-block", "ground-slam"],
 };
+/** Tia nối của chiêu này vẽ thành thân rồng tím, dày hơn sét thường. */
+const DRAGON_CHAIN = "tu-dien-cuong-long";
 /** Kiếm khí của linh căn Kim bay hết làn trong chừng này. */
 const BEAM_MS = 260;
 
@@ -467,6 +472,7 @@ export class RunScene extends Phaser.Scene {
       .setDepth(-10);
     for (let k = 0; k < PROP_POOL; k++)
       this.props.push(this.add.image(0, 0, ATLAS).setVisible(false).setDepth(-5));
+    if (w.floors) this.drawRoom(TOWER.roomRadius);
     drawVignette(this, cam.width, cam.height);
     const vignette = this.add.image(0, 0, "vignette").setOrigin(0).setScrollFactor(0).setDepth(900);
     const air = GROUNDS.find((g) => g.zoneId === w.zone.id)?.ambience;
@@ -598,7 +604,11 @@ export class RunScene extends Phaser.Scene {
       },
       chooseFortune: (i) => {
         const at = w.steps;
-        if (w.fortunes.choose(i)) {
+        if (w.doorOffer) {
+          if (!w.chooseDoor(i)) return;
+          this.recorder?.cmd(at, Cmd.Door, i);
+          this.publishFortune();
+        } else if (w.fortunes.choose(i)) {
           this.recorder?.cmd(at, Cmd.Fortune, i);
           this.publishFortune();
         }
@@ -669,13 +679,29 @@ export class RunScene extends Phaser.Scene {
 
   private publishFortune(): void {
     const f = this.world.fortunes;
-    const open = f.state === "open";
+    const doors = this.world.doorOffer;
+    const open = f.state === "open" || doors !== null;
     if (open && !this.shownFortune) audio.play("len-cap");
     this.shownFortune = open;
     if (open) this.input2.release();
+    if (doors) {
+      const { floor, floors, zone } = this.world;
+      const no = towerFloorNo(towerStage(this.world.data.zones, zone.id), floor?.floor ?? 1);
+      this.bridge.emitFortune({
+        kind: "door",
+        name: `Chọn cửa vào tầng ${no}`,
+        desc:
+          floor?.boss && floors
+            ? "Sau cửa là phân thân boss. Luật chỉ áp cho tầng này."
+            : "Mỗi cửa một luật cho tầng này và một phần thưởng khi qua tầng.",
+        options: doors.map((d) => ({ name: d.name, gain: d.reward, cost: d.rule, blocked: null })),
+      });
+      return;
+    }
     this.bridge.emitFortune(
       open
         ? {
+            kind: "fortune",
             ...FORTUNE_TEXT[f.kind],
             options: f.options.map(({ name, gain, cost, blocked }) => ({
               name,
@@ -768,7 +794,8 @@ export class RunScene extends Phaser.Scene {
     else if (w.levelUp && !this.shownLevelUp) this.publishLevelUp();
 
     // Kỳ ngộ hiện sau bảng lên cấp, để nhật ký dựng lại đúng thứ tự.
-    const meeting = w.fortunes.state === "open" && !w.levelUp && !w.ended;
+    const asking = () => w.fortunes.state === "open" || w.doorOffer !== null;
+    const meeting = asking() && !w.levelUp && !w.ended;
     if (meeting !== this.shownFortune) this.publishFortune();
 
     if (!w.levelUp && !meeting && !w.ended && !this.pauseAfterFirstFrame) {
@@ -785,7 +812,7 @@ export class RunScene extends Phaser.Scene {
         }
         this.acc -= STEP;
         steps += this.speed;
-        if (w.pendingLevelUps > 0 || w.fortunes.state === "open") break;
+        if (w.pendingLevelUps > 0 || asking()) break;
       }
       if (steps >= max) this.acc = 0;
     } else {
@@ -859,6 +886,10 @@ export class RunScene extends Phaser.Scene {
             left: w.floorLeft,
             resting: w.floorBreak > 0,
             boss: floor.boss ? (floor.boss.elite ? "elite" : "mid") : null,
+            door:
+              floor.door && w.floorBreak <= 0
+                ? { name: floor.door.name, timeLeft: w.doorTimeLeft }
+                : null,
           }
         : null;
       h.shrine =
@@ -1198,6 +1229,24 @@ export class RunScene extends Phaser.Scene {
       s.setVisible(p !== undefined);
       if (p) s.setFrame(p.key).setScale(spriteScale(p.key)).setFlipX(p.flip).setPosition(p.x, p.y);
     });
+  }
+
+  /** Phòng kín của tháp: ngoài tường tối hẳn, tường là vòng đá có cột. */
+  private drawRoom(r: number): void {
+    const g = this.add.graphics().setDepth(-4);
+    const dark = 1200;
+    g.lineStyle(dark, 0x080b12, 0.94).strokeCircle(0, 0, r + dark / 2);
+    g.lineStyle(14, 0x2b3448, 1).strokeCircle(0, 0, r + 7);
+    g.lineStyle(3, 0x7c8aa8, 1).strokeCircle(0, 0, r + 1);
+    g.lineStyle(2, 0xf3d98b, 0.7).strokeCircle(0, 0, r + 14);
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      const x = Math.round(Math.cos(a) * (r + 9));
+      const y = Math.round(Math.sin(a) * (r + 9));
+      g.fillStyle(0x1a2132, 1).fillRect(x - 9, y - 14, 18, 24);
+      g.fillStyle(0x55627f, 1).fillRect(x - 7, y - 12, 14, 18);
+      g.fillStyle(0xf3d98b, 1).fillRect(x - 3, y - 8, 6, 6);
+    }
   }
 
   /** Hình riêng của cơ chế giới nhánh; giới khác không tạo gì. */
@@ -1801,8 +1850,13 @@ export class RunScene extends Phaser.Scene {
           y1 + (dy * n) / parts + (dx / d) * off,
         );
       });
-      gfx.lineStyle(4, 0x3f7fe0, (0.5 * left) / LINK_SEC).strokePoints(points);
-      gfx.lineStyle(2, 0xe8f6ff, left / LINK_SEC).strokePoints(points);
+      const dragon = ars.slotSkill[ars.lslot[l] ?? -1]?.id === DRAGON_CHAIN;
+      gfx
+        .lineStyle(dragon ? 9 : 4, dragon ? 0x8a3cd0 : 0x3f7fe0, (0.5 * left) / LINK_SEC)
+        .strokePoints(points);
+      gfx
+        .lineStyle(dragon ? 3 : 2, dragon ? 0xf0d8ff : 0xe8f6ff, left / LINK_SEC)
+        .strokePoints(points);
     }
 
     this.syncPets();

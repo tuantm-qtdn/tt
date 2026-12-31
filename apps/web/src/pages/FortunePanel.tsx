@@ -1,7 +1,7 @@
 import { Ribbon } from "../components/ui/Kit.tsx";
 import type { FortuneView } from "../game/bridge.ts";
 
-/** Bảng kỳ ngộ giữa trận: mỗi lựa chọn ghi rõ được gì (ngọc), mất gì (đỏ). */
+/** Bảng kỳ ngộ hoặc cửa tháp giữa trận: mỗi lựa chọn ghi rõ được gì (ngọc), mất gì (đỏ). */
 export function FortunePanel({
   view,
   onChoose,
@@ -11,7 +11,7 @@ export function FortunePanel({
 }) {
   return (
     <div className="absolute inset-0 z-20 flex flex-col justify-center-safe gap-3 overflow-y-auto bg-[#080b12b8] px-4 pad:px-[max(14px,calc(50%-320px))] pb-[max(24px,env(safe-area-inset-bottom))] pt-[calc(1rem+var(--mep-tren))]">
-      <Ribbon>Kỳ ngộ</Ribbon>
+      <Ribbon>{view.kind === "door" ? "Thông Thiên Tháp" : "Kỳ ngộ"}</Ribbon>
       <div className="px-frame bg-panel px-3 py-4 text-center [--px-c:var(--color-gold)]">
         <p className="m-0 text-[28px] leading-none text-gold">{view.name}</p>
         <p className="m-0 mt-2 text-xl leading-tight">{view.desc}</p>

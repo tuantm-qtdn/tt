@@ -5,86 +5,86 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
   {
    "filename": "1",
    "frame": {
-    "x": 37,
+    "x": 85,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
   {
    "filename": "2",
    "frame": {
-    "x": 74,
-    "y": 0,
-    "w": 37,
-    "h": 36
+    "x": 0,
+    "y": 34,
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
   {
    "filename": "3",
    "frame": {
-    "x": 111,
-    "y": 0,
-    "w": 37,
-    "h": 36
+    "x": 85,
+    "y": 34,
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
@@ -92,87 +92,87 @@
    "filename": "4",
    "frame": {
     "x": 0,
-    "y": 36,
-    "w": 37,
-    "h": 36
+    "y": 68,
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
   {
    "filename": "5",
    "frame": {
-    "x": 37,
-    "y": 36,
-    "w": 37,
-    "h": 36
+    "x": 85,
+    "y": 68,
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
   {
    "filename": "6",
    "frame": {
-    "x": 74,
-    "y": 36,
-    "w": 37,
-    "h": 36
+    "x": 0,
+    "y": 102,
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
   {
    "filename": "7",
    "frame": {
-    "x": 111,
-    "y": 36,
-    "w": 37,
-    "h": 36
+    "x": 85,
+    "y": 102,
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
@@ -180,43 +180,43 @@
    "filename": "8",
    "frame": {
     "x": 0,
-    "y": 72,
-    "w": 37,
-    "h": 36
+    "y": 136,
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   },
   {
    "filename": "9",
    "frame": {
-    "x": 37,
-    "y": 72,
-    "w": 37,
-    "h": 36
+    "x": 85,
+    "y": 136,
+    "w": 85,
+    "h": 34
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "sourceSize": {
-    "w": 37,
-    "h": 36
+    "w": 85,
+    "h": 34
    },
    "duration": 83
   }
@@ -227,8 +227,8 @@
   "image": "thai-so-tinh.webp",
   "format": "RGBA8888",
   "size": {
-   "w": 148,
-   "h": 108
+   "w": 170,
+   "h": 170
   },
   "scale": "1",
   "frameTags": [
@@ -240,21 +240,21 @@
    }
   ],
   "pixelfx": {
-   "id": "tt/dan-vien",
-   "name": "Vật ném",
+   "id": "tt/tinh-cau",
+   "name": "Tinh cầu",
    "fps": 12,
    "loop": true,
    "frames": 10,
    "frameSize": [
-    37,
-    36
+    85,
+    34
    ],
    "pivot": [
-    18,
-    18
+    62,
+    17
    ],
-   "columns": 4,
-   "reach": 19
+   "columns": 2,
+   "reach": 23
   }
  }
 }

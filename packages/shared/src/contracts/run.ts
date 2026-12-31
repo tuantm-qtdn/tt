@@ -22,6 +22,8 @@ export const RunResult = z.object({
   healsPicked: z.number().int().min(0).optional(),
   /** Leo tháp: số tầng đã vượt trong trọng này (0..10). Chế độ khác không gửi. */
   floorsCleared: z.number().int().min(0).max(10).optional(),
+  /** Leo tháp: mã các cửa đã chọn, từ cửa vào tầng 2. Client cũ không gửi. */
+  doors: z.array(Id).max(8).optional(),
 });
 export type RunResult = z.infer<typeof RunResult>;
 

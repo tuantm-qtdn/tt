@@ -45,6 +45,7 @@ import {
   newDaoCompletions,
   towerFirstClear,
   towerFloorNo,
+  towerRewarded,
   towerStage,
   towerUnlocked,
   techniqueMasteryGain,
@@ -409,6 +410,7 @@ export async function endRun(
           zoneId: run.zoneId,
           characterId: run.characterId,
           rules: Loadout.safeParse(run.loadout).data?.rules,
+          seed: run.seed,
         },
         catalog,
       );
@@ -426,18 +428,22 @@ export async function endRun(
     const zone = modeZone(baseZone, rules);
     const raw =
       result && rules.rewardMult > 0
-        ? computeRunRewards(Rng.fromSeed(run.rewardSeed), result, {
-            zone,
-            spiritRootElements: spiritRootOf(chRow, p).elements.length,
-            // Tâm pháp chụp vào loadout lúc vào trận.
-            cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
-            luck: (loadout.data?.stats.mods.luck ?? 0) + rules.lootLuck,
-            itemLevelBonus: rules.itemLevelBonus,
-            minQuality: rules.minQuality,
-            stonesPct: loadout.data?.stats.stonesPct ?? 0,
-            insightPct: loadout.data?.stats.insightPct ?? 0,
-            extraHerbs: loadout.data?.stats.extraHerbs ?? 0,
-          })
+        ? computeRunRewards(
+            Rng.fromSeed(run.rewardSeed),
+            rules.tower ? towerRewarded(result) : result,
+            {
+              zone,
+              spiritRootElements: spiritRootOf(chRow, p).elements.length,
+              // Tâm pháp chụp vào loadout lúc vào trận.
+              cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
+              luck: (loadout.data?.stats.mods.luck ?? 0) + rules.lootLuck,
+              itemLevelBonus: rules.itemLevelBonus,
+              minQuality: rules.minQuality,
+              stonesPct: loadout.data?.stats.stonesPct ?? 0,
+              insightPct: loadout.data?.stats.insightPct ?? 0,
+              extraHerbs: loadout.data?.stats.extraHerbs ?? 0,
+            },
+          )
         : ZERO;
     // Tâm ma gấp đôi, Thử thách ngày lần đầu gấp rưỡi; Tự tạo là luyện tập (rewardMult 0).
     const mult = rules.rewardMult;
