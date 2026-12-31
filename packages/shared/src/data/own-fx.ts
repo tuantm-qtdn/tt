@@ -33,6 +33,9 @@ export const OWN_FX: readonly FxEntry[] = [
   own("dan-bat-quai", "dan-bat-quai", "Linh đàn: đứng trong trận bát quái"),
   own("dan-sat", "dan-sat", "Linh đàn: diệt yêu thú, không dính đòn", ground),
 
+  // Pháp bảo dạng ấn
+  own("son-an", "son-an", "Hậu Thổ Trấn Sơn, Phiên Thiên Ấn: ấn núi giáng xuống", ground),
+
   // Đòn boss
   ...SLAMS.map(([el, he, kieu, what]) =>
     own(`boss-dap-${el}`, "dap", `Boss nện đất: ${what}`, { ...ground, options: { he, kieu } }),
