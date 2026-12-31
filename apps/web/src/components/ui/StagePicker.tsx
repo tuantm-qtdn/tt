@@ -6,6 +6,7 @@ import { Arrow } from "./Arrow.tsx";
 import { Weather, ZONE_WEATHER } from "./Fx.tsx";
 import { Modal } from "./Modal.tsx";
 import { PixelIcon } from "./PixelIcon.tsx";
+import { STAGE } from "./Screen.tsx";
 import { BossIcon, SmallIcon } from "./SheetIcon.tsx";
 
 export interface Stage {
@@ -51,7 +52,7 @@ export function StageCard(props: {
   return (
     <section
       aria-label={props.name}
-      className="px-frame relative flex min-h-[210px] flex-1 flex-col justify-between overflow-hidden [--px-c:var(--color-gold)]"
+      className={`px-frame relative flex min-h-[210px] flex-1 flex-col justify-between overflow-hidden [--px-c:var(--color-gold)] ${STAGE}`}
       style={{
         backgroundImage: `linear-gradient(#0a0d1426 45%, #0a0d14e0 76%), ${ground(props.zoneId)}`,
         imageRendering: "pixelated",
@@ -65,7 +66,7 @@ export function StageCard(props: {
       <div className="relative flex min-h-0 flex-1 items-center justify-between px-2 pt-10">
         {props.prev ?? <span />}
         <span
-          className={`[@media(max-height:700px)]:scale-[.667] ${props.locked ? "brightness-[.35] grayscale" : ""}`}
+          className={`[@media(max-height:700px)]:scale-[.667] pad:scale-150! ${props.locked ? "brightness-[.35] grayscale" : ""}`}
         >
           <BossIcon boss={props.boss} zoom={4} />
         </span>
@@ -119,7 +120,7 @@ export function StagePicker({
               aria-haspopup="dialog"
               aria-label={`Chi tiết ${cur.name}`}
               onClick={() => setPanel("info")}
-              className="px-btn h-11 whitespace-nowrap bg-panel px-2.5 text-lg leading-none"
+              className="px-btn h-11 whitespace-nowrap bg-panel px-2.5 text-lg leading-none ngang:hidden"
             >
               Chi tiết
             </button>
@@ -146,6 +147,13 @@ export function StagePicker({
           children
         )}
       </StageCard>
+      {/* Cột phải của màn ngang còn chỗ nên ghi thẳng chi tiết ra, khỏi bấm nút. */}
+      <section
+        aria-label={`Chi tiết ${cur.name}`}
+        className="px-inset hidden min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5 text-lg leading-tight ngang:flex"
+      >
+        {info}
+      </section>
       <Modal
         open={panel !== null}
         title={panel === "all" ? label : cur.name}
@@ -153,7 +161,11 @@ export function StagePicker({
       >
         {panel === "all" ? (
           <div className="flex flex-col gap-2.5">
-            <div role="group" aria-label={label} className="grid grid-cols-4 gap-1.5">
+            <div
+              role="group"
+              aria-label={label}
+              className="grid grid-cols-4 gap-1.5 pad:grid-cols-5"
+            >
               {stages.map((s) => (
                 <button
                   key={s.zoneId}

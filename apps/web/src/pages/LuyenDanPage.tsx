@@ -28,7 +28,7 @@ import { Fx, preloadFx } from "../components/ui/Fx.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { PagedGrid } from "../components/ui/PagedGrid.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
-import { homeStyle } from "../components/ui/Screen.tsx";
+import { homeStyle, STAGE, useSceneZoom } from "../components/ui/Screen.tsx";
 import { TabRow } from "../components/ui/TabRow.tsx";
 import { AlchemyIcon } from "../components/ui/SheetIcon.tsx";
 import { DanLoList, furnaceColor, pctFine } from "./DanLoList.tsx";
@@ -89,6 +89,7 @@ export function LuyenDanPage() {
     for (const s of player?.stacks ?? []) m.set(`${s.code}|${s.quality}`, s.qty);
     return m;
   }, [player]);
+  const { ref, zoom } = useSceneZoom<HTMLElement>(3);
   if (!player) return null;
 
   const recipe = GAME_DATA.recipes.find((r) => r.id === recipeId);
@@ -172,6 +173,7 @@ export function LuyenDanPage() {
 
   return (
     <SubScreen
+      split
       footer={
         tab === "lo" ? null : known ? (
           <div className="flex items-center gap-2">
@@ -235,56 +237,60 @@ export function LuyenDanPage() {
         value={tab}
         onChange={setTab}
       />
+      {/* Màn ngang: lò luôn ở cột trái, kể cả khi đang xem thẻ Đan lô. */}
+      <section
+        ref={ref}
+        aria-label={recipe.name}
+        className={`px-frame relative h-[190px] [@media(max-height:700px)]:h-[156px] shrink-0 overflow-hidden pad:h-[300px]! ngang:h-auto! [--px-c:var(--color-gold)] ${STAGE} ${tab === "lo" ? "hidden ngang:block" : ""}`}
+        style={homeStyle("hoa-phap-tu", zoom, "11172273")}
+      >
+        <div className="absolute inset-x-0 top-0 h-[136px] pad:top-12 pad:scale-150 ngang:top-[calc(50%-100px)] ngang:scale-[1.75]">
+          <span className="absolute inset-x-0 top-1 grid place-items-center">
+            <AlchemyIcon code={own.id} zoom={4} />
+          </span>
+          <span
+            className={`absolute inset-x-0 top-9 grid place-items-center ${known ? "" : "brightness-[.35] grayscale"}`}
+          >
+            <AlchemyIcon code={recipe.id} zoom={1.5} />
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setTab("lo")}
+          className="absolute left-2 top-2 border-0 bg-[#111722d1] px-2 py-1.5 text-left text-base leading-tight"
+          style={{ color: furnaceColor(furnace?.tier ?? 1) }}
+        >
+          {furnace?.name}
+          <span className="block text-muted">cấp {own.level}</span>
+        </button>
+        <p className="absolute right-2 top-2 m-0 bg-[#111722d1] px-2 py-1.5 text-right text-base leading-tight">
+          Đan thuật {level}
+          {level < ALCHEMY_RULES.maxLevel ? (
+            <span className="block text-muted">
+              {shortNumber(player.alchemyExp)}/{shortNumber(nextAt)}
+            </span>
+          ) : null}
+          <span
+            className={`block ${player.pillToxicity > ALCHEMY_RULES.toxicity.threshold ? "text-[#ff8f85]" : "text-muted"}`}
+          >
+            Đan độc {player.pillToxicity}/{ALCHEMY_RULES.toxicity.threshold}
+          </span>
+        </p>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`Tác dụng của ${recipe.name}`}
+          onClick={() => setPanel("dan")}
+          className="absolute inset-x-0 bottom-0 border-0 bg-[#111722d1] px-2 pb-1.5 pt-1 text-center text-text"
+        >
+          <span className="block text-2xl leading-none text-gold">{recipe.name} ›</span>
+          <span className="line-clamp-1 text-base leading-tight">{recipe.desc}</span>
+        </button>
+      </section>
       {tab === "lo" ? (
         <DanLoList recipe={known ? recipe : undefined} />
       ) : (
         <>
-          <section
-            aria-label={recipe.name}
-            className="px-frame relative h-[190px] [@media(max-height:700px)]:h-[156px] shrink-0 overflow-hidden [--px-c:var(--color-gold)]"
-            style={homeStyle("hoa-phap-tu", 3, "11172273")}
-          >
-            <span className="absolute inset-x-0 top-1 grid place-items-center">
-              <AlchemyIcon code={own.id} zoom={4} />
-            </span>
-            <span
-              className={`absolute inset-x-0 top-9 grid place-items-center ${known ? "" : "brightness-[.35] grayscale"}`}
-            >
-              <AlchemyIcon code={recipe.id} zoom={1.5} />
-            </span>
-            <button
-              type="button"
-              onClick={() => setTab("lo")}
-              className="absolute left-2 top-2 border-0 bg-[#111722d1] px-2 py-1.5 text-left text-base leading-tight"
-              style={{ color: furnaceColor(furnace?.tier ?? 1) }}
-            >
-              {furnace?.name}
-              <span className="block text-muted">cấp {own.level}</span>
-            </button>
-            <p className="absolute right-2 top-2 m-0 bg-[#111722d1] px-2 py-1.5 text-right text-base leading-tight">
-              Đan thuật {level}
-              {level < ALCHEMY_RULES.maxLevel ? (
-                <span className="block text-muted">
-                  {shortNumber(player.alchemyExp)}/{shortNumber(nextAt)}
-                </span>
-              ) : null}
-              <span
-                className={`block ${player.pillToxicity > ALCHEMY_RULES.toxicity.threshold ? "text-[#ff8f85]" : "text-muted"}`}
-              >
-                Đan độc {player.pillToxicity}/{ALCHEMY_RULES.toxicity.threshold}
-              </span>
-            </p>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={`Tác dụng của ${recipe.name}`}
-              onClick={() => setPanel("dan")}
-              className="absolute inset-x-0 bottom-0 border-0 bg-[#111722d1] px-2 pb-1.5 pt-1 text-center text-text"
-            >
-              <span className="block text-2xl leading-none text-gold">{recipe.name} ›</span>
-              <span className="line-clamp-1 text-base leading-tight">{recipe.desc}</span>
-            </button>
-          </section>
           {known ? (
             <div className="flex shrink-0 items-center gap-2">
               {herbs.map((h) => (
@@ -341,6 +347,7 @@ export function LuyenDanPage() {
             label="Đan phương"
             list={order}
             cols={5}
+            cell={96}
             row={56}
             start={order.indexOf(recipe)}
             render={(r) => {

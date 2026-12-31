@@ -27,7 +27,7 @@ export function HuongDanPage() {
   const sections = GUIDE.filter((s) => tabOf(s.id) === tab);
   const openId = sections.some((s) => s.id === wanted) ? wanted : sections[0]?.id;
   return (
-    <SubScreen>
+    <SubScreen narrow>
       <TabRow label="Phần hướng dẫn" tabs={TABS} value={tab} onChange={setTab} />
       <GuideSections key={`${tab}-${openId}`} sections={sections} openId={openId} />
     </SubScreen>

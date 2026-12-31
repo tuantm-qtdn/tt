@@ -10,7 +10,7 @@ export function FortunePanel({
   onChoose: (i: number) => void;
 }) {
   return (
-    <div className="absolute inset-0 z-20 flex flex-col justify-center-safe gap-3 overflow-y-auto bg-[#080b12b8] px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[calc(1rem+var(--mep-tren))]">
+    <div className="absolute inset-0 z-20 flex flex-col justify-center-safe gap-3 overflow-y-auto bg-[#080b12b8] px-4 pad:px-[max(14px,calc(50%-320px))] pb-[max(24px,env(safe-area-inset-bottom))] pt-[calc(1rem+var(--mep-tren))]">
       <Ribbon>Kỳ ngộ</Ribbon>
       <div className="px-frame bg-panel px-3 py-4 text-center [--px-c:var(--color-gold)]">
         <p className="m-0 text-[28px] leading-none text-gold">{view.name}</p>

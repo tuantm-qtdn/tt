@@ -60,7 +60,7 @@ function DaoChung({ me, gate }: { me: CharacterRow; gate: DaoSeedGate | null }) 
   };
 
   return (
-    <FullScreen className="gap-2 p-3 pb-[max(20px,env(safe-area-inset-bottom))]">
+    <FullScreen className="gap-2 p-3 pb-[max(20px,env(safe-area-inset-bottom))] pad:gap-4">
       <p className="m-0 flex shrink-0 justify-center gap-4 text-lg leading-none">
         {DAO_PATHS.map((p) => (
           <span key={p.id} className={PATH_COLOR[p.id]}>
@@ -105,7 +105,7 @@ function DaoChung({ me, gate }: { me: CharacterRow; gate: DaoSeedGate | null }) 
       <div
         role={choosing ? "radiogroup" : "group"}
         aria-label={`Đạo chủng ${shown.realm.majorName}`}
-        className="grid min-h-0 flex-1 grid-rows-[repeat(3,auto)] gap-2"
+        className="grid min-h-0 flex-1 grid-rows-[repeat(3,auto)] gap-2 pad:max-h-[420px] pad:grid-cols-3 pad:grid-rows-1"
       >
         {shown.seeds.map((s) => (
           <SeedCard
@@ -153,13 +153,13 @@ function SeedCard({
   /** null là chỉ để xem. */
   onPick: (() => void) | null;
 }) {
-  const look = `px-btn flex min-h-0 items-center gap-3 px-3 text-left text-text ${
+  const look = `px-btn flex min-h-0 items-center gap-3 px-3 text-left text-text pad:flex-col pad:justify-center pad:gap-5 pad:px-5 ${
     on ? "bg-on [--px-c:var(--color-gold)]" : "bg-panel"
   } ${faded ? "opacity-40" : ""}`;
   const body = (
     <>
       <ItemIcon item={seed.icon} zoom={1.5} />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 pad:w-full pad:flex-none">
         <span className="flex items-baseline justify-between gap-2 text-xl leading-tight text-gold">
           {seed.name}
           <span className={`whitespace-nowrap text-base leading-none ${PATH_COLOR[seed.path]}`}>

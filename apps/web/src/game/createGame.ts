@@ -1,18 +1,7 @@
 import * as Phaser from "phaser";
 import type { RunBridge } from "./bridge.ts";
+import { fitPixels } from "./fit.ts";
 import { RunScene, type RunSceneOptions } from "./RunScene.ts";
-
-/** Chiều ngang mục tiêu của màn trận theo pixel game (mục 5.1). */
-const TARGET_W = 360;
-
-/** Phóng nguyên lần gần 360 px nhất để pixel luôn vuông và sắc. */
-export function fitPixels(
-  cssW: number,
-  cssH: number,
-): { zoom: number; width: number; height: number } {
-  const zoom = Math.max(1, Math.round(cssW / TARGET_W));
-  return { zoom, width: Math.ceil(cssW / zoom), height: Math.ceil(cssH / zoom) };
-}
 
 export function createRunGame(parent: HTMLElement, opts: RunSceneOptions, bridge: RunBridge) {
   const fit = fitPixels(parent.clientWidth, parent.clientHeight);

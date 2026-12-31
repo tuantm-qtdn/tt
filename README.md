@@ -37,6 +37,8 @@ pnpm dev:web      # http://localhost:5173, xem UI kit ở /dev/ui
 
 Web gọi API qua proxy `/api` của Vite, nên cần chạy cả `pnpm dev:api`. Mở `/run?practice` để chơi thử một trận không cần đăng nhập, không lưu gì; thêm `&gioi=<mã giới>` để thử giới khác, `&tusi=<mã tu sĩ>&bo` để mặc đủ ngoại trang của một tu sĩ, `&hao=<mã hào quang>` để bật hào quang.
 
+iPad và màn máy tính có bố cục riêng qua hai tiền tố Tailwind khai ở `apps/web/src/styles/index.css`: `pad:` cho cả dọc lẫn ngang, `ngang:` khi nằm ngang (thanh tab bên trái, màn chia hai cột bằng `split` và `STAGE` trong `Screen.tsx`). Lớp không có tiền tố là của điện thoại.
+
 Hiệu ứng pixel (pixelfx, MIT, ghim theo commit):
 
 ```bash

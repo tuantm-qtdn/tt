@@ -14,7 +14,7 @@ export interface ModalProps {
   danger?: boolean;
 }
 
-/** Bảng trượt từ đáy màn, vừa tầm ngón cái. <dialog> gốc: có bẫy focus, phím Esc và nền mờ sẵn. */
+/** Bảng trượt từ đáy màn, vừa tầm ngón cái; trên iPad thì nằm giữa màn. <dialog> gốc: có bẫy focus, phím Esc và nền mờ sẵn. */
 export function Modal({
   open,
   title,
@@ -47,7 +47,7 @@ export function Modal({
       className={`flex-col overflow-hidden border-0 bg-panel p-0 text-text backdrop:bg-[#05080ebd] open:flex ${
         center
           ? `m-auto max-h-[88dvh] w-[calc(100%-40px)] max-w-[390px] ${danger ? "shadow-[0_0_0_2px_#a33a30,0_0_0_5px_#0a0d14,0_0_0_7px_var(--color-line)]" : "shadow-[0_0_0_2px_var(--color-gold),0_0_0_5px_#0a0d14,0_0_0_7px_var(--color-line)]"}`
-          : "mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-none shadow-[0_-3px_var(--color-gold)] min-[500px]:max-w-[430px]"
+          : "mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-none shadow-[0_-3px_var(--color-gold)] min-[500px]:max-w-[430px] pad:m-auto pad:max-h-[84dvh] pad:max-w-[560px] pad:shadow-[0_0_0_2px_var(--color-gold),0_0_0_5px_#0a0d14,0_0_0_7px_var(--color-line)]"
       }`}
     >
       <div className="flex min-h-13 shrink-0 items-center gap-2 bg-on py-1 pl-3.5 pr-1.5 shadow-[inset_0_-2px_var(--color-gold)]">
@@ -113,7 +113,7 @@ export function FullModal({
       onClose={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="mx-auto my-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden border-0 bg-ink p-0 text-text open:flex min-[500px]:max-w-[430px]"
+      className="mx-auto my-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden border-0 bg-ink p-0 text-text open:flex min-[500px]:max-w-[430px] pad:m-auto pad:h-[min(860px,92dvh)] pad:max-w-[600px] pad:shadow-[0_0_0_2px_var(--color-gold),0_0_0_5px_#0a0d14,0_0_0_7px_var(--color-line)]"
       style={style}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-4 pb-3 pt-[calc(var(--mep-tren)+36px)]">

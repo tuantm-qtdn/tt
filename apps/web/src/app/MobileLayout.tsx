@@ -15,7 +15,10 @@ import { TABS } from "./tabs.ts";
 import { useUnseen } from "./seen.ts";
 import { subOf, TopBar } from "./TopBar.tsx";
 
-/** Khung dọc kín bề ngang điện thoại (iPhone lớn nhất rộng 440 px); màn rộng thì 430 px, căn giữa. */
+/**
+ * Khung dọc kín bề ngang điện thoại (iPhone lớn nhất rộng 440 px) và iPad; cỡ lưng chừng thì 430 px,
+ * căn giữa. iPad nằm ngang thì thanh tab đứng bên trái và luôn hiện, kể cả ở màn phụ.
+ */
 export function MobileLayout() {
   useEffect(() => audio.music("dong-phu"), []);
   useEffect(prefetchPages, []);
@@ -25,7 +28,7 @@ export function MobileLayout() {
   const sub = subOf(pathname) !== null;
   return (
     <div
-      className={`mx-auto flex h-dvh min-[500px]:max-w-[430px] flex-col bg-ink ${sub ? "[--day:max(24px,env(safe-area-inset-bottom))]" : "[--day:24px]"}`}
+      className={`mx-auto flex h-dvh flex-col bg-ink min-[500px]:max-w-[430px] pad:max-w-none ${player ? "ngang:pl-24" : ""} ${sub ? "[--day:max(24px,env(safe-area-inset-bottom))]" : "[--day:24px]"}`}
     >
       {player && !pathname.startsWith("/dev/") ? (
         <TopBar player={player} />
@@ -33,7 +36,7 @@ export function MobileLayout() {
         <div className="h-[var(--mep-tren)] shrink-0" />
       )}
       {player ? <StaleBar /> : null}
-      <main className="flex-1 overflow-y-auto pb-[var(--day)]">
+      <main className="flex-1 overflow-y-auto pb-[var(--day)] ngang:mx-auto ngang:w-full ngang:max-w-[1400px]">
         <Suspense fallback={null}>
           <Gate />
         </Suspense>
@@ -93,12 +96,11 @@ function useTabTodo(player: Player, character: string): Record<string, number> {
 function BottomNav({ player, hidden }: { player: Player; hidden: boolean }) {
   const character = useSelectedCharacter(player);
   const todo = useUnseen(useTabTodo(player, character), useLocation().pathname);
-  // Vẫn gắn khi ẩn, vì túi đồ dùng chung được giữ và tải lại từ đây.
-  if (hidden) return null;
+  // Ẩn bằng CSS chứ không gỡ, vì túi đồ dùng chung được giữ và tải lại từ đây.
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="relative grid shrink-0 grid-cols-5 bg-bar pb-[env(safe-area-inset-bottom)] shadow-[inset_0_2px_var(--color-line)]"
+      className={`relative shrink-0 grid-cols-5 bg-bar pb-[env(safe-area-inset-bottom)] shadow-[inset_0_2px_var(--color-line)] ${hidden ? "hidden" : "grid"} ngang:fixed ngang:inset-y-0 ngang:left-0 ngang:z-10 ngang:grid ngang:w-24 ngang:grid-cols-1 ngang:content-center ngang:gap-2 ngang:pt-[var(--mep-tren)] ngang:shadow-[inset_-2px_0_var(--color-line)]`}
     >
       {TABS.map((tab) => (
         <NavLink
@@ -106,11 +108,11 @@ function BottomNav({ player, hidden }: { player: Player; hidden: boolean }) {
           to={tab.path}
           end={tab.path === "/"}
           className={({ isActive }) =>
-            `relative flex h-[76px] flex-col items-center gap-1 whitespace-nowrap text-[17px] leading-none no-underline ${
+            `relative flex h-[76px] ngang:h-[88px] flex-col items-center gap-1 whitespace-nowrap text-[17px] leading-none no-underline ${
               tab.main ? "text-gold" : "justify-center"
             } ${
               isActive && !tab.main
-                ? "bg-panel text-gold shadow-[inset_0_4px_var(--color-gold)]"
+                ? "bg-panel text-gold shadow-[inset_0_4px_var(--color-gold)] ngang:shadow-[inset_4px_0_var(--color-gold)]"
                 : tab.main
                   ? ""
                   : "text-muted"
@@ -118,7 +120,7 @@ function BottomNav({ player, hidden }: { player: Player; hidden: boolean }) {
           }
         >
           {tab.main ? (
-            <span className="px-btn -mt-4 grid size-[60px] place-items-center bg-on [--px-c:var(--color-gold)]">
+            <span className="px-btn -mt-4 ngang:mt-0 grid size-[60px] place-items-center bg-on [--px-c:var(--color-gold)]">
               <ItemIcon item={tab.item ?? ""} zoom={1.5} />
             </span>
           ) : tab.item ? (

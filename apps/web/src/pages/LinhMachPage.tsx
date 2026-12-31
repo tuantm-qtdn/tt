@@ -7,7 +7,7 @@ import { MachBar, MachChip, MachSheet } from "../components/mach/MachSheet.tsx";
 import { type MachHit, MachLegend, MachView } from "../components/mach/MachView.tsx";
 import { Confirm } from "../components/ui/Kit.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
-import { FullScreen } from "../components/ui/Screen.tsx";
+import { FullScreen, STAGE_FLUSH } from "../components/ui/Screen.tsx";
 import { SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { metaEffectText, metaGlyph, metaIcon } from "./meta-text.ts";
 
@@ -125,7 +125,7 @@ export function LinhMachPage() {
   };
 
   return (
-    <FullScreen>
+    <FullScreen split>
       <div role="group" aria-label="Xem hình" className="grid h-[58px] shrink-0 grid-cols-5 bg-bar">
         {[null, ...LINH_MACH_MAP.groups.keys()].map((i) => {
           const g = i === null ? undefined : LINH_MACH_MAP.groups[i];
@@ -153,7 +153,7 @@ export function LinhMachPage() {
           );
         })}
       </div>
-      <div className="relative min-h-44 flex-1">
+      <div className={`relative min-h-44 flex-1 ${STAGE_FLUSH}`}>
         <MachView
           map={LINH_MACH_MAP}
           nodes={nodes}

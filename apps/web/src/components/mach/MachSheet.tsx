@@ -54,7 +54,7 @@ export function MachSheet(p: MachSheetProps) {
   return (
     <section
       aria-label={p.name}
-      className="relative flex min-h-[196px] shrink-0 flex-col gap-2 bg-panel p-3 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_-3px_var(--color-gold)]"
+      className="relative flex min-h-[196px] shrink-0 flex-col gap-2 bg-panel p-3 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_-3px_var(--color-gold)] ngang:flex-1 ngang:shadow-none"
     >
       <div className="flex items-center gap-3">
         <span className="px-inset grid size-14 shrink-0 place-items-center">{p.icon}</span>

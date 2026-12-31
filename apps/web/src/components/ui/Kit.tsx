@@ -1,3 +1,4 @@
+import { SPLIT } from "./Screen.tsx";
 import type { ReactNode } from "react";
 import { shortNumber } from "../../app/short-number.ts";
 import { Modal } from "./Modal.tsx";
@@ -54,24 +55,34 @@ export const SubScreen = ({
   children,
   footer,
   className = "",
+  split = false,
+  narrow = false,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /** Màn ngang chia hai cột, khung mang `STAGE` ra cột trái (Screen.tsx). */
+  split?: boolean;
+  /** Màn toàn chữ: trên iPad giữ cột giữa vừa tầm đọc. */
+  narrow?: boolean;
 }) => (
-  <div className="-mb-[var(--day)] flex h-[calc(100%+var(--day))] flex-col">
+  <div
+    className={`-mb-[var(--day)] flex h-[calc(100%+var(--day))] flex-col ${split ? SPLIT : ""} ${narrow ? "mx-auto max-w-[720px]" : ""}`}
+  >
     <div
       className={`flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-2.5 pt-3 ${footer ? "" : "pb-[var(--day)]"} ${className}`}
     >
       {children}
     </div>
-    {footer ? <Foot>{footer}</Foot> : null}
+    {footer ? <Foot center={!split}>{footer}</Foot> : null}
   </div>
 );
 
-/** Dải đáy màn phụ, nơi nút chính luôn nằm. */
-export const Foot = ({ children }: { children: ReactNode }) => (
-  <div className="flex shrink-0 flex-col gap-2 bg-bar px-2.5 pb-[max(16px,env(safe-area-inset-bottom))] pt-2 shadow-[inset_0_2px_var(--color-line)]">
+/** Dải đáy màn phụ, nơi nút chính luôn nằm. `center` giữ nút ở cột giữa trên iPad. */
+export const Foot = ({ children, center = false }: { children: ReactNode; center?: boolean }) => (
+  <div
+    className={`flex shrink-0 flex-col gap-2 bg-bar px-2.5 ${center ? "pad:px-[max(10px,calc(50%-320px))]" : ""} pb-[max(16px,env(safe-area-inset-bottom))] pt-2 shadow-[inset_0_2px_var(--color-line)]`}
+  >
     {children}
   </div>
 );

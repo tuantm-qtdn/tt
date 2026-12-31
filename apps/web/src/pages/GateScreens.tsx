@@ -6,7 +6,7 @@ import { api, ApiError } from "../api/client.ts";
 import { useGame } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { GoogleLink } from "../components/ui/GoogleLink.tsx";
-import { homeStyle } from "../components/ui/Screen.tsx";
+import { homeStyle, useSceneZoom } from "../components/ui/Screen.tsx";
 import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
 import { LogoutButton } from "./TaiKhoan.tsx";
 
@@ -14,10 +14,12 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Màn ngoài cửa: tranh động phủ và tên game ở trên, việc cần làm trong khung ở đáy. */
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
+  const { ref, zoom } = useSceneZoom<HTMLDivElement>(9);
   return (
     <div
+      ref={ref}
       className="-mb-[var(--day)] flex min-h-[calc(100%+var(--day))] flex-col"
-      style={homeStyle("kiem-tu", 9, "0a0d1466")}
+      style={homeStyle("kiem-tu", zoom, "0a0d1466")}
     >
       <div className="flex min-h-[230px] flex-1 flex-col items-center justify-center gap-5 px-5 py-8 text-center">
         <p className="m-0 text-[72px] leading-none text-gold [text-shadow:4px_4px_0_#0a0d14,0_0_18px_#0a0d14]">
@@ -25,7 +27,7 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
         </p>
         <CharacterIcon character="kiem-tu" zoom={4} />
       </div>
-      <div className="flex shrink-0 flex-col gap-3 bg-panel px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-4 shadow-[0_-3px_var(--color-gold)]">
+      <div className="flex shrink-0 flex-col gap-3 bg-panel px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-4 shadow-[0_-3px_var(--color-gold)] pad:mx-auto pad:mb-[12dvh] pad:w-[480px] pad:shadow-[0_0_0_2px_var(--color-gold),0_0_0_5px_#0a0d14,0_0_0_7px_var(--color-line)]">
         <h1 className="m-0 text-3xl font-normal leading-none text-gold">{title}</h1>
         {children}
       </div>

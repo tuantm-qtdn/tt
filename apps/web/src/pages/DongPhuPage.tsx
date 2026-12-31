@@ -15,14 +15,20 @@ import { useInventory } from "../api/inventory.ts";
 import { useStartRun } from "../api/start-run.ts";
 import { nextRun } from "../app/last-run.ts";
 import { SHORTCUT_GROUPS, SHORTCUTS } from "../app/menu.ts";
-import { todosFor } from "../app/nen-lam.tsx";
+import { type Todo, todosFor } from "../app/nen-lam.tsx";
 import { useUnseen } from "../app/seen.ts";
 import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { skyAt, Weather } from "../components/ui/Fx.tsx";
 import { ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
-import { FullScreen, homeStyle } from "../components/ui/Screen.tsx";
+import {
+  coverZoom,
+  FullScreen,
+  homeStyle,
+  SCENE_FLOOR,
+  STAGE_FLUSH,
+} from "../components/ui/Screen.tsx";
 import { Badge } from "../components/ui/TabRow.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { abandonRun } from "./abandon.ts";
@@ -42,14 +48,16 @@ export function DongPhuPage() {
   const me = useSelectedRow(player);
   if (!player) return null;
   return (
-    <FullScreen>
+    <FullScreen split>
       <Hall player={player} me={me} />
-      <div className="flex shrink-0 flex-col gap-2 bg-ink px-3 pb-5.5 pt-2 shadow-[0_-2px_var(--color-line)]">
+      <div className="flex shrink-0 flex-col gap-2 bg-ink px-3 pb-5.5 pt-2 shadow-[0_-2px_var(--color-line)] ngang:min-h-0 ngang:flex-1 ngang:gap-3 ngang:pt-4 ngang:shadow-none">
         <AccountBanner />
         <RerollBar row={me} />
         <NenLam player={player} characterId={me.id} />
-        <Cultivation player={player} />
-        {player.activeRun ? <RunEntry player={player} /> : <QuickRun player={player} />}
+        <div className="contents ngang:mt-auto ngang:flex ngang:shrink-0 ngang:flex-col ngang:gap-3">
+          <Cultivation player={player} />
+          {player.activeRun ? <RunEntry player={player} /> : <QuickRun player={player} />}
+        </div>
       </div>
     </FullScreen>
   );
@@ -57,11 +65,13 @@ export function DongPhuPage() {
 
 /** Ảnh nền cao 112, tu sĩ đứng ở hàng 83 trên đài. */
 const SCENE_H = 112;
-const FLOOR = SCENE_H - 83;
+const FLOOR = SCENE_FLOOR;
 
-/** Cảnh phóng vừa chiều cao còn trống, theo nửa bước để pixel vẫn đều trên màn 2x. */
-export const hallZoom = (height: number): number =>
-  Math.min(6, Math.max(3, Math.ceil((height / SCENE_H) * 2) / 2));
+/** Cảnh phóng vừa chiều cao còn trống, theo nửa bước để pixel vẫn đều trên màn 2x; khung iPad thì phủ cả bề ngang. */
+export const hallZoom = (height: number, width = 0): number =>
+  width >= 500
+    ? coverZoom(width, height, 3)
+    : Math.min(6, Math.max(3, Math.ceil((height / SCENE_H) * 2) / 2));
 
 function Hall({ player, me }: { player: Player; me: CharacterRow }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -69,7 +79,7 @@ function Hall({ player, me }: { player: Player; me: CharacterRow }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const fit = () => setZoom(hallZoom(el.clientHeight));
+    const fit = () => setZoom(hallZoom(el.clientHeight, el.clientWidth));
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(el);
@@ -84,12 +94,12 @@ function Hall({ player, me }: { player: Player; me: CharacterRow }) {
   return (
     <div
       ref={ref}
-      className="relative flex min-h-fit flex-1 flex-col overflow-hidden"
+      className={`relative flex min-h-fit flex-1 flex-col overflow-hidden ${STAGE_FLUSH}`}
       style={{ ...homeStyle(me.id, zoom), backgroundPosition: "center bottom" }}
     >
       <Residents player={player} characterId={me.id} zoom={zoom} />
       <Weather name={skyAt(new Date().getHours())} />
-      <div className="relative flex min-h-[352px] flex-1 [@media(max-height:700px)]:min-h-[290px] [@media(max-height:660px)]:min-h-0 justify-between gap-2 px-2 pb-1 pt-2">
+      <div className="relative flex min-h-[352px] pad:p-4 flex-1 [@media(max-height:700px)]:min-h-[290px] [@media(max-height:660px)]:min-h-0 justify-between gap-2 px-2 pb-1 pt-2">
         <Rail group={left} counts={counts} />
         <Rail group={right} counts={counts}>
           <MenuButton count={counts["/huong-dan"] ?? 0} />
@@ -128,7 +138,7 @@ function NenLam({ player, characterId }: { player: Player; characterId: string }
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="px-btn flex h-11 min-w-0 items-center gap-2 bg-panel px-2 pb-0.5 text-left text-lg leading-none"
+        className="px-btn flex h-11 min-w-0 items-center gap-2 bg-panel px-2 pb-0.5 text-left text-lg leading-none ngang:hidden"
       >
         <span className="shrink-0 bg-gold px-1.5 py-1 text-base leading-none text-[#2b1d05]">
           Nên làm
@@ -138,28 +148,42 @@ function NenLam({ player, characterId }: { player: Player; characterId: string }
           {todos.length > 1 ? `${todos.length} việc ` : ""}›
         </span>
       </button>
+      {/* Cột phải của màn ngang đủ chỗ cho cả danh sách. */}
+      <section
+        aria-label="Việc nên làm"
+        className="hidden min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-0.5 ngang:flex"
+      >
+        <h2 className="m-0 text-2xl font-normal leading-none text-gold">Việc nên làm</h2>
+        <TodoList todos={todos} />
+      </section>
       <Modal open={open} title="Việc nên làm" onClose={() => setOpen(false)}>
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {todos.map((t) => (
-            <li key={t.key} className="px-frame flex items-center gap-2.5 bg-panel px-2.5 py-2">
-              {t.icon}
-              <span className="min-w-0 flex-1 leading-tight">
-                <span className="block text-xl leading-tight">{t.name}</span>
-                <span className="block text-base leading-tight text-jade">{t.note}</span>
-              </span>
-              <Link
-                to={t.to}
-                aria-label={`Tới ${t.name}`}
-                onClick={() => setOpen(false)}
-                className="px-btn grid h-11 w-14 shrink-0 place-items-center bg-jade pb-1 text-xl text-jade-ink no-underline [--px-c:#8ae6c4]"
-              >
-                Tới
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <TodoList todos={todos} onGo={() => setOpen(false)} />
       </Modal>
     </>
+  );
+}
+
+function TodoList({ todos, onGo }: { todos: readonly Todo[]; onGo?: () => void }) {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {todos.map((t) => (
+        <li key={t.key} className="px-frame flex items-center gap-2.5 bg-panel px-2.5 py-2">
+          {t.icon}
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block text-xl leading-tight">{t.name}</span>
+            <span className="block text-base leading-tight text-jade">{t.note}</span>
+          </span>
+          <Link
+            to={t.to}
+            aria-label={`Tới ${t.name}`}
+            onClick={onGo}
+            className="px-btn grid h-11 w-14 shrink-0 place-items-center bg-jade pb-1 text-xl text-jade-ink no-underline [--px-c:#8ae6c4]"
+          >
+            Tới
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -174,6 +198,8 @@ function Residents({
   zoom: number;
 }) {
   const size = 32 * zoom;
+  // Chỉ khung iPad mới phóng quá 6; ở đó linh sủng to theo tu sĩ.
+  const pet = zoom > 6 ? 4 : 3;
   const floor = FLOOR * zoom;
   return (
     <>
@@ -181,9 +207,12 @@ function Residents({
         <span
           key={p.id}
           className="absolute"
-          style={{ bottom: floor - 14, left: `calc(50% + ${i === 0 ? 34 : -34 - 102}px)` }}
+          style={{
+            bottom: floor - 14,
+            left: `calc(50% + ${(i === 0 ? 34 / 3 : -34 / 3 - 34) * pet}px)`,
+          }}
         >
-          <PetIcon pet={p.id} zoom={3} />
+          <PetIcon pet={p.id} zoom={pet} />
         </span>
       ))}
       <span className="absolute" style={{ bottom: floor, left: `calc(50% - ${size / 2}px)` }}>

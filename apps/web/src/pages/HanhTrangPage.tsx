@@ -214,85 +214,90 @@ export function HanhTrangPage() {
       {view !== "gear" ? (
         <DanDuocList show={view} />
       ) : (
-        <>
-          <div className="px-frame shrink-0 bg-panel p-2">
-            <GearDoll worn={worn} better={betterSlots} onPick={pickSlot}>
-              <WornCharacter character={characterId} look={look} zoom={look.weapon ? 2 : 3} />
-              <GearSetButton worn={worn} onClick={() => setSetsOpen(true)} />
-              <p className="m-0 text-base leading-tight text-muted">
-                Lực chiến
-                <span className="block text-2xl leading-none text-gold">
-                  {powers ? powers.now.toLocaleString("vi-VN") : "…"}
-                </span>
-                Mặc {worn.length}/{GEAR_SLOTS.length}
+        <div className="contents ngang:flex ngang:min-h-0 ngang:flex-1 ngang:gap-4">
+          <div className="contents ngang:flex ngang:w-[var(--cot-phai)] ngang:shrink-0 ngang:flex-col ngang:gap-3">
+            <div className="px-frame shrink-0 bg-panel p-2 pad:p-4">
+              <GearDoll worn={worn} better={betterSlots} onPick={pickSlot}>
+                <WornCharacter character={characterId} look={look} zoom={look.weapon ? 2 : 3} />
+                <GearSetButton worn={worn} onClick={() => setSetsOpen(true)} />
+                <p className="m-0 text-base leading-tight text-muted">
+                  Lực chiến
+                  <span className="block text-2xl leading-none text-gold">
+                    {powers ? powers.now.toLocaleString("vi-VN") : "…"}
+                  </span>
+                  Mặc {worn.length}/{GEAR_SLOTS.length}
+                </p>
+              </GearDoll>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Button
+                className="whitespace-nowrap px-3! text-lg"
+                aria-haspopup="dialog"
+                onClick={() => setFilterOpen(true)}
+              >
+                Lọc
+                {q ? <span style={{ color: quality(q)?.color }}> · {quality(q)?.name}</span> : null}
+              </Button>
+              <span className="min-w-0 flex-1 truncate text-base text-muted">
+                {bag.length}
+                <span className="max-[380px]:hidden"> món</span>
+              </span>
+              <Button
+                className="whitespace-nowrap px-2.5! text-lg"
+                aria-haspopup="dialog"
+                onClick={() => setBulkOpen(true)}
+              >
+                Phân giải
+              </Button>
+              <Button
+                variant={picks.length > 0 ? "primary" : "secondary"}
+                className="whitespace-nowrap px-2.5! text-lg"
+                disabled={busy || !items?.length}
+                onClick={equipBest}
+              >
+                Mặc tốt nhất
+              </Button>
+            </div>
+            {msg ? (
+              <p role="status" className="m-0 text-lg leading-tight text-gold">
+                {msg}
               </p>
-            </GearDoll>
+            ) : null}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Button
-              className="whitespace-nowrap px-3! text-lg"
-              aria-haspopup="dialog"
-              onClick={() => setFilterOpen(true)}
-            >
-              Lọc
-              {q ? <span style={{ color: quality(q)?.color }}> · {quality(q)?.name}</span> : null}
-            </Button>
-            <span className="min-w-0 flex-1 truncate text-base text-muted">
-              {bag.length}
-              <span className="max-[380px]:hidden"> món</span>
-            </span>
-            <Button
-              className="whitespace-nowrap px-2.5! text-lg"
-              aria-haspopup="dialog"
-              onClick={() => setBulkOpen(true)}
-            >
-              Phân giải
-            </Button>
-            <Button
-              variant={picks.length > 0 ? "primary" : "secondary"}
-              className="whitespace-nowrap px-2.5! text-lg"
-              disabled={busy || !items?.length}
-              onClick={equipBest}
-            >
-              Mặc tốt nhất
-            </Button>
+          <div className="contents ngang:flex ngang:min-w-0 ngang:flex-1 ngang:flex-col ngang:gap-2">
+            {error ? <Card className="text-lg text-[#ff8f85]">{error}</Card> : null}
+            {items === null ? (
+              error ? null : (
+                <p className="m-0 text-muted">Đang mở túi…</p>
+              )
+            ) : bag.length === 0 ? (
+              <p className="m-0 text-lg text-muted">
+                {items.length === 0
+                  ? "Túi trống. Hạ tinh anh, boss hoặc mở rương để có đồ."
+                  : "Không có món nào khớp bộ lọc."}
+              </p>
+            ) : (
+              <PagedGrid
+                key={`${q}-${sort}`}
+                label="Túi đồ"
+                list={bag}
+                cols={5}
+                cell={92}
+                row={66}
+                fixed
+                render={(it) => (
+                  <ItemCell
+                    key={it.id}
+                    item={it}
+                    large
+                    better={betterThanNow(it)}
+                    onClick={() => setOpenId(it.id)}
+                  />
+                )}
+              />
+            )}
           </div>
-          {msg ? (
-            <p role="status" className="m-0 text-lg leading-tight text-gold">
-              {msg}
-            </p>
-          ) : null}
-          {error ? <Card className="text-lg text-[#ff8f85]">{error}</Card> : null}
-          {items === null ? (
-            error ? null : (
-              <p className="m-0 text-muted">Đang mở túi…</p>
-            )
-          ) : bag.length === 0 ? (
-            <p className="m-0 text-lg text-muted">
-              {items.length === 0
-                ? "Túi trống. Hạ tinh anh, boss hoặc mở rương để có đồ."
-                : "Không có món nào khớp bộ lọc."}
-            </p>
-          ) : (
-            <PagedGrid
-              key={`${q}-${sort}`}
-              label="Túi đồ"
-              list={bag}
-              cols={5}
-              row={66}
-              fixed
-              render={(it) => (
-                <ItemCell
-                  key={it.id}
-                  item={it}
-                  large
-                  better={betterThanNow(it)}
-                  onClick={() => setOpenId(it.id)}
-                />
-              )}
-            />
-          )}
-        </>
+        </div>
       )}
 
       {slot && items && !open ? (

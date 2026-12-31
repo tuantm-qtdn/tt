@@ -40,7 +40,7 @@ export function LevelUpPanel({
 }) {
   const [banishing, setBanishing] = useState(false);
   return (
-    <div className="absolute inset-0 z-20 flex flex-col gap-3 overflow-y-auto bg-[#080b12d1] px-3.5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(20px+var(--mep-tren))]">
+    <div className="absolute inset-0 z-20 flex flex-col gap-3 overflow-y-auto bg-[#080b12d1] px-3.5 pad:justify-center-safe pad:px-[max(14px,calc(50%-320px))] pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(20px+var(--mep-tren))]">
       <Ribbon
         color={banishing ? "#ff8f85" : "var(--color-gold)"}
         sub={
@@ -115,7 +115,7 @@ export function LevelUpPanel({
           </button>
         );
       })}
-      <div className="mt-auto flex shrink-0 flex-wrap items-center justify-center gap-1.5 pt-1">
+      <div className="mt-auto pad:mt-0 flex shrink-0 flex-wrap items-center justify-center gap-1.5 pt-1">
         <span className="text-base text-muted">Đang có</span>
         {own.actives.map((s) => (
           <SkillCell key={s.id} {...s} small hot />

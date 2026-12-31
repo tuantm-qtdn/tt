@@ -38,7 +38,7 @@ import { Fx } from "../components/ui/Fx.tsx";
 import { SubScreen } from "../components/ui/Kit.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
-import { homeStyle } from "../components/ui/Screen.tsx";
+import { homeStyle, SCENE_FLOOR, STAGE, useSceneZoom } from "../components/ui/Screen.tsx";
 import { CharacterIcon, OutfitIcon } from "../components/ui/SheetIcon.tsx";
 import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { dollAnim, dollFrames } from "../game/doll-anim.ts";
@@ -165,6 +165,7 @@ function TuDo({
   const id = row.id;
   const name = GAME_DATA.characters.find((c) => c.id === id)?.name ?? "";
   const worn = row.wardrobe;
+  const { ref, zoom, big } = useSceneZoom<HTMLElement>(4);
   const [tab, setTab] = useState<Tab>("robe");
   const [trying, setTrying] = useState<Trying>({});
   const [hit, setHit] = useState(0);
@@ -295,13 +296,21 @@ function TuDo({
     ) : null;
 
   return (
-    <SubScreen>
+    <SubScreen split>
       <section
+        ref={ref}
         aria-label={`${name} đang mặc`}
-        className="px-frame relative min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[164px] overflow-hidden"
-        style={homeStyle(id, 4, "0a0d1470")}
+        className={`px-frame relative min-h-[190px] flex-1 [@media(max-height:700px)]:min-h-[164px] overflow-hidden ${STAGE}`}
+        style={{
+          ...homeStyle(id, zoom, "0a0d1470"),
+          ...(big ? { backgroundPosition: "center bottom" } : {}),
+        }}
       >
-        <div className="absolute inset-x-0 bottom-[56px] origin-bottom [@media(max-height:700px)]:scale-[0.667]">
+        <div
+          className="absolute inset-x-0 bottom-[56px] origin-bottom [@media(max-height:700px)]:scale-[0.667] pad:scale-[1.667]!"
+          // Khung lớn thì đứng đúng trên đài của cảnh.
+          style={big ? { bottom: SCENE_FLOOR * zoom - 8 } : undefined}
+        >
           {look.phantom ? (
             <span
               key={`t${hit}`}
@@ -462,7 +471,7 @@ function TuDo({
 
       <section
         aria-live="polite"
-        className="px-frame flex h-[176px] shrink-0 flex-col justify-between bg-panel p-2.5 text-lg leading-tight"
+        className="px-frame flex h-[176px] shrink-0 ngang:min-h-[176px] ngang:flex-1 flex-col justify-between bg-panel p-2.5 text-lg leading-tight"
       >
         <div>
           <h2

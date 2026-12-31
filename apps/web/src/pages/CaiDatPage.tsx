@@ -116,7 +116,7 @@ export function CaiDatPage() {
   };
 
   return (
-    <SubScreen>
+    <SubScreen narrow>
       <div className="px-frame flex items-center gap-3 bg-panel p-3">
         <CharacterIcon character={me.id} zoom={2} />
         <p className="m-0 min-w-0 flex-1 truncate text-2xl leading-tight text-gold">

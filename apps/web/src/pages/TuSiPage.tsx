@@ -35,7 +35,14 @@ import { Modal } from "../components/ui/Modal.tsx";
 import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { RerollRoot, RootAwakening, RootDetail, RootView } from "../components/ui/SpiritRoot.tsx";
-import { homeStyle, IconButton, Screen } from "../components/ui/Screen.tsx";
+import {
+  homeStyle,
+  IconButton,
+  SCENE_FLOOR,
+  Screen,
+  STAGE,
+  useSceneZoom,
+} from "../components/ui/Screen.tsx";
 import { ItemIcon, OutfitIcon, SkillIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { TabRow } from "../components/ui/TabRow.tsx";
 import { WornCharacter } from "../components/ui/WornCharacter.tsx";
@@ -101,7 +108,7 @@ export function TuSiPage() {
   const turn = (step: number) => show(around(NAMES, c.id, step));
 
   return (
-    <Screen>
+    <Screen split>
       {error ? <p className="m-0 text-lg leading-none text-[#f87171]">{error}</p> : null}
       {isUnlocked(c.id) ? (
         <Unlocked key={c.id} c={c} player={player} items={items} turn={turn} />
@@ -132,11 +139,16 @@ function Portrait({
   turn: (step: number) => void;
   children?: ReactNode;
 }) {
+  const { ref, zoom, big } = useSceneZoom<HTMLElement>(4);
   return (
     <section
+      ref={ref}
       aria-label={c.name}
-      className={`px-frame relative flex min-h-[210px] flex-1 items-center justify-between px-2 [--px-c:var(--color-gold)] ${bar ? "pb-12" : ""}`}
-      style={homeStyle(c.id, 4, "0a0d1466")}
+      className={`px-frame relative flex min-h-[210px] flex-1 items-center justify-between px-2 [--px-c:var(--color-gold)] ${STAGE} ${bar ? "pb-12" : ""}`}
+      style={{
+        ...homeStyle(c.id, zoom, "0a0d1466"),
+        ...(big ? { backgroundPosition: "center bottom" } : {}),
+      }}
     >
       <Arrow
         dir={-1}
@@ -154,7 +166,9 @@ function Portrait({
           </span>
         </div>
         <span
-          className={`origin-bottom [@media(max-height:700px)]:scale-[.8] ${dim ? "brightness-[.35] grayscale" : ""}`}
+          className={`origin-bottom [@media(max-height:700px)]:scale-[.8] pad:scale-[1.667]! ${big ? "absolute left-1/2 -translate-x-1/2" : ""} ${dim ? "brightness-[.35] grayscale" : ""}`}
+          // Khung lớn thì đứng đúng trên đài của cảnh.
+          style={big ? { bottom: SCENE_FLOOR * zoom - 8 } : undefined}
         >
           <WornCharacter character={c.id} look={look} zoom={3} />
         </span>
@@ -273,7 +287,10 @@ function Unlocked({
         </span>
         <span className="grid w-full grid-cols-2 gap-x-3.5">
           {SHOWN.map((s) => (
-            <span key={s} className="flex h-[26px] items-center gap-1 text-lg leading-none">
+            <span
+              key={s}
+              className="flex h-[26px] items-center gap-1 text-lg ngang:h-9 leading-none"
+            >
               <SmallIcon icon={SHEET_STAT_INFO[s].icon} />
               <span className="flex-1 whitespace-nowrap text-left text-muted">
                 {SHEET_STAT_INFO[s].name}
@@ -312,6 +329,14 @@ function Unlocked({
           onClick={() => setPanel("linh-can")}
         />
       </div>
+
+      {/* Cột phải của màn ngang còn chỗ nên ghi luôn thần thông, hệ, thiên phú. */}
+      <section
+        aria-label="Giới thiệu"
+        className="px-inset hidden min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 text-lg leading-tight ngang:flex"
+      >
+        <Intro c={c} />
+      </section>
 
       <Modal open={panel !== null} title={title} onClose={() => setPanel(null)}>
         {profile ? (

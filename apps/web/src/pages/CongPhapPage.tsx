@@ -437,7 +437,10 @@ function Board({
   onPick: (id: string) => void;
 }) {
   return (
-    <section aria-label="Đang dùng" className="grid shrink-0 grid-cols-2 gap-1.5">
+    <section
+      aria-label="Đang dùng"
+      className="grid shrink-0 grid-cols-2 gap-1.5 pad:gap-3 ngang:gap-2"
+    >
       {slots.map((s) => {
         const wide = s.main || s.kind === "tam-phap";
         const spare = books.filter((b) => b.t.kind === s.kind && !worn.includes(b.t.id));
@@ -448,7 +451,7 @@ function Board({
             type="button"
             aria-haspopup="dialog"
             onClick={() => onPick(s.id)}
-            className={`px-btn relative flex min-h-[74px] min-w-0 items-center gap-2 px-2 pb-1.5 pt-1 text-left leading-tight ${
+            className={`px-btn relative flex min-h-[74px] pad:min-h-[104px]! ngang:min-h-[74px]! pad:px-4 min-w-0 items-center gap-2 px-2 pb-1.5 pt-1 text-left leading-tight ${
               wide ? "col-span-2" : ""
             } ${s.main ? "min-h-[88px] bg-on [--px-c:var(--color-gold)]" : s.worn ? "bg-panel" : "bg-panel-2"}`}
           >
@@ -684,7 +687,10 @@ function Library({
         ))}
       </div>
       {fresh.length > 0 ? (
-        <section aria-label="Mới nhặt" className="flex flex-col gap-2">
+        <section
+          aria-label="Mới nhặt"
+          className="flex flex-col gap-2 pad:grid pad:grid-cols-2 pad:[&>:first-child]:col-span-2"
+        >
           <Section title={`Mới nhặt · ${fresh.length}`}>
             {fresh.length > 1 ? (
               <Button
@@ -717,7 +723,10 @@ function Library({
           ))}
         </section>
       ) : null}
-      <section aria-label="Đã học" className="flex flex-col gap-2">
+      <section
+        aria-label="Đã học"
+        className="flex flex-col gap-2 pad:grid pad:grid-cols-2 pad:[&>:first-child]:col-span-2"
+      >
         <Section title={`Đã học · ${known.length}`} />
         {known.length === 0 ? (
           <p className="m-0 text-lg text-muted">Chưa có. Hạ boss chắc chắn rơi bí tịch.</p>
