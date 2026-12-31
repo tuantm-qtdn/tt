@@ -3,8 +3,8 @@ import type { RunRules } from "./schema.ts";
 /** Luật chung của một trận survivors (mục 1.8, 1.9, 2.8). */
 export const RUN_RULES: RunRules = {
   fixedStep: 1 / 60,
-  maxActiveSkills: 6,
-  maxPassiveSkills: 6,
+  maxActiveSkills: 5,
+  maxPassiveSkills: 5,
   maxSkillLevel: 8,
   levelUpChoices: 3,
   extraChoiceLuck: 50,

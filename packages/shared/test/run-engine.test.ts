@@ -16,6 +16,7 @@ import {
   openChest,
   reroll,
   rollLevelUpChoices,
+  skillSlot,
   spawnBudget,
   validateRunResult,
   type RunSkillState,
@@ -61,19 +62,56 @@ describe("rollLevelUpChoices", () => {
     expect(ids.has("ngu-kiem")).toBe(false);
   });
 
-  it("đủ 6 ô công kích thì không đưa thần thông công kích mới, chỉ nâng cái đang có", () => {
-    const six = normalIds.slice(0, 6).map((id) => ({ id, level: 2 }));
-    const choices = levelUpCandidates(start({ actives: six }), cat).filter(
+  it("đủ 5 ô công kích thì không đưa thần thông công kích mới, chỉ nâng cái đang có", () => {
+    const full = normalIds.slice(0, 5).map((id) => ({ id, level: 2 }));
+    const choices = levelUpCandidates(start({ actives: full }), cat).filter(
       (c) => c.kind === "active",
     );
-    expect(choices.length).toBe(6);
+    expect(choices.length).toBe(5);
     for (const c of choices) expect(c.level).toBe(3);
   });
 
-  it("đủ 6 ô bị động thì không đưa bị động mới", () => {
-    const six = passiveIds.slice(0, 6).map((id) => ({ id, level: 1 }));
-    const ids = offeredIds(start({ passives: six }));
-    for (const id of passiveIds.slice(6)) expect(ids.has(id)).toBe(false);
+  it("đủ 5 ô bị động thì không đưa bị động mới", () => {
+    const full = passiveIds.slice(0, 5).map((id) => ({ id, level: 1 }));
+    const ids = offeredIds(start({ passives: full }));
+    for (const id of passiveIds.slice(5)) expect(ids.has(id)).toBe(false);
+  });
+
+  it("bốn ô riêng không chiếm ô công kích, và ngược lại", () => {
+    const arts = GAME_DATA.activeSkills.filter((s) => s.technique).map((s) => s.id);
+    const [main = "", a = "", b = ""] = arts;
+    const pool = normalIds.filter((id) => id !== "hoa-cau");
+    const own = [
+      { id: "that-tinh-kiem-tran", level: 1 },
+      { id: main, level: 1 },
+      { id: "hoa-cau", level: 1 },
+    ];
+    const extra = { artifact: "hoa-cau", unlocked: [a, b] };
+    const four = [...own, ...pool.slice(0, 4).map((id) => ({ id, level: 1 }))];
+    const open = start({ ...extra, actives: four });
+    expect(open.actives.map((s) => skillSlot(s.id, open, cat)).slice(0, 4)).toEqual([
+      "tu-si",
+      "chinh",
+      "phap-bao",
+      "cong-kich",
+    ]);
+    expect(offeredIds(open).has(pool[4] ?? "")).toBe(true);
+    const full = start({ ...extra, actives: [...four, { id: pool[4] ?? "", level: 1 }] });
+    expect(offeredIds(full).has(pool[5] ?? "")).toBe(false);
+    // Đầy ô công kích vẫn nhận được chiêu phụ và nâng được ba chiêu có sẵn.
+    for (const id of [a, b, ...own.map((s) => s.id)]) expect(offeredIds(full).has(id)).toBe(true);
+  });
+
+  it("nhận một chiêu phụ rồi thì chiêu phụ kia không ra nữa", () => {
+    const [a = "", b = ""] = GAME_DATA.activeSkills.filter((s) => s.technique).map((s) => s.id);
+    const ids = offeredIds(start({ unlocked: [a, b], actives: [{ id: a, level: 1 }] }));
+    expect(ids.has(a)).toBe(true);
+    expect(ids.has(b)).toBe(false);
+  });
+
+  it("chiêu pháp bảo hợp kích rồi vẫn ở ô Pháp bảo", () => {
+    const s = start({ artifact: "ngu-kiem", actives: [{ id: "van-kiem-quy-tong", level: 1 }] });
+    expect(skillSlot("van-kiem-quy-tong", s, cat)).toBe("phap-bao");
   });
 
   it("không bao giờ đưa ra thần thông dung hợp", () => {
@@ -84,8 +122,8 @@ describe("rollLevelUpChoices", () => {
 
   it("đầy hết thì trả lựa chọn dự phòng thay vì mảng rỗng", () => {
     const state = start({
-      actives: normalIds.slice(0, 6).map((id) => ({ id, level: 8 })),
-      passives: passiveIds.slice(0, 6).map((id) => ({ id, level: 8 })),
+      actives: normalIds.slice(0, 5).map((id) => ({ id, level: 8 })),
+      passives: passiveIds.slice(0, 5).map((id) => ({ id, level: 8 })),
     });
     expect(rollLevelUpChoices(Rng.fromSeed(1), state, cat).map((c) => c.kind)).toEqual([
       "fallback",
@@ -220,7 +258,7 @@ describe("validateRunResult", () => {
     [
       "7 thần thông công kích",
       { finalSkills: normalIds.slice(0, 7).map((id) => ({ id, level: 1 })) },
-      /7 thần thông công kích/,
+      /7 thần thông hợp kích/,
     ],
   ])("%s thì báo lỗi", (_name, over, msg) => {
     const r = validateRunResult(goodResult(over), cfg, cat);

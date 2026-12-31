@@ -1,4 +1,5 @@
 import { ATTACK_ART_SKILLS } from "./attack-arts.ts";
+import { SIGNATURE_SKILLS } from "./signature-arts.ts";
 import type { ActiveSkill, PassiveSkill } from "./schema.ts";
 
 /**
@@ -297,7 +298,6 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
       { amount: 1, damage: 0.2 },
     ],
     evolved: false,
-    innate: true,
   },
 
   // Thần thông riêng của công pháp công kích Thiên phẩm trở lên (mục 1.6): chỉ vào bảng lên cấp
@@ -406,6 +406,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
   },
 
   ...ATTACK_ART_SKILLS,
+  ...SIGNATURE_SKILLS,
 
   // Thần thông dung hợp: không xuất hiện trong bảng lên cấp, chỉ có qua FUSIONS.
   {

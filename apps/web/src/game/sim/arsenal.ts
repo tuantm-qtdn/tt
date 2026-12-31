@@ -1,10 +1,10 @@
-import type { ActiveSkill, SkillStats } from "@tt/shared";
+import { type ActiveSkill, GAME_DATA, SINGLE_SLOTS, type SkillStats } from "@tt/shared";
 import type { World } from "./world.ts";
 
 export const PROJECTILE_CAPACITY = 300;
 export const AREA_CAPACITY = 96;
 export const SUMMON_CAPACITY = 16;
-export const MAX_SLOTS = 6;
+export const MAX_SLOTS = SINGLE_SLOTS.length + GAME_DATA.runRules.maxActiveSkills;
 /** Đòn xoay quanh người và vùng đọng lại đánh một yêu thú tối đa mỗi khoảng này. */
 const REHIT_SEC = 0.35;
 /** Đòn xoay: `area` là bán kính quỹ đạo, bản thân chiếc lá chỉ rộng ngần này phần của nó. */
@@ -99,6 +99,8 @@ export class Arsenal {
   readonly ly1 = new Float32Array(LINK_CAPACITY);
   readonly lx2 = new Float32Array(LINK_CAPACITY);
   readonly ly2 = new Float32Array(LINK_CAPACITY);
+  /** Ô chiêu đã phóng ra tia nối này. */
+  readonly lslot = new Int8Array(LINK_CAPACITY);
   readonly llife = new Float32Array(LINK_CAPACITY);
   private lnext = 0;
   private hitFx = 0;
@@ -213,8 +215,8 @@ export class Arsenal {
               t,
             );
             if (p >= 0) {
-              // Hỏa Cầu Thuật vẫn nổ sau 0,2 giây, đúng như lúc cân bằng 15 giới; chiêu công pháp bay tới nơi.
-              if (skill.technique) this.plife[p] = FLY_SEC;
+              // Hỏa Cầu Thuật vẫn nổ sau 0,2 giây, đúng như lúc cân bằng 15 giới; chiêu công pháp và chiêu tu sĩ bay tới nơi.
+              if (skill.technique || skill.innate) this.plife[p] = FLY_SEC;
               this.ptx[p] = w.mx[t] ?? w.px;
               this.pty[p] = w.my[t] ?? w.py;
             }
@@ -377,6 +379,7 @@ export class Arsenal {
       this.ly1[l] = y;
       this.lx2[l] = tx;
       this.ly2[l] = ty;
+      this.lslot[l] = s;
       this.llife[l] = LINK_SEC;
       if (skill?.fx) w.fx.push(w.fxIndex(skill.fx), tx, ty, 24);
       w.hitMonster(t, s, 0);
@@ -577,7 +580,7 @@ export class Arsenal {
       const reach =
         mode === Mode.Orbit
           ? st.area * ORBIT_HIT_FRACTION
-          : mode === Mode.FlyExplode && this.slotSkill[s]?.technique
+          : mode === Mode.FlyExplode && (this.slotSkill[s]?.technique || this.slotSkill[s]?.innate)
             ? FLY_RADIUS
             : st.area;
       const n = w.queryMonsters(x, y, reach + w.maxMonsterRadius, this.scratch);
@@ -764,7 +767,12 @@ export class Arsenal {
         this.damageArea(s, this.sx[k] ?? 0, this.sy[k] ?? 0, st.area, false);
         const skill = this.slotSkill[s];
         if (skill)
-          this.w.fx.push(this.w.fxIndex("hit-spark"), this.sx[k] ?? 0, this.sy[k] ?? 0, st.area);
+          this.w.fx.push(
+            this.w.fxIndex(skill.hit ?? "hit-spark"),
+            this.sx[k] ?? 0,
+            this.sy[k] ?? 0,
+            st.area,
+          );
       }
     }
   }

@@ -7,6 +7,7 @@ import {
   makeCatalog,
   maxLevelOf,
   type SheetStat,
+  SKILL_SLOTS,
 } from "@tt/shared";
 import { useState } from "react";
 import { ElementTag, MATCHUP_CLASS } from "../components/ui/Affinity.tsx";
@@ -134,7 +135,8 @@ export function PauseSheet({
             className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-0.5"
           >
             {tab === "skills"
-              ? [...hud.actives, ...hud.passives].map((s) => {
+              ? [...hud.actives, ...hud.passives].map((s, i) => {
+                  const slot = SKILL_SLOTS.find((x) => x.id === hud.slots[i]);
                   const def = defOf(s.id);
                   const hit = dealt[s.id];
                   return (
@@ -148,6 +150,7 @@ export function PauseSheet({
                       <span className="min-w-0 flex-1 text-lg leading-tight">
                         {nameOf(s.id)}
                         <span className="block text-base leading-none text-muted">
+                          {slot ? <span className="text-jade">{slot.full} · </span> : null}
                           Cấp {s.level}/{def ? maxLevelOf(def) : s.level}
                         </span>
                       </span>

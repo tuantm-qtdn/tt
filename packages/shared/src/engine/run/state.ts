@@ -17,7 +17,9 @@ export interface RunSkillState {
   readonly luck: number;
   /** Thêm lựa chọn mỗi lần lên cấp (Linh mạch). */
   readonly extraChoices?: number;
-  /** Thần thông của công pháp phụ tu: được vào bảng lên cấp trận này và dễ gặp hơn. */
+  /** Thần thông của pháp bảo đang mặc, có ô riêng. */
+  readonly artifact?: string | undefined;
+  /** Thần thông của công pháp phụ tu: dễ gặp khi lên cấp, nhưng cả trận chỉ nhận được một. */
   readonly unlocked?: readonly string[];
   /** Hệ của tâm pháp: thần thông hệ này dễ gặp hơn. */
   readonly favoredElement?: ElementId | null;

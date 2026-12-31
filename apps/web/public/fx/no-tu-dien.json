@@ -1,0 +1,216 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 132
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 68,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 132
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 136,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 132
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 204,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 132
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 132,
+    "w": 68,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 132
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 68,
+    "y": 132,
+    "w": 68,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 132
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 136,
+    "y": 132,
+    "w": 68,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 132
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 204,
+    "y": 132,
+    "w": 68,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 68,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 68,
+    "h": 132
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "no-tu-dien.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 272,
+   "h": 264
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "no-tu-dien",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/long-dien",
+   "name": "Rồng điện",
+   "fps": 12,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    68,
+    132
+   ],
+   "pivot": [
+    34,
+    97
+   ],
+   "columns": 4,
+   "reach": 26
+  }
+ }
+}

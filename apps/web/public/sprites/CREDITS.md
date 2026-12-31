@@ -921,6 +921,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/ba-the-quyen.png
 - tu-ve/than-thong/ba-vuong-quyen.png
 - tu-ve/than-thong/bach-cot.png
+- tu-ve/than-thong/bach-doc-chuong.png
 - tu-ve/than-thong/ban-co-ba-the.png
 - tu-ve/than-thong/bang-lang.png
 - tu-ve/than-thong/bang-lien.png
@@ -931,13 +932,16 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/bang-truy.png
 - tu-ve/than-thong/bao-pha-phu.png
 - tu-ve/than-thong/bao-tu.png
+- tu-ve/than-thong/bat-quai-me-tran.png
 - tu-ve/than-thong/canh-kim-kiem-khi.png
 - tu-ve/than-thong/cau-hon-liem.png
 - tu-ve/than-thong/chan-son.png
+- tu-ve/than-thong/chu-tuoc-vu.png
 - tu-ve/than-thong/chuong-tam-loi.png
 - tu-ve/than-thong/co-doc-chu.png
 - tu-ve/than-thong/co-duyen.png
 - tu-ve/than-thong/cu-thach.png
+- tu-ve/than-thong/cuc-han-bang-hoan.png
 - tu-ve/than-thong/cuong-diep.png
 - tu-ve/than-thong/cuong-loi.png
 - tu-ve/than-thong/cuu-duong.png
@@ -1011,9 +1015,11 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/ngo-tinh.png
 - tu-ve/than-thong/ngu-kiem.png
 - tu-ve/than-thong/ngung-than.png
+- tu-ve/than-thong/nhu-lai-chuong.png
 - tu-ve/than-thong/nhuoc-thuy-than-tien.png
 - tu-ve/than-thong/phan-anh.png
 - tu-ve/than-thong/phat-quang.png
+- tu-ve/than-thong/phe-huyet-tram.png
 - tu-ve/than-thong/phi-hoa-tien.png
 - tu-ve/than-thong/phi-luan.png
 - tu-ve/than-thong/quang-minh-than-kiem.png
@@ -1022,6 +1028,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/ta-nhan.png
 - tu-ve/than-thong/tam-muoi-chan-hoa.png
 - tu-ve/than-thong/tan-hoa.png
+- tu-ve/than-thong/thai-so-tinh-van.png
 - tu-ve/than-thong/tham-uyen.png
 - tu-ve/than-thong/than-hanh.png
 - tu-ve/than-thong/thang-long-quyen.png
@@ -1029,6 +1036,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/thanh-long-thuong.png
 - tu-ve/than-thong/thanh-moc-dan.png
 - tu-ve/than-thong/thanh-moc-truong-xuan.png
+- tu-ve/than-thong/that-tinh-kiem-tran.png
 - tu-ve/than-thong/thi-huyet-ma-trao.png
 - tu-ve/than-thong/thiem-thu.png
 - tu-ve/than-thong/thien-ha.png
@@ -1037,6 +1045,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/thien-thach.png
 - tu-ve/than-thong/tho-bao.png
 - tu-ve/than-thong/thon-linh-dai-tran.png
+- tu-ve/than-thong/thuong-lang-quyet.png
 - tu-ve/than-thong/thuy-cau.png
 - tu-ve/than-thong/thuy-lao.png
 - tu-ve/than-thong/thuy-long.png
@@ -1048,10 +1057,14 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/tinh-the-bach-lien.png
 - tu-ve/than-thong/toan-phong.png
 - tu-ve/than-thong/tram-nguyet.png
+- tu-ve/than-thong/tran-nhac-quyen.png
 - tu-ve/than-thong/tri-cuu.png
 - tu-ve/than-thong/trieu-linh-ho.png
+- tu-ve/than-thong/trieu-thanh-loan.png
 - tu-ve/than-thong/truong-sinh.png
+- tu-ve/than-thong/truy-hon-phu.png
 - tu-ve/than-thong/truy-tinh.png
+- tu-ve/than-thong/tu-dien-cuong-long.png
 - tu-ve/than-thong/tu-linh.png
 - tu-ve/than-thong/tu-tieu-than-quang.png
 - tu-ve/than-thong/tu-vi-tinh-tien.png
@@ -1069,6 +1082,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/xich-quang.png
 - tu-ve/than-thong/xuyen-van.png
 - tu-ve/than-thong/yen-hoa.png
+- tu-ve/thanh-loan.png
 - tu-ve/tu-linh-chau.png
 - tu-ve/vat-pham/am-duong-boi.png
 - tu-ve/vat-pham/bach-bao.png

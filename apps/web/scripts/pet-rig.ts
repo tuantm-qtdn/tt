@@ -121,6 +121,14 @@ export const PET_RIGS: Readonly<Record<string, Rig>> = {
       { part: "tail", has: (x, y) => x >= 13 && y <= 4, at: [27, 6], behind: true },
     ],
   },
+  "linh-thu-trieu-thanh-loan": {
+    joints: [
+      { part: "head", has: (x, y) => x <= 9 && y <= 15, at: [11, 15] },
+      { part: "wing2", has: (x, y) => x >= 12 && x <= 18 && y <= 9, at: [15, 14], behind: true },
+      { part: "wing", has: (x, y) => x >= 17 && y <= 13, at: [17, 15] },
+    ],
+    wave: "flame",
+  },
   "linh-thu-linh-xa": {
     joints: [{ part: "head", has: box(0, 3, 13, 12), at: [14, 6] }],
     wave: "body",
