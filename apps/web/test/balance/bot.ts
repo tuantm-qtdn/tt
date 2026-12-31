@@ -136,6 +136,10 @@ function choose(w: World, skill: BotSkill): [number, number] {
       const over = Math.hypot(x, y) - (tide - 30);
       if (over > 0) score -= 10 + over / 10;
     }
+    // Tường phòng tháp: đứng sát tường là hết đường lùi.
+    const wall =
+      Math.hypot(w.px + ux * speed * 0.5, w.py + uy * speed * 0.5) - (w.obstacles.room - 60);
+    if (wall > 0) score -= 2 + wall / 20;
     if (score > top) [top, out] = [score, [ux, uy]];
   }
   return out;
@@ -186,6 +190,18 @@ function meet(w: World): void {
   } else f.choose(f.kind === "cave" && !healthy ? 1 : 0);
 }
 
+/** Chọn cửa tháp như người chơi cẩn thận: yếu máu thì tránh cấm hồi và cuồng nộ. */
+function pickDoor(w: World): void {
+  const offer = w.doorOffer;
+  if (!offer) return;
+  const healthy = w.hp > w.maxHp * 0.7;
+  const order = healthy
+    ? ["toc-chien", "tinh-anh", "cam-hoi", "thiet-giap", "loi-tran", "cuong-no", "bay-dan"]
+    : ["bay-dan", "toc-chien", "tinh-anh", "thiet-giap", "loi-tran", "cuong-no", "cam-hoi"];
+  const best = [...offer].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))[0];
+  w.chooseDoor(best ? offer.indexOf(best) : 0);
+}
+
 export interface BotRun {
   readonly result: RunResult;
   /** Phần máu mất cộng dồn mỗi 60 giây, tính theo máu tối đa. */
@@ -227,6 +243,7 @@ export function playRun(
     w.step(DT, dir[0], dir[1]);
     levelUps(w);
     meet(w);
+    pickDoor(w);
     const m = Math.floor(w.t / 60);
     lost[m] = (lost[m] ?? 0) + Math.max(0, before - w.hp / w.maxHp);
   }

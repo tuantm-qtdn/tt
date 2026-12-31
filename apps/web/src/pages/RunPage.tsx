@@ -11,6 +11,7 @@ import {
   GAME_DATA,
   ELEMENTS,
   maxLevelOf,
+  modeRules,
   PETS,
   type RunOutcome,
   type RunResult,
@@ -264,6 +265,8 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
               viewW,
               viewH,
               ...(run ? { stats: run.stats, rules: run.rules } : practiceStats()),
+              // ?practice&thap: chơi thử tháp.
+              ...(!run && query().has("thap") ? { rules: modeRules("leo-thap") } : {}),
             };
             const world = new World(start);
             const recorder = run ? new Recorder(newLog(run.id, start)) : null;

@@ -6,11 +6,14 @@ import {
   modeRules,
   type RunResult,
   TOWER,
+  TOWER_DOORS,
+  towerDoors,
   towerFirstClear,
   towerFloorNo,
   towerFloors,
   towerLimits,
   towerMinSec,
+  towerRewarded,
   towerStage,
   towerUnlocked,
   validateRunResult,
@@ -21,7 +24,7 @@ import {
 const zone = ZONES[0];
 if (!zone) throw new Error("thiếu giới");
 const cat = makeCatalog(GAME_DATA);
-const check = (r: Partial<RunResult>) =>
+const check = (r: Partial<RunResult>, seed?: string) =>
   validateRunResult(
     {
       status: "dead",
@@ -35,7 +38,7 @@ const check = (r: Partial<RunResult>) =>
       damageBySkill: {},
       ...r,
     },
-    { zoneId: zone.id, characterId: "kiem-tu", rules: modeRules("leo-thap") },
+    { zoneId: zone.id, characterId: "kiem-tu", rules: modeRules("leo-thap"), seed },
     cat,
   ).ok;
 
@@ -93,12 +96,56 @@ describe("Thông Thiên Tháp", () => {
     expect(check({ floorsCleared: 2 })).toBe(true);
     expect(check({})).toBe(false);
     expect(check({ floorsCleared: 1, kills: towerLimits(zone, 1).kills + 1 })).toBe(false);
-    expect(check({ floorsCleared: 3, elitesKilled: 1 })).toBe(false);
-    expect(check({ floorsCleared: 4, elitesKilled: 1 })).toBe(true);
+    const elites = towerLimits(zone, 4).elites;
+    expect(check({ floorsCleared: 4, elitesKilled: elites })).toBe(true);
+    expect(check({ floorsCleared: 4, elitesKilled: elites + 1 })).toBe(false);
     expect(check({ floorsCleared: 4, bossKilled: true })).toBe(false);
     expect(check({ status: "victory", floorsCleared: 9, bossKilled: true })).toBe(false);
-    expect(check({ status: "victory", floorsCleared: 10, bossKilled: true })).toBe(true);
+    expect(
+      check({ status: "victory", floorsCleared: 10, bossKilled: true, survivedSec: 400 }),
+    ).toBe(true);
     expect(check({ status: "victory", floorsCleared: 10 })).toBe(false);
+  });
+
+  it("ba cửa khác nhau trước tầng 2 tới 9, cùng seed ra như nhau, tầng boss chỉ có cửa hợp boss", () => {
+    const seen = new Set<string>();
+    for (const seed of ["a", "b", "c", "d", "e"])
+      for (let floor = 1; floor <= 10; floor++) {
+        const doors = towerDoors(seed, floor);
+        expect(new Set(doors).size).toBe(floor === 1 || floor === 10 ? 0 : TOWER.doors);
+        expect(towerDoors(seed, floor)).toEqual(doors);
+        if (floor === TOWER.bossFloor) expect(doors.every((d) => d.boss)).toBe(true);
+        doors.forEach((d) => seen.add(d.id));
+      }
+    expect(seen.size).toBe(TOWER_DOORS.length);
+  });
+
+  it("cửa đổi đúng tầng sau cửa, trần kiểm kết quả đổi theo", () => {
+    const plain = towerFloors(zone);
+    const crowd = towerFloors(zone, ["bay-dan"]);
+    expect(crowd[1]?.count).toBeGreaterThan(plain[1]?.count ?? 0);
+    expect(crowd[2]).toEqual(plain[2]);
+    expect(towerLimits(zone, 1, ["bay-dan"]).kills).toBeGreaterThan(towerLimits(zone, 1).kills);
+    expect(towerLimits(zone, 1, ["tinh-anh"]).elites).toBe(towerLimits(zone, 1).elites + 3);
+  });
+
+  it("cửa không hiện ra, hoặc chọn trước khi lên tới, thì bị từ chối", () => {
+    const seed = "kiem-cua";
+    const offered = towerDoors(seed, 2).map((d) => d.id);
+    const missing = TOWER_DOORS.find((d) => !offered.includes(d.id))?.id ?? "";
+    expect(check({ floorsCleared: 1, kills: 40, doors: offered.slice(0, 1) }, seed)).toBe(true);
+    expect(check({ floorsCleared: 1, doors: [missing] }, seed)).toBe(false);
+    expect(check({ floorsCleared: 0, kills: 10, doors: offered.slice(0, 1) }, seed)).toBe(false);
+    expect(check({ floorsCleared: 1, doors: ["khong-co"] })).toBe(false);
+  });
+
+  it("thưởng lâu dài chỉ tính tinh anh và rương tới trần", () => {
+    const r = { elitesKilled: 30, chestsOpened: 30, kills: 500 } as RunResult;
+    expect(towerRewarded(r)).toEqual({
+      ...r,
+      elitesKilled: TOWER.rewardElites,
+      chestsOpened: TOWER.rewardChests,
+    });
   });
 
   it("vượt tầng nhanh hơn tốc độ yêu thú ra thì bị từ chối", () => {

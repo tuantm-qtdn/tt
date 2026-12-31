@@ -31,7 +31,14 @@ export interface HudSnapshot {
   /** Linh căn: các hệ, đã thức tỉnh tới đâu (0, 1, 2) và khiên Thổ so với máu tối đa. */
   root: { elements: readonly ElementId[]; stage: 0 | 1 | 2; shield: number } | null;
   /** Leo tháp: tầng trong trọng (1..10), yêu thú còn lại, đang nghỉ giữa hai tầng. */
-  tower: { floor: number; left: number; resting: boolean; boss: "mid" | "elite" | null } | null;
+  tower: {
+    floor: number;
+    left: number;
+    resting: boolean;
+    boss: "mid" | "elite" | null;
+    /** Cửa đang đánh: tên, giây còn lại để kịp thưởng (null là không tính giờ). */
+    door: { name: string; timeLeft: number | null } | null;
+  } | null;
   /** Linh đàn đang thử thách: tên và tiến độ. */
   shrine: { label: string; progress: number; goal: number; timeLeft: number | null } | null;
   /** Đang so tài với tu sĩ gặp giữa trận: máu đối thủ 0..1 và giây còn lại. */
@@ -69,8 +76,9 @@ export interface LevelUpView {
   banishesLeft: number;
 }
 
-/** Kỳ ngộ đang chờ người chơi chọn. */
+/** Kỳ ngộ, hoặc các cửa tháp, đang chờ người chơi chọn. */
 export interface FortuneView {
+  kind: "fortune" | "door";
   name: string;
   desc: string;
   options: { name: string; gain: string; cost: string | null; blocked: string | null }[];
@@ -81,7 +89,7 @@ export interface RunCommands {
   resume(): void;
   setTempo(index: number): void;
   choose(index: number): void;
-  /** Chọn trong bảng kỳ ngộ. */
+  /** Chọn trong bảng kỳ ngộ hoặc bảng cửa tháp. */
   chooseFortune(index: number): void;
   retreat(): void;
   /** Kết quả trận để hiện màn tổng kết (chưa lưu ở giai đoạn 1). */

@@ -195,31 +195,26 @@ export class Encounters {
     w.mshield[i] = bits & TRAIT_BIT.shield ? (w.mhp[i] ?? 0) * t.shieldFraction : 0;
   }
 
-  /** Boss của một tầng tháp cùng hộ vệ. */
+  /** Boss (nếu có) và tinh anh của một tầng tháp. */
   spawnFloorBoss(f: TowerFloor): void {
     const w = this.w;
     const b = f.boss;
-    if (!b) return;
-    this.bossElite = b.elite;
-    this.bossDamage = b.damageMult;
-    this.bossCooldown = b.cooldownMult;
-    this.bossPhase = 0;
-    this.spawnBoss(b.hpMult);
-    if (this.bossIndex >= 0) {
-      w.mdmg[this.bossIndex] = b.damageMult;
-      this.applyTraits(this.bossIndex, traitBits(b.traits));
+    if (b) {
+      this.bossElite = b.elite;
+      this.bossDamage = b.damageMult;
+      this.bossCooldown = b.cooldownMult;
+      this.bossPhase = 0;
+      this.spawnBoss(b.hpMult);
+      if (this.bossIndex >= 0) {
+        w.mdmg[this.bossIndex] = b.damageMult;
+        this.applyTraits(this.bossIndex, traitBits(b.traits));
+      }
     }
     for (const g of f.guards) {
       const m = w.monsterTypes.find((x) => x.id === g.id);
       if (!m) continue;
-      const a = w.rngMisc.float(0, TAU);
-      const i = w.addMonster(
-        m,
-        w.px + Math.cos(a) * w.spawnRadius,
-        w.py + Math.sin(a) * w.spawnRadius,
-        g.hpMult,
-        g.damageMult,
-      );
+      const [x, y] = w.wallPoint(w.rngMisc);
+      const i = w.addMonster(m, x, y, g.hpMult, g.damageMult);
       if (i >= 0) this.applyTraits(i, traitBits(g.traits));
     }
   }

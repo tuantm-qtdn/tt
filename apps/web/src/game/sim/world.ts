@@ -41,6 +41,8 @@ import {
   type SkillStats,
   spawnBudget,
   TOWER,
+  towerDoors,
+  type TowerDoor,
   towerFloors,
   type TowerFloor,
   xpToNext,
@@ -50,7 +52,7 @@ import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
 import { Awakening } from "./awakening.ts";
 import { Procs } from "./procs.ts";
 import { DaoSeeds } from "./dao-seeds.ts";
-import { Encounters } from "./encounters.ts";
+import { Encounters, TRAIT_BIT } from "./encounters.ts";
 import { Fortunes } from "./fortunes.ts";
 import { Pets } from "./pets.ts";
 import { Hazards } from "./hazards.ts";
@@ -75,6 +77,8 @@ export const GEM_CAPACITY = 600;
 const ELITE_HEADROOM = 32;
 const SCRATCH = 64;
 const TAU = Math.PI * 2;
+/** Trong phòng tháp, yêu thú không ra gần người chơi hơn mức này. */
+const SPAWN_GAP = 170;
 /** Hút máu hồi tối đa phần này của sinh lực mỗi giây. */
 const LIFESTEAL_PER_SEC = 0.05;
 /** Riêng thần thông hút máu chỉ được dùng ngần này trong mức trần trên. */
@@ -182,7 +186,20 @@ export class World {
   status: RunResult["status"] | null = null;
 
   // Leo tháp: các tầng của trọng này; null là chế độ khác.
-  readonly floors: readonly TowerFloor[] | null;
+  floors: readonly TowerFloor[] | null;
+  private readonly seed: string;
+  private readonly baseZone: Zone;
+  /** Mã các cửa đã chọn, từ cửa vào tầng 2. */
+  doors: readonly string[] = [];
+  /** Các cửa đang chờ chọn; null là không chờ. Đang chờ thì tầng kế chưa bắt đầu. */
+  doorOffer: readonly TowerDoor[] | null = null;
+  /** Thưởng của các cửa đã qua (%), giữ tới hết trọng. */
+  readonly doorGift = { might: 0, maxHp: 0, cooldown: 0, area: 0 };
+  /** Giây thật đã đánh ở tầng này. */
+  private floorPlaySec = 0;
+  private stormIn = 0;
+  /** Cửa Cấm Hồi: máu không được vượt mức này. */
+  private hpCap = Infinity;
   /** Số tầng đã vượt, cũng là chỉ số tầng đang đánh trong `floors`. */
   floorsCleared = 0;
   /** Yêu thú thường đã sinh ở tầng này. */
@@ -282,8 +299,10 @@ export class World {
     this.rules = start.rules ?? NORMAL_RULES;
     const zone = start.rules ? modeZone(baseZone, start.rules) : baseZone;
     this.zone = zone;
+    this.seed = start.seed;
+    this.baseZone = baseZone;
     this.floors = this.rules.tower ? towerFloors(baseZone) : null;
-    this.obstacles = new Obstacles(zone.id);
+    this.obstacles = new Obstacles(zone.id, this.floors ? TOWER.roomRadius : undefined);
     this.monsterTypes = data.monsters;
     this.monsterById = new Map(data.monsters.map((m) => [m.id, m]));
     this.typeIndex = new Map(data.monsters.map((m, i) => [m.id, i]));
@@ -436,6 +455,11 @@ export class World {
     mods.might += this.baseStats.damagePct + this.dao.might + (this.procs?.might ?? 0);
     for (const [k, v] of Object.entries(this.baseStats.mods) as [keyof RunModifiers, number][])
       mods[k] += v;
+    const gift = this.doorGift;
+    mods.might += gift.might;
+    mods.maxHp += gift.maxHp;
+    mods.cooldown += gift.cooldown;
+    mods.area += gift.area;
     this.mods = mods;
     const p = this.data.runRules.player;
     const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
@@ -820,7 +844,7 @@ export class World {
       })),
       damageBySkill: Object.fromEntries(this.damageBySkill),
       healsPicked: this.healsPicked,
-      ...(this.floors ? { floorsCleared: this.floorsCleared } : {}),
+      ...(this.floors ? { floorsCleared: this.floorsCleared, doors: [...this.doors] } : {}),
     };
   }
 
@@ -888,6 +912,10 @@ export class World {
     const before = this.level;
     this.updateGems(dt);
     if (this.level !== before) this.applySkills();
+    if (this.floor?.door?.law.noHeal && this.floorBreak <= 0) {
+      this.hp = Math.min(this.hp, this.hpCap);
+      this.hpCap = this.hp;
+    }
   }
 
   private spawn(): void {
@@ -936,37 +964,104 @@ export class World {
     if (!f) return;
     if (this.floorBreak > 0) {
       this.floorBreak -= dt * this.pace.rate;
-      return;
+      if (this.floorBreak > 0) return;
+      // Nghỉ xong, linh khí đã về tay thì mới mở cửa.
+      const offer = towerDoors(this.seed, f.floor);
+      if (offer.length > 0) this.doorOffer = offer;
     }
-    if (f.boss && !this.floorBossOut) {
+    if (this.doorOffer) return;
+    if (!this.floorBossOut) {
       this.floorBossOut = true;
       this.encounters.spawnFloorBoss(f);
     }
+    this.floorPlaySec += dt;
+    if (f.door?.law.storm) this.storm(dt);
     this.floorSec += dt * this.pace.rate;
     const due = Math.min(f.count, Math.floor(this.floorSec * f.perSec + 1e-9));
     while (this.floorSpawned < due) {
       this.floorSpawned++;
       const m = this.monsterById.get(this.rngSpawn.weighted(f.monsters, (x) => x.weight).id);
       if (!m) continue;
-      const a = this.rngSpawn.float(0, TAU);
-      this.addMonster(
-        m,
-        this.px + Math.cos(a) * this.spawnRadius,
-        this.py + Math.sin(a) * this.spawnRadius,
-        f.hpMult,
-        f.damageMult,
-      );
+      const [x, y] = this.wallPoint(this.rngSpawn);
+      const i = this.addMonster(m, x, y, f.hpMult, f.damageMult);
+      if (i < 0) continue;
+      if (f.door?.law.shield) this.encounters.applyTraits(i, TRAIT_BIT.shield);
+      this.mspeed[i] = f.door?.law.speed ?? 1;
     }
     if (this.floorSpawned < f.count || this.alive > 0 || f.boss?.elite) return;
     this.floorsCleared++;
     this.floorSpawned = 0;
     this.floorSec = 0;
+    if (f.door) this.passDoor(f.door);
+    this.floorPlaySec = 0;
     this.floorBossOut = false;
     this.floorBreak = TOWER.breakSec;
     const heal = f.boss ? TOWER.bossHealPct : TOWER.healPct;
     this.hp = Math.min(this.maxHp, this.hp + (this.maxHp * heal) / 100);
     // Hết tầng thì gom hết, vì tầng sau không còn yêu thú cũ để quay lại.
     this.magnetize(Infinity);
+  }
+
+  /** Chọn cửa vào tầng kế. */
+  chooseDoor(index: number): boolean {
+    const door = this.doorOffer?.[index];
+    if (!door || this.status) return false;
+    this.doorOffer = null;
+    this.doors = [...this.doors, door.id];
+    this.floors = towerFloors(this.baseZone, this.doors);
+    this.hpCap = this.hp;
+    this.stormIn = TOWER.storm.everySec;
+    return true;
+  }
+
+  /** Giây còn lại để kịp thưởng của cửa đang đánh; null là cửa không tính giờ. */
+  get doorTimeLeft(): number | null {
+    const sec = this.floor?.door?.law.withinSec;
+    return sec === undefined ? null : Math.max(0, sec - this.floorPlaySec);
+  }
+
+  /** Qua tầng: nhận thưởng của cửa. */
+  private passDoor(door: TowerDoor): void {
+    if (this.floorPlaySec > (door.law.withinSec ?? Infinity)) {
+      this.notice = `${door.name}: quá giờ, mất thưởng`;
+      return;
+    }
+    const g = door.gift;
+    this.doorGift.might += g.might ?? 0;
+    this.doorGift.maxHp += g.maxHp ?? 0;
+    this.doorGift.cooldown += g.cooldown ?? 0;
+    this.doorGift.area += g.area ?? 0;
+    this.pendingLevelUps += g.picks ?? 0;
+    this.applySkills();
+    this.hp = Math.min(this.maxHp, this.hp + (this.maxHp * (g.healPct ?? 0)) / 100);
+    if (Object.keys(g).length > 0) this.notice = `Qua ${door.name}: ${door.reward}`;
+  }
+
+  private storm(dt: number): void {
+    this.stormIn -= dt;
+    if (this.stormIn > 0) return;
+    const s = TOWER.storm;
+    this.stormIn += s.everySec;
+    this.encounters.telegraph(
+      this.px,
+      this.py,
+      s.radius,
+      s.delaySec,
+      this.maxHp * s.damage,
+      false,
+      null,
+      0,
+      this.fxIndex("lightning-strike"),
+    );
+  }
+
+  /** Một chỗ sát tường phòng tháp, không ra ngay cạnh người chơi đang đứng gần tường. */
+  wallPoint(rng: Rng): [number, number] {
+    const a = rng.float(0, TAU);
+    const r = TOWER.roomRadius - 20;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    return Math.hypot(x - this.px, y - this.py) < SPAWN_GAP ? [-x, -y] : [x, y];
   }
 
   /** Thêm một yêu thú bất kỳ (tinh anh, boss ở T09 cũng dùng hàm này). Trả chỉ số ô hoặc -1. */
@@ -1133,6 +1228,7 @@ export class World {
     const revive = this.hp <= 0 ? this.revives.pop() : undefined;
     if (revive !== undefined) {
       this.hp = (this.maxHp * revive) / 100;
+      this.hpCap = this.hp;
       this.notice = "Niết bàn: hồi sinh!";
       this.dao.onRevive();
     }

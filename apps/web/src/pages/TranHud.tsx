@@ -208,6 +208,16 @@ export function TranHud({
           )}
         </div>
       ) : null}
+      {hud.tower?.door ? (
+        <p className="m-0 px-3 pt-3 text-center text-lg leading-none text-gold">
+          {hud.tower.door.name}
+          {hud.tower.door.timeLeft === null
+            ? null
+            : hud.tower.door.timeLeft > 0
+              ? ` · còn ${Math.ceil(hud.tower.door.timeLeft)}s`
+              : " · quá giờ"}
+        </p>
+      ) : null}
       {hud.shrine ? (
         <div className="px-3 pt-3 pad:mx-auto pad:max-w-[760px]">
           <p className="m-0 mb-1.5 flex justify-between text-lg leading-none text-jade">
