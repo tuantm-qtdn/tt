@@ -108,6 +108,10 @@ const HURT_GAP_SEC = 0.8;
 const FALL_SEC = 0.4;
 /** Pháp tướng hiện lên rồi tan trong chừng này giây mỗi lần vũ khí truyền thuyết ra chiêu. */
 const PHANTOM_SEC = 1.4;
+/** Hào quang trải dưới chân (FxEntry.steady): giữ chừng này giây sau đòn cuối rồi mờ dần. */
+const STEADY_HOLD_SEC = 0.8;
+const STEADY_FADE_SEC = 0.4;
+const STEADY_ALPHA = 0.9;
 /** Bán kính hào quang quanh tu sĩ. */
 const AURA_RADIUS = 26;
 /** Đi chừng này pixel thì để lại một dấu chân, dấu tan sau STEP_SEC giây. */
@@ -272,6 +276,11 @@ export class RunScene extends Phaser.Scene {
   /** Hiệu ứng trong oneShots đang đi theo tu sĩ. */
   private readonly selfShots = new Set<Phaser.GameObjects.Sprite>();
   private oneShotNext = 0;
+  /** Hào quang trải dưới chân tu sĩ, theo khóa hiệu ứng; `until` là lúc bắt đầu tan. */
+  private readonly steady = new Map<
+    string,
+    { s: Phaser.GameObjects.Sprite; r: number; until: number }
+  >();
   private numbers: Phaser.GameObjects.BitmapText[] = [];
   private numberLife = new Float32Array(0);
   private numberNext = 0;
@@ -1252,6 +1261,44 @@ export class RunScene extends Phaser.Scene {
     if (angle !== undefined && FX.get(key)?.directional) aim(s, angle, oy);
   }
 
+  /** Mỗi đòn chỉ gia hạn hào quang đang trải, không phóng lại hình. */
+  private holdSteady(key: string, radius: number): void {
+    if (!this.anims.exists(key)) return;
+    let h = this.steady.get(key);
+    if (!h) {
+      h = { s: this.add.sprite(0, 0, ATLAS, "gem").setDepth(3).setAlpha(0), r: 0, until: 0 };
+      this.steady.set(key, h);
+    }
+    if (h.r !== radius) this.startFx(h.s, key, radius);
+    h.r = radius;
+    h.until = this.world.t + STEADY_HOLD_SEC;
+  }
+
+  /** Trận pháp bung ra khi vừa đặt, chạy khung theo tuổi của vùng rồi tan ở cuối. */
+  private beatArea(s: Phaser.GameObjects.Sprite, key: string, radius: number, a: number): void {
+    const meta = this.fxInfo.get(key);
+    if (!meta) return;
+    const left = this.world.arsenal.alife[a] ?? 0;
+    const age = Math.max(0, (this.world.arsenal.amax[a] ?? 0) - left);
+    const frames = s.anims.currentAnim?.frames ?? [];
+    const frame = frames[Math.floor(age * meta.fps) % Math.max(1, frames.length)];
+    s.anims.pause(frame);
+    s.setScale((radius / (meta.reach ?? radius)) * Math.min(1, 0.5 + age * 3));
+    s.setAlpha(Math.min(0.9, left * 3));
+  }
+
+  private syncSteady(dt: number): void {
+    const w = this.world;
+    for (const { s, until } of this.steady.values()) {
+      const step = (dt / STEADY_FADE_SEC) * STEADY_ALPHA;
+      const on = w.t < until && !w.dead;
+      const alpha = Phaser.Math.Clamp(s.alpha + (on ? step : -step), 0, STEADY_ALPHA);
+      s.setPosition(w.px, w.py)
+        .setAlpha(alpha)
+        .setVisible(alpha > 0);
+    }
+  }
+
   /** Đặt đạo cụ nền quanh khung nhìn, chỉ làm lại khi khung nhìn sang ô mới. */
   private syncProps(cam: Phaser.Cameras.Scene2D.Camera): void {
     const at = `${Math.floor(cam.scrollX / PROP_SYNC)},${Math.floor(cam.scrollY / PROP_SYNC)}`;
@@ -1900,20 +1947,26 @@ export class RunScene extends Phaser.Scene {
       const r = ars.ar[a] ?? 0;
       const k = Math.max(0, (ars.alife[a] ?? 0) / Math.max(0.001, ars.amax[a] ?? 1));
       const tint = skillTint(skill);
+      const fresh = this.areaSerial[a] !== ars.aserial[a];
+      if (fresh) this.areaSerial[a] = ars.aserial[a] ?? 0;
+      if (skill.fx && FX.get(skill.fx)?.steady) {
+        if (sp.visible) sp.setVisible(false);
+        if (fresh) this.holdSteady(skill.fx, r);
+        continue;
+      }
       const round = ars.ashape[a] === Shape.Circle;
       const angle = round ? undefined : (ars.aangle[a] ?? 0);
       if (round) {
         gfx.fillStyle(tint, 0.12 * k).fillCircle(x, y, r);
         gfx.lineStyle(1, tint, 0.5 * k).strokeCircle(x, y, r);
       }
-      const fresh = this.areaSerial[a] !== ars.aserial[a];
-      if (fresh) this.areaSerial[a] = ars.aserial[a] ?? 0;
       if (skill.fx && this.loops.has(skill.fx)) {
         if (fresh || !sp.visible) {
           sp.setVisible(true);
           this.startFx(sp, skill.fx, r, angle);
         }
         sp.setPosition(x, y).setAlpha(Math.min(0.6, k * 3));
+        if (FX.get(skill.fx)?.beat) this.beatArea(sp, skill.fx, r, a);
       } else {
         if (sp.visible) sp.setVisible(false);
         if (fresh && skill.fx) this.playOnce(skill.fx, x, y, r, angle);
@@ -1941,6 +1994,7 @@ export class RunScene extends Phaser.Scene {
       gfx.lineStyle(2, 0xe8f6ff, left / LINK_SEC).strokePoints(points);
     }
 
+    this.syncSteady(dt);
     this.syncPets();
 
     // Vật phẩm trên đất, linh đàn, vùng báo trước

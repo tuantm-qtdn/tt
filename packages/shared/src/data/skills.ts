@@ -110,7 +110,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     desc: "Đặt trận pháp dưới chân, yêu thú đi vào bị sát thương liên tục.",
     kind: "explosion",
     element: "tho",
-    fx: "rune-circle",
+    fx: "khon-sat",
     base: { damage: 0.5, cooldown: 4.0, amount: 1, area: 60, speed: 0, duration: 3, pierce: 99 },
     upgrades: [
       { duration: 0.5 },
@@ -390,7 +390,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
     desc: "Ấn núi giáng xuống, đè nát yêu thú trong vùng lớn.",
     kind: "explosion",
     element: "tho",
-    fx: "gai-da",
+    fx: "son-an",
     base: { damage: 2.2, cooldown: 2.0, amount: 1, area: 64, speed: 0, duration: 0, pierce: 99 },
     upgrades: [
       { damage: 0.3 },

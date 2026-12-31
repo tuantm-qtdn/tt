@@ -33,6 +33,9 @@ export const OWN_FX: readonly FxEntry[] = [
   own("dan-bat-quai", "dan-bat-quai", "Linh đàn: đứng trong trận bát quái"),
   own("dan-sat", "dan-sat", "Linh đàn: diệt yêu thú, không dính đòn", ground),
 
+  // Pháp bảo dạng ấn
+  own("son-an", "son-an", "Hậu Thổ Trấn Sơn, Phiên Thiên Ấn: ấn núi giáng xuống", ground),
+
   // Đòn boss
   ...SLAMS.map(([el, he, kieu, what]) =>
     own(`boss-dap-${el}`, "dap", `Boss nện đất: ${what}`, { ...ground, options: { he, kieu } }),
@@ -129,10 +132,18 @@ export const OWN_FX: readonly FxEntry[] = [
   own("bang-lien", "bang-lien", "Băng Liên Thuật: sen băng"),
   own("hon-nguyen", "hon-nguyen", "Hỗn Nguyên Châu: xoáy hỗn độn quanh châu"),
 
+  own("khon-sat", "khon-sat", "Khốn Sát Trận: trận siết theo nhịp sát thương", {
+    beat: true,
+    fps: 16,
+  }),
+
   // Dung hợp: hình riêng, không chỉ đổi màu chiêu gốc
   own("van-phu", "phu-no", "Vạn Phù Oanh Thiên nổ", { options: { ve: "kim", so: 6, seed: 2 } }),
   own("chan-hoa", "sen-lua", "Tam Muội Chân Hỏa: hỏa liên ba tầng"),
-  own("van-phat", "sen-lua", "Vạn Phật Kim Quang: kim liên", { options: { he: "quang" } }),
+  own("van-phat", "kim-lien", "Vạn Phật Kim Quang: kim liên trải dưới chân", {
+    steady: true,
+    fps: 8,
+  }),
   own("van-doc", "doc-vuc", "Vạn Độc Vực"),
   own("tuyet-lien", "bang-lien", "Thiên Sơn Tuyết Liên: sen bốn tầng kèm hoa tuyết", {
     options: { tang: 4, seed: 2 },
