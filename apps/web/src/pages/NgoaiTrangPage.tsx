@@ -14,7 +14,6 @@ import {
   GAME_DATA,
   highestRealm,
   legendaryStep,
-  type Look,
   lookOf,
   unlockNameAt,
   outfitLevels,
@@ -27,7 +26,7 @@ import {
   type UnlockStep,
   type WearRequest,
 } from "@tt/shared";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { selectCharacter } from "../app/selected-character.ts";
@@ -40,8 +39,7 @@ import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { homeStyle, SCENE_FLOOR, STAGE, useSceneZoom } from "../components/ui/Screen.tsx";
 import { CharacterIcon, OutfitIcon } from "../components/ui/SheetIcon.tsx";
-import { WornCharacter } from "../components/ui/WornCharacter.tsx";
-import { dollAnim, dollFrames } from "../game/doll-anim.ts";
+import { LivingCharacter } from "../components/ui/LivingCharacter.tsx";
 import { PHANTOM, phantomTexture, TRAIL, trailTexture, wingTexture } from "../game/outfit-art.ts";
 import { procText } from "./proc-text.ts";
 import { type Tab, type Trying, tryOn, withSet } from "./thu-do.ts";
@@ -346,7 +344,7 @@ function TuDo({
             : null}
           {aura?.behind ? auraFx : null}
           <span className="relative mx-auto block w-24">
-            <Doll id={id} look={look} hit={hit} />
+            <LivingCharacter character={id} look={look} hit={hit} zoom={3} />
           </span>
           {aura && !aura.behind ? auraFx : null}
           {hit && weaponSet && look.weapon ? (
@@ -624,44 +622,6 @@ function Claim({
       </Button>
     </div>
   );
-}
-
-/** Tu sĩ cử động như trong trận; đổi `hit` là ra đòn một lần. */
-function Doll({
-  id,
-  look,
-  hit,
-}: {
-  id: string;
-  look: Pick<Look, "robe" | "weapon" | "wing">;
-  hit: number;
-}) {
-  const [f, setF] = useState(0);
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const idle = dollFrames(id, "idle");
-    const attack = dollFrames(id, "attack");
-    let i = 0;
-    let t = 0;
-    const rest = () => {
-      setF(idle[i++ % idle.length] ?? 0);
-      t = window.setTimeout(rest, 1000 / dollAnim(id, "idle").fps);
-    };
-    // Chậm hơn trong trận để nhìn rõ.
-    const strike = () => {
-      if (i >= attack.length) {
-        i = 0;
-        rest();
-        return;
-      }
-      setF(attack[i++] ?? 0);
-      t = window.setTimeout(strike, 110);
-    };
-    if (hit) strike();
-    else rest();
-    return () => clearTimeout(t);
-  }, [id, hit]);
-  return <WornCharacter character={id} look={look} frame={f} zoom={3} />;
 }
 
 /** Một ô ngoại trang: chấm xanh là đang mặc, số là món nhận được ngay. */

@@ -9,7 +9,8 @@ import {
 } from "@tt/shared";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { WornCharacter } from "../components/ui/WornCharacter.tsx";
+import { LivingCharacter } from "../components/ui/LivingCharacter.tsx";
+import { LivingPet } from "../components/ui/LivingPet.tsx";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
 import { useStartRun } from "../api/start-run.ts";
@@ -21,7 +22,7 @@ import { useSelectedRow } from "../app/selected-character.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Modal } from "../components/ui/Modal.tsx";
 import { skyAt, Weather } from "../components/ui/Fx.tsx";
-import { ItemIcon, PetIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
+import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import {
   coverZoom,
   FullScreen,
@@ -75,11 +76,12 @@ export const hallZoom = (height: number, width = 0): number =>
 
 function Hall({ player, me }: { player: Player; me: CharacterRow }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(4);
+  const [{ zoom, width }, setSize] = useState({ zoom: 4, width: 390 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const fit = () => setZoom(hallZoom(el.clientHeight, el.clientWidth));
+    const fit = () =>
+      setSize({ zoom: hallZoom(el.clientHeight, el.clientWidth), width: el.clientWidth });
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(el);
@@ -97,7 +99,7 @@ function Hall({ player, me }: { player: Player; me: CharacterRow }) {
       className={`relative flex min-h-fit flex-1 flex-col overflow-hidden ${STAGE_FLUSH}`}
       style={{ ...homeStyle(me.id, zoom), backgroundPosition: "center bottom" }}
     >
-      <Residents player={player} characterId={me.id} zoom={zoom} />
+      <Residents player={player} characterId={me.id} zoom={zoom} width={width} />
       <Weather name={skyAt(new Date().getHours())} />
       <div className="relative flex min-h-[352px] pad:p-4 flex-1 [@media(max-height:700px)]:min-h-[290px] [@media(max-height:660px)]:min-h-0 justify-between gap-2 px-2 pb-1 pt-2">
         <Rail group={left} counts={counts} />
@@ -187,41 +189,57 @@ function TodoList({ todos, onGo }: { todos: readonly Todo[]; onGo?: () => void }
   );
 }
 
-/** Tu sĩ đang chọn ngồi giữa động phủ, cạnh linh sủng sẽ theo vào trận. */
+/** Chốc chốc tu sĩ luyện một chiêu; trả về số lần đã ra chiêu. */
+function usePractice(): number {
+  const [hit, setHit] = useState(0);
+  useEffect(() => {
+    const t = window.setTimeout(() => setHit((n) => n + 1), 5000 + Math.random() * 5000);
+    return () => clearTimeout(t);
+  }, [hit]);
+  return hit;
+}
+
+/** Tu sĩ đang chọn đứng giữa động phủ, linh sủng sẽ theo vào trận đi lại quanh đó. */
 function Residents({
   player,
   characterId,
   zoom,
+  width,
 }: {
   player: Player;
   characterId: string;
   zoom: number;
+  width: number;
 }) {
+  const hit = usePractice();
   const size = 32 * zoom;
   // Chỉ khung iPad mới phóng quá 6; ở đó linh sủng to theo tu sĩ.
   const pet = zoom > 6 ? 4 : 3;
   const floor = FLOOR * zoom;
+  const pets = carriedPets(player.pets, characterId);
   return (
     <>
-      {carriedPets(player.pets, characterId).map((p, i) => (
-        <span
-          key={p.id}
-          className="absolute"
-          style={{
-            bottom: floor - 14,
-            left: `calc(50% + ${(i === 0 ? 34 / 3 : -34 / 3 - 34) * pet}px)`,
-          }}
-        >
-          <PetIcon pet={p.id} zoom={pet} />
-        </span>
-      ))}
       <span className="absolute" style={{ bottom: floor, left: `calc(50% - ${size / 2}px)` }}>
-        <WornCharacter
+        <LivingCharacter
           character={characterId}
           look={lookOf(characterId, characterRow(player, characterId).wardrobe)}
+          hit={hit}
           zoom={zoom}
         />
       </span>
+      {/* Linh sủng đứng thấp hơn tức là gần người xem hơn, nên vẽ sau. */}
+      {pets.map((p, i) => (
+        <LivingPet
+          key={p.id}
+          pet={p.id}
+          zoom={pet}
+          owner={zoom}
+          width={width}
+          side={i === 0 ? 1 : -1}
+          roam={pets.length === 1}
+          bottom={floor - 14}
+        />
+      ))}
     </>
   );
 }
