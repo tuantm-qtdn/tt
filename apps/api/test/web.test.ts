@@ -20,6 +20,8 @@ describe("phục vụ web", () => {
     writeFileSync(join(webRoot, "assets", "app-abc123.js"), "1;");
     mkdirSync(join(webRoot, "sprites"));
     writeFileSync(join(webRoot, "sprites", "items.png"), "png");
+    mkdirSync(join(webRoot, ".well-known"));
+    writeFileSync(join(webRoot, ".well-known", "assetlinks.json"), "[]");
     writeFileSync(join(webRoot, "asset-versions.json"), '{"sprites/items.png":"aaaa1111"}');
   });
   afterAll(() => rmSync(webRoot, { recursive: true, force: true }));
@@ -42,6 +44,12 @@ describe("phục vụ web", () => {
     expect(await cache("/sprites/items.png?v=aaaa1111")).toContain("immutable");
     expect(await cache("/sprites/items.png?v=bbbb2222")).toBe("no-cache");
     expect(await cache("/sprites/items.png")).toBe("no-cache");
+  });
+
+  it("assetlinks.json trả JSON, để app Android ẩn thanh địa chỉ", async () => {
+    const res = await get("/.well-known/assetlinks.json", "*/*");
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/json");
   });
 
   it("API không tồn tại và file thiếu trả 404 dạng JSON", async () => {

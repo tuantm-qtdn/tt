@@ -55,6 +55,16 @@ pnpm bake:sprites   # ghép apps/web/art thành atlas ở apps/web/public/sprite
 
 Thêm hoặc đổi hình trận trong `apps/web/src/game/sprite-manifest.ts`, vật phẩm trong `item-manifest.ts`, icon khác trong `icon-sheets.ts` cùng thư mục, rồi bake lại và commit. CI cũng báo đỏ nếu quên bake.
 
+## App Android
+
+`android/` đóng gói bản web thành APK (Trusted Web Activity: mở game bằng Chrome, toàn màn hình). App luôn chạy bản đang deploy, nên sửa game không cần build lại; chỉ build lại khi đổi tên, icon hoặc địa chỉ web, và nhớ tăng `versionCode`.
+
+```bash
+cd android && gradle assembleRelease -PkeystoreProps=<đường dẫn tới keystore.properties>
+```
+
+Khóa ký không nằm trong repo. Vân tay của nó ở `apps/web/public/.well-known/assetlinks.json`; sai vân tay thì app vẫn chạy nhưng hiện thanh địa chỉ.
+
 ## Cẩm nang
 
 ```bash

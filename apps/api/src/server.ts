@@ -72,6 +72,8 @@ function serveWeb(app: FastifyInstance, root: string): void {
   app.register(fastifyStatic, {
     root,
     cacheControl: false,
+    // Để trả /.well-known/assetlinks.json cho app Android; bản build chỉ chứa file công khai.
+    dotfiles: "allow",
     setHeaders: (reply, path) => {
       // Cache lâu được khi địa chỉ đổi theo nội dung: file trong assets/ có hash trong tên, hình và
       // tiếng có ?v=<hash>. Hash phải đúng với file đang có, để lúc deploy không cache nhầm bản cũ.

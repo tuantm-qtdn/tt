@@ -1,0 +1,52 @@
+plugins {
+    id "com.android.application"
+}
+
+// Khóa ký nằm ngoài repo: -PkeystoreProps=<đường dẫn tới keystore.properties>.
+def keystoreProps = new Properties()
+def keystoreFile = findProperty("keystoreProps")
+if (keystoreFile) file(keystoreFile).withInputStream { keystoreProps.load(it) }
+
+def gameHost = "tutien-7lv4.onrender.com"
+
+android {
+    namespace = "vn.tutien.game"
+    compileSdk = 36
+
+    defaultConfig {
+        // Đổi mã này hoặc khóa ký thì máy coi là app khác và phải sửa assetlinks.json.
+        applicationId = "vn.tutien.game"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+        resValue "string", "game_url", "https://${gameHost}/"
+        resValue "string", "asset_statements",
+            "[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"https://${gameHost}\\\"}}]"
+        manifestPlaceholders = [gameHost: gameHost]
+    }
+
+    signingConfigs {
+        if (keystoreFile) {
+            release {
+                storeFile = file(keystoreProps.storeFile)
+                storePassword = keystoreProps.storePassword
+                keyAlias = keystoreProps.keyAlias
+                keyPassword = keystoreProps.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            if (keystoreFile) signingConfig = signingConfigs.release
+        }
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
+}
