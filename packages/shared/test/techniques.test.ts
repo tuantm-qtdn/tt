@@ -45,10 +45,10 @@ describe("dữ liệu công pháp", () => {
     const cat = makeCatalog(GAME_DATA);
     const base = { passives: [], banished: [], rerollsLeft: 0, banishesLeft: 0, luck: 0 };
     const offered = (actives: { id: string; level: number }[]) =>
-      levelUpCandidates({ ...base, actives }, cat).filter((c) => c.id === "hon-nguyen-chau");
+      levelUpCandidates({ ...base, actives }, cat).filter((c) => c.id === "chu-tuoc-vu");
     expect(offered([{ id: "ngu-kiem", level: 1 }])).toEqual([]);
-    expect(offered([{ id: "hon-nguyen-chau", level: 1 }])).toEqual([
-      { kind: "active", id: "hon-nguyen-chau", level: 2 },
+    expect(offered([{ id: "chu-tuoc-vu", level: 1 }])).toEqual([
+      { kind: "active", id: "chu-tuoc-vu", level: 2 },
     ]);
   });
 

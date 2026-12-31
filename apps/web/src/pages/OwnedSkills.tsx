@@ -1,5 +1,5 @@
-import { GAME_DATA, makeCatalog, maxLevelOf } from "@tt/shared";
-import { type PointerEvent, useRef, useState } from "react";
+import { GAME_DATA, makeCatalog, maxLevelOf, SINGLE_SLOTS, type SkillSlot } from "@tt/shared";
+import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { SkillLines } from "../components/ui/SkillLines.tsx";
 import { SkillIcon } from "../components/ui/SheetIcon.tsx";
 import type { HudSnapshot } from "../game/bridge.ts";
@@ -75,7 +75,7 @@ export function SkillCell({
 }) {
   return (
     <span
-      className={`px-frame relative grid shrink-0 place-items-center bg-panel-2/90 ${small ? "size-9" : "size-11"} ${hot ? "[--px-c:var(--color-gold)]" : ""}`}
+      className={`px-frame relative grid shrink-0 place-items-center bg-panel-2/90 ${small ? "size-[36px]" : "size-11"} ${hot ? "[--px-c:var(--color-gold)]" : ""}`}
     >
       <SkillIcon skill={id} label={`${defOf(id)?.name ?? id} cấp ${level}`} />
       {cooldown > 0 ? (
@@ -90,36 +90,77 @@ export function SkillCell({
   );
 }
 
-/** Đáy màn: hàng thần thông có cấp và hồi chiêu, dưới là bị động; `shown` là ô đang rê chuột. */
+const RULES = GAME_DATA.runRules;
+
+/** Ô chưa có gì. */
+const EmptyCell = () => (
+  <span
+    aria-hidden
+    className="px-frame size-[36px] shrink-0 bg-panel-2/50 opacity-60 [--px-c:var(--color-muted)]"
+  />
+);
+
+/** Một nhóm ô có tên ở trên. */
+const Group = ({ name, children }: { name: string; children: ReactNode }) => (
+  <span className="flex flex-col items-center gap-0.5">
+    <span className="whitespace-nowrap text-sm leading-none text-muted">{name}</span>
+    <span className="flex gap-[3px]">{children}</span>
+  </span>
+);
+
+/** Đủ `max` ô: ô đã có trước, còn lại là ô trống. */
+const filled = (cells: readonly ReactNode[], max: number): ReactNode[] => [
+  ...cells,
+  ...Array.from({ length: Math.max(0, max - cells.length) }, (_, i) => <EmptyCell key={i} />),
+];
+
+/**
+ * Đáy màn: bốn ô mỗi ô một nguồn, năm ô công kích, dưới là năm ô bị động. Ô trống vẫn hiện để biết còn
+ * nhận được gì; `shown` là ô đang rê chuột.
+ */
 export function OwnedSkills({
   hud,
   shown,
   effectOf,
 }: {
-  hud: Pick<HudSnapshot, "actives" | "passives" | "cooldowns">;
+  hud: Pick<HudSnapshot, "actives" | "slots" | "passives" | "cooldowns">;
   shown: string | null;
   effectOf: (id: string, level: number) => SkillEffect | undefined;
 }) {
   const own = [...hud.actives, ...hud.passives].find((s) => s.id === shown);
+  const cells = (slot: SkillSlot) =>
+    hud.actives.flatMap((s, i) =>
+      hud.slots[i] === slot
+        ? [
+            <span key={s.id} data-skill={s.id} className="flex">
+              <SkillCell {...s} small cooldown={hud.cooldowns[i] ?? 0} hot={s.id === shown} />
+            </span>,
+          ]
+        : [],
+    );
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1.5 bg-[linear-gradient(transparent,rgba(8,11,18,.8)_45%)] pb-[max(14px,env(safe-area-inset-bottom))] pt-8">
       {own ? <SkillCard {...own} effect={effectOf(own.id, own.level)} /> : null}
-      <div className="flex gap-1.5">
-        {hud.actives.map((s, i) => (
-          <span key={s.id} data-skill={s.id} className="flex">
-            <SkillCell {...s} cooldown={hud.cooldowns[i] ?? 0} hot={s.id === shown} />
-          </span>
+      <div className="flex items-end gap-[3px]">
+        {SINGLE_SLOTS.map((x) => (
+          <Group key={x.id} name={x.name}>
+            {filled(cells(x.id), 1)}
+          </Group>
         ))}
+        <span className="ml-0.5">
+          <Group name="Công kích">{filled(cells("cong-kich"), RULES.maxActiveSkills)}</Group>
+        </span>
       </div>
-      {hud.passives.length > 0 ? (
-        <div className="flex gap-1.5">
-          {hud.passives.map((s) => (
+      <Group name="Bị động">
+        {filled(
+          hud.passives.map((s) => (
             <span key={s.id} data-skill={s.id} className="flex">
               <SkillCell {...s} small hot={s.id === shown} />
             </span>
-          ))}
-        </div>
-      ) : null}
+          )),
+          RULES.maxPassiveSkills,
+        )}
+      </Group>
     </div>
   );
 }

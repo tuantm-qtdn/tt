@@ -130,6 +130,8 @@ describe("World", () => {
 
   it("đủ 400 con thì cộng máu thay vì sinh thêm", () => {
     const w = new World(START);
+    w.skills = { ...w.skills, actives: [] };
+    w.refreshStats();
     for (let s = 0; s < 60 * 400; s++) {
       w.step(DT, 0, 0);
       w.hp = w.maxHp;
@@ -171,14 +173,14 @@ describe("thần thông trong trận", () => {
     while (w.openLevelUp()) w.chooseLevelUp(0);
   };
 
-  it("Kiếm tu tự bắn Ngự Kiếm Thuật và diệt được yêu thú mà không cần làm gì", () => {
+  it("Kiếm tu tự xoay Thất Tinh Kiếm Trận và diệt được yêu thú mà không cần làm gì", () => {
     const w = new World(START);
     for (let s = 0; s < 60 * 60; s++) {
       w.step(DT, 0, 0);
       autoPick(w);
     }
     expect(w.kills).toBeGreaterThan(20);
-    expect(w.damageBySkill.get("ngu-kiem")).toBeGreaterThan(0);
+    expect(w.damageBySkill.get("that-tinh-kiem-tran")).toBeGreaterThan(0);
   });
 
   it("mọi kiểu đòn đều gây được sát thương", () => {
@@ -308,7 +310,7 @@ describe("trang bị trong trận", () => {
       ...START,
       stats: { ...base, extraSkills: ["hoa-cau"], mods: { magnet: 50, amount: 1 } },
     });
-    expect(w.skills.actives.map((s) => s.id)).toEqual(["ngu-kiem", "hoa-cau"]);
+    expect(w.skills.actives.map((s) => s.id)).toEqual(["that-tinh-kiem-tran", "hoa-cau"]);
     expect(w.mods.magnet).toBeGreaterThanOrEqual(50);
     expect(w.mods.amount).toBeGreaterThanOrEqual(1);
   });

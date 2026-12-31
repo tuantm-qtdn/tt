@@ -175,7 +175,7 @@ export function slotsOf(player: Player, me: CharacterRow): Slot[] {
           ? NOTES[kind]
           : main
             ? { name: "Chiêu chính", note: "Có sẵn ngay từ đầu trận" }
-            : { name: "Chiêu phụ", note: "Dễ gặp khi lên cấp trong trận" };
+            : { name: "Chiêu phụ", note: "Dễ gặp khi lên cấp, mỗi trận nhận một" };
       return { id: `${kind}-${i}`, kind, main, worn: mine[i] ?? null, ...text };
     });
   });

@@ -1,0 +1,194 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 85
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 74,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 85
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 148,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 85
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 0,
+    "y": 85,
+    "w": 74,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 85
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 74,
+    "y": 85,
+    "w": 74,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 85
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 148,
+    "y": 85,
+    "w": 74,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 85
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 170,
+    "w": 74,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 74,
+    "h": 85
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "no-thanh-loan.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 222,
+   "h": 255
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "no-thanh-loan",
+    "from": 0,
+    "to": 6,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/loan-vu",
+   "name": "Loan vũ",
+   "fps": 12,
+   "loop": false,
+   "frames": 7,
+   "frameSize": [
+    74,
+    85
+   ],
+   "pivot": [
+    37,
+    48
+   ],
+   "columns": 3,
+   "reach": 34
+  }
+ }
+}

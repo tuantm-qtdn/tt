@@ -688,11 +688,12 @@ const ARTS: Readonly<Record<ElementId, readonly Art[]>> = {
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** 7 lần nâng cấp: chiêu đánh nhiều mục tiêu thêm số lượng, chiêu theo vùng thì rộng ra, chiêu đọng thì lâu hơn. */
-function upgradesOf(kind: SkillKind, s: SkillStats): SkillStatsDelta[] {
+export function upgradesOf(kind: SkillKind, s: SkillStats, orbit = 0): SkillStatsDelta[] {
   const dmg = (k: number) => ({ damage: r2(s.damage * k) });
   const area = (k: number) => ({ area: Math.round(s.area * k) });
   const cd = { cooldown: -r2(s.cooldown * 0.1) };
-  const many = kind === "aura" ? area(0.12) : { amount: 1 };
+  // Vật xoay quanh người thì thêm được số lượng, hào quang thì chỉ rộng ra.
+  const many = kind === "aura" && orbit === 0 ? area(0.12) : { amount: 1 };
   switch (kind) {
     case "homing":
     case "chain":

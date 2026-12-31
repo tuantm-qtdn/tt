@@ -17,6 +17,8 @@ const FALLBACK_ITEM: Readonly<Record<string, string>> = {
 
 const KIND_LABEL = { active: "Thần thông", passive: "Bị động", fallback: "Dự phòng" } as const;
 
+const RULES = GAME_DATA.runRules;
+
 const nameOf = (id: string) =>
   [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
 
@@ -31,7 +33,7 @@ export function LevelUpPanel({
 }: {
   view: LevelUpView;
   /** Thần thông, bị động và cấp hiện có, để chọn mà không phải nhớ. */
-  own: Pick<HudSnapshot, "level" | "actives" | "passives">;
+  own: Pick<HudSnapshot, "level" | "actives" | "slots" | "passives">;
   /** Hệ của giới đang đánh, để ghi thần thông nào khắc yêu thú ở đây. */
   zoneElement: CombatElement;
   onChoose: (i: number) => void;
@@ -106,6 +108,11 @@ export function LevelUpPanel({
               </span>
               <span className="text-lg leading-tight">{c.desc}</span>
               {c.effect ? <SkillLines effect={c.effect} /> : null}
+              {c.closes ? (
+                <span className="text-lg leading-tight text-[#ffb27a]">
+                  Nhận rồi thì {nameOf(c.closes)} không ra nữa
+                </span>
+              ) : null}
               {c.fusesWith ? (
                 <span className="flex items-center gap-1 text-lg leading-tight text-gold">
                   <SkillIcon skill={c.fusesWith} /> Hợp kích với {nameOf(c.fusesWith)}
@@ -116,7 +123,10 @@ export function LevelUpPanel({
         );
       })}
       <div className="mt-auto pad:mt-0 flex shrink-0 flex-wrap items-center justify-center gap-1.5 pt-1">
-        <span className="text-base text-muted">Đang có</span>
+        <span className="w-full text-center text-base leading-none text-muted">
+          Công kích {own.slots.filter((s) => s === "cong-kich").length}/{RULES.maxActiveSkills} · Bị
+          động {own.passives.length}/{RULES.maxPassiveSkills}
+        </span>
         {own.actives.map((s) => (
           <SkillCell key={s.id} {...s} small hot />
         ))}

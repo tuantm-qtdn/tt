@@ -333,6 +333,12 @@ function addElements(
   return out;
 }
 
+/** Thần thông của pháp bảo ở ô Pháp bảo; trùng với công pháp chủ tu thì ô đó để trống. */
+export const artifactSkill = (
+  stats: Pick<PlayerRunStats, "startSkills" | "extraSkills">,
+): string | undefined =>
+  stats.extraSkills.find((id) => !stats.startSkills.some((s) => s.id === id));
+
 /** Thần thông có sẵn lúc vào trận; trùng nhau thì giữ cấp cao nhất. */
 export function startingSkills(
   characterSkill: string,

@@ -154,6 +154,29 @@ export const OWN_FX: readonly FxEntry[] = [
   own("thi-huyet", "ma-trao", "Thị Huyết Ma Trảo"),
 ];
 
+/** Chiêu bản mệnh của từng tu sĩ (signature-arts.ts). */
+export const SIGNATURE_FX: readonly FxEntry[] = [
+  own("that-tinh-kiem", "sao-kiem", "Thất Tinh Kiếm Trận: kiếm sao xoay quanh người", facing),
+  own("no-that-tinh", "bac-dau", "Thất Tinh Kiếm Trận trúng đích: chòm Bắc Đẩu"),
+  own("chu-tuoc-vu", "chu-tuoc", "Chu Tước Hỏa Vũ: chim lửa bổ xuống", ground),
+  own("tran-nhac", "nui-quyen", "Trấn Nhạc Thần Quyền: nắm đấm đá", ground),
+  own("no-tu-dien", "long-dien", "Tử Điện Cuồng Long: đầu rồng cắn chỗ sét nhảy tới", ground),
+  own("truy-hon-phu", "phu-hon", "Truy Hồn Phù đang bay: oan hồn dán phù", facing),
+  own("no-truy-hon", "hon-hoa", "Truy Hồn Phù trúng đích: hồn hỏa", ground),
+  own("bat-quai-tran", "me-tran", "Bát Quái Mê Trận: tám cột đá", ground),
+  own("bach-doc-chuong", "doc-xa", "Bách Độc Chướng: hai rắn khói"),
+  own("no-thanh-loan", "loan-vu", "Triệu Thanh Loan mổ: lông vũ"),
+  own("nhu-lai-chuong", "chuong", "Như Lai Thần Chưởng", ground),
+  own("phe-huyet", "huyet-nhan", "Phệ Huyết Trảm: huyết đao", {
+    ...facing,
+    ...ground,
+  }),
+  own("thuong-lang", "song-du", "Thương Lãng Quyết", facing),
+  own("cuc-han", "bang-hoan", "Cực Hàn Băng Hoàn", ground),
+  own("thai-so-tinh", "tinh-cau", "Thái Sơ Tinh Vẫn đang bay", facing),
+  own("no-thai-so", "tinh-van", "Thái Sơ Tinh Vẫn nổ: tinh vân"),
+];
+
 /** Thần thông của bí tịch vô cùng hiếm (rare-arts.ts). */
 export const RARE_ART_FX: readonly FxEntry[] = [
   own("quang-kiem-roi", "roi", "Thiên Quang Kiếm Vũ", {

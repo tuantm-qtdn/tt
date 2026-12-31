@@ -129,11 +129,34 @@ function TrongTran() {
         hoặc phím mũi tên. Thần thông tự đánh, bạn chỉ lo né và nhặt.
       </P>
       <P>
-        <B>Lên cấp:</B> nhặt linh khí yêu thú rơi ra. Mỗi cấp chọn 1 trong {r.levelUpChoices}. Mang
-        tối đa {r.maxActiveSkills} thần thông và {r.maxPassiveSkills} bị động. “Làm mới” đổi cả
-        bảng, “Cấm” loại hẳn một thứ khỏi trận này. Lựa chọn nào hợp kích được với thứ đang cầm thì
-        có nhãn vàng.
+        <B>Lên cấp:</B> nhặt linh khí yêu thú rơi ra. Mỗi cấp chọn 1 trong {r.levelUpChoices}. “Làm
+        mới” đổi cả bảng, “Cấm” loại hẳn một thứ khỏi trận này. Lựa chọn nào hợp kích được với thứ
+        đang cầm thì có nhãn vàng.
       </P>
+      <P>
+        <B>Các ô chiêu:</B> bốn ô đầu mỗi ô một nguồn, còn lại chọn khi lên cấp.
+      </P>
+      <List>
+        <li>
+          <B>Tu sĩ:</B> chiêu riêng của tu sĩ đang chơi, luôn có sẵn.
+        </li>
+        <li>
+          <B>Chính:</B> chiêu của quyển Công kích ở ô Chiêu chính, có sẵn nếu đã lắp.
+        </li>
+        <li>
+          <B>Phụ:</B> hai quyển Chiêu phụ hiện ra khi lên cấp, nhưng mỗi trận chỉ nhận được một.
+          Nhận quyển này rồi thì quyển kia không ra nữa.
+        </li>
+        <li>
+          <B>Pháp bảo:</B> chiêu của pháp bảo đang mặc, có sẵn nếu có pháp bảo.
+        </li>
+        <li>
+          <B>Công kích:</B> {r.maxActiveSkills} ô cho các thần thông hợp kích được.
+        </li>
+        <li>
+          <B>Bị động:</B> {r.maxPassiveSkills} ô. Bí thuật cho sẵn bị động cũng dùng ô này.
+        </li>
+      </List>
       <P>
         <B>Đồ trên đất:</B> đan hồi {pct(r.drops.healFraction)} sinh lực, nam châm hút linh khí
         quanh bạn, bom quét yêu thú quanh người, rương nâng một thần thông hoặc bị động.
@@ -189,7 +212,9 @@ function DungHop() {
     <>
       <P>
         Nâng thần thông lên <B>cấp tối đa</B>, có bị động đi kèm (cấp mấy cũng được), rồi{" "}
-        <B>mở một rương</B>. Thần thông sẽ tiến hóa thành bản mạnh hơn hẳn.
+        <B>mở một rương</B>. Thần thông sẽ tiến hóa thành bản mạnh hơn hẳn. Chỉ{" "}
+        {GAME_DATA.fusions.length} thần thông dưới đây hợp kích được; chiêu tu sĩ và chiêu công pháp
+        thì không.
       </P>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {GAME_DATA.fusions.map((f) => (
@@ -461,8 +486,8 @@ function CongPhap() {
       </List>
       <P>
         <B>Chiêu chính</B> là quyển Công kích ở ô đầu: vào trận có sẵn thần thông của nó. Hai ô{" "}
-        <B>Chiêu phụ</B> thì thần thông dễ hiện ra khi lên cấp. Bấm vào ô nào để chọn quyển cho ô
-        đó.
+        <B>Chiêu phụ</B> thì thần thông dễ hiện ra khi lên cấp, mỗi trận nhận được một trong hai.
+        Bấm vào ô nào để chọn quyển cho ô đó.
       </P>
       <P>
         <B>Bốn mức mạnh:</B>{" "}

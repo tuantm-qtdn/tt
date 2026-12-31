@@ -20,7 +20,7 @@ describe("dữ liệu trận", () => {
   });
 
   it("mỗi thần thông thường có đúng một công thức dung hợp, bị động nào cũng dùng được", () => {
-    const basic = GAME_DATA.activeSkills.filter((s) => !s.evolved && !s.technique);
+    const basic = GAME_DATA.activeSkills.filter((s) => !s.evolved && !s.technique && !s.innate);
     const ids = (list: readonly { id: string }[]) => list.map((x) => x.id).sort();
     expect(GAME_DATA.fusions.map((f) => f.skill).sort()).toEqual(ids(basic));
     const passives = new Set(GAME_DATA.fusions.map((f) => f.passive));
@@ -29,11 +29,20 @@ describe("dữ liệu trận", () => {
     expect(GAME_DATA.fusions.map((f) => f.result).sort()).toEqual(ids(evolved));
   });
 
-  it("có giới Thanh Vân Sơn 15 phút và tu sĩ Kiếm tu dùng Ngự Kiếm Thuật", () => {
+  it("mỗi tu sĩ có một chiêu bản mệnh riêng, không ai trùng ai", () => {
+    const own = GAME_DATA.characters.map((c) => c.startSkill).sort();
+    const innate = GAME_DATA.activeSkills.filter((s) => s.innate).map((s) => s.id);
+    expect(own).toEqual(innate.sort());
+    expect(new Set(own).size).toBe(own.length);
+  });
+
+  it("có giới Thanh Vân Sơn 15 phút và tu sĩ Kiếm tu dùng Thất Tinh Kiếm Trận", () => {
     const zone = GAME_DATA.zones.find((z) => z.id === "thanh-van-son");
     expect(zone?.durationSec).toBe(900);
     expect(zone?.elites.map((e) => e.atSec)).toEqual(expect.arrayContaining([300, 600]));
-    expect(GAME_DATA.characters.find((c) => c.id === "kiem-tu")?.startSkill).toBe("ngu-kiem");
+    expect(GAME_DATA.characters.find((c) => c.id === "kiem-tu")?.startSkill).toBe(
+      "that-tinh-kiem-tran",
+    );
   });
 
   it("tỉ lệ rơi gốc của 7 phẩm chất cộng lại bằng 100%", () => {
