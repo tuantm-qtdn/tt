@@ -218,7 +218,7 @@ export function HanhTrangPage() {
           <div className="contents ngang:flex ngang:w-[var(--cot-phai)] ngang:shrink-0 ngang:flex-col ngang:gap-3">
             <div className="px-frame shrink-0 bg-panel p-2 pad:p-4">
               <GearDoll worn={worn} better={betterSlots} onPick={pickSlot}>
-                <WornCharacter character={characterId} look={look} zoom={look.weapon ? 2 : 3} />
+                <WornCharacter character={characterId} look={look} zoom={2} />
                 <GearSetButton worn={worn} onClick={() => setSetsOpen(true)} />
                 <p className="m-0 text-base leading-tight text-muted">
                   Lực chiến

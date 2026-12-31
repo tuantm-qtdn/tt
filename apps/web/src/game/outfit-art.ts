@@ -11,10 +11,11 @@ export interface OutfitArt {
   readonly hand: "hand1" | "hand2";
   /** Pháp khí tròn, bình, găng giữ thẳng đứng; vũ khí dài thì xoay theo tay. */
   readonly upright?: boolean;
-  /** Áo ngắn: giữ quần của hình gốc. */
+  /** Áo ngắn: mặc thêm quần `art/tu-ve/player/legs/<mã tu sĩ>.png`. */
   readonly legs?: boolean;
   readonly cloak?: Offset;
-  readonly hair?: Offset;
+  /** Cả cái đầu: mặt, tóc và mũ. */
+  readonly hair: Offset;
   readonly weapon: Offset;
   /** Vũ khí ở tay còn lại. */
   readonly weapon2?: Offset;
@@ -22,39 +23,39 @@ export interface OutfitArt {
 
 /** Khóa là mã bộ trong OUTFITS. */
 export const OUTFIT_ART: Readonly<Record<string, OutfitArt>> = {
-  "tinh-ha": { hand: "hand1", weapon: [-10, -18] },
-  "kim-o": { hand: "hand1", weapon: [-12, -19] },
+  "tinh-ha": { hand: "hand1", hair: [10, -4], weapon: [-10, -18] },
+  "kim-o": { hand: "hand1", hair: [10, -4], weapon: [-12, -19] },
   "long-tuong": {
     hand: "hand1",
     upright: true,
     legs: true,
-    hair: [0, -1],
+    hair: [8, -5],
     weapon: [1, 11],
     weapon2: [20, 11],
   },
-  "tu-tieu": { hand: "hand2", weapon: [14, -16] },
-  "thien-thu": { hand: "hand2", hair: [0, -1], weapon: [16, -17] },
-  "thai-cuc": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-9, 3] },
-  "bach-thao": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-5, -3] },
-  "cuu-vi": { hand: "hand1", cloak: [-4, -2], hair: [0, -4], weapon: [-8, -20] },
-  "kim-than": { hand: "hand1", cloak: [-6, -8], hair: [0, -1], weapon: [-8, -20] },
-  "huyet-ma": { hand: "hand1", weapon: [-16, -20] },
-  "bach-hac": { hand: "hand1", hair: [0, -1], weapon: [-11, -19] },
-  "luu-ly": { hand: "hand1", hair: [0, -1], weapon: [-12, -20] },
-  "huyen-vu": { hand: "hand1", upright: true, legs: true, hair: [0, -1], weapon: [-7, 3] },
-  "thanh-loi": { hand: "hand2", hair: [0, -2], weapon: [10, -16] },
-  "mac-van": { hand: "hand2", upright: true, hair: [0, -1], weapon: [19, 4] },
-  "cuu-cung": { hand: "hand1", hair: [0, -1], weapon: [-12, -20] },
-  "kim-thiem": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-9, -3] },
-  "thuong-lang": { hand: "hand1", hair: [0, -4], weapon: [-10, -8] },
-  "minh-vuong": { hand: "hand1", hair: [0, -3], weapon: [-13, -12] },
-  "bach-cot": { hand: "hand1", hair: [0, -1], weapon: [-14, -20] },
-  "thuong-hai": { hand: "hand1", hair: [0, -1], weapon: [-12, -20] },
-  "thuy-nguyet": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-9, -3] },
-  "tuyet-phach": { hand: "hand1", hair: [0, -1], weapon: [-10, -20] },
-  "bang-hoang": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-10, -2] },
-  "khai-thien": { hand: "hand1", hair: [0, -1], weapon: [-14, -20] },
-  "hong-mong": { hand: "hand1", upright: true, hair: [0, -1], weapon: [-7, 3] },
+  "tu-tieu": { hand: "hand2", hair: [8, -4], weapon: [14, -16] },
+  "thien-thu": { hand: "hand2", hair: [6, -5], weapon: [16, -17] },
+  "thai-cuc": { hand: "hand1", upright: true, hair: [8, -5], weapon: [-9, 3] },
+  "bach-thao": { hand: "hand1", upright: true, hair: [9, -5], weapon: [-5, -3] },
+  "cuu-vi": { hand: "hand1", cloak: [-4, -2], hair: [6, -8], weapon: [-8, -20] },
+  "kim-than": { hand: "hand1", cloak: [-6, -8], hair: [8, -5], weapon: [-8, -20] },
+  "huyet-ma": { hand: "hand1", hair: [7, -4], weapon: [-16, -20] },
+  "bach-hac": { hand: "hand1", hair: [6, -5], weapon: [-11, -19] },
+  "luu-ly": { hand: "hand1", hair: [9, -5], weapon: [-12, -20] },
+  "huyen-vu": { hand: "hand1", upright: true, legs: true, hair: [9, -5], weapon: [-7, 3] },
+  "thanh-loi": { hand: "hand2", hair: [6, -6], weapon: [10, -16] },
+  "mac-van": { hand: "hand2", upright: true, hair: [9, -5], weapon: [19, 4] },
+  "cuu-cung": { hand: "hand1", hair: [6, -5], weapon: [-12, -20] },
+  "kim-thiem": { hand: "hand1", upright: true, hair: [8, -5], weapon: [-9, -3] },
+  "thuong-lang": { hand: "hand1", hair: [8, -8], weapon: [-10, -8] },
+  "minh-vuong": { hand: "hand1", hair: [8, -7], weapon: [-13, -12] },
+  "bach-cot": { hand: "hand1", hair: [6, -5], weapon: [-14, -20] },
+  "thuong-hai": { hand: "hand1", hair: [8, -5], weapon: [-12, -20] },
+  "thuy-nguyet": { hand: "hand1", upright: true, hair: [7, -5], weapon: [-9, -3] },
+  "tuyet-phach": { hand: "hand1", hair: [9, -5], weapon: [-10, -20] },
+  "bang-hoang": { hand: "hand1", upright: true, hair: [6, -5], weapon: [-10, -2] },
+  "khai-thien": { hand: "hand1", hair: [8, -5], weapon: [-14, -20] },
+  "hong-mong": { hand: "hand1", upright: true, hair: [9, -5], weapon: [-7, 3] },
 };
 
 type Dress = Pick<Look, "robe" | "weapon">;

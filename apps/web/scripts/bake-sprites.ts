@@ -12,6 +12,7 @@ import { outfitsOf, TRAILS, WINGS } from "@tt/shared";
 import { PNG } from "pngjs";
 import { encodeWebp, sameWebp } from "./webp.ts";
 import { DOLL_ACTIONS, DOLL_FRAME, dollAnim, DOLLS, dollSheet } from "../src/game/doll-anim.ts";
+import { DOLL_ART, dollPath } from "../src/game/doll-art.ts";
 import { PET_ACTIONS, PET_COLUMNS, PET_FRAME, PET_LOOKS, PET_SHEET } from "../src/game/pet-anim.ts";
 import {
   dresses,
@@ -26,7 +27,6 @@ import {
 } from "../src/game/outfit-art.ts";
 import { cellAt, ICON_SHEETS, sheetRows } from "../src/game/icon-sheets.ts";
 import {
-  characterSprite,
   GROUND_TILES,
   GROUNDS,
   groundTexture,
@@ -162,10 +162,33 @@ function outline(img: PNG, color: string): PNG {
   return out;
 }
 
+const dollLayers = (id: string): DollLayer[] => {
+  const parts = DOLL_ART[id];
+  if (!parts) throw new Error(`không có hình tu sĩ ${id}`);
+  return parts.map(({ part, at: [ox, oy] = [0, 0] }) => {
+    const path = dollPath(id, part);
+    return { path, img: load(path), ox, oy };
+  });
+};
+
+/** Khung hình đứng yên trong atlas; tâm vẫn là tâm của hình 32×32 để chân chạm đúng chỗ. */
+const STAND = { w: 56, h: 60 };
+/** Icon lấy từ đỉnh mũ xuống quá gối, vì cả người cao hơn ô. */
+const BUST_Y = -10;
+
+/** Cắt tu sĩ đứng yên theo khung `w`×`h`, góc trên trái ở (x, y) của hình gốc. */
+function standing(id: string, x: number, y: number, w: number, h: number): PNG {
+  const out = blank(w, h);
+  const all = poseDoll(dollLayers(id), {});
+  PNG.bitblt(all, out, DOLL_FRAME.ox + x, DOLL_FRAME.oy + y, w, h, 0, 0);
+  return out;
+}
+
 /** Hình đã chồng lớp và đổi màu, chưa có viền. */
 function plain(e: SpriteEntry): PNG {
   let img: PNG;
-  if (e.draw) img = drawRows(e.draw);
+  if (e.doll) img = standing(e.doll, (TILE - STAND.w) / 2, (TILE - STAND.h) / 2, STAND.w, STAND.h);
+  else if (e.draw) img = drawRows(e.draw);
   else {
     const layers = (e.layers ?? []).map(load);
     const first = layers[0];
@@ -230,9 +253,7 @@ const sprites = new Map(SPRITES.map((e) => [e.key, e]));
 
 // Tu sĩ: mỗi người một dải khung động tác.
 for (const id of DOLLS) {
-  const paths = sprites.get(characterSprite(id))?.layers;
-  if (!paths) throw new Error(`không có hình tu sĩ ${id}`);
-  const layers = paths.map((path) => ({ path, img: load(path) }));
+  const layers = dollLayers(id);
   const poses = DOLL_ACTIONS.flatMap((a) => dollAnim(id, a).poses);
   const bake = (name: string, worn: readonly DollLayer[]) => {
     const strip = blank(DOLL_FRAME.w * poses.length, DOLL_FRAME.h);
@@ -253,9 +274,8 @@ for (const id of DOLLS) {
         ox,
         oy,
       });
-      const under = layers.filter((l) =>
-        (art.legs ? /player\/(base|legs)\// : /player\/base\//).test(l.path),
-      );
+      const under = layers.filter((l) => /player\/base\//.test(l.path));
+      if (art.legs) under.push({ path: dollPath(id, "legs"), img: load(dollPath(id, "legs")) });
       const kind = (hand: string) => (art.upright ? `${hand}/misc` : hand);
       const robe: readonly DollLayer[] = [
         part("cloak", "cloak", art.cloak),
@@ -308,7 +328,11 @@ for (const sheet of ICON_SHEETS) {
   sheet.keys.forEach((key, i) => {
     const sprite = sheet.dir ? undefined : sprites.get(key);
     if (!sheet.dir && !sprite) throw new Error(`${sheet.file}: không có hình ${key}`);
-    const img = sprite ? compose(sprite) : load(`${sheet.dir}/${key}.png`);
+    const img = sprite?.doll
+      ? standing(sprite.doll, 0, BUST_Y, sheet.cell, sheet.cell)
+      : sprite
+        ? compose(sprite)
+        : load(`${sheet.dir}/${key}.png`);
     if (img.width !== sheet.cell || img.height < sheet.cell || (!sprite && img.height > sheet.cell))
       throw new Error(`${sheet.file}, ${key}: cần ${sheet.cell}×${sheet.cell}`);
     const { x, y } = cellAt(sheet, i);

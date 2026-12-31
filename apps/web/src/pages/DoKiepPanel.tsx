@@ -8,6 +8,7 @@ import {
   characterSheet,
   GAME_DATA,
   type GameState,
+  PLAIN_LOOK,
   SHEET_STATS,
   nextGate,
   QUALITIES,
@@ -27,7 +28,8 @@ import { Button } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
 import { Kv, Ribbon, Section } from "../components/ui/Kit.tsx";
 import { FullModal, Modal } from "../components/ui/Modal.tsx";
-import { AlchemyIcon, CharacterIcon, SkillIcon } from "../components/ui/SheetIcon.tsx";
+import { AlchemyIcon, SkillIcon } from "../components/ui/SheetIcon.tsx";
+import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { TamMa } from "./TamMa.tsx";
 import { fmtSheet, SHEET_STAT_INFO } from "./sheet-text.ts";
 import { groundTexture } from "../game/sprite-manifest.ts";
@@ -169,7 +171,7 @@ export function DoKiepModal({
                 <SkillIcon skill="cuu-tieu-loi-kiep" zoom={2} />
               </span>
               <span className="absolute inset-x-0 bottom-1 grid place-items-center">
-                <CharacterIcon character={characterId} zoom={3} />
+                <WornCharacter character={characterId} look={PLAIN_LOOK} zoom={2} />
               </span>
               <span className="absolute right-3 top-2 text-right leading-none [text-shadow:2px_2px_0_#000]">
                 <span
@@ -380,8 +382,8 @@ function KetQua({
               background: `radial-gradient(${good ? "#f3c9696b" : "#c8402f57"}, transparent 62%)`,
             }}
           >
-            <span className={good ? "" : "brightness-75 grayscale"}>
-              <CharacterIcon character={characterId} zoom={4} />
+            <span className={`pt-6 ${good ? "" : "brightness-75 grayscale"}`}>
+              <WornCharacter character={characterId} look={PLAIN_LOOK} zoom={3} />
             </span>
             {good ? (
               <Fx
@@ -477,7 +479,7 @@ function LoiKiep({ characterId }: { characterId: string }) {
       className="px-frame relative h-[264px] overflow-hidden bg-[#0a0d14]"
     >
       <span className="absolute bottom-[26px] left-1/2 -translate-x-1/2">
-        <CharacterIcon character={characterId} zoom={2} />
+        <WornCharacter character={characterId} look={PLAIN_LOOK} zoom={2} />
       </span>
       <span
         ref={bolt}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { PLAIN_LOOK } from "@tt/shared";
 import { homeStyle } from "./Screen.tsx";
-import { CharacterIcon } from "./SheetIcon.tsx";
+import { WornCharacter } from "./WornCharacter.tsx";
 
 /** Mạng bình thường xong trong chừng này; lâu hơn thì gần như chắc là máy chủ đang ngủ. */
 const SLOW_SEC = 3;
@@ -22,7 +23,9 @@ export function Waiting({ text }: { text: string }) {
       <p className="m-0 text-[64px] leading-none text-gold [text-shadow:4px_4px_0_#0a0d14]">
         Tu Tiên
       </p>
-      <CharacterIcon character="kiem-tu" zoom={3} />
+      <span className="mt-9">
+        <WornCharacter character="kiem-tu" look={PLAIN_LOOK} zoom={3} />
+      </span>
       <p role="status" className="m-0 text-2xl leading-tight">
         {slow ? "Máy chủ đang thức dậy" : text}
       </p>

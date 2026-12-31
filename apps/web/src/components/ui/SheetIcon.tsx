@@ -66,7 +66,7 @@ export const AlchemyIcon = ({ code, ...rest }: IconProps & { code: string }) => 
   <SheetIcon sheet={ALCHEMY_SHEET} id={code} {...rest} />
 );
 
-/** Hình tu sĩ 32×32, theo mã tu sĩ. */
+/** Thân trên của tu sĩ 32×32, theo mã tu sĩ. Cần cả người thì dùng WornCharacter. */
 export const CharacterIcon = ({ character, ...rest }: IconProps & { character: string }) => (
   <SheetIcon sheet={CHARACTER_SHEET} id={characterSprite(character)} {...rest} />
 );

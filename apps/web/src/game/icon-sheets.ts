@@ -46,7 +46,7 @@ export const SKILL_SHEET: IconSheet = {
   keys: [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].map((s) => s.id),
 };
 
-/** Hình tu sĩ cho giao diện, giống hệt hình trong trận. */
+/** Hình tu sĩ cho giao diện: phần thân trên của hình trong trận. */
 export const CHARACTER_SHEET: IconSheet = {
   file: "characters.webp",
   cell: 32,
