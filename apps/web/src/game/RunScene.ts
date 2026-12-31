@@ -108,7 +108,7 @@ const PHANTOM_SEC = 1.4;
 /** Hào quang trải dưới chân (FxEntry.steady): giữ chừng này giây sau đòn cuối rồi mờ dần. */
 const STEADY_HOLD_SEC = 0.8;
 const STEADY_FADE_SEC = 0.4;
-const STEADY_ALPHA = 0.85;
+const STEADY_ALPHA = 0.9;
 /** Bán kính hào quang quanh tu sĩ. */
 const AURA_RADIUS = 26;
 /** Đi chừng này pixel thì để lại một dấu chân, dấu tan sau STEP_SEC giây. */
