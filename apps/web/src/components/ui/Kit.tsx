@@ -48,6 +48,7 @@ const PRICE_NAME: Readonly<Record<string, string>> = {
   "linh-thach": "linh thạch",
   "tinh-thiet": "tinh thiết",
   "ngo-dao": "Ngộ đạo",
+  "thap-an": "Tháp ấn",
 };
 
 /** Màn phụ: nội dung cuộn khi dài, nút chính ghim ở đáy. */

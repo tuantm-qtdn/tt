@@ -196,8 +196,26 @@ function pickDoor(w: World): void {
   if (!offer) return;
   const healthy = w.hp > w.maxHp * 0.7;
   const order = healthy
-    ? ["toc-chien", "tinh-anh", "cam-hoi", "thiet-giap", "loi-tran", "cuong-no", "bay-dan"]
-    : ["bay-dan", "toc-chien", "tinh-anh", "thiet-giap", "loi-tran", "cuong-no", "cam-hoi"];
+    ? [
+        "phi-thang",
+        "toc-chien",
+        "tinh-anh",
+        "cam-hoi",
+        "thiet-giap",
+        "loi-tran",
+        "cuong-no",
+        "bay-dan",
+      ]
+    : [
+        "phi-thang",
+        "bay-dan",
+        "toc-chien",
+        "tinh-anh",
+        "thiet-giap",
+        "loi-tran",
+        "cuong-no",
+        "cam-hoi",
+      ];
   const best = [...offer].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))[0];
   w.chooseDoor(best ? offer.indexOf(best) : 0);
 }

@@ -23,6 +23,8 @@ export * from "./data/difficulties.ts";
 export * from "./data/ladder.ts";
 export * from "./data/beast-realms.ts";
 export * from "./data/tower.ts";
+export * from "./data/tower-tree.ts";
+export * from "./engine/tower-tree.ts";
 export * from "./data/tempo.ts";
 export * from "./data/fortunes.ts";
 export * from "./data/spirit-roots.ts";

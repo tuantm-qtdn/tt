@@ -356,9 +356,9 @@ function CanhGioi() {
       <P>
         <B>Linh căn thức tỉnh:</B> trong trận, phút {ROOT_AWAKENING.atSec[0] / 60} linh căn thức
         tỉnh và phút {ROOT_AWAKENING.atSec[1] / 60} đại thành; leo tháp thì sau tầng{" "}
-        {ROOT_AWAKENING.atFloor[0]} và tầng {ROOT_AWAKENING.atFloor[1]} của trọng. Mỗi hệ một hiệu
-        ứng, có nhiều hệ thì chia đều sức mạnh. Số dưới đây là của Thiên linh căn. Lên cấp cũng dễ
-        gặp thần thông hợp linh căn hơn.
+        {ROOT_AWAKENING.atFloor[0]} và tầng {ROOT_AWAKENING.atFloor[1]}. Mỗi hệ một hiệu ứng, có
+        nhiều hệ thì chia đều sức mạnh. Số dưới đây là của Thiên linh căn. Lên cấp cũng dễ gặp thần
+        thông hợp linh căn hơn.
       </P>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {ELEMENTS.map((e) => (

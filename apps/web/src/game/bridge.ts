@@ -37,9 +37,12 @@ export interface HudSnapshot {
   bossBar: number;
   /** Linh căn: các hệ, đã thức tỉnh tới đâu (0, 1, 2) và khiên Thổ so với máu tối đa. */
   root: { elements: readonly ElementId[]; stage: 0 | 1 | 2; shield: number } | null;
-  /** Leo tháp: tầng trong trọng (1..10), yêu thú còn lại, đang nghỉ giữa hai tầng. */
+  /** Leo tháp: tầng tính từ chân tháp và trong trọng (1..10), Tháp ấn đã có, đang giữa hai tầng. */
   tower: {
+    no: number;
     floor: number;
+    zoneId: string;
+    seals: number;
     left: number;
     resting: boolean;
     boss: "mid" | "elite" | null;

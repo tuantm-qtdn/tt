@@ -107,6 +107,7 @@ export const SMALL_SHEET: IconSheet = {
     "ngo-dao",
     "tinh-thiet",
     "dao-qua",
+    "thap-an",
     ...ELEMENTS.map((e) => `he-${e.id}`),
     ...ASPECTS.map((e) => `he-${e.id}`),
     ...Object.keys(GEAR_STAT_INFO).map((s) => `stat-${s}`),

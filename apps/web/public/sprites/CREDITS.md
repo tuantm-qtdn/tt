@@ -654,6 +654,7 @@ apps/web/art/tu-ve/
 - tu-ve/icon-nho/stat-might.png
 - tu-ve/icon-nho/stat-regen.png
 - tu-ve/icon-nho/stat-spd.png
+- tu-ve/icon-nho/thap-an.png
 - tu-ve/icon-nho/tinh-thiet.png
 - tu-ve/icon-nho/tu-vi.png
 - tu-ve/logo.png

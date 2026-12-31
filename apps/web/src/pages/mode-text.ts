@@ -28,7 +28,7 @@ export const MODES: readonly {
     icon: "linh-lung-thap",
     name: "Leo tháp",
     short: "Leo tháp",
-    desc: "Đánh trong phòng kín, diệt hết yêu thú để lên tầng. Trước mỗi tầng chọn một trong ba cửa: mỗi cửa một luật, một phần thưởng. Tầng 5 có boss, tầng 10 có boss tinh anh.",
+    desc: "Leo liền một mạch từ tầng 1, càng cao càng khó, thua mới dừng. Diệt hết yêu thú để lên tầng, giữa đường chọn cửa: mỗi cửa một luật, một phần thưởng. Tầng số 5 có boss, tầng số 10 có boss tinh anh. Qua tầng nhận Tháp ấn để nâng Tháp đồ, cây sức mạnh chỉ dùng trong tháp.",
   },
   {
     id: "vo-tan",

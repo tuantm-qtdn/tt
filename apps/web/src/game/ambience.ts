@@ -156,6 +156,10 @@ export class Ambience {
     this.gfx.clear();
   }
 
+  destroy(): void {
+    this.gfx.destroy();
+  }
+
   /** `t` là giờ trận, nên tạm dừng hoặc chọn thần thông thì hạt cũng đứng yên. */
   update(t: number, cam: Phaser.Cameras.Scene2D.Camera): void {
     const { count, vx, vy, sway, w, h, colors, alpha } = this.look;

@@ -26,7 +26,7 @@ import { toActiveRun, type Tx } from "./runs.ts";
 import { listTechniques } from "./techniques.ts";
 import { furnaceLevelsOf } from "./furnaces.ts";
 import { listPets } from "./pets.ts";
-import { ownedMeta } from "./meta.ts";
+import { ownedMeta, ownedTower } from "./meta.ts";
 import { listAchievements } from "./achievements.ts";
 import { playerRecords } from "./characters.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
@@ -55,6 +55,7 @@ export async function loadState(db: Db): Promise<GameState> {
     techniques,
     pets,
     meta,
+    towerTree,
     achievements,
     furnaceLevels,
   ] = await Promise.all([
@@ -91,6 +92,7 @@ export async function loadState(db: Db): Promise<GameState> {
     listTechniques(db, p.id),
     listPets(db, p.id),
     ownedMeta(db, p.id),
+    ownedTower(db, p.id),
     listAchievements(db, p.id),
     furnaceLevelsOf(db, p.id),
   ]);
@@ -165,6 +167,7 @@ export async function loadState(db: Db): Promise<GameState> {
       techniques,
       pets,
       meta,
+      towerTree,
       records,
       auras: p.auras,
       achievements,

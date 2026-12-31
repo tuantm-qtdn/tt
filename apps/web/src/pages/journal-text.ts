@@ -17,6 +17,7 @@ import {
   QUALITIES,
   REALMS,
   stackName,
+  TOWER_NODES,
 } from "@tt/shared";
 import { fmtDuration } from "./KyLucPage.tsx";
 import { rewardText } from "./achievement-text.ts";
@@ -123,7 +124,7 @@ export function journalLine(e: JournalEntry): JournalLine | null {
     case "record.new": {
       const mode = modeName(str(p.mode));
       const where = `${zoneName(p.zoneId)} (${mode}) bằng ${charName(p.characterId)}`;
-      // Leo tháp ghi khi lên tầng cao hơn; phá lại nhanh hơn thì dùng câu kỷ lục giờ ở dưới.
+      // Leo tháp chỉ ghi khi lên tầng cao hơn.
       if (p.mode === "leo-thap" && p.higher)
         return {
           text: `${charName(p.characterId)} leo tới tầng ${num(p.floor)} Thông Thiên Tháp!`,
@@ -251,6 +252,12 @@ export function journalLine(e: JournalEntry): JournalLine | null {
     }
     case "meta.reset":
       return { text: `Tẩy tủy Linh mạch, hoàn ${vn(num(p.refunded))} linh thạch.`, tone: "text" };
+    case "tower.upgraded": {
+      const n = TOWER_NODES.find((m) => m.id === p.nodeId);
+      return { text: `Nâng Tháp đồ: ${n?.name ?? ""} cấp ${num(p.to)}.`, tone: "text" };
+    }
+    case "tower.reset":
+      return { text: `Tẩy Tháp đồ, hoàn ${vn(num(p.refunded))} Tháp ấn.`, tone: "text" };
     case "meridian.opened": {
       const tree = GAME_DATA.meridianTrees.find((t) => t.characterId === p.characterId);
       const n = tree?.nodes.find((x) => x.id === p.nodeId);
@@ -328,6 +335,7 @@ const GROUP_OF: Readonly<Record<string, JournalGroup>> = {
   cultivation: "tu-luyen",
   technique: "tu-luyen",
   meta: "tu-luyen",
+  tower: "tu-luyen",
   meridian: "tu-luyen",
 };
 
@@ -339,14 +347,14 @@ export interface JournalRow {
 }
 
 /**
- * Các dòng hiện ở màn Nhật ký, mới trước. Nâng liền một nút Linh mạch nhiều cấp (giữ nút) chỉ hiện
+ * Các dòng hiện ở màn Nhật ký, mới trước. Nâng liền một nút Linh mạch, Tháp đồ nhiều cấp (giữ nút) chỉ hiện
  * cấp cuối, khỏi lấp hết các sự kiện khác.
  */
 export function journalRows(list: readonly JournalEntry[]): JournalRow[] {
   return list.flatMap((e, i) => {
     const newer = list[i - 1];
     if (
-      e.type === "meta.upgraded" &&
+      (e.type === "meta.upgraded" || e.type === "tower.upgraded") &&
       newer?.type === e.type &&
       obj(newer.payload).nodeId === obj(e.payload).nodeId
     )

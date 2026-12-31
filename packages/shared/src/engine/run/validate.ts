@@ -8,7 +8,8 @@ import { type Catalog, maxLevelOf } from "./catalog.ts";
 import { elitesSpawnedBy, spawnBudget } from "./spawn.ts";
 import { endlessBossesBy, modeZone } from "./modes.ts";
 import { MAX_TEMPO_RATE } from "../../data/tempo.ts";
-import { towerIssues, towerLimits } from "./tower.ts";
+import { towerIssues, towerLimits, towerPath } from "./tower.ts";
+import { TOWER } from "../../data/tower.ts";
 import type { ModeRules } from "../../contracts/runs.ts";
 import { SINGLE_SLOTS } from "./slots.ts";
 import { levelForXp } from "./xp.ts";
@@ -63,8 +64,16 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   if (playSec > r.survivedSec + 1 || r.survivedSec > playSec * MAX_TEMPO_RATE + 1)
     issues.push(`chơi ${playSec}s mà đồng hồ trận là ${r.survivedSec}s`);
 
-  const tower = config.rules?.tower ? towerLimits(baseZone, r.floorsCleared ?? 0, r.doors) : null;
-  if (tower) issues.push(...towerIssues(baseZone, r, config.seed));
+  let tower: ReturnType<typeof towerLimits> | null = null;
+  if (config.rules?.tower) {
+    const path = towerPath(cat.data.zones, r.floorsCleared ?? 0, {
+      perks: config.rules.perks,
+      seed: config.seed,
+      doors: r.doors,
+    });
+    tower = towerLimits(path.floors);
+    issues.push(...towerIssues(cat.data.zones, r, path));
+  }
   // Vô tận: chỉ boss đầu tiên từ mốc boss của giới trở đi tính là hạ boss, các boss khác tính như tinh anh.
   const extraBosses = config.rules?.endless ? endlessBossesBy(r.survivedSec) : 0;
   const elitesMax = tower?.elites ?? elitesSpawnedBy(zone, r.survivedSec) + extraBosses;
@@ -91,13 +100,18 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
       ...cat.data.passiveSkills.filter((p) => p.stat === "growth").flatMap((p) => p.values),
     );
   // Mùa Thu ở Kiến Mộc Thần Khư cho linh khí nhiều hơn.
-  const zoneXp = baseZone.mechanic?.kind === "seasons" ? baseZone.mechanic.xpMult : 1;
+  const seasons = (z: Zone) => (z.mechanic?.kind === "seasons" ? z.mechanic.xpMult : 1);
+  // Lượt leo tháp đi qua nhiều giới, và trọng quen thì mỗi con cho nhiều linh khí hơn.
+  const zoneXp = tower
+    ? Math.max(...cat.data.zones.map(seasons)) / TOWER.known.count
+    : seasons(baseZone);
   const xpCap =
     (r.kills * maxXp(normals) + r.elitesKilled * maxXp(elites)) * (1 + maxGrowth / 100) * zoneXp;
   const levelMax = levelForXp(xpCap, rules);
   if (r.level > levelMax) issues.push(`cấp ${r.level} cao hơn mức linh khí cho phép (${levelMax})`);
 
-  const chestsMax = r.elitesKilled + (r.bossKilled ? 1 : 0) + rules.maxBonusChests;
+  const chestsMax =
+    r.elitesKilled + (tower?.bosses ?? (r.bossKilled ? 1 : 0)) + rules.maxBonusChests;
   if (r.chestsOpened > chestsMax) issues.push(`mở ${r.chestsOpened} rương, tối đa ${chestsMax}`);
 
   // Kết quả không ghi chiêu nào ở ô nào, nên đếm theo loại: pháp bảo mang thần thông hợp kích hoặc

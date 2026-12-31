@@ -14,7 +14,6 @@ import {
   zoneUnlocked,
   setOfZone,
   setPieces,
-  towerFloorNo,
   bossElements,
   combatElement,
   endlessBossElements,
@@ -46,7 +45,7 @@ import { fmtDuration } from "./KyLucPage.tsx";
 import { PetRow } from "./LinhSungPage.tsx";
 import { MODES, rulesText, times } from "./mode-text.ts";
 import { TamMa } from "./TamMa.tsx";
-import { nextTowerZone, ThapPanel, towerRows } from "./ThapPanel.tsx";
+import { frontier, ThapPanel, towerRows } from "./ThapPanel.tsx";
 
 const nameOf = (id: string) => GAME_DATA.monsters.find((m) => m.id === id)?.name ?? id;
 const names = (ids: readonly string[]) => [...new Set(ids)].map(nameOf).join(", ");
@@ -84,7 +83,6 @@ export function VaoTranPage() {
   const [level, setLevel] = useState<RunMode>(
     last && difficultyOf(last.mode) ? last.mode : "thuong",
   );
-  const [towerPick, setTowerPick] = useState<string | null>(null);
   const [daily, setDaily] = useState<DailyView | null>(null);
   const [panel, setPanel] = useState<"tu-si" | "luc-chien" | null>(null);
   const [custom, setCustom] = useState<CustomRules>(
@@ -101,7 +99,6 @@ export function VaoTranPage() {
   if (!player) return null;
   const cleared = (id: string) =>
     player.zones.some((p) => p.zoneId === id && p.mode === "thuong" && p.cleared);
-  const towerZone = towerPick ?? nextTowerZone(towerRows(player.zones));
   if (player.activeRun) return <Navigate to="/run" replace />;
 
   const runMode = mode === "thuong" ? level : mode;
@@ -111,7 +108,7 @@ export function VaoTranPage() {
       mode === "ngay" && daily
         ? { zoneId: daily.zoneId, characterId: daily.characterId, mode }
         : mode === "leo-thap"
-          ? { zoneId: towerZone, characterId, mode }
+          ? { zoneId: zones[0]?.id ?? "", characterId, mode }
           : { zoneId, characterId, mode: runMode, ...(mode === "tu-tao" ? { custom } : {}) };
     void startRun(body);
   };
@@ -121,8 +118,11 @@ export function VaoTranPage() {
     setLevel(playableLevel(level, id, player.zones));
   };
   const zone = zones.find((z) => z.id === zoneId);
-  /** Giới sẽ vào, để so hệ với tu sĩ. */
-  const target = mode === "leo-thap" ? zones.find((z) => z.id === towerZone) : zone;
+  /** Giới sẽ vào, để so hệ với tu sĩ; tháp thì là trọng đang chờ phá. */
+  const target =
+    mode === "leo-thap"
+      ? zones.find((z) => z.id === frontier(towerRows(player.zones))?.zoneId)
+      : zone;
   const lockOf = (z: (typeof zones)[number]): string | null =>
     zoneUnlocked(z.id, player.zones) ? null : `Phá đảo ${zoneBefore(z.id)?.name} để mở`;
   const stages = zones.map((z) => ({
@@ -136,7 +136,6 @@ export function VaoTranPage() {
   /** Bậc trận đang chọn, mốc rơi mảnh và nhận pháp tướng ở Ngoại trang. */
   const rank = zone ? runRank(runMode, zone.tier) : null;
   const rules = mode === "ngay" ? [] : rulesText(modeRules(mode, custom));
-  const towerOpen = towerRows(player.zones).some((r) => r.zoneId === towerZone && r.open);
   /** Bậc đang xem còn khóa thì nút Bắt đầu ghi luôn cách mở. */
   const lock =
     mode === "thuong" && zone && lockOf(zone) === null
@@ -146,7 +145,7 @@ export function VaoTranPage() {
     mode === "ngay"
       ? daily !== null
       : mode === "leo-thap"
-        ? towerOpen
+        ? true
         : zone !== undefined &&
           lockOf(zone) === null &&
           difficultyUnlocked(runMode, zone.id, player.zones);
@@ -171,13 +170,9 @@ export function VaoTranPage() {
     </>
   );
 
-  const towerRow = towerRows(player.zones).find((r) => r.zoneId === towerZone);
   const cta =
-    mode === "leo-thap" && towerRow
-      ? {
-          text: `Leo trọng ${towerRow.stage + 1}`,
-          sub: `bắt đầu từ tầng ${towerFloorNo(towerRow.stage, 1)}`,
-        }
+    mode === "leo-thap"
+      ? { text: "Leo tháp", sub: "bắt đầu từ tầng 1" }
       : {
           text: "Bắt đầu",
           sub:
@@ -237,13 +232,7 @@ export function VaoTranPage() {
       {mode === "ngay" ? (
         <DailyCard daily={daily} about={about} />
       ) : mode === "leo-thap" ? (
-        <ThapPanel
-          zones={player.zones}
-          characterId={characterId}
-          value={towerZone}
-          onChange={setTowerPick}
-          about={about}
-        />
+        <ThapPanel player={player} characterId={characterId} about={about} />
       ) : zone ? (
         <StagePicker
           label="Chọn giới"

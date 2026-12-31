@@ -28,6 +28,7 @@ export const NORMAL_RULES: ModeRules = {
   itemLevelBonus: 0,
   minQuality: "pham",
   tower: false,
+  perks: null,
 };
 
 /** Số nhân tu vi của trận: độ khó cao cho tu vi nhiều hơn các phần thưởng khác. */
@@ -91,7 +92,7 @@ export function modeZone(zone: Zone, rules: ModeRules): Zone {
     ...w,
     perSec: r3(w.perSec * rules.densityMult),
   });
-  // Tháp sinh quái theo tầng (towerFloors), không theo đợt và mốc giờ.
+  // Tháp sinh quái theo tầng (towerFloor), không theo đợt và mốc giờ.
   if (rules.tower) return { ...zone, durationSec: TOWER.maxSec, elites: [] };
   if (rules.endless) {
     const last = zone.waves[zone.waves.length - 1];

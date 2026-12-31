@@ -24,6 +24,24 @@ export const RunMode = z.enum([
 ]);
 export type RunMode = z.infer<typeof RunMode>;
 
+/** Thứ riêng của một lượt leo tháp: Tháp đồ đã nâng và số trọng đã phá, chụp lúc vào trận. */
+export const TowerPerks = z.object({
+  /** Tỉ lệ (%) hiện Cửa Phi Thăng và số tầng nó bỏ qua. */
+  skipChance: z.number().min(0).max(100),
+  skipFloors: z.number().int().min(1).max(9),
+  /** Boss tháp vào trận đã mất sẵn ngần này % sinh lực. */
+  bossCutPct: z.number().min(0).max(90),
+  /** Hồi thêm ngần này % sinh lực khi qua tầng. */
+  restPct: z.number().min(0),
+  /** Giảm sát thương phải chịu. */
+  guardPct: z.number().min(0).max(90),
+  /** Thêm % Tháp ấn. */
+  sealsPct: z.number().min(0),
+  /** Số trọng tính từ chân tháp đã phá trước lượt này. */
+  known: z.number().int().min(0),
+});
+export type TowerPerks = z.infer<typeof TowerPerks>;
+
 /** Quy tắc một trận theo chế độ. Server tính lúc vào trận, client và kiểm tra kết quả dùng chung. */
 export const ModeRules = z.object({
   /** Nhân máu, sát thương, tốc độ yêu thú. */
@@ -52,8 +70,10 @@ export const ModeRules = z.object({
   itemLevelBonus: z.number().int().min(0).max(50).default(0),
   /** Trang bị rơi ra thấp nhất là phẩm này. */
   minQuality: QualityIdSchema.default("pham"),
-  /** Leo tháp: đi từng tầng, giới quyết định trọng. Có default để loadout cũ vẫn đọc được. */
+  /** Leo tháp: đi từng tầng từ chân tháp. Có default để loadout cũ vẫn đọc được. */
   tower: z.boolean().default(false),
+  /** Null là chế độ khác, hoặc leo tháp chưa nâng gì. */
+  perks: TowerPerks.nullable().default(null),
 });
 export type ModeRules = z.infer<typeof ModeRules>;
 
@@ -241,7 +261,7 @@ export const RunOutcome = z.object({
   shards: ShardDrop.nullable().default(null),
   /** Pháp tướng vừa tiến thêm một boss. */
   phantoms: z.array(PhantomDeed).default([]),
-  /** Leo tháp: tầng tính từ chân tháp và thưởng vượt tầng lần đầu (đã cộng trong rewards). */
+  /** Leo tháp: tầng tính từ chân tháp, thưởng vượt tầng lần đầu (đã cộng trong rewards), Tháp ấn. */
   tower: z
     .object({
       floor: z.number().int().min(0),
@@ -249,6 +269,7 @@ export const RunOutcome = z.object({
       newFloors: z.number().int().min(0),
       spiritStones: z.number().int().min(0),
       insight: z.number().int().min(0),
+      seals: z.number().int().min(0).default(0),
     })
     .nullable()
     .default(null),

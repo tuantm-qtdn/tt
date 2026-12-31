@@ -8,11 +8,12 @@ import { backPath, backTo } from "./back.ts";
 import { shortNumber } from "./short-number.ts";
 import { useSelectedRow } from "./selected-character.ts";
 
-type Coin = "linh-thach" | "tinh-thiet" | "ngo-dao";
+type Coin = "linh-thach" | "tinh-thiet" | "ngo-dao" | "thap-an";
 const COIN_NAME: Readonly<Record<Coin, string>> = {
   "linh-thach": "Linh thạch",
   "tinh-thiet": "Tinh thiết",
   "ngo-dao": "Ngộ đạo",
+  "thap-an": "Tháp ấn",
 };
 const BOTH: readonly Coin[] = ["linh-thach", "tinh-thiet"];
 
@@ -32,6 +33,7 @@ const SUBS: Readonly<Record<string, Sub>> = {
   "/them/bao-cac": { title: "Bảo Các", coins: ["linh-thach"], help: "trang-bi" },
   "/them/linh-sung": { title: "Linh sủng", coins: ["linh-thach"], help: "linh-sung" },
   "/them/linh-mach": { title: "Linh mạch", coins: ["linh-thach"], help: "manh-len" },
+  "/them/thap-do": { title: "Tháp đồ", coins: ["thap-an"], help: "che-do" },
   "/them/dao-chung": { title: "Đạo chủng", help: "canh-gioi" },
   "/them/thanh-tuu": { title: "Thành tựu", help: "manh-len" },
   "/them/xep-hang": { title: "Xếp hạng", help: "che-do" },

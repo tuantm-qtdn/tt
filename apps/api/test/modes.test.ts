@@ -1,4 +1,11 @@
-import { GAME_DATA, cultivationMultOf, modeRules, type RunResult, TOWER } from "@tt/shared";
+import {
+  GAME_DATA,
+  cultivationMultOf,
+  modeRules,
+  type RunResult,
+  TOWER,
+  ZONE_LADDER,
+} from "@tt/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { players, zoneProgress } from "../src/db/schema.ts";
 import { loggedInClient } from "./helpers/app.ts";
@@ -155,7 +162,6 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
     const run = (await call("POST", "/runs", req)).json().data;
     const result = {
       ...dead,
-      status: "victory",
       survivedSec: 1,
       kills: 0,
       level: 1,
@@ -167,50 +173,88 @@ describe.skipIf(!DATABASE_URL)("chế độ chơi qua server", () => {
     );
   });
 
-  it("Leo tháp: trọng mở dần, thưởng tầng mới một lần, giữ tầng cao nhất", async () => {
-    const zones = async () =>
-      (await call("GET", "/state"))
-        .json()
-        .data.player.zones.find((x: { mode: string }) => x.mode === "leo-thap");
-    const req = { zoneId: "thanh-van-son", characterId: "kiem-tu", mode: "leo-thap" };
+  it("Leo tháp: luôn từ tầng 1, thưởng tầng mới một lần qua nhiều trọng, giữ tầng cao nhất", async () => {
+    const state = async () => (await call("GET", "/state")).json().data.player;
+    const mine = async () =>
+      (await state()).zones.filter((x: { mode: string }) => x.mode === "leo-thap");
+    const [first, second] = ZONE_LADDER.map((z) => z.id);
+    const req = { zoneId: first, characterId: "kiem-tu", mode: "leo-thap" };
     // Test trước để lại một trận đang mở.
-    const open = (await call("GET", "/state")).json().data.player.activeRun;
+    const open = (await state()).activeRun;
     if (open) await call("POST", `/runs/${open.id}/abandon`, {});
-    const second = GAME_DATA.zones[1]?.id ?? "";
-    expect(code(await call("POST", "/runs", { ...req, zoneId: second }))).toBe("MODE_LOCKED");
 
-    const first = await play(req, { ...dead, floorsCleared: 5, elitesKilled: 1 });
-    expect(first.run.rules.tower).toBe(true);
+    const one = await play({ ...req, zoneId: second }, { ...dead, floorsCleared: 5 });
+    expect(one.run.zoneId).toBe(first);
+    expect(one.run.rules.tower).toBe(true);
+    expect(one.run.rules.perks).toMatchObject({ known: 0, bossCutPct: 0 });
     const fc = TOWER.firstClear;
-    expect(first.out.tower).toEqual({
+    expect(one.out.tower).toMatchObject({
       floor: 5,
       bestFloor: 5,
       newFloors: 5,
       spiritStones: 4 * fc.normal.spiritStones + fc.boss.spiritStones,
       insight: fc.boss.insight,
     });
+    expect(one.out.tower.seals).toBeGreaterThan(0);
+    expect((await state()).currencies["thap-an"]).toBe(one.out.tower.seals);
     const worse = await play(req, { ...dead, floorsCleared: 3 });
     expect(worse.out.tower).toMatchObject({ floor: 3, bestFloor: 5, newFloors: 0 });
-    expect(await zones()).toMatchObject({ bestFloor: 5, cleared: false, bestTimeSec: null });
+    expect(await mine()).toMatchObject([{ bestFloor: 5, cleared: false, bestTimeSec: null }]);
 
-    const win = await play(req, {
-      ...dead,
-      status: "victory",
-      bossKilled: true,
-      elitesKilled: 3,
-      floorsCleared: 10,
-    });
-    expect(win.out.tower).toMatchObject({ bestFloor: 10, newFloors: 5 });
-    expect(await zones()).toMatchObject({ bestFloor: 10, cleared: true, bestTimeSec: 240 });
+    // Một lượt đi qua hết trọng 1 rồi dừng ở trọng 2.
+    const far = { ...dead, survivedSec: 600, floorsCleared: 13, bossKilled: true };
+    const two = await play(req, far);
+    expect(two.out.tower).toMatchObject({ floor: 13, bestFloor: 13, newFloors: 8 });
+    expect(await mine()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ zoneId: first, bestFloor: 10, cleared: true, bestTimeSec: null }),
+        expect.objectContaining({ zoneId: second, bestFloor: 3, cleared: false }),
+      ]),
+    );
+    expect(
+      (await state()).achievements.find((a: { id: string }) => a.id === "dang-thap").progress,
+    ).toBe(13);
+    const log = JSON.stringify((await call("GET", "/journal")).json().data);
+    expect(log.match(/"higher":true/g)).toHaveLength(2);
 
-    // Trọng hai mở theo tháp dù cảnh giới chưa tới; phá tháp không tính là phá đảo giới.
-    const up = await play({ ...req, zoneId: second }, { ...dead, floorsCleared: 1, kills: 50 });
-    expect(up.out.tower).toMatchObject({ floor: 11, newFloors: 1 });
-    const state = (await call("GET", "/state")).json().data.player;
-    expect(state.zones.filter((z: { mode: string }) => z.mode === "leo-thap")).toHaveLength(2);
-    expect(state.achievements.find((a: { id: string }) => a.id === "dang-thap").progress).toBe(11);
-    const log = (await call("GET", "/journal")).json().data;
-    const floors = JSON.stringify(log).match(/"higher":true/g);
-    expect(floors).toHaveLength(3);
+    // Lượt sau vẫn từ tầng 1, trọng đã phá thì qua nhanh.
+    const next = (await call("POST", "/runs", req)).json().data;
+    expect(next.rules.perks.known).toBe(1);
+    await call("POST", `/runs/${next.id}/abandon`, {});
+  });
+
+  it("Tháp đồ: nâng bằng Tháp ấn, chỉ có tác dụng trong tháp, tẩy thì hoàn đủ", async () => {
+    const state = async () => (await call("GET", "/state")).json().data.player;
+    const req = { zoneId: ZONE_LADDER[0]?.id, characterId: "kiem-tu" };
+    const statsOf = async (mode: string) => {
+      const run = (await call("POST", "/runs", { ...req, mode })).json().data;
+      await call("POST", `/runs/${run.id}/abandon`, {});
+      return run.stats;
+    };
+    const [tower, normal] = [await statsOf("leo-thap"), await statsOf("thuong")];
+    expect(tower.atk).toBe(normal.atk);
+    const before = (await state()).currencies["thap-an"];
+    expect(before).toBeGreaterThan(0);
+    expect(code(await call("POST", "/tower/upgrade", { nodeId: "thap-sat-khi" }))).toBe(
+      "META_LOCKED",
+    );
+    expect(code(await call("POST", "/meta/upgrade", { nodeId: "thap-goc" }))).toBe("BAD_REQUEST");
+    const up = (await call("POST", "/tower/upgrade", { nodeId: "thap-goc" })).json().data;
+    expect(up.level).toBe(1);
+    const after = await state();
+    expect(after.towerTree).toEqual([{ nodeId: "thap-goc", level: 1 }]);
+    expect(after.meta).toEqual([]);
+    expect(after.currencies["thap-an"]).toBe(before - up.cost);
+    expect((await statsOf("leo-thap")).atk).toBeGreaterThan(tower.atk);
+    expect((await statsOf("thuong")).atk).toBe(normal.atk);
+
+    // Tẩy tủy Linh mạch không đụng tới Tháp đồ.
+    await call("POST", "/meta/reset", {});
+    expect((await state()).towerTree).toHaveLength(1);
+    expect((await call("POST", "/tower/reset", {})).json().data.refunded).toBe(up.cost);
+    const end = await state();
+    expect(end.towerTree).toEqual([]);
+    expect(end.currencies["thap-an"]).toBe(before);
+    expect(code(await call("POST", "/tower/upgrade", { nodeId: "khong-co" }))).toBe("BAD_REQUEST");
   });
 });

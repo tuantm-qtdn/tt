@@ -96,7 +96,7 @@ describe.skipIf(!DATABASE_URL)("đăng nhập, hồ sơ, trạng thái", () => {
     expect(player).toMatchObject({
       name: "Tuấn",
       version: 0,
-      currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
+      currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0, "thap-an": 0 },
       zones: [],
     });
     for (const c of player.characters)

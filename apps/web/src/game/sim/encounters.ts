@@ -99,7 +99,6 @@ export class Encounters {
   /** Lượt boss Vô tận gần nhất đã xét. */
   private endlessTurn = 0;
   private bossCooldown = 1;
-  private readonly boss: Boss | undefined;
   /** Đòn riêng của boss, xen kẽ với đòn chung từ pha 2. */
   readonly moves: BossMoves;
   private specialNext = true;
@@ -127,8 +126,12 @@ export class Encounters {
     bossRng: Rng,
   ) {
     this.moves = new BossMoves(w, bossRng);
-    this.boss = w.data.bosses.find((b) => b.id === w.zone.boss.id);
     this.nextShrineAt = w.data.runRules.shrines.firstAtSec;
+  }
+
+  /** Boss của giới đang đánh; tháp đổi giới giữa trận. */
+  private get boss(): Boss | undefined {
+    return this.w.data.bosses.find((b) => b.id === this.w.zone.boss.id);
   }
 
   get special(): BossSpecial | undefined {
@@ -150,7 +153,7 @@ export class Encounters {
     const w = this.w;
     this.spawnElites();
     if (w.rules.endless) this.spawnEndlessBoss();
-    else if (w.timeUp && !this.bossSpawned && !w.floors) this.spawnBoss();
+    else if (w.timeUp && !this.bossSpawned && !w.floor) this.spawnBoss();
     this.updateBoss(dt);
     this.moves.update(dt);
     this.updateTelegraphs(dt);
@@ -493,6 +496,17 @@ export class Encounters {
     }
   }
 
+  /** Qua tầng tháp: vòng báo trước còn treo tắt hết. */
+  clearTelegraphs(): void {
+    this.tleft.fill(0);
+  }
+
+  /** Sang phòng tháp mới: đồ còn trên đất ở lại phòng cũ. */
+  clearGround(): void {
+    this.clearTelegraphs();
+    this.itype.fill(Item.None);
+  }
+
   private updateItems(): void {
     const w = this.w;
     const r = w.playerRadius + PICKUP_RADIUS;
@@ -530,7 +544,7 @@ export class Encounters {
     const w = this.w;
     const s = w.data.runRules.shrines;
     // Tầng tháp ít yêu thú nên không có linh đàn.
-    if (w.floors) return;
+    if (w.floor) return;
     if (this.shrineState === "none") {
       if (w.clock < this.nextShrineAt || w.timeUp) return;
       const a = w.rngMisc.float(0, TAU);

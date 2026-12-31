@@ -65,7 +65,7 @@ import {
 import { devGrant } from "../services/dev.ts";
 import { craftPills, fuseHerbs, usePill } from "../services/alchemy.ts";
 import { upgradeFurnace, selectFurnace } from "../services/furnaces.ts";
-import { resetMeta, upgradeMeta } from "../services/meta.ts";
+import { resetMeta, resetTower, upgradeMeta, upgradeTower } from "../services/meta.ts";
 import { claimPet, equipPet, feed, fusePet, hatchEggs } from "../services/pets.ts";
 import { openMeridian } from "../services/meridians.ts";
 import { getRecords, unlockCharacter } from "../services/characters.ts";
@@ -473,6 +473,11 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
         return ok(await upgradeMeta(deps.db, body.nodeId));
       });
       api.post("/meta/reset", async () => ok(await resetMeta(deps.db)));
+      api.post("/tower/upgrade", async (req) => {
+        const body = parse(z.object({ nodeId: Id }), req.body);
+        return ok(await upgradeTower(deps.db, body.nodeId));
+      });
+      api.post("/tower/reset", async () => ok(await resetTower(deps.db)));
 
       api.post("/characters/:id/unlock", async (req) => {
         const { id } = parse(z.object({ id: Id }), req.params);
