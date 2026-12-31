@@ -1,0 +1,304 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 189,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 378,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 567,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 193,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 189,
+    "y": 193,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 378,
+    "y": 193,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 567,
+    "y": 193,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 386,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 189,
+    "y": 386,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 378,
+    "y": 386,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 567,
+    "y": 386,
+    "w": 189,
+    "h": 193
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 193
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 193
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "cuc-han.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 756,
+   "h": 579
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "cuc-han",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/bang-hoan",
+   "name": "Băng hoàn",
+   "fps": 12,
+   "loop": false,
+   "frames": 12,
+   "frameSize": [
+    189,
+    193
+   ],
+   "pivot": [
+    92,
+    107
+   ],
+   "columns": 4,
+   "reach": 82
+  }
+ }
+}

@@ -221,6 +221,12 @@ export const SPRITES: readonly SpriteEntry[] = [
     outline: "#4fd1a1",
   },
   {
+    key: "linh-thu-trieu-thanh-loan",
+    name: "Thanh Loan",
+    layers: ["tu-ve/thanh-loan.png"],
+    outline: "#4fd1a1",
+  },
+  {
     key: "linh-thu-linh-xa",
     name: "Linh Xà",
     layers: ["dcss-sua/linh-xa.png"],

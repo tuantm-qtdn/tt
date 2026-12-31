@@ -1,0 +1,216 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 70
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 66,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 70
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 132,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 70
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 0,
+    "y": 70,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 70
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 66,
+    "y": 70,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 70
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 132,
+    "y": 70,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 70
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 140,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 70
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 66,
+    "y": 140,
+    "w": 66,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 70
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "no-truy-hon.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 198,
+   "h": 210
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "no-truy-hon",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/trung-dich",
+   "name": "Trúng đích",
+   "fps": 12,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    66,
+    70
+   ],
+   "pivot": [
+    33,
+    33
+   ],
+   "columns": 3,
+   "reach": 35
+  }
+ }
+}

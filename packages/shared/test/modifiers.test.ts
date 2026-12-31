@@ -58,10 +58,11 @@ describe("runModifiers, effectiveSkillStats", () => {
     expect(s.cooldown).toBeCloseTo(1.2 * 0.4);
   });
 
-  it("Kiếm tu: mỗi 10 cấp trong trận +1 phi kiếm, chỉ cho Ngự Kiếm Thuật", () => {
+  it("Kiếm tu: mỗi 10 cấp trong trận +1 phi kiếm, chỉ cho chiêu bản mệnh", () => {
     const m = runModifiers(state([]), cat);
-    expect(effectiveSkillStats(nguKiem, 1, m, kiemTu, 9).amount).toBe(1);
-    expect(effectiveSkillStats(nguKiem, 1, m, kiemTu, 20).amount).toBe(3);
+    const own = cat.actives.get(kiemTu.startSkill)!;
+    expect(effectiveSkillStats(own, 1, m, kiemTu, 9).amount).toBe(3);
+    expect(effectiveSkillStats(own, 1, m, kiemTu, 20).amount).toBe(5);
     expect(effectiveSkillStats(cat.actives.get("hoa-cau")!, 1, m, kiemTu, 20).amount).toBe(1);
   });
 });

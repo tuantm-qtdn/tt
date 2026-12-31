@@ -10,8 +10,12 @@ import { endlessBossesBy, modeZone } from "./modes.ts";
 import { MAX_TEMPO_RATE } from "../../data/tempo.ts";
 import { towerIssues, towerLimits } from "./tower.ts";
 import type { ModeRules } from "../../contracts/runs.ts";
+import { SINGLE_SLOTS } from "./slots.ts";
 import { levelForXp } from "./xp.ts";
 import { GEAR_CAPS } from "../stats.ts";
+
+/** Số bị động tối đa trước khi chia ô theo nguồn. */
+const OLD_MAX_PASSIVES = 6;
 
 export interface RunConfig {
   readonly zoneId: string;
@@ -94,8 +98,9 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
   const chestsMax = r.elitesKilled + (r.bossKilled ? 1 : 0) + rules.maxBonusChests;
   if (r.chestsOpened > chestsMax) issues.push(`mở ${r.chestsOpened} rương, tối đa ${chestsMax}`);
 
-  let actives = 0;
-  let passives = 0;
+  // Kết quả không ghi chiêu nào ở ô nào, nên đếm theo loại: pháp bảo mang thần thông hợp kích hoặc
+  // công pháp đều được. Bản cũ còn mở trên máy người chơi cho tới 6 bị động.
+  const count = { innate: 0, technique: 0, pool: 0, passive: 0 };
   const seen = new Set<string>();
   for (const s of r.finalSkills) {
     if (seen.has(s.id)) issues.push(`thần thông "${s.id}" xuất hiện hai lần`);
@@ -105,15 +110,23 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
       issues.push(`không có thần thông "${s.id}"`);
       continue;
     }
-    if (cat.actives.has(s.id)) actives++;
-    else passives++;
+    const active = cat.actives.get(s.id);
+    if (!active) count.passive++;
+    else if (active.innate) count.innate++;
+    else if (active.technique) count.technique++;
+    else count.pool++;
     if (s.level > maxLevelOf(def))
       issues.push(`"${s.id}" cấp ${s.level} vượt tối đa ${maxLevelOf(def)}`);
   }
-  if (actives > rules.maxActiveSkills)
-    issues.push(`${actives} thần thông công kích, tối đa ${rules.maxActiveSkills}`);
-  if (passives > rules.maxPassiveSkills)
-    issues.push(`${passives} bị động, tối đa ${rules.maxPassiveSkills}`);
+  const actives = count.innate + count.technique + count.pool;
+  const maxActives = rules.maxActiveSkills + SINGLE_SLOTS.length;
+  if (actives > maxActives) issues.push(`${actives} thần thông công kích, tối đa ${maxActives}`);
+  if (count.innate > 1) issues.push(`${count.innate} chiêu tu sĩ, tối đa 1`);
+  if (count.technique > 3) issues.push(`${count.technique} thần thông công pháp, tối đa 3`);
+  if (count.pool > rules.maxActiveSkills + 1)
+    issues.push(`${count.pool} thần thông hợp kích, tối đa ${rules.maxActiveSkills + 1}`);
+  const maxPassives = Math.max(rules.maxPassiveSkills, OLD_MAX_PASSIVES);
+  if (count.passive > maxPassives) issues.push(`${count.passive} bị động, tối đa ${maxPassives}`);
 
   const procOwners = new Set([
     ...cat.data.techniques.filter((t) => t.proc).map((t) => t.id),

@@ -116,7 +116,7 @@ export const ActiveSkill = z
     evolved: z.boolean(),
     /** Thần thông riêng của công pháp công kích: chỉ vào bảng lên cấp khi đã lắp công pháp đó. */
     technique: z.boolean().optional(),
-    /** Chỉ tu sĩ khởi đầu bằng thần thông này mới có, không vào bảng lên cấp của người khác. */
+    /** Chiêu bản mệnh: chỉ tu sĩ khởi đầu bằng thần thông này mới có, không hợp kích. */
     innate: z.boolean().optional(),
   })
   .refine((s) => s.upgrades.length === (s.evolved ? 0 : 7), {
@@ -626,6 +626,7 @@ export type Character = z.infer<typeof Character>;
 
 export const RunRules = z.object({
   fixedStep: z.number().positive(),
+  /** Ô cho thần thông hợp kích được; chưa kể ô tu sĩ, công pháp chính, phụ và pháp bảo. */
   maxActiveSkills: z.number().int().min(1),
   maxPassiveSkills: z.number().int().min(1),
   maxSkillLevel: z.number().int().min(1),

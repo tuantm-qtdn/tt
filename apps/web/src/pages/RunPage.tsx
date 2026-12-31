@@ -460,7 +460,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : null}
 
       {hint && hud && !hud.status && !hud.paused && !choosing ? (
-        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-32 pad:mx-auto pad:max-w-[480px] m-0 bg-panel/90 p-2 text-center text-xl">
+        <p className="px-frame pointer-events-none absolute inset-x-6 bottom-36 pad:mx-auto pad:max-w-[480px] m-0 bg-panel/90 p-2 text-center text-xl">
           Chạm giữ và kéo để di chuyển.
           <span className="block text-muted">Thần thông tự đánh. Nhặt linh khí để lên cấp.</span>
         </p>
@@ -469,7 +469,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       {levelUp && !hud?.status ? (
         <LevelUpPanel
           view={levelUp}
-          own={hud ?? { level: 1, actives: [], passives: [] }}
+          own={hud ?? { level: 1, actives: [], slots: [], passives: [] }}
           zoneElement={zone ? combatElement(zone) : "moc"}
           onChoose={(i) => cmd()?.choose(i)}
           onReroll={() => cmd()?.reroll()}
@@ -545,7 +545,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
       ) : null}
 
       {showDev && hud && !hud.status && !hud.paused && !choosing ? (
-        <div className="absolute inset-x-2 bottom-24 flex flex-wrap gap-1 text-base">
+        <div className="absolute inset-x-2 bottom-36 flex flex-wrap gap-1 text-base">
           <DevButton onClick={() => cmd()?.dev.fill(400)}>400 yêu thú</DevButton>
           <DevButton onClick={() => cmd()?.dev.killAround(160)}>Diệt quanh</DevButton>
           <DevButton

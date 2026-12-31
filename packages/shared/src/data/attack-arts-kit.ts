@@ -14,8 +14,8 @@ export interface Art {
   book: string;
   desc: string;
   kind: SkillKind;
-  /** Hiệu ứng trong FX_MANIFEST. */
-  fx: string;
+  /** Hiệu ứng trong FX_MANIFEST; linh thú tự có hình nên bỏ trống được. */
+  fx: string | null;
   body?: string;
   hit?: string;
   cast?: string;

@@ -1,4 +1,11 @@
-import type { CombatElement, ElementId, RunResult, RunSkillState, SheetStat } from "@tt/shared";
+import type {
+  CombatElement,
+  ElementId,
+  RunResult,
+  RunSkillState,
+  SheetStat,
+  SkillSlot,
+} from "@tt/shared";
 import type { SkillEffect } from "./skill-info.ts";
 
 /** Kênh giữa Phaser và React (mục 2.8): React chỉ đọc ảnh chụp HUD và gửi lệnh, không đụng mô phỏng. */
@@ -38,6 +45,8 @@ export interface HudSnapshot {
   duel: { hp: number; timeLeft: number } | null;
   /** Thần thông và bị động đang có, theo thứ tự nhận. */
   actives: RunSkillState["actives"];
+  /** Ô của từng thần thông, cùng thứ tự với `actives`. */
+  slots: readonly SkillSlot[];
   passives: RunSkillState["passives"];
   /** Phần hồi chiêu còn lại 0..1 của từng thần thông, cùng thứ tự với `actives`. */
   cooldowns: number[];
@@ -59,6 +68,8 @@ export interface LevelUpCard {
   element: CombatElement | null;
   /** Vì sao gặp lựa chọn này: chiêu của tu sĩ, công pháp nào. */
   origin: string | null;
+  /** Chiêu phụ kia: nhận thẻ này thì nó không hiện nữa trong trận. */
+  closes: string | null;
   /** Mã thần thông hoặc bị động đang cầm mà lựa chọn này hợp kích được cùng. */
   fusesWith: string | null;
 }

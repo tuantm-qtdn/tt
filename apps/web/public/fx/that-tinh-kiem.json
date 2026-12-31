@@ -1,0 +1,172 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 14
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 72,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 14
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 14,
+    "w": 72,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 14
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 72,
+    "y": 14,
+    "w": 72,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 14
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 28,
+    "w": 72,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 14
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 72,
+    "y": 28,
+    "w": 72,
+    "h": 14
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 14
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 14
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "that-tinh-kiem.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 144,
+   "h": 42
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "that-tinh-kiem",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/kiem-bay",
+   "name": "Phi kiếm",
+   "fps": 12,
+   "loop": true,
+   "frames": 6,
+   "frameSize": [
+    72,
+    14
+   ],
+   "pivot": [
+    38,
+    7
+   ],
+   "columns": 2,
+   "reach": 34
+  }
+ }
+}

@@ -4,6 +4,7 @@ import type { ErrorCode } from "../../contracts/errors.ts";
 import { TECHNIQUE_RULES } from "../../data/techniques.ts";
 import type { Rng } from "../rng.ts";
 import { type Catalog, maxLevelOf } from "./catalog.ts";
+import { slotCount } from "./slots.ts";
 import type { OwnedSkill, RunSkillState } from "./state.ts";
 
 export type LevelUpChoice =
@@ -33,15 +34,16 @@ export function levelUpCandidates(state: RunSkillState, cat: Catalog): LevelUpCh
     cat.data.fusions.filter((f) => ownedActive.has(f.result)).map((f) => f.skill),
   );
   const out: LevelUpChoice[] = [];
+  const poolOpen = slotCount(state, "cong-kich", cat) < rules.maxActiveSkills;
+  // Hai quyển phụ tu chung một ô: đã nhận chiêu của quyển này thì quyển kia thôi không ra nữa.
+  const supportOpen = slotCount(state, "phu", cat) === 0;
 
   for (const s of cat.data.activeSkills) {
     if (banned.has(s.id) || s.evolved || replaced.has(s.id)) continue;
-    if (s.technique && !unlocked.has(s.id) && !ownedActive.has(s.id)) continue;
     const lv = ownedActive.get(s.id);
-    if (s.innate && lv === undefined) continue;
     if (lv === undefined) {
-      if (state.actives.length < rules.maxActiveSkills)
-        out.push({ kind: "active", id: s.id, level: 1 });
+      const open = s.technique ? unlocked.has(s.id) && supportOpen : !s.innate && poolOpen;
+      if (open) out.push({ kind: "active", id: s.id, level: 1 });
     } else if (lv < maxLevelOf(s)) {
       out.push({ kind: "active", id: s.id, level: lv + 1 });
     }

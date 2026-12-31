@@ -30,6 +30,7 @@ import {
   reroll,
   Rng,
   rollLevelUpChoices,
+  artifactSkill,
   startingSkills,
   type Tempo,
   TEMPOS,
@@ -404,6 +405,7 @@ export class World {
       passives: startPassives
         .filter((x) => this.cat.passives.has(x.id))
         .slice(0, rules.maxPassiveSkills),
+      artifact: artifactSkill(this.baseStats),
       banished: [],
       rerollsLeft: rules.baseRerolls + this.baseStats.extraRerolls,
       banishesLeft: rules.baseBanishes + this.baseStats.extraBanishes,

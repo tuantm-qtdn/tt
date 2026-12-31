@@ -42,16 +42,18 @@ describe("Công pháp", () => {
   it("thẻ lên cấp ghi rõ thần thông đến từ đâu", () => {
     const stats = {
       startSkills: [{ id: "canh-kim-kiem-khi", level: 1 }],
+      extraSkills: ["thuy-tien"],
       poolSkills: ["liet-diem-phan-thien"],
       secrets: [{ kind: "passive" as const, passive: "kiem-tam", level: 1 }],
       favoredElement: "thuy" as const,
     };
-    const from = (id: string) => skillOrigin(id, "ngu-kiem", stats);
-    expect(from("ngu-kiem")).toBe("Chiêu tu sĩ");
+    const from = (id: string) => skillOrigin(id, "that-tinh-kiem-tran", stats);
+    expect(from("that-tinh-kiem-tran")).toBe("Chiêu tu sĩ");
     expect(from("canh-kim-kiem-khi")).toBe("Chiêu chính");
     expect(from("liet-diem-phan-thien")).toBe("Chiêu phụ");
     expect(from("kiem-tam")).toBe("Bí thuật");
-    expect(from("thuy-tien")).toBe("Tâm pháp");
+    expect(from("thuy-tien")).toBe("Pháp bảo");
+    expect(from("bang-lien")).toBe("Tâm pháp");
     expect(from("hoa-cau")).toBeNull();
   });
 });

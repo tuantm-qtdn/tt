@@ -435,7 +435,7 @@ const cachChoi = () =>
   phan(
     "Con số nên nhớ",
     danhSach([
-      `Mang tối đa ${RUN_RULES.maxActiveSkills} thần thông và ${RUN_RULES.maxPassiveSkills} bị động, mỗi thứ lên tới cấp ${RUN_RULES.maxSkillLevel}.`,
+      `Có ô riêng cho chiêu tu sĩ, công pháp chính, công pháp phụ và pháp bảo, thêm ${RUN_RULES.maxActiveSkills} ô thần thông hợp kích và ${RUN_RULES.maxPassiveSkills} ô bị động. Mỗi thứ lên tới cấp ${RUN_RULES.maxSkillLevel}.`,
       `Mỗi trận có sẵn ${RUN_RULES.baseRerolls} lượt Làm mới và ${RUN_RULES.baseBanishes} lượt Cấm.`,
       `Tu sĩ gốc có ${RUN_RULES.player.baseHp} sinh lực, ${RUN_RULES.player.baseAtk} công, ${RUN_RULES.player.baseCrit}% bạo kích, bạo thương ${RUN_RULES.player.baseCritDmg}%.`,
       `Trúng đòn xong được miễn đòn chạm ${so(RUN_RULES.player.invulnSec)} giây; vùng đỏ thì vẫn trúng.`,

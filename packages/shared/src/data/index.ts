@@ -231,6 +231,7 @@ export function checkGameData(data: GameData): string[] {
     if (!result) errors.push(`fusion ${f.id}: không có kết quả "${f.result}"`);
     else if (!result.evolved)
       errors.push(`fusion ${f.id}: kết quả "${f.result}" phải có evolved = true`);
+    if (base?.innate) errors.push(`fusion ${f.id}: chiêu tu sĩ "${f.skill}" không hợp kích`);
     if (fusedFrom.has(f.skill)) errors.push(`fusion ${f.id}: "${f.skill}" có hai công thức`);
     if (results.has(f.result))
       errors.push(`fusion ${f.id}: "${f.result}" là kết quả của hai công thức`);
@@ -325,6 +326,7 @@ export function checkGameData(data: GameData): string[] {
     if (!s) errors.push(`${c.id}: không có thần thông khởi đầu "${c.startSkill}"`);
     else if (s.evolved)
       errors.push(`${c.id}: thần thông khởi đầu không được là thần thông dung hợp`);
+    else if (!s.innate) errors.push(`${c.id}: "${c.startSkill}" phải có innate = true`);
     for (const u of [c.unlock, ...(c.unlockAlso ?? [])]) {
       if (u.kind === "realm" && !data.realms[u.level])
         errors.push(`${c.id}: mở khóa ở cảnh giới ${u.level} không có`);

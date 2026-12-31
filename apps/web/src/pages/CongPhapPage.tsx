@@ -20,7 +20,9 @@ import {
   techniqueTitle,
   startingSkills,
   statsInputOf,
+  RUN_RULES,
 } from "@tt/shared";
+import { skillOrigin } from "../game/skill-origin.ts";
 import { type ReactNode, useState } from "react";
 import { type Player, useGame, usePlayer } from "../api/game.tsx";
 import { useInventory } from "../api/inventory.ts";
@@ -804,13 +806,16 @@ function StartKit({ player, me }: { player: Player; me: CharacterRow }) {
   if (!character) return null;
   const gear = (items ?? []).filter((i) => i.equippedBy === me.id);
   const stats = computeStats(statsInputOf(player, me.id, gear), GAME_DATA);
-  const max = GAME_DATA.runRules.maxActiveSkills;
-  const actives = startingSkills(character.startSkill, stats).slice(0, max);
+  const actives = startingSkills(character.startSkill, stats);
   const passives = stats.secrets.flatMap((s) =>
     s.kind === "passive" ? [{ id: s.passive, level: s.level }] : [],
   );
   const nameOfSkill = (id: string) =>
     [...GAME_DATA.activeSkills, ...GAME_DATA.passiveSkills].find((s) => s.id === id)?.name ?? id;
+  const originOf = (id: string) => {
+    const from = skillOrigin(id, character.startSkill, stats);
+    return from ? ` · ${from}` : "";
+  };
   const count = actives.length + passives.length;
   return (
     <>
@@ -834,12 +839,14 @@ function StartKit({ player, me }: { player: Player; me: CharacterRow }) {
               {nameOfSkill(s.id)}
               <span className="text-muted">
                 cấp {s.level}
-                {s.id === character.startSkill ? " · chiêu của tu sĩ" : ""}
+                {originOf(s.id)}
               </span>
             </div>
           ))}
           <p className="m-0 text-base text-muted">
-            Còn {max - actives.length} chiêu nữa chọn dần khi lên cấp trong trận.
+            Trong trận còn chọn thêm {RUN_RULES.maxActiveSkills} thần thông,{" "}
+            {RUN_RULES.maxPassiveSkills - passives.length} bị động và một trong hai chiêu phụ đang
+            lắp.
           </p>
         </div>
       </Modal>

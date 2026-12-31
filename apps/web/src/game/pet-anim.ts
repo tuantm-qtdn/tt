@@ -216,6 +216,7 @@ export const PET_LOOKS: Readonly<Record<string, PetLook>> = {
   // Linh thú do thần thông gọi ra, khóa theo mã thần thông (summonTexture).
   "linh-thu-trieu-linh-ho": { kind: "beast", style: quad(46, 24) },
   "linh-thu-cuu-vi-thien-ho": { kind: "beast", style: quad(34, 9) },
+  "linh-thu-trieu-thanh-loan": { kind: "bird", style: BIRD },
   "linh-thu-linh-xa": { kind: "snake", style: SNAKE },
   "linh-thu-bach-cot": { kind: "bird", style: drift(26, { f1: 30 }) },
   "linh-thu-dich-thu": { kind: "beast", style: BLOB },

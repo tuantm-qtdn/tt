@@ -1,4 +1,5 @@
 import {
+  skillSlot,
   auraById,
   FX_MANIFEST,
   fusionHint,
@@ -313,6 +314,7 @@ export class RunScene extends Phaser.Scene {
     fps: 0,
     dead: false,
     actives: [],
+    slots: [],
     passives: [],
     cooldowns: [],
     warning: false,
@@ -709,6 +711,7 @@ export class RunScene extends Phaser.Scene {
                 desc: "Hồi 30% sinh lực.",
                 effect: null,
                 fusesWith: null,
+                closes: null,
                 level: 0,
                 maxLevel: 0,
                 element: null,
@@ -721,6 +724,7 @@ export class RunScene extends Phaser.Scene {
                 desc: "Nhận 10 linh thạch.",
                 effect: null,
                 fusesWith: null,
+                closes: null,
                 level: 0,
                 maxLevel: 0,
                 element: null,
@@ -740,6 +744,11 @@ export class RunScene extends Phaser.Scene {
           maxLevel: def ? maxLevelOf(def) : 1,
           element: skill ? combatElement(skill) : null,
           fusesWith: fusion && (c.kind === "active" ? fusion.passive : fusion.skill),
+          closes:
+            c.level === 1 && c.kind === "active" && skillSlot(c.id, w.skills, w.cat) === "phu"
+              ? (w.skills.unlocked?.find((x) => x !== c.id && !w.skills.banished.includes(x)) ??
+                null)
+              : null,
           origin: skillOrigin(c.id, w.character.startSkill, w.baseStats),
         };
       }),
@@ -827,6 +836,7 @@ export class RunScene extends Phaser.Scene {
       h.tempo = w.tempo;
       h.tempoHeld = w.tempoHeld;
       h.actives = w.skills.actives;
+      h.slots = w.skills.actives.map((s) => skillSlot(s.id, w.skills, w.cat));
       h.passives = w.skills.passives;
       h.cooldowns = w.skills.actives.map((_, slot) => w.arsenal.cooldownLeft(slot));
       h.warning = w.encounters.bossIndex >= 0 && w.encounters.moves.warning;
@@ -1722,7 +1732,14 @@ export class RunScene extends Phaser.Scene {
       s.setPosition(ars.px[p] ?? 0, (ars.py[p] ?? 0) - lift);
       if (body) {
         if (FX.get(tex)?.directional)
-          aim(s, Math.atan2(ars.pvy[p] ?? 0, ars.pvx[p] ?? 0), this.fxOrigin.get(tex)?.[1] ?? 0.5);
+          aim(
+            s,
+            // Vật xoay quanh người không có vận tốc riêng: mũi hướng theo tiếp tuyến vòng xoay.
+            ars.pmode[p] === Mode.Orbit
+              ? Math.atan2((ars.py[p] ?? 0) - w.py, (ars.px[p] ?? 0) - w.px) + Math.PI / 2
+              : Math.atan2(ars.pvy[p] ?? 0, ars.pvx[p] ?? 0),
+            this.fxOrigin.get(tex)?.[1] ?? 0.5,
+          );
         else s.setRotation(0);
       } else {
         const facing = spriteFacing(tex);

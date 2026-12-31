@@ -8,6 +8,8 @@ export interface Catalog {
   readonly passives: ReadonlyMap<string, PassiveSkill>;
   /** Thần thông gốc → thần thông dung hợp từ nó. */
   readonly evolvesInto: ReadonlyMap<string, string>;
+  /** Ngược lại: thần thông dung hợp → thần thông gốc. */
+  readonly evolvesFrom: ReadonlyMap<string, string>;
 }
 
 export function makeCatalog(data: GameData): Catalog {
@@ -16,6 +18,7 @@ export function makeCatalog(data: GameData): Catalog {
     actives: new Map(data.activeSkills.map((s) => [s.id, s])),
     passives: new Map(data.passiveSkills.map((s) => [s.id, s])),
     evolvesInto: new Map(data.fusions.map((f) => [f.skill, f.result])),
+    evolvesFrom: new Map(data.fusions.map((f) => [f.result, f.skill])),
   };
 }
 
