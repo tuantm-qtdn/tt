@@ -9,6 +9,118 @@ interface TowerBossSpec {
   readonly escorts: number;
 }
 
+/** Luật của một cửa, áp cho đúng tầng sau cửa. */
+interface TowerDoorLaw {
+  /** Nhân số yêu thú thường. */
+  readonly count?: number;
+  /** Nhân số yêu thú ra mỗi giây. */
+  readonly rate?: number;
+  /** Nhân sát thương của mọi yêu thú, kể cả boss. */
+  readonly damage?: number;
+  /** Nhân tốc độ yêu thú thường. */
+  readonly speed?: number;
+  /** Thêm ngần này tinh anh. */
+  readonly elites?: number;
+  /** Yêu thú thường có khiên. */
+  readonly shield?: boolean;
+  /** Không hồi máu bằng bất cứ cách nào tới khi qua tầng. */
+  readonly noHeal?: boolean;
+  /** Sét đánh xuống chỗ đang đứng, có vòng báo trước. */
+  readonly storm?: boolean;
+  /** Quá ngần này giây thì qua tầng không có thưởng. */
+  readonly withinSec?: number;
+}
+
+/** Thưởng khi qua tầng. Phần trăm giữ tới hết trọng. */
+interface TowerDoorGift {
+  readonly might?: number;
+  readonly maxHp?: number;
+  readonly cooldown?: number;
+  readonly area?: number;
+  readonly healPct?: number;
+  /** Lượt chọn thần thông. */
+  readonly picks?: number;
+}
+
+export interface TowerDoor {
+  readonly id: string;
+  readonly name: string;
+  /** Khó gì, được gì: hiện trên bảng chọn cửa. */
+  readonly rule: string;
+  readonly reward: string;
+  /** Dùng được ở tầng có boss. */
+  readonly boss: boolean;
+  readonly law: TowerDoorLaw;
+  readonly gift: TowerDoorGift;
+}
+
+/** Các cửa giữa hai tầng tháp. Chỉ đổi thứ trong trận, không đổi thưởng lâu dài. */
+export const TOWER_DOORS: readonly TowerDoor[] = [
+  {
+    id: "tinh-anh",
+    name: "Cửa Tinh Anh",
+    rule: "Thêm 3 tinh anh, yêu thú thường còn một nửa.",
+    reward: "Mỗi tinh anh rơi một rương.",
+    boss: false,
+    law: { count: 0.5, elites: 3 },
+    gift: {},
+  },
+  {
+    id: "cam-hoi",
+    name: "Cửa Cấm Hồi",
+    rule: "Không hồi máu được bằng cách nào ở tầng này.",
+    reward: "Thêm 1 lượt chọn thần thông.",
+    boss: true,
+    law: { noHeal: true },
+    gift: { picks: 1 },
+  },
+  {
+    id: "toc-chien",
+    name: "Cửa Tốc Chiến",
+    rule: "Yêu thú nhanh hơn 15%. Quá 40 giây thì mất thưởng.",
+    reward: "Sát thương +15% tới hết trọng.",
+    boss: false,
+    law: { speed: 1.15, withinSec: 40 },
+    gift: { might: 15 },
+  },
+  {
+    id: "bay-dan",
+    name: "Cửa Bầy Đàn",
+    rule: "Yêu thú đông hơn 60%, ra dồn dập hơn.",
+    reward: "Nhiều linh khí hơn, qua tầng hồi 40% sinh lực.",
+    boss: false,
+    law: { count: 1.6, rate: 1.6 },
+    gift: { healPct: 40 },
+  },
+  {
+    id: "cuong-no",
+    name: "Cửa Cuồng Nộ",
+    rule: "Yêu thú và boss đánh đau hơn 40%.",
+    reward: "Sinh lực tối đa +15% tới hết trọng.",
+    boss: true,
+    law: { damage: 1.4 },
+    gift: { maxHp: 15 },
+  },
+  {
+    id: "thiet-giap",
+    name: "Cửa Thiết Giáp",
+    rule: "Mọi yêu thú thường đều có khiên.",
+    reward: "Thần thông hồi nhanh hơn 6% tới hết trọng.",
+    boss: true,
+    law: { shield: true },
+    gift: { cooldown: 6 },
+  },
+  {
+    id: "loi-tran",
+    name: "Cửa Lôi Trận",
+    rule: "Sét liên tục đánh xuống chỗ bạn đứng, có vòng báo trước.",
+    reward: "Phạm vi thần thông +12% tới hết trọng.",
+    boss: true,
+    law: { storm: true },
+    gift: { area: 12 },
+  },
+];
+
 /**
  * Thông Thiên Tháp: 20 trọng ứng với 20 giới theo cấp, mỗi trọng 10 tầng. Diệt hết yêu thú mới lên tầng;
  * tầng 5 có boss, tầng 10 có boss tinh anh. Mọi số ở đây là hệ số nhân lên yêu thú của giới.
@@ -22,16 +134,32 @@ export const TOWER = {
   breakSec: 2.5,
   healPct: 10,
   bossHealPct: 40,
-  count: { base: 30, perFloor: 8 },
-  perSec: { base: 3, perFloor: 0.4 },
+  /** Phòng kín: bán kính tường quanh tâm (0, 0). */
+  roomRadius: 400,
+  /** Số cửa để chọn trước mỗi tầng từ tầng 2 tới `lastDoorFloor`; tầng 10 chỉ có boss, không có cửa. */
+  doors: 3,
+  lastDoorFloor: 9,
+  storm: { everySec: 2.2, radius: 58, delaySec: 1, damage: 0.14 },
+  count: { base: 50, perFloor: 13 },
+  perSec: { base: 5, perFloor: 0.65 },
+  /** Tinh anh ở mỗi tầng, ngoài phân thân boss tầng 5. */
+  elites: [0, 0, 1, 1, 1, 1, 1, 2, 2, 3],
+  /**
+   * Thưởng lâu dài chỉ tính tối đa ngần này tinh anh và rương, ngang một trận Lịch luyện: tháp
+   * nhiều tinh anh cho khó, không phải để cày nhanh hơn.
+   */
+  rewardElites: 6,
+  rewardChests: 7,
   hpPerFloor: 0.2,
+  eliteHpPerFloor: 0.2,
   damagePerFloor: 0.06,
   /**
    * Từ trọng 2 người chơi đã có đồ, công pháp, Linh mạch nên yêu thú tháp trâu hơn giới
    * cùng cấp một chút, bù lại đánh nhẹ hơn vì không có lúc nghỉ giữa các tầng.
-   * Trọng 1 dành cho người mới nên giữ nguyên sức của giới.
+   * Trọng 1 dành cho người mới nên yêu thú yếu hơn, ít hơn, ra thưa hơn và tinh anh chỉ có từ tầng `eliteFrom`.
    */
-  upperStages: { hpMult: 1.2, damageMult: 0.9 },
+  upperStages: { hpMult: 1.2, damageMult: 0.8, count: 1, rate: 1, eliteFrom: 1 },
+  firstStage: { hpMult: 0.7, damageMult: 0.55, count: 0.75, rate: 0.45, eliteFrom: 5 },
   /** Loại yêu thú mỗi tầng, theo thứ tự yếu tới mạnh của giới (0..4). */
   mixes: [
     [0, 1],
@@ -46,14 +174,14 @@ export const TOWER = {
     [0, 1],
   ],
   boss: {
-    hpMult: 0.1,
+    hpMult: 0.12,
     damageMult: 0.7,
     cooldownMult: 1,
     traits: [],
     escorts: 30,
   } as TowerBossSpec,
   eliteBoss: {
-    hpMult: 0.35,
+    hpMult: 0.5,
     damageMult: 1.2,
     cooldownMult: 0.85,
     traits: ["shield"],

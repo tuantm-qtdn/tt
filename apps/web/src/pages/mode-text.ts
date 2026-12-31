@@ -28,7 +28,7 @@ export const MODES: readonly {
     icon: "linh-lung-thap",
     name: "Leo tháp",
     short: "Leo tháp",
-    desc: "Diệt hết yêu thú để lên tầng. Tầng 5 có boss, tầng 10 có boss tinh anh.",
+    desc: "Đánh trong phòng kín, diệt hết yêu thú để lên tầng. Trước mỗi tầng chọn một trong ba cửa: mỗi cửa một luật, một phần thưởng. Tầng 5 có boss, tầng 10 có boss tinh anh.",
   },
   {
     id: "vo-tan",

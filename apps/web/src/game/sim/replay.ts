@@ -19,7 +19,15 @@ export interface RunLog {
   readonly cmds: number[];
 }
 
-export const Cmd = { Choose: 1, Reroll: 2, Banish: 3, Retreat: 4, Tempo: 5, Fortune: 6 } as const;
+export const Cmd = {
+  Choose: 1,
+  Reroll: 2,
+  Banish: 3,
+  Retreat: 4,
+  Tempo: 5,
+  Fortune: 6,
+  Door: 7,
+} as const;
 export type CmdCode = (typeof Cmd)[keyof typeof Cmd];
 
 /** Làm tròn hướng đi để nhật ký gọn và trận chạy lại ra đúng số. */
@@ -61,6 +69,7 @@ function apply(w: World, code: number, arg: number): void {
   else if (code === Cmd.Retreat) w.retreat();
   else if (code === Cmd.Tempo) w.setTempo(arg);
   else if (code === Cmd.Fortune) w.fortunes.choose(arg);
+  else if (code === Cmd.Door) w.chooseDoor(arg);
 }
 
 /**

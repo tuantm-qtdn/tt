@@ -5,6 +5,8 @@ import type { World } from "./world.ts";
 export const POOL_CAPACITY = 8;
 export const RIFT_CAPACITY = 6;
 const TAU = Math.PI * 2;
+/** Vũng, khe, linh đăng cách tường phòng tháp ít nhất chừng này. */
+const ROOM_MARGIN = 40;
 /** Sau khi bị khe không gian kéo đi, miễn kéo tiếp ngần này giây. */
 const RIFT_COOLDOWN = 1.2;
 /** Kiếm bay dọc làn trong ngần này giây; chém ngay khi bắt đầu bay. */
@@ -724,8 +726,12 @@ export class Hazards {
   ): void {
     const a = this.rng.float(0, TAU);
     const d = this.rng.float(min, max);
-    xs[k] = this.w.px + Math.cos(a) * d;
-    ys[k] = this.w.py + Math.sin(a) * d;
+    const x = this.w.px + Math.cos(a) * d;
+    const y = this.w.py + Math.sin(a) * d;
+    // Trong phòng tháp thì kéo vào trong tường.
+    const keep = Math.min(1, (this.w.obstacles.room - ROOM_MARGIN) / Math.max(1, Math.hypot(x, y)));
+    xs[k] = x * keep;
+    ys[k] = y * keep;
     // Lệch tuổi để các vũng không cùng dời một lúc.
     lives[k] = life * this.rng.float(0.6, 1);
   }
