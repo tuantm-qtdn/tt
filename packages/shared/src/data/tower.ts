@@ -135,7 +135,7 @@ export const TOWER = {
   healPct: 10,
   bossHealPct: 40,
   /** Phòng kín: bán kính tường quanh tâm (0, 0). */
-  roomRadius: 340,
+  roomRadius: 400,
   /** Số cửa để chọn trước mỗi tầng từ tầng 2 tới `lastDoorFloor`; tầng 10 chỉ có boss, không có cửa. */
   doors: 3,
   lastDoorFloor: 9,
@@ -158,7 +158,7 @@ export const TOWER = {
    * cùng cấp một chút, bù lại đánh nhẹ hơn vì không có lúc nghỉ giữa các tầng.
    * Trọng 1 dành cho người mới nên yêu thú yếu hơn, ít hơn, ra thưa hơn và tinh anh chỉ có từ tầng `eliteFrom`.
    */
-  upperStages: { hpMult: 1.2, damageMult: 0.9, count: 1, rate: 1, eliteFrom: 1 },
+  upperStages: { hpMult: 1.2, damageMult: 0.8, count: 1, rate: 1, eliteFrom: 1 },
   firstStage: { hpMult: 0.7, damageMult: 0.55, count: 0.75, rate: 0.45, eliteFrom: 5 },
   /** Loại yêu thú mỗi tầng, theo thứ tự yếu tới mạnh của giới (0..4). */
   mixes: [
