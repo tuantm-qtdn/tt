@@ -8,7 +8,7 @@ import { SHORTCUT_GROUPS, SHORTCUTS } from "../src/app/menu.ts";
 import { hallZoom } from "../src/pages/DongPhuPage.tsx";
 import { TABS } from "../src/app/tabs.ts";
 import { around } from "../src/components/ui/Arrow.tsx";
-import { gridRows } from "../src/components/ui/PagedGrid.tsx";
+import { gridRows, squareRow } from "../src/components/ui/PagedGrid.tsx";
 import { QualityBadge } from "../src/components/ui/QualityBadge.tsx";
 import { Shine, starCount } from "../src/components/ui/Shine.tsx";
 import { levelLock } from "../src/pages/DoKhoPicker.tsx";
@@ -105,6 +105,15 @@ describe("màn không cuộn", () => {
 
   it("hết chỗ vẫn giữ một hàng đủ cao để bấm", () => {
     expect(gridRows(0, 56)).toEqual({ rows: 1, high: 56 });
+  });
+
+  it("ô vuông tính theo bề ngang thật, hàng cuối không bị cắt", () => {
+    for (const width of [336, 366, 388, 406])
+      for (let height = 80; height <= 420; height += 7) {
+        const side = Math.max(66, squareRow(width, 5));
+        const { rows } = gridRows(height, side);
+        if (rows > 1) expect(rows * side + (rows - 1) * 6).toBeLessThanOrEqual(height);
+      }
   });
 
   it("nút ‹ › vòng lại ở hai đầu danh sách", () => {

@@ -17,6 +17,10 @@ export function gridRows(height: number, row: number): { rows: number; high: num
 export const gridCols = (width: number, cell: number, least: number): number =>
   Math.max(least, Math.floor((width + GAP) / (cell + GAP)));
 
+/** Chiều cao thật của hàng ô vuông: lưới chừa 4 px bên phải cho viền khung. */
+export const squareRow = (width: number, cols: number): number =>
+  (width - 4 - (cols - 1) * GAP) / cols;
+
 export interface PagedGridProps<T> {
   label: string;
   list: readonly T[];
@@ -58,8 +62,8 @@ export function PagedGrid<T>({
     if (!el) return;
     const measure = () => {
       const cols = cell ? gridCols(el.clientWidth, cell, least) : least;
-      // Ô vuông rộng ra thì cũng cao lên theo.
-      const side = fixed && cols > least ? (el.clientWidth - 4 - (cols - 1) * GAP) / cols : row;
+      // Ô vuông cao bằng bề ngang thật, tính thiếu là hàng cuối bị cắt.
+      const side = fixed ? squareRow(el.clientWidth, cols) : row;
       setSize({ ...gridRows(el.clientHeight, Math.max(row, side)), cols });
     };
     measure();
