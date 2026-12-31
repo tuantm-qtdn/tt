@@ -1,4 +1,4 @@
-import { type AccountView, type AuthConfig, type GameState } from "@tt/shared";
+import { PLAIN_LOOK, type AccountView, type AuthConfig, type GameState } from "@tt/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { GOOGLE_LOGIN, loginErrorText } from "../api/account.ts";
@@ -7,7 +7,7 @@ import { useGame } from "../api/game.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { GoogleLink } from "../components/ui/GoogleLink.tsx";
 import { homeStyle, useSceneZoom } from "../components/ui/Screen.tsx";
-import { CharacterIcon } from "../components/ui/SheetIcon.tsx";
+import { WornCharacter } from "../components/ui/WornCharacter.tsx";
 import { LogoutButton } from "./TaiKhoan.tsx";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -25,7 +25,9 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
         <p className="m-0 text-[72px] leading-none text-gold [text-shadow:4px_4px_0_#0a0d14,0_0_18px_#0a0d14]">
           Tu Tiên
         </p>
-        <CharacterIcon character="kiem-tu" zoom={4} />
+        <span className="mt-14">
+          <WornCharacter character="kiem-tu" look={PLAIN_LOOK} zoom={4} />
+        </span>
       </div>
       <div className="flex shrink-0 flex-col gap-3 bg-panel px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-4 shadow-[0_-3px_var(--color-gold)] pad:mx-auto pad:mb-[12dvh] pad:w-[480px] pad:shadow-[0_0_0_2px_var(--color-gold),0_0_0_5px_#0a0d14,0_0_0_7px_var(--color-line)]">
         <h1 className="m-0 text-3xl font-normal leading-none text-gold">{title}</h1>

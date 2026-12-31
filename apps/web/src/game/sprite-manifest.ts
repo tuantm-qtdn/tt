@@ -1,3 +1,4 @@
+import { GAME_DATA } from "@tt/shared";
 import type { AmbienceKind } from "./ambience.ts";
 import { ZONE_GROUNDS, ZONE_SPRITES } from "./zone-sprites.ts";
 
@@ -20,6 +21,8 @@ export interface SpriteEntry {
   readonly layers?: readonly string[];
   /** Hình tự vẽ bằng lưới ký tự, mỗi ký tự một pixel, "." là trong suốt. */
   readonly draw?: { readonly rows: readonly string[]; readonly palette: Record<string, string> };
+  /** Mã tu sĩ: ghép từ DOLL_ART. */
+  readonly doll?: string;
   readonly recolor?: Recolor;
   /** Viền 1 pixel để tinh anh, boss và vật phẩm nổi khỏi nền tối. */
   readonly outline?: string;
@@ -32,8 +35,6 @@ export interface SpriteEntry {
 }
 
 const DOLL = "dcss/player";
-/** Lớp tự vẽ, cùng cách chia thư mục với DOLL. */
-const OWN_DOLL = "tu-ve/player";
 const MON = "dcss/mon";
 const TREE = "dcss/dngn/trees";
 const COLUMN = "dcss/dngn/statues/crumbled_column";
@@ -43,144 +44,7 @@ const COLUMN_SOLID = { radius: 10, dy: 4 };
 
 export const SPRITES: readonly SpriteEntry[] = [
   // Tu sĩ: khóa là "tu-" + mã trong shared/data/characters.
-  {
-    key: "tu-kiem-tu",
-    name: "Kiếm tu",
-    layers: [
-      `${DOLL}/cloak/white.png`,
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/robe_white_blue.png`,
-      `${DOLL}/hair/elf_black.png`,
-      `${DOLL}/hand1/long_sword_slant.png`,
-    ],
-  },
-  {
-    key: "tu-hoa-phap-tu",
-    name: "Hỏa pháp tu",
-    layers: [
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/robe_red_gold.png`,
-      `${DOLL}/hair/arwen.png`,
-      `${DOLL}/hand1/misc/fire_red.png`,
-    ],
-  },
-  {
-    key: "tu-the-tu",
-    name: "Thể tu",
-    layers: [
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/legs/pants_black.png`,
-      `${DOLL}/body/karate.png`,
-      `${DOLL}/hair/boromir.png`,
-      `${DOLL}/head/band_red.png`,
-    ],
-  },
-  {
-    key: "tu-loi-tu",
-    name: "Lôi tu",
-    layers: [
-      `${DOLL}/cloak/magenta.png`,
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/robe_purple.png`,
-      `${DOLL}/hair/elf_black.png`,
-      `${DOLL}/hand2/misc/spark.png`,
-    ],
-  },
-  {
-    key: "tu-phu-tu",
-    name: "Phù tu",
-    layers: [
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/robe_yellow.png`,
-      `${DOLL}/head/hat_black.png`,
-      `${DOLL}/hand2/misc/book_yellow.png`,
-    ],
-  },
-  {
-    key: "tu-tran-tu",
-    name: "Trận tu",
-    layers: [
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/robe_brown.png`,
-      `${DOLL}/hair/arwen.png`,
-      `${DOLL}/head/straw.png`,
-      `${DOLL}/hand1/misc/disc.png`,
-    ],
-  },
-  {
-    key: "tu-dan-tu",
-    name: "Đan tu",
-    layers: [
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/robe_green_gold.png`,
-      `${DOLL}/hair/elf_black.png`,
-      `${DOLL}/hand1/misc/bottle.png`,
-    ],
-  },
-  {
-    key: "tu-ngu-thu-su",
-    name: "Ngự thú sư",
-    layers: [
-      `${DOLL}/cloak/ratskin.png`,
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/animal_skin.png`,
-      `${DOLL}/hair/aragorn.png`,
-      `${DOLL}/hand1/spear.png`,
-    ],
-  },
-  {
-    key: "tu-phat-tu",
-    name: "Phật tu",
-    layers: [
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/robe_red_gold.png`,
-      `${DOLL}/hand1/quarterstaff.png`,
-    ],
-  },
-  {
-    key: "tu-ma-tu",
-    name: "Ma tu",
-    layers: [
-      `${DOLL}/cloak/black.png`,
-      `${DOLL}/base/human_m.png`,
-      `${DOLL}/body/robe_black_red.png`,
-      `${DOLL}/head/hood_black2.png`,
-      `${DOLL}/hand1/scythe.png`,
-    ],
-  },
-  {
-    key: "tu-thuy-tu",
-    name: "Thủy tu",
-    layers: [
-      `${OWN_DOLL}/cloak/thuy-tu.png`,
-      `${DOLL}/base/human_m.png`,
-      `${OWN_DOLL}/body/thuy-tu.png`,
-      `${OWN_DOLL}/hair/thuy-tu.png`,
-      `${OWN_DOLL}/hand1/thuy-tu.png`,
-    ],
-  },
-  {
-    key: "tu-bang-tu",
-    name: "Băng tu",
-    layers: [
-      `${OWN_DOLL}/cloak/bang-tu.png`,
-      `${DOLL}/base/human_m.png`,
-      `${OWN_DOLL}/body/bang-tu.png`,
-      `${OWN_DOLL}/hair/bang-tu.png`,
-      `${OWN_DOLL}/hand1/bang-tu.png`,
-    ],
-  },
-  {
-    key: "tu-hon-don-tu",
-    name: "Hỗn Độn tu",
-    layers: [
-      `${OWN_DOLL}/cloak/hon-don-tu.png`,
-      `${DOLL}/base/human_m.png`,
-      `${OWN_DOLL}/body/hon-don-tu.png`,
-      `${OWN_DOLL}/hair/hon-don-tu.png`,
-      `${OWN_DOLL}/hand1/hon-don-tu.png`,
-    ],
-  },
+  ...GAME_DATA.characters.map((c) => ({ key: `tu-${c.id}`, name: c.name, doll: c.id })),
 
   // Yêu thú: khóa trùng mã trong shared/data/monsters.
   { key: "moc-yeu", name: "Mộc yêu", layers: [`${MON}/fungi_plants/vine_stalker.png`] },
