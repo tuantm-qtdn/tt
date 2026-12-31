@@ -1,4 +1,4 @@
-// Hỏa liên: sen lửa ba lớp cánh nở bung rồi cháy tan. Cũng dùng cho kim liên của Phật môn.
+// Hỏa liên: sen lửa ba lớp cánh nở bung rồi cháy tan.
 import { Lights, P, Particles, Rng } from "pixelfx";
 import { clamp, mau, nay, phu, TAU, vong, WHITE } from "./_lib.js";
 

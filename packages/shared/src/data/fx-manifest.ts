@@ -34,6 +34,13 @@ export interface FxEntry {
   directional?: boolean;
   /** Đặt điểm gốc ở mép trái hình thay vì chỗ tu sĩ đứng. Chỉ cho hình hướng sang phải. */
   fromEdge?: boolean;
+  /**
+   * Hào quang đánh dồn dập: trải một hình lặp duy nhất dưới chân tu sĩ suốt lúc chiêu còn đánh, thay vì
+   * phóng lại hình ở mỗi đòn (chồng lên nhau, nháy và che tu sĩ).
+   */
+  steady?: boolean;
+  /** Hình lặp chạy theo tuổi của vùng đòn, để nhịp trong hình trùng nhịp sát thương ở mọi tốc độ trận. */
+  beat?: boolean;
   /** Ghi đè options mặc định của hiệu ứng. */
   options?: Readonly<Record<string, unknown>>;
 }
@@ -76,7 +83,7 @@ export const FX_MANIFEST: readonly FxEntry[] = [
   {
     key: "rune-circle",
     id: "arcane/rune-circle",
-    use: "Khốn Sát Trận (bảng màu đất)",
+    use: "Hào quang Pháp trận (bảng màu đất)",
     seed: 1,
     fps: 15,
     grounded: true,
