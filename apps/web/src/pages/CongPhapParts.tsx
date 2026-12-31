@@ -23,7 +23,6 @@ import { Fragment, type ReactNode } from "react";
 import { ElementTag } from "../components/ui/Affinity.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Price } from "../components/ui/Kit.tsx";
-import { PixelIcon } from "../components/ui/PixelIcon.tsx";
 import { ProgressBar } from "../components/ui/ProgressBar.tsx";
 import { TechniqueIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
@@ -68,20 +67,37 @@ export function BookFrame({
   );
 }
 
-/** Sức vốn có của quyển: một tới bốn thanh kiếm, khác hẳn màu phẩm để không lẫn hai thứ. */
+const tone = (mix: string) => `color-mix(in srgb, currentColor ${mix})`;
+
+/** Viên ngọc pixel 7×7, sáng từ góc trên trái: viền tối, thân, vùng sáng, đốm chói, vùng tối. */
+const ORB: readonly (readonly [fill: string, path: string])[] = [
+  [tone("35%, #0b0f18"), "M2 0h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1z"],
+  ["currentColor", "M2 1h3v1h1v3h-1v1h-3v-1h-1v-3h1z"],
+  [tone("60%, #fff"), "M2 1h2v1h-1v1h-1v1h-1v-2h1z"],
+  ["#fff", "M2 2h1v1h-1z"],
+  [tone("62%, #0b0f18"), "M5 3h1v2h-1v1h-3v-1h2v-1h1z"],
+];
+
+/** Sức vốn có của quyển: một viên ngọc màu theo mức (xám, lam, đỏ, vàng), khác hình với khung phẩm. */
 export function Strength({ t, label = false }: { t: Technique; label?: boolean }) {
-  const rank = gradeRank(t);
-  const name = TECHNIQUE_GRADES[rank - 1]?.name;
+  const grade = TECHNIQUE_GRADES[gradeRank(t) - 1];
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span role="img" aria-label={`Sức mạnh: ${name}`} className="inline-flex gap-0.5">
-        {TECHNIQUE_GRADES.map((g, i) => (
-          <span key={g.id} className={`flex ${i < rank ? "text-gold" : "text-line"}`}>
-            <PixelIcon name="sword" size={16} />
-          </span>
+      <svg
+        role="img"
+        aria-label={`Sức mạnh: ${grade?.name}`}
+        width={14}
+        height={14}
+        viewBox="0 0 7 7"
+        shapeRendering="crispEdges"
+        className="shrink-0"
+        style={{ color: grade?.color }}
+      >
+        {ORB.map(([fill, d]) => (
+          <path key={fill} fill={fill} d={d} />
         ))}
-      </span>
-      {label ? <span className="text-text">{name}</span> : null}
+      </svg>
+      {label ? <span className="text-text">{grade?.name}</span> : null}
     </span>
   );
 }
