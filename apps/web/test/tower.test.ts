@@ -163,9 +163,20 @@ describe("leo tháp", () => {
   });
 
   it("đánh một tầng quá lâu thì yêu thú đau dần, không kẹt mãi", () => {
-    const w = new World(start);
-    for (let s = 0; s < 60 * (TOWER.rage.afterSec + 600) && !w.ended; s++) w.step(DT, 0, 0);
-    expect(w.ended).toBe(true);
+    // Đánh không chết con nào, máu rất dày: đo máu mất mỗi phút.
+    const base = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
+    const w = new World({ ...start, stats: { ...base, atk: 1e-6, maxHp: 1e9 } });
+    const lost = (sec: number) => {
+      const before = w.hp;
+      for (let s = 0; s < 60 * sec; s++) w.step(DT, 0, 0);
+      return before - w.hp;
+    };
+    lost(60);
+    const calm = lost(60);
+    lost(TOWER.rage.afterSec);
+    expect(w.floorsCleared).toBe(0);
+    expect(calm).toBeGreaterThan(0);
+    expect(lost(60)).toBeGreaterThan(calm * 3);
   });
 
   it("chạy lại từ nhật ký ra đúng tầng và đúng máu", () => {
