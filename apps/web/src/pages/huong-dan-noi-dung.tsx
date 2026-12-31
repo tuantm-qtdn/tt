@@ -497,8 +497,8 @@ function CongPhap() {
             <span style={{ color: g.color }}>{g.name}</span>
           </span>
         ))}
-        , ứng với một tới bốn thanh kiếm vàng cạnh tên quyển. Đây là sức vốn có của quyển, khác với
-        phẩm của bí tịch. Quyển mạnh rơi hiếm hơn.
+        , ứng với màu chấm tròn cạnh hệ của quyển. Đây là sức vốn có của quyển, khác với phẩm của bí
+        tịch. Quyển mạnh rơi hiếm hơn.
       </P>
       <P>
         <B>Mở khóa theo giới:</B> tới giới nào thì bí tịch của giới đó mới bắt đầu rơi, không phụ

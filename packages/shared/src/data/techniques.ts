@@ -70,9 +70,9 @@ export const TECHNIQUE_GRADES: readonly {
   weight: number;
 }[] = [
   { id: "yeu", name: "Yếu", color: "#9CA3AF", weight: 10 },
-  { id: "thuong", name: "Bình thường", color: "#4ADE80", weight: 10 },
-  { id: "manh", name: "Mạnh", color: "#FB923C", weight: 5 },
-  { id: "cuc", name: "Rất mạnh", color: "#F87171", weight: 2 },
+  { id: "thuong", name: "Bình thường", color: "#60A5FA", weight: 10 },
+  { id: "manh", name: "Mạnh", color: "#EF4444", weight: 5 },
+  { id: "cuc", name: "Rất mạnh", color: "#FACC15", weight: 2 },
 ];
 
 /** Bí tịch mở ở chính giới đang đi dễ rơi gấp ngần này so với quyển của giới trước. */

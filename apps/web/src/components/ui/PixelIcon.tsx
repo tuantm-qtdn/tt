@@ -11,8 +11,7 @@ type Glyph =
   | "up"
   | "down"
   | "close"
-  | "check"
-  | "sword";
+  | "check";
 
 const GLYPHS: Record<Glyph, readonly string[]> = {
   pause: [
@@ -134,16 +133,6 @@ const GLYPHS: Record<Glyph, readonly string[]> = {
     "..####..",
     ".#.##.#.",
     "...##...",
-  ],
-  sword: [
-    "......##",
-    ".....###",
-    "....###.",
-    "#..###..",
-    "#####...",
-    ".###....",
-    "#####...",
-    "##..#...",
   ],
 };
 
