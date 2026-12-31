@@ -460,7 +460,23 @@ canvas {
     transform: scaleX(0.84);
   }
 }
+/* Linh sủng ở động phủ nhảy cẫng hai cái; tổng thời gian là PLAY_MS trong home-pet.ts. */
+.linh-sung-nhay {
+  animation: linh-sung-nhay 0.42s 2;
+}
+@keyframes linh-sung-nhay {
+  0%,
+  100% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  50% {
+    transform: translateY(-22px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .linh-sung-nhay,
   .canh,
   .phap-tuong,
   .phap-tuong.bung {

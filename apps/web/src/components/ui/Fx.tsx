@@ -39,7 +39,7 @@ export function preloadFx(...names: string[]): void {
   for (const n of names) loadSheet(n).catch(() => undefined);
 }
 
-const reducedMotion = () =>
+export const reducedMotion = () =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export interface FxProps {
