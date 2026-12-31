@@ -1,34 +1,49 @@
-import { ZONE_LADDER } from "@tt/shared";
+import { modeRules, TOWER_NODES, towerPerks, withTowerTree, ZONE_LADDER } from "@tt/shared";
 import { describe, expect, it } from "vitest";
+import { playRun } from "./bot.ts";
 import { profileEntering } from "./progression.ts";
 
-const SEEDS = ["a", "b", "c"];
+const SEEDS = ["a", "b"];
 
-/** Trọng cuối chỉ thắng chừng một phần ba (Lịch luyện còn thấp hơn) nên ba hồ sơ dễ cùng xui. */
-const MORE_SEEDS = [...SEEDS, "d", "e", "f", "g", "h"];
-
-/** Một hồ sơ cày thêm `grinds` trận ở giới cùng cấp rồi leo: có phá được trọng không. */
-function clears(zone: number, grinds: number, seed: string): boolean {
+/** Tầng cao nhất một lượt của người vừa cày vài trận ở giới bậc `zone` (đếm từ 0), cây nâng `share` phần. */
+function reach(zone: number, share: number, seed: string): number {
   const id = ZONE_LADDER[zone]?.id ?? "";
   const p = profileEntering("kiem-tu", id, seed);
-  for (let k = 0; k < grinds; k++) p.grind(id);
-  return p.attempt(id, "leo-thap", "thuong", seed).result.status === "victory";
+  for (let i = 0; i < 6; i++) p.grind(id);
+  const tree = TOWER_NODES.map((n) => ({
+    nodeId: n.id,
+    level: Math.round(n.maxLevel * share),
+  })).filter((n) => n.level > 0);
+  const perks = towerPerks(tree, Math.max(0, zone - 1));
+  const { result } = playRun(
+    {
+      seed,
+      zoneId: ZONE_LADDER[0]?.id ?? "",
+      characterId: "kiem-tu",
+      viewW: 400,
+      viewH: 800,
+      stats: withTowerTree(p.stats(), tree),
+      rules: { ...modeRules("leo-thap"), perks },
+    },
+    "thuong",
+    6000,
+  );
+  return result.floorsCleared ?? 0;
 }
-const wins = (zone: number, grinds: number): number =>
-  SEEDS.filter((s) => clears(zone, grinds, s)).length;
+const average = (zone: number, share = 0) =>
+  SEEDS.reduce((sum, s) => sum + reach(zone, share, s), 0) / SEEDS.length;
 
 describe("cân bằng leo tháp", () => {
-  it("người mới tinh chưa phá nổi trọng 1 mọi lượt, cày vài trận thì phá được", () => {
-    expect(wins(0, 0)).toBeLessThan(SEEDS.length);
-    expect(wins(0, 4)).toBeGreaterThanOrEqual(2);
-  }, 60_000);
+  it("người mới leo được quá hai trọng nhưng không bay thẳng lên cao", () => {
+    const floor = average(0);
+    expect(floor).toBeGreaterThan(15);
+    expect(floor).toBeLessThan(50);
+  }, 180_000);
 
-  it.each([2, 6, 13, 17, 19])(
-    "giới bậc %i trên thang 20 giới (đếm từ 0): cày thêm ở giới đó thì phá được trọng",
-    (z) => {
-      // Boss tháp mạnh theo boss giới, nên chỉ đòi có người phá được, không đòi đa số.
-      expect(MORE_SEEDS.some((s) => clears(z, 20, s))).toBe(true);
-    },
-    60_000,
-  );
+  it("càng mạnh leo càng cao, Tháp đồ giúp lên cao thêm", () => {
+    const mid = average(5);
+    expect(mid).toBeGreaterThan(50);
+    expect(mid).toBeLessThan(100);
+    expect(average(5, 1)).toBeGreaterThan(mid);
+  }, 180_000);
 });

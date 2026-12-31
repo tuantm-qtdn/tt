@@ -104,8 +104,8 @@ export function zoneBest(z: RecordsView["zones"][number]): [string, string][] {
       ["Lâu nhất", fmtDuration(z.bestTimeSec ?? z.longestSec)],
       ["Diệt", vn(z.bestKills)],
     ];
-  if (z.mode === "leo-thap")
-    return z.bestTimeSec === null ? [] : [["Nhanh nhất", fmtDuration(z.bestTimeSec)]];
+  // Tháp chỉ tính tầng cao nhất, một lượt leo qua nhiều trọng nên không có giờ từng trọng.
+  if (z.mode === "leo-thap") return [];
   if (z.bestTimeSec === null || !zone) return [["Trụ được", fmtDuration(z.longestSec)]];
   return [["Hạ boss", fmtDuration(bossKillSec(zone, z.bestTimeSec))]];
 }

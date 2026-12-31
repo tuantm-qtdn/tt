@@ -1,6 +1,5 @@
-import { difficultyUnlocked, GAME_DATA, StartRunRequest } from "@tt/shared";
+import { difficultyUnlocked, GAME_DATA, StartRunRequest, ZONE_LADDER } from "@tt/shared";
 import type { Player } from "../api/game.tsx";
-import { nextTowerZone, towerRows } from "../pages/ThapPanel.tsx";
 
 const KEY = "tt.tran-truoc";
 
@@ -33,7 +32,7 @@ export function forgetRun(): void {
 }
 
 /**
- * Trận đánh tiếp theo trận trước: cùng giới, cùng độ khó; Leo tháp thì trọng kế tiếp.
+ * Trận đánh tiếp theo trận trước: cùng giới, cùng độ khó; Leo tháp thì lại từ tầng 1.
  * Không đưa `characterId` thì dùng lại tu sĩ của trận trước. null khi chưa có trận nào hoặc giới, độ khó đó chưa mở.
  */
 export function nextRun(
@@ -43,8 +42,9 @@ export function nextRun(
 ): StartRunRequest | null {
   const me = player.characters.find((c) => c.id === (characterId ?? last?.characterId));
   if (!last || !me?.unlocked) return null;
-  if (last.mode === "leo-thap")
-    return { zoneId: nextTowerZone(towerRows(player.zones)), characterId: me.id, mode: "leo-thap" };
+  const bottom = ZONE_LADDER[0];
+  if (last.mode === "leo-thap" && bottom)
+    return { zoneId: bottom.id, characterId: me.id, mode: "leo-thap" };
   const zone = GAME_DATA.zones.find((z) => z.id === last.zoneId);
   if (!zone || !difficultyUnlocked(last.mode, zone.id, player.zones)) return null;
   return { ...last, characterId: me.id };

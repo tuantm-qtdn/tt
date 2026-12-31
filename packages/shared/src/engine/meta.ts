@@ -9,8 +9,8 @@ export interface OwnedMeta {
   readonly spent?: number | null | undefined;
 }
 
-/** Giá linh thạch để lên cấp `level + 1`. */
-export const metaCost = (node: MetaNode, level: number): number =>
+/** Giá để lên cấp `level + 1`. */
+export const metaCost = (node: Pick<MetaNode, "cost">, level: number): number =>
   Math.round(node.cost.base * node.cost.growth ** level);
 
 export type MetaBlock = "MAX" | "LOCKED" | "EXCLUSIVE";

@@ -15,8 +15,7 @@ import {
   type ZoneMechanic,
   combatElement,
   TOWER,
-  towerFloorNo,
-  towerStage,
+  towerZone,
 } from "@tt/shared";
 import * as Phaser from "phaser";
 import { audio } from "../audio/audio.ts";
@@ -38,7 +37,7 @@ import {
 import { PET_FRAME, PET_LOOKS, PET_SHEET } from "./pet-anim.ts";
 import { PetView } from "./pet-view.ts";
 import { type Gait, gaitAt, gaitOf, type Motion } from "./gaits.ts";
-import { ALCHEMY_SHEET, HERB_BAG } from "./icon-sheets.ts";
+import { ALCHEMY_SHEET, HERB_BAG, SMALL_SHEET } from "./icon-sheets.ts";
 import { MoveInput } from "./input.ts";
 import {
   AREA_CAPACITY,
@@ -61,6 +60,7 @@ import {
   spriteFacing,
   spriteScale,
 } from "./sprite-manifest.ts";
+import { TowerRise } from "./tower-rise.ts";
 import { decorFx, EVENT_FX, markOf, WorldFx } from "./world-fx.ts";
 import { ELEMENT_TINT, projectileTexture, skillTint, summonTexture } from "./visuals.ts";
 import { assetUrl } from "../asset.ts";
@@ -92,6 +92,9 @@ const ONE_SHOT_DEPTH = 25;
 const NUMBER_LIFE = 0.6;
 const ATLAS = "sprites";
 const HERB_TEXTURE = "alchemy";
+const SMALL_TEXTURE = "small";
+/** Qua tầng thì nhiều nhất chừng này Tháp ấn bay về, số thật ghi trên HUD. */
+const SEAL_SPRITES = 6;
 const FLASH_SEC = 0.08;
 const BORN_SEC = 0.22;
 const CORPSE_SEC = 0.28;
@@ -300,6 +303,14 @@ export class RunScene extends Phaser.Scene {
   private shownRoot = 0;
   /** Số tầng tháp đã báo; đổi thì lóe sáng lên tầng. */
   private shownFloor = 0;
+  /** Bay qua bao nhiêu tầng ở lượt bay đang chạy. */
+  private riseFloors = 1;
+  private shownSeals = 0;
+  /** Chỗ yêu thú gần nhất ngã xuống: Tháp ấn hiện ra từ đó. */
+  private lastFall = { x: 0, y: 0 };
+  /** Giới đang vẽ; tháp đổi giới giữa trận. */
+  private dressed = "";
+  private rise: TowerRise | null = null;
   /** Trị số khung trước, để biết lúc nào cần phát tiếng. */
   private heard = { hp: 0, xp: 0, boss: -1 };
   private readonly hud: HudSnapshot = {
@@ -363,6 +374,10 @@ export class RunScene extends Phaser.Scene {
     this.load.spritesheet(HERB_TEXTURE, assetUrl(`sprites/${ALCHEMY_SHEET.file}`), {
       frameWidth: ALCHEMY_SHEET.cell,
       frameHeight: ALCHEMY_SHEET.cell,
+    });
+    this.load.spritesheet(SMALL_TEXTURE, assetUrl(`sprites/${SMALL_SHEET.file}`), {
+      frameWidth: SMALL_SHEET.cell,
+      frameHeight: SMALL_SHEET.cell,
     });
     this.load.spritesheet(this.doll, assetUrl(`sprites/${this.doll}.webp`), {
       frameWidth: DOLL_FRAME.w,
@@ -444,10 +459,9 @@ export class RunScene extends Phaser.Scene {
     this.recorder = prepared.recorder;
     const w = this.world;
     this.shownFloor = w.floorsCleared;
+    this.shownSeals = w.seals;
     this.needFx([
       ...EVENT_FX,
-      ...decorFx(w.zone.id),
-      ...bossFxKeys(w),
       "slowed",
       "stunned",
       "burning",
@@ -462,18 +476,15 @@ export class RunScene extends Phaser.Scene {
     ]);
 
     this.ground = this.add
-      .tileSprite(0, 0, cam.width, cam.height, groundTexture(w.zone.id))
+      .tileSprite(0, 0, cam.width, cam.height, groundTexture(this.opts.zoneId))
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(-10);
     for (let k = 0; k < PROP_POOL; k++)
       this.props.push(this.add.image(0, 0, ATLAS).setVisible(false).setDepth(-5));
-    if (w.floors) this.drawRoom(TOWER.roomRadius);
+    if (w.floor) this.drawRoom(TOWER.roomRadius);
     drawVignette(this, cam.width, cam.height);
     const vignette = this.add.image(0, 0, "vignette").setOrigin(0).setScrollFactor(0).setDepth(900);
-    const air = GROUNDS.find((g) => g.zoneId === w.zone.id)?.ambience;
-    this.ambience = air ? new Ambience(this, air) : null;
-    this.seasonAir = w.hazards.season < 0 ? [] : SEASON_LOOKS.map((s) => new Ambience(this, s.air));
     this.areaGfx = this.add.graphics().setDepth(2);
     for (let a = 0; a < AREA_CAPACITY; a++)
       this.areaSprites.push(this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(3));
@@ -551,12 +562,7 @@ export class RunScene extends Phaser.Scene {
       },
       ATLAS,
     );
-    for (let k = 0; k < w.hazards.riftCount; k++) {
-      const s = this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(7);
-      this.startFx(s, RIFT_FX, RIFT_FX_RADIUS);
-      this.riftSprites.push(s);
-    }
-    this.createMechanic();
+    this.dressZone();
     for (let k = 0; k < ITEM_CAPACITY; k++)
       this.itemSprites.push(
         this.add.image(0, 0, ATLAS, "item-chest").setVisible(false).setDepth(6),
@@ -566,6 +572,7 @@ export class RunScene extends Phaser.Scene {
     this.playerShadow = this.add.ellipse(0, 0, 24, 9, 0x000000, 0.45).setDepth(8);
     this.createDoll(this.opts.characterId);
     this.createOutfit();
+    if (w.floor) this.rise = new TowerRise(this, this.player);
     this.playerFeel.hp = w.hp;
     this.shownRoot = w.awakening.stage;
     this.playerFeel.casts = w.arsenal.casts;
@@ -601,7 +608,11 @@ export class RunScene extends Phaser.Scene {
       chooseFortune: (i) => {
         const at = w.steps;
         if (w.doorOffer) {
+          const from = w.floorsCleared;
           if (!w.chooseDoor(i)) return;
+          this.riseFloors = 1 + w.floorsCleared - from;
+          // Cửa Phi Thăng bay qua nhiều tầng: lúc bay đã có hoạt ảnh, khỏi lóe như vừa thắng.
+          this.shownFloor = w.floorsCleared;
           this.recorder?.cmd(at, Cmd.Door, i);
           this.publishFortune();
         } else if (w.fortunes.choose(i)) {
@@ -681,15 +692,13 @@ export class RunScene extends Phaser.Scene {
     this.shownFortune = open;
     if (open) this.input2.release();
     if (doors) {
-      const { floor, floors, zone } = this.world;
-      const no = towerFloorNo(towerStage(this.world.data.zones, zone.id), floor?.floor ?? 1);
+      const { floor } = this.world;
       this.bridge.emitFortune({
         kind: "door",
-        name: `Chọn cửa vào tầng ${no}`,
-        desc:
-          floor?.boss && floors
-            ? "Sau cửa là phân thân boss. Luật chỉ áp cho tầng này."
-            : "Mỗi cửa một luật cho tầng này và một phần thưởng khi qua tầng.",
+        name: `Chọn cửa vào tầng ${floor?.no ?? 1}`,
+        desc: floor?.boss
+          ? "Sau cửa là phân thân boss. Luật chỉ áp cho tầng này."
+          : "Mỗi cửa một luật cho tầng này và một phần thưởng khi qua tầng.",
         options: doors.map((d) => ({ name: d.name, gain: d.reward, cost: d.rule, blocked: null })),
       });
       return;
@@ -812,8 +821,14 @@ export class RunScene extends Phaser.Scene {
     this.listen();
     if (w.floorsCleared !== this.shownFloor) {
       this.shownFloor = w.floorsCleared;
+      this.riseFloors = 1;
       this.cameras.main.flash(350, 243, 217, 139);
       audio.play("len-cap");
+      this.preloadNextZone();
+    }
+    if (w.seals !== this.shownSeals) {
+      this.dropSeals(w.seals - this.shownSeals);
+      this.shownSeals = w.seals;
     }
 
     if (w.awakening.stage !== this.shownRoot) {
@@ -870,14 +885,15 @@ export class RunScene extends Phaser.Scene {
       const floor = w.floor;
       h.tower = floor
         ? {
+            no: floor.no,
             floor: floor.floor,
+            zoneId: floor.zoneId,
+            seals: w.seals,
             left: w.floorLeft,
-            resting: w.floorBreak > 0,
+            resting: w.resting,
             boss: floor.boss ? (floor.boss.elite ? "elite" : "mid") : null,
             door:
-              floor.door && w.floorBreak <= 0
-                ? { name: floor.door.name, timeLeft: w.doorTimeLeft }
-                : null,
+              floor.door && !w.resting ? { name: floor.door.name, timeLeft: w.doorTimeLeft } : null,
           }
         : null;
       h.shrine =
@@ -1158,6 +1174,36 @@ export class RunScene extends Phaser.Scene {
     });
   }
 
+  /** Qua tầng tháp: Tháp ấn hiện ra ở chỗ con cuối cùng ngã rồi bay về tu sĩ. */
+  private dropSeals(amount: number): void {
+    const n = Math.min(SEAL_SPRITES, Math.ceil(amount / 2));
+    const { x, y } = this.lastFall;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const [tx, ty] = [x + Math.cos(a) * (n > 1 ? 26 : 0), y + Math.sin(a) * 20 - 14];
+      const img = this.add
+        .image(x, y, SMALL_TEXTURE, SMALL_SHEET.keys.indexOf("thap-an"))
+        .setScale(1.5)
+        .setDepth(26);
+      this.tweens.add({ targets: img, x: tx, y: ty, duration: 300, ease: "Back.easeOut" });
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
+        delay: 620 + i * 60,
+        duration: 380,
+        ease: "Quad.easeIn",
+        onUpdate: (tw) => {
+          const k = tw.getValue() ?? 1;
+          img.setPosition(tx + (this.world.px - tx) * k, ty + (this.world.py - ty) * k);
+        },
+        onComplete: () => {
+          img.destroy();
+          if (i === 0) audio.play("nhat-do");
+        },
+      });
+    }
+  }
+
   /** Yêu thú chết thì bẹp xuống rồi mờ đi. */
   private syncCorpses(dt: number): void {
     for (let k = 0; k < CORPSE_POOL; k++) {
@@ -1217,6 +1263,63 @@ export class RunScene extends Phaser.Scene {
       s.setVisible(p !== undefined);
       if (p) s.setFrame(p.key).setScale(spriteScale(p.key)).setFlipX(p.flip).setPosition(p.x, p.y);
     });
+  }
+
+  /** Nền, không khí, cơ chế và hiệu ứng riêng của giới đang đánh. Gọi lại khi tháp sang trọng mới. */
+  private dressZone(): void {
+    const { zone, hazards } = this.world;
+    this.dressed = zone.id;
+    this.loadGround(zone.id, () => {
+      if (this.dressed === zone.id) this.ground.setTexture(groundTexture(zone.id));
+    });
+    const kind = hazards.mech?.kind;
+    this.needFx([
+      ...decorFx(zone.id),
+      ...bossFxKeys(this.world),
+      ...((kind && MECHANIC_FX[kind]) ?? []),
+    ]);
+
+    for (const a of [this.ambience, ...this.seasonAir]) a?.destroy();
+    const air = GROUNDS.find((g) => g.zoneId === zone.id)?.ambience;
+    this.ambience = air ? new Ambience(this, air) : null;
+    this.seasonAir = hazards.season < 0 ? [] : SEASON_LOOKS.map((s) => new Ambience(this, s.air));
+
+    for (const o of [
+      ...this.riftSprites,
+      ...this.mechSprites,
+      ...this.gateNames,
+      this.fog,
+      this.airRing,
+    ])
+      o?.destroy();
+    [this.riftSprites, this.mechSprites, this.gateNames] = [[], [], []];
+    this.fog = null;
+    this.airRing = null;
+    for (let k = 0; k < hazards.riftCount; k++)
+      this.riftSprites.push(this.add.sprite(0, 0, ATLAS, "gem").setVisible(false).setDepth(7));
+    this.createMechanic();
+    this.worldFx.dress();
+    this.propCell = "";
+  }
+
+  private loadGround(zoneId: string, ready: () => void): void {
+    const key = groundTexture(zoneId);
+    if (this.textures.exists(key)) {
+      ready();
+      return;
+    }
+    this.load.once(`filecomplete-image-${key}`, ready);
+    this.load.image(key, assetUrl(`sprites/${key}.webp`));
+    this.load.start();
+  }
+
+  /** Lên tới nửa trên của trọng thì nạp sẵn nền trọng kế, để sang là có hình ngay. */
+  private preloadNextZone(): void {
+    const f = this.world.floor;
+    if (!f || f.floor <= TOWER.bossFloor) return;
+    const next = towerZone(this.world.data.zones, f.no + TOWER.floors);
+    this.loadGround(next.id, () => undefined);
+    this.needFx(decorFx(next.id));
   }
 
   /** Phòng kín của tháp: ngoài tường tối hẳn, tường là vòng đá có cột. */
@@ -1652,11 +1755,13 @@ export class RunScene extends Phaser.Scene {
 
   private sync(dt: number): void {
     const w = this.world;
+    if (w.zone.id !== this.dressed) this.dressZone();
     const ars = w.arsenal;
     this.syncPlayer(dt);
     this.syncOutfit(dt);
     this.syncCorpses(dt);
     const cam = this.cameras.main;
+    this.rise?.update(w.rising, this.riseFloors, cam);
     this.ground.setTilePosition(cam.scrollX, cam.scrollY);
     this.syncProps(cam);
     if (this.seasonAir.length > 0)
@@ -1729,6 +1834,7 @@ export class RunScene extends Phaser.Scene {
       } else if (s.visible) {
         this.dropCorpse(s, this.monsterScale[i] ?? 1);
         this.dropHerb(s.x, s.y);
+        this.lastFall = { x: s.x, y: s.y };
         this.worldFx.died(i, s.x, s.y);
         s.setVisible(false).clearTint();
         this.monsterFlash[i] = 0;
@@ -1923,7 +2029,11 @@ export class RunScene extends Phaser.Scene {
         const x = hz.riftX[k] ?? 0;
         const y = hz.riftY[k] ?? 0;
         // Vòng dưới đất là vùng kéo thật; cổng chỉ để dễ nhận ra.
-        this.riftSprites[k]?.setVisible(open).setPosition(x, y + mech.radius / 2);
+        const gate = this.riftSprites[k];
+        gate?.setVisible(open).setPosition(x, y + mech.radius / 2);
+        // Tháp sang giới này giữa trận thì hình cổng tới sau.
+        if (gate && !gate.anims.currentAnim && this.anims.exists(RIFT_FX))
+          this.startFx(gate, RIFT_FX, RIFT_FX_RADIUS);
         if (!open) continue;
         const spin = w.t * 4 + k;
         warn.fillStyle(0x581c87, 0.35).fillCircle(x, y, mech.radius);

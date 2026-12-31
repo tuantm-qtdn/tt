@@ -7,7 +7,7 @@ const { player } = GameState.parse({
     name: "Vân Tiêu",
     pillToxicity: 0,
     version: 1,
-    currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
+    currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0, "thap-an": 0 },
     characters: [
       { id: "kiem-tu", unlocked: true, realmLevel: 80, cultivationExp: 0, masteryExp: 0 },
       { id: "hoa-phap-tu", unlocked: true, realmLevel: 0, cultivationExp: 0, masteryExp: 0 },

@@ -16,8 +16,7 @@ import {
   type RunOutcome,
   type RunResult,
   TEMPOS,
-  towerFloorNo,
-  towerStage,
+  towerPerks,
   combatElement,
 } from "@tt/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -167,12 +166,12 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
   const showDev = !run && (import.meta.env.DEV || query().has("dev"));
   const zoneId = run?.zoneId ?? practiceZone();
   const characterId = run?.characterId ?? practiceCharacter();
-  const zone = GAME_DATA.zones.find((z) => z.id === zoneId);
-  const floorNo = (floor: number) => towerFloorNo(towerStage(GAME_DATA.zones, zoneId), floor);
   const [server, setServer] = useState<ServerSubmit | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef(new RunBridge());
   const [hud, setHud] = useState<HudSnapshot | null>(null);
+  // Lượt leo tháp đi qua nhiều giới, nên boss và hệ của giới lấy theo tầng đang đánh.
+  const zone = GAME_DATA.zones.find((z) => z.id === (hud?.tower?.zoneId ?? zoneId));
   const [failed, setFailed] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const [god, setGod] = useState(false);
@@ -265,10 +264,15 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
               viewW,
               viewH,
               ...(run ? { stats: run.stats, rules: run.rules } : practiceStats()),
-              // ?practice&thap: chơi thử tháp.
-              ...(!run && query().has("thap") ? { rules: modeRules("leo-thap") } : {}),
+              // ?practice&thap: chơi thử tháp chưa nâng gì.
+              ...(!run && query().has("thap")
+                ? { rules: { ...modeRules("leo-thap"), perks: towerPerks([]) } }
+                : {}),
             };
             const world = new World(start);
+            // ?practice&thap&tang=98: vào thẳng tầng đó.
+            const floor = Number(query().get("tang"));
+            if (!run && world.floor && floor > 1) world.jumpToFloor(floor);
             const recorder = run ? new Recorder(newLog(run.id, start)) : null;
             const tempo = savedTempo();
             if (world.setTempo(tempo)) recorder?.cmd(0, Cmd.Tempo, tempo);
@@ -295,7 +299,8 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
     };
   }, [runKey]);
 
-  const opening = zone ? enterWipe(combatElement(zone), run?.mode) : null;
+  const entry = GAME_DATA.zones.find((z) => z.id === zoneId);
+  const opening = entry ? enterWipe(combatElement(entry), run?.mode) : null;
   useEffect(() => {
     if (opening) preloadFx(opening, "countdown");
   }, [opening]);
@@ -382,7 +387,6 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
             hud={hud}
             zone={zone}
             mode={run?.mode ?? "thuong"}
-            floorNo={floorNo}
             buttons={playing}
             onPause={() => cmd()?.pause()}
             onTempo={pickTempo}
@@ -426,7 +430,12 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           <span className="absolute inset-x-0 top-0 grid h-10 place-items-center overflow-visible">
             <Fx key={hud.tower.floor} name="quest-complete" zoom={2} className="absolute" />
           </span>
-          <span className="relative">Tầng {floorNo(hud.tower.floor)}</span>
+          <span className="relative">Tầng {hud.tower.no}</span>
+          {hud.tower.floor === 1 && zone ? (
+            <span className="block text-3xl text-[#c9a6ff]">
+              Trọng {zone.tier} · {zone.name}
+            </span>
+          ) : null}
           <span className="block text-2xl text-text">
             {hud.tower.boss === "elite"
               ? "Boss tinh anh"
@@ -448,7 +457,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
                         : "bg-panel-2 text-muted"
                   }`}
                 >
-                  {floorNo(i + 1)}
+                  {(hud.tower?.no ?? 1) - at + i}
                 </span>
               );
             })}
@@ -491,7 +500,7 @@ function RunScreen({ run }: { run: ActiveRun | null }) {
           key={`dung-${runKey}`}
           hud={hud}
           open={hud.paused && inspect === null && !fused && !choosing}
-          title={`Tạm dừng · ${hud.tower ? `tầng ${floorNo(hud.tower.floor)}` : fmtClock(hud.t)}`}
+          title={`Tạm dừng · ${hud.tower ? `tầng ${hud.tower.no}` : fmtClock(hud.t)}`}
           dealt={cmd()?.dealt() ?? {}}
           stats={cmd()?.stats() ?? {}}
           saved={run !== null}

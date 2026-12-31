@@ -87,7 +87,6 @@ export function TranHud({
   hud,
   zone,
   mode,
-  floorNo,
   buttons,
   onPause,
   onTempo,
@@ -96,7 +95,6 @@ export function TranHud({
   hud: HudSnapshot;
   zone: Zone | undefined;
   mode: RunMode;
-  floorNo: (floor: number) => number;
   /** Có hiện nút tốc độ và dừng không. */
   buttons: boolean;
   onPause: () => void;
@@ -118,6 +116,13 @@ export function TranHud({
             <span className="flex items-center gap-1">
               <SmallIcon icon="stat-critDmg" label={hud.tower ? "Còn lại" : "Diệt"} />
               {hud.tower ? `còn ${hud.tower.left}` : vn(hud.kills)}
+              {hud.tower ? (
+                <>
+                  <span className="ml-1.5" />
+                  <SmallIcon icon="thap-an" label="Tháp ấn" />
+                  {vn(hud.tower.seals)}
+                </>
+              ) : null}
             </span>
           </div>
           <Bar
@@ -136,7 +141,7 @@ export function TranHud({
           {hud.tower ? (
             <>
               <span className="block text-base leading-none text-muted">Tầng</span>
-              {floorNo(hud.tower.floor)}
+              {hud.tower.no}
             </>
           ) : (
             fmtClock(hud.t)

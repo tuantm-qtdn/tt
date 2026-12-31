@@ -6,6 +6,7 @@ import {
   GAME_DATA,
   modeRules,
   TOWER,
+  towerFloorNo,
   ZONE_LADDER,
 } from "@tt/shared";
 import { describe, expect, it } from "vitest";
@@ -190,7 +191,12 @@ describe("đòn riêng của boss", () => {
       stats: { ...bare, maxHp: 1e12 },
       rules: modeRules("leo-thap"),
     });
-    w.floorsCleared = 4;
+    w.jumpToFloor(
+      towerFloorNo(
+        ZONE_LADDER.findIndex((z) => z.id === "van-doc-trach"),
+        TOWER.bossFloor,
+      ),
+    );
     run(w, 1);
     expect(w.encounters.special?.move).toBe("phun-doc");
     const full = GAME_DATA.bosses.find((b) => b.id === "doc-long")?.special.damage ?? 0;

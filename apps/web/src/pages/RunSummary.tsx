@@ -12,8 +12,7 @@ import {
   type RunOutcome,
   makeCatalog,
   Rng,
-  towerFloorNo,
-  towerStage,
+  towerRewarded,
   rewardSeed,
   type RunResult,
   playSecOf,
@@ -33,6 +32,7 @@ import { useStartRun } from "../api/start-run.ts";
 import { useInventory } from "../api/inventory.ts";
 import { todosFor } from "../app/nen-lam.tsx";
 import { shortNumber } from "../app/short-number.ts";
+import { backTo } from "../app/back.ts";
 import { nextRun } from "../app/last-run.ts";
 import { selectCharacter } from "../app/selected-character.ts";
 import { combatElementOf } from "../components/ui/Affinity.tsx";
@@ -87,11 +87,13 @@ export function RunSummary({
   server?: ServerSubmit | null;
   onRetry?: () => void;
 }) {
-  const zone = GAME_DATA.zones.find((z) => z.id === zoneId);
+  // Leo tháp thưởng theo trọng cao nhất đã phá, giống server.
+  const climbed = rules?.tower ? towerRewarded(GAME_DATA.zones, result) : null;
+  const zone = climbed?.zone ?? GAME_DATA.zones.find((z) => z.id === zoneId);
   const check = validateRunResult(result, { zoneId, characterId, rules }, cat);
   const rewards =
     !server && zone && check.ok
-      ? computeRunRewards(Rng.fromSeed(rewardSeed(seed)), result, {
+      ? computeRunRewards(Rng.fromSeed(rewardSeed(seed)), climbed?.result ?? result, {
           zone,
           spiritRootElements: 3,
           cultivationBonus: 0,
@@ -115,7 +117,7 @@ export function RunSummary({
     result.floorsCleared === undefined
       ? null
       : result.floorsCleared > 0
-        ? `tới tầng ${towerFloorNo(towerStage(GAME_DATA.zones, zoneId), result.floorsCleared)}`
+        ? `vượt ${result.floorsCleared} tầng`
         : "chưa qua tầng nào";
   const real = playSecOf(result);
   const metrics: readonly (readonly [string, string])[] = [
@@ -135,11 +137,18 @@ export function RunSummary({
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 pad:px-[max(14px,calc(50%-320px))] pb-3 pt-[calc(24px+var(--mep-tren))]">
         <Ribbon
           color={won ? "var(--color-gold)" : "#ff8f85"}
-          sub={[zone?.name, floor ?? (result.bossKilled ? "đã hạ boss" : null)]
+          sub={[
+            rules?.tower ? "Thông Thiên Tháp" : zone?.name,
+            floor ?? (result.bossKilled ? "đã hạ boss" : null),
+          ]
             .filter(Boolean)
             .join(" · ")}
         >
-          {rules?.tower && won ? "Phá trọng tháp" : TITLE[result.status]}
+          {!rules?.tower
+            ? TITLE[result.status]
+            : won
+              ? "Lên đỉnh tháp"
+              : `Dừng ở tầng ${(result.floorsCleared ?? 0) + 1}`}
         </Ribbon>
         <div>
           <dl className="m-0 grid grid-cols-4 gap-1 text-center leading-none">
@@ -399,7 +408,11 @@ function NextSteps({
               variant="battle"
               className="min-h-15 px-1! text-2xl!"
               disabled={busy}
-              sub={`${zone?.name} · ${modeName(again.mode)}`}
+              sub={
+                again.mode === "leo-thap"
+                  ? "Leo tháp từ tầng 1"
+                  : `${zone?.name} · ${modeName(again.mode)}`
+              }
               onClick={() => void start(again)}
             >
               {won ? "Đánh tiếp" : "Thử lại"}
@@ -480,6 +493,17 @@ function ServerRewards({
         <p className="m-0 text-lg leading-tight text-gold">
           Lần đầu phá đảo độ khó này: +{o.firstClear.spiritStones} linh thạch, +
           {o.firstClear.insight} Ngộ đạo (đã cộng)
+        </p>
+      ) : null}
+      {o.tower && o.tower.seals > 0 ? (
+        <p className="m-0 flex items-center gap-2 text-lg leading-tight text-gold">
+          <SmallIcon icon="thap-an" zoom={2} />
+          <span>
+            +{vn(o.tower.seals)} Tháp ấn.{" "}
+            <Link to="/them/thap-do" state={backTo("/")} className="text-gold">
+              Nâng Tháp đồ ›
+            </Link>
+          </span>
         </p>
       ) : null}
       {o.tower && o.tower.newFloors > 0 ? (

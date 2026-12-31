@@ -1,5 +1,7 @@
 import {
   type ActiveRun,
+  type OwnedMeta,
+  TOWER,
   GAME_DATA,
   PlayerRunStatsSchema,
   REALMS,
@@ -44,10 +46,13 @@ import {
   vnDate,
   newDaoCompletions,
   towerFirstClear,
-  towerFloorNo,
+  towerInStage,
+  towerPath,
+  towerPerks,
+  towerSeals,
+  withTowerTree,
+  ZONE_LADDER,
   towerRewarded,
-  towerStage,
-  towerUnlocked,
   techniqueMasteryGain,
 } from "@tt/shared";
 import { and, desc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
@@ -70,7 +75,7 @@ import { playerRecords, unlockedCharacter, updateCharacter } from "./characters.
 import { spiritRootOf } from "./spirit-root.ts";
 import { addItems, equippedGear } from "./inventory.ts";
 import { equippedTechniques, trainTechniques } from "./techniques.ts";
-import { ownedMeta } from "./meta.ts";
+import { ownedMeta, ownedTower } from "./meta.ts";
 import { listPets } from "./pets.ts";
 import { doneDao, openedMeridians } from "./meridians.ts";
 import { countDeeds, dropShards, legendaryOf } from "./wardrobe.ts";
@@ -95,6 +100,21 @@ const Loadout = z.object({
 
 const zoneProgressOf = (tx: Db | Tx, playerId: string) =>
   tx.select().from(zoneProgress).where(eq(zoneProgress.playerId, playerId));
+
+/** Số tầng cao nhất đã vượt ở mỗi trọng tháp, theo thứ tự từ chân tháp. */
+async function towerBest(tx: Tx, playerId: string): Promise<number[]> {
+  const rows = await tx
+    .select({ zoneId: zoneProgress.zoneId, best: zoneProgress.bestFloor })
+    .from(zoneProgress)
+    .where(and(eq(zoneProgress.playerId, playerId), eq(zoneProgress.mode, "leo-thap")));
+  return ZONE_LADDER.map((z) => rows.find((r) => r.zoneId === z.id)?.best ?? 0);
+}
+
+/** Số trọng liền từ chân tháp đã phá. */
+function knownStages(best: readonly number[]): number {
+  const at = best.findIndex((f) => f < TOWER.floors);
+  return at < 0 ? best.length : at;
+}
 
 /** Thử thách ngày của người chơi: bốc tu sĩ đã mở rồi bốc giới tu sĩ đó vào được. */
 export async function dailyFor(tx: Db | Tx, p: { id: string }, now: number): Promise<DailyView> {
@@ -201,23 +221,14 @@ export async function startRun(
         409,
         `${GAME_DATA.characters.find((c) => c.id === ch.characterId)?.name} cần chọn Đạo chủng ${owed.realm.majorName} trước khi vào trận`,
       );
-    const zone = GAME_DATA.zones.find((z) => z.id === req.zoneId);
+    // Lượt leo nào cũng từ chân tháp, bất kể client gửi giới nào.
+    const zone =
+      input.mode === "leo-thap" ? ZONE_LADDER[0] : GAME_DATA.zones.find((z) => z.id === req.zoneId);
     if (!zone) throw new AppError("BAD_REQUEST", 400, `Không có giới "${req.zoneId}"`);
+    let tree: OwnedMeta[] = [];
     if (input.mode === "leo-thap") {
-      // Trọng mở theo tháp, không theo cảnh giới.
-      const rows = await tx
-        .select({ zoneId: zoneProgress.zoneId })
-        .from(zoneProgress)
-        .where(
-          and(
-            eq(zoneProgress.playerId, p.id),
-            eq(zoneProgress.mode, "leo-thap"),
-            eq(zoneProgress.cleared, true),
-          ),
-        );
-      const cleared = rows.map((r) => r.zoneId);
-      if (!towerUnlocked(GAME_DATA.zones, cleared, zone.id))
-        throw new AppError("MODE_LOCKED", 403, "Cần phá trọng tháp bên dưới trước");
+      tree = await ownedTower(tx, p.id);
+      rules = { ...rules, perks: towerPerks(tree, knownStages(await towerBest(tx, p.id))) };
     } else if (input.mode !== "ngay") {
       const progress = await zoneProgressOf(tx, p.id);
       if (!zoneUnlocked(zone.id, progress))
@@ -256,7 +267,7 @@ export async function startRun(
       .where(and(mine, gt(buffs.runsLeft, 0)));
     const used = active.map((b) => ({ code: b.code, value: Number(b.value) }));
     const gear = await equippedGear(tx, p.id, req.characterId);
-    const stats = computeStats(
+    const plain = computeStats(
       {
         characterId: req.characterId,
         realmLevel: ch.realmLevel,
@@ -273,6 +284,8 @@ export async function startRun(
       },
       GAME_DATA,
     );
+    // Tháp đồ chỉ có tác dụng trong tháp.
+    const stats = input.mode === "leo-thap" ? withTowerTree(plain, tree) : plain;
     if (active.length > 0) {
       await tx
         .update(buffs)
@@ -420,30 +433,30 @@ export async function endRun(
       if (opts.checkClock) await assertPlayable(tx, run.id, playSecOf(result));
     }
 
-    const baseZone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
-    if (!baseZone) throw new Error(`giới ${run.zoneId} không còn trong dữ liệu`);
+    const startZone = GAME_DATA.zones.find((z) => z.id === run.zoneId);
+    if (!startZone) throw new Error(`giới ${run.zoneId} không còn trong dữ liệu`);
     const chRow = await unlockedCharacter(tx, p.id, run.characterId);
     const loadout = Loadout.safeParse(run.loadout);
     const rules = loadout.data?.rules ?? NORMAL_RULES;
+    // Leo tháp tính thưởng theo trọng cao nhất đã phá; chế độ khác theo giới của trận.
+    const climbed = rules.tower && result ? towerRewarded(GAME_DATA.zones, result) : null;
+    const baseZone = climbed?.zone ?? startZone;
+    const counted = climbed?.result ?? result;
     const zone = modeZone(baseZone, rules);
     const raw =
-      result && rules.rewardMult > 0
-        ? computeRunRewards(
-            Rng.fromSeed(run.rewardSeed),
-            rules.tower ? towerRewarded(result) : result,
-            {
-              zone,
-              spiritRootElements: spiritRootOf(chRow, p).elements.length,
-              // Tâm pháp chụp vào loadout lúc vào trận.
-              cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
-              luck: (loadout.data?.stats.mods.luck ?? 0) + rules.lootLuck,
-              itemLevelBonus: rules.itemLevelBonus,
-              minQuality: rules.minQuality,
-              stonesPct: loadout.data?.stats.stonesPct ?? 0,
-              insightPct: loadout.data?.stats.insightPct ?? 0,
-              extraHerbs: loadout.data?.stats.extraHerbs ?? 0,
-            },
-          )
+      counted && rules.rewardMult > 0
+        ? computeRunRewards(Rng.fromSeed(run.rewardSeed), counted, {
+            zone,
+            spiritRootElements: spiritRootOf(chRow, p).elements.length,
+            // Tâm pháp chụp vào loadout lúc vào trận.
+            cultivationBonus: loadout.success ? loadout.data.stats.expPct / 100 : 0,
+            luck: (loadout.data?.stats.mods.luck ?? 0) + rules.lootLuck,
+            itemLevelBonus: rules.itemLevelBonus,
+            minQuality: rules.minQuality,
+            stonesPct: loadout.data?.stats.stonesPct ?? 0,
+            insightPct: loadout.data?.stats.insightPct ?? 0,
+            extraHerbs: loadout.data?.stats.extraHerbs ?? 0,
+          })
         : ZERO;
     // Tâm ma gấp đôi, Thử thách ngày lần đầu gấp rưỡi; Tự tạo là luyện tập (rewardMult 0).
     const mult = rules.rewardMult;
@@ -478,18 +491,36 @@ export async function endRun(
     // Leo tháp: mỗi tầng vượt lần đầu được thưởng một lần, chết hay rút lui vẫn giữ.
     const floors = rules.tower && result ? (result.floorsCleared ?? 0) : null;
     let tower: RunOutcome["tower"] = null;
-    if (floors !== null) {
-      const before = prev?.bestFloor ?? 0;
-      const first = towerFirstClear(zone, before, floors);
-      const stage = towerStage(GAME_DATA.zones, run.zoneId);
+    /** Các trọng đã đi qua: số tầng vượt trong trọng ở lượt này và trước đó. */
+    let stages: { zoneId: string; floors: number; before: number }[] = [];
+    if (floors !== null && result) {
+      const best = await towerBest(tx, p.id);
+      stages = ZONE_LADDER.map((z, s) => ({
+        zoneId: z.id,
+        floors: towerInStage(floors, s),
+        before: best[s] ?? 0,
+      })).filter((s, i) => i === 0 || s.floors > 0);
+      const first = { floors: 0, spiritStones: 0, insight: 0 };
+      stages.forEach((s, i) => {
+        const f = towerFirstClear({ tier: i + 1 }, s.before, s.floors);
+        first.floors += f.floors;
+        first.spiritStones += f.spiritStones;
+        first.insight += f.insight;
+      });
+      const path = towerPath(GAME_DATA.zones, floors, {
+        perks: rules.perks,
+        seed: run.seed,
+        doors: result.doors,
+      });
       rewards.spiritStones += first.spiritStones;
       rewards.insight += first.insight;
       tower = {
-        floor: towerFloorNo(stage, floors),
-        bestFloor: towerFloorNo(stage, Math.max(before, floors)),
+        floor: floors,
+        bestFloor: best.reduce((sum, b, s) => sum + Math.max(b, towerInStage(floors, s)), 0),
         newFloors: first.floors,
         spiritStones: first.spiritStones,
         insight: first.insight,
+        seals: towerSeals(path.floors, floors),
       };
     }
 
@@ -562,7 +593,7 @@ export async function endRun(
     ];
     const masteryGain =
       result && run.mode !== "tu-tao"
-        ? techniqueMasteryGain(playSecOf(result), result.status === "victory")
+        ? techniqueMasteryGain(playSecOf(result), counted?.status === "victory")
         : 0;
     const outcome: RunOutcome = {
       runId: run.id,
@@ -617,13 +648,18 @@ export async function endRun(
       .where(eq(players.id, p.id));
     const add = async (code: string, amount: number) => {
       if (amount <= 0) return;
+      // Hồ sơ tạo trước khi có loại tiền này thì chưa có dòng.
       await tx
-        .update(currencies)
-        .set({ amount: sql`${currencies.amount} + ${amount}` })
-        .where(and(eq(currencies.playerId, p.id), eq(currencies.code, code)));
+        .insert(currencies)
+        .values({ playerId: p.id, code, amount: String(amount) })
+        .onConflictDoUpdate({
+          target: [currencies.playerId, currencies.code],
+          set: { amount: sql`${currencies.amount} + excluded.amount` },
+        });
     };
     await add("linh-thach", rewards.spiritStones);
     await add("ngo-dao", rewards.insight);
+    await add("thap-an", tower?.seals ?? 0);
 
     if (result && run.mode !== "tu-tao") {
       // Thông thạo tu sĩ tăng theo số giây đã chơi (mục 1.8b).
@@ -632,20 +668,22 @@ export async function endRun(
         .set({ masteryExp: sql`${characters.masteryExp} + ${Math.floor(playSecOf(result))}` })
         .where(and(eq(characters.playerId, p.id), eq(characters.characterId, run.characterId)));
       const won = result.status === "victory";
-      // Vô tận: kỷ lục là sống lâu nhất; các chế độ khác là phá đảo nhanh nhất.
+      // Vô tận: kỷ lục là sống lâu nhất; các chế độ khác là phá đảo nhanh nhất. Tháp không tính giờ
+      // từng trọng vì một lượt leo qua nhiều trọng.
       const endless = rules.endless;
-      const time = won || endless ? Math.round(result.survivedSec) : null;
+      const time = !tower && (won || endless) ? Math.round(result.survivedSec) : null;
+      const kills = result.kills;
+      const rows = tower
+        ? stages.map((s, i) => ({
+            zoneId: s.zoneId,
+            cleared: s.floors === TOWER.floors,
+            bestKills: i === stages.length - 1 ? kills : 0,
+            bestFloor: s.floors,
+          }))
+        : [{ zoneId: run.zoneId, cleared: won, bestKills: kills, bestFloor: null }];
       await tx
         .insert(zoneProgress)
-        .values({
-          playerId: p.id,
-          zoneId: run.zoneId,
-          mode: run.mode,
-          cleared: won,
-          bestTimeSec: time,
-          bestKills: result.kills,
-          bestFloor: floors,
-        })
+        .values(rows.map((r) => ({ ...r, playerId: p.id, mode: run.mode, bestTimeSec: time })))
         .onConflictDoUpdate({
           target: [zoneProgress.playerId, zoneProgress.zoneId, zoneProgress.mode],
           set: {
@@ -658,18 +696,18 @@ export async function endRun(
           },
         });
       // Kỷ lục mới cho Nhật ký: lần đầu phá đảo, nhanh hơn (hoặc sống lâu hơn ở Vô tận).
-      const firstClear = won && !prev?.cleared;
+      const firstClear = tower === null && won && !prev?.cleared;
       const better =
         time !== null &&
         prev?.bestTimeSec != null &&
         (endless ? time > prev.bestTimeSec : time < prev.bestTimeSec);
-      const higher = floors !== null && floors > (prev?.bestFloor ?? 0);
+      const higher = (tower?.newFloors ?? 0) > 0;
       if (firstClear || better || higher)
         await tx.insert(eventLog).values({
           playerId: p.id,
           type: "record.new",
           payload: {
-            zoneId: run.zoneId,
+            zoneId: stages.at(-1)?.zoneId ?? run.zoneId,
             mode: run.mode,
             characterId: run.characterId,
             firstClear,

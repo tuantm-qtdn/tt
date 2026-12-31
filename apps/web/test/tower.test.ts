@@ -8,15 +8,18 @@ import {
   towerDoors,
   towerLimits,
   towerMinSec,
+  towerPath,
+  towerFloorAt,
+  towerPerks,
+  SKIP_DOOR,
   validateRunResult,
 } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import { Cmd, newLog, Recorder, replay } from "../src/game/sim/replay.ts";
 import { World } from "../src/game/sim/world.ts";
-import { nextTowerZone, towerRows, towerTop } from "../src/pages/ThapPanel.tsx";
+import { frontier, towerNodesToBuy, towerRows, towerTop } from "../src/pages/ThapPanel.tsx";
 
 const DT = GAME_DATA.runRules.fixedStep;
-const zone0 = GAME_DATA.zones[0]!;
 const start = {
   seed: "thap",
   zoneId: "thanh-van-son",
@@ -35,6 +38,18 @@ function run(w: World, done: () => boolean, killEvery = 30) {
     if (killEvery && s % killEvery === 0) w.killWithin(Infinity);
   }
 }
+
+/** Đợi hết hoạt ảnh lên tầng. */
+function rise(w: World) {
+  while (w.rising > 0) w.step(DT, 0, 0);
+}
+
+/** Các tầng đã đánh thật, dựng lại từ kết quả như server làm. */
+const walked = (w: World, cleared = w.floorsCleared) =>
+  towerPath(GAME_DATA.zones, cleared, {
+    seed: start.seed,
+    doors: w.doors,
+  }).floors;
 
 describe("leo tháp", () => {
   it("chưa diệt hết thì không lên tầng; diệt hết thì nghỉ một nhịp rồi lên", () => {
@@ -58,14 +73,12 @@ describe("leo tháp", () => {
   it("người chơi mạnh nhất ở tốc độ cao nhất vẫn không nhanh hơn mức server chặn", () => {
     const w = new World(start);
     w.setTempo(TEMPOS.length - 1);
-    const zone = GAME_DATA.zones[0];
-    if (!zone) throw new Error("thiếu giới");
     const slack: number[] = [];
     // Diệt sạch mỗi bước: không cách đánh nào nhanh hơn.
     run(
       w,
       () => {
-        slack.push(w.clock - towerMinSec(zone, w.floorsCleared, w.kills, w.doors));
+        slack.push(w.clock - towerMinSec(walked(w), w.floorsCleared, w.kills));
         return w.floorsCleared === 9;
       },
       1,
@@ -77,12 +90,12 @@ describe("leo tháp", () => {
     expect(slack.at(-1)).toBeLessThan(5);
   });
 
-  it("tầng 5 có phân thân boss, tầng 10 boss tinh anh có khiên và hộ vệ, boss ngã là phá trọng", () => {
+  it("tầng 5 có phân thân boss, tầng 10 boss tinh anh có khiên và hộ vệ, boss ngã thì đi tiếp", () => {
     const w = new World(start);
     run(w, () => w.floorsCleared === 4 && w.encounters.bossIndex >= 0);
     expect(w.encounters.bossElite).toBe(false);
     run(w, () => w.floorsCleared === 5);
-    expect(w.elitesKilled).toBe(towerLimits(zone0, 4, w.doors).elites);
+    expect(w.elitesKilled).toBe(towerLimits(walked(w, 4)).elites);
     expect(w.bossKilled).toBe(false);
     expect(w.encounters.bossIndex).toBe(-1);
     run(w, () => w.floorsCleared === 9 && w.floorBreak <= 0);
@@ -93,14 +106,66 @@ describe("leo tháp", () => {
     expect(w.alive).toBeGreaterThanOrEqual(1 + (w.floor?.guards.length ?? 0));
     w.killMonster(b);
     expect(w.bossKilled).toBe(true);
-    // Boss ngã thì đám còn lại tan, không sinh thêm.
+    // Boss ngã thì đám còn lại tan, trận không dừng mà sang luôn trọng kế.
     w.step(DT, 0, 0);
     expect(w.alive).toBe(0);
-    expect(w.status).toBe("victory");
+    expect(w.status).toBeNull();
+    expect(w.floor?.no).toBe(11);
+    expect(w.seals).toBeGreaterThan(0);
+    w.retreat();
     const r = w.toResult();
     expect(r.floorsCleared).toBe(10);
     const v = validateRunResult(r, start, makeCatalog(GAME_DATA));
     if (!v.ok) throw new Error(v.issues.join("\n"));
+  });
+
+  it("sang trọng mới thì đổi giới lúc màn hình bị che, đồ cũ dọn sạch, chạy lại từ nhật ký vẫn khớp", () => {
+    const w = new World(start);
+    w.jumpToFloor(10);
+    run(w, () => w.floorsCleared === 10);
+    expect(w.zone.id).toBe(GAME_DATA.zones[0]?.id);
+    run(w, () => w.rising > 0, 0);
+    expect(w.rising).toBeLessThanOrEqual(TOWER.riseSec);
+    run(w, () => w.rising <= 0 && !w.resting, 0);
+    expect(w.zone.id).toBe(towerFloorAt(GAME_DATA.zones, 11)?.zoneId);
+    expect(w.floorSpawned).toBeLessThan(10);
+  });
+
+  it("lên tầng 200 mới là thắng", () => {
+    const w = new World(start);
+    w.jumpToFloor(200);
+    run(w, () => w.status !== null);
+    expect(w.status).toBe("victory");
+    expect(w.floorsCleared).toBe(200);
+  });
+
+  it("Cửa Phi Thăng: bay thẳng tới tầng đích, được chọn thần thông bù, server nhận", () => {
+    const perks = { ...towerPerks([]), skipChance: 100 };
+    const w = new World({ ...start, rules: { ...start.rules, perks } });
+    for (let s = 0; s < 60 * 120 && !w.doorOffer; s++) {
+      w.step(DT, 0, 0);
+      w.hp = w.maxHp;
+      if (s % 30 === 0) w.killWithin(Infinity);
+    }
+    const at = w.doorOffer?.findIndex((d) => d.id === SKIP_DOOR) ?? -1;
+    const picks = w.pendingLevelUps;
+    expect(w.chooseDoor(at)).toBe(true);
+    expect(w.floor?.no).toBe(2 + TOWER.skip.floors);
+    expect(w.pendingLevelUps - picks).toBe(TOWER.skip.floors);
+    run(w, () => w.floorsCleared === 2 + TOWER.skip.floors);
+    w.retreat();
+    const v = validateRunResult(
+      w.toResult(),
+      { ...start, rules: { ...start.rules, perks } },
+      makeCatalog(GAME_DATA),
+    );
+    if (!v.ok) throw new Error(v.issues.join("\n"));
+  });
+
+  it("đánh một tầng quá lâu thì yêu thú đau dần, không kẹt mãi", () => {
+    const w = new World(start);
+    for (let s = 0; s < 60 * (TOWER.rage.afterSec + 600) && !w.ended; s++) w.step(DT, 0, 0);
+    expect(w.ended).toBe(true);
   });
 
   it("chạy lại từ nhật ký ra đúng tầng và đúng máu", () => {
@@ -141,6 +206,7 @@ describe("leo tháp", () => {
       }
       expect(w.chooseDoor(at)).toBe(true);
       expect(w.floor?.door?.id).toBe(id);
+      rise(w);
       return w;
     }
   }
@@ -154,7 +220,7 @@ describe("leo tháp", () => {
     expect(w.floorSpawned).toBe(0);
     expect(w.chooseDoor(3)).toBe(false);
     expect(w.chooseDoor(0)).toBe(true);
-    w.step(DT, 0, 0);
+    rise(w);
     for (let s = 0; s < 60; s++) w.step(DT, 0, 0);
     expect(w.floorSpawned).toBeGreaterThan(0);
   });
@@ -175,7 +241,7 @@ describe("leo tháp", () => {
   it("Tốc Chiến: kịp giờ thì thêm sát thương, quá giờ thì mất thưởng", () => {
     const fast = behind("toc-chien");
     clear(fast);
-    expect(fast.doorGift.might).toBe(15);
+    expect(fast.doorGift.might).toBe(8);
     const slow = behind("toc-chien");
     for (let s = 0; s < 60 * 41; s++) {
       slow.step(DT, 0, 0);
@@ -197,7 +263,7 @@ describe("leo tháp", () => {
     const rage = behind("cuong-no");
     const max = rage.maxHp;
     clear(rage);
-    expect(rage.maxHp).toBeCloseTo(max * 1.15, 3);
+    expect(rage.maxHp).toBeCloseTo(max * 1.08, 3);
     const storm = behind("loi-tran");
     for (let s = 0; s < 60 * 3; s++) storm.step(DT, 0, 0);
     expect(storm.encounters.tleft.some((v) => v > 0) || storm.hitsTaken > 0).toBe(true);
@@ -225,16 +291,20 @@ describe("leo tháp", () => {
     expect("floorsCleared" in w.toResult()).toBe(false);
   });
 
-  it("màn chọn trọng: mở dần, gợi ý trọng chưa phá", () => {
+  it("màn Leo tháp: tổng tầng đã vượt, trọng đang chờ phá, số nút Tháp đồ nâng được", () => {
     const base = { mode: "leo-thap", bestTimeSec: null, bestKills: 0 };
-    expect(nextTowerZone(towerRows([]))).toBe("thanh-van-son");
+    expect(frontier(towerRows([]))?.zoneId).toBe("thanh-van-son");
     const [, second] = GAME_DATA.zones;
     const rows = towerRows([
       { ...base, zoneId: "thanh-van-son", cleared: true, bestFloor: 10 },
       { ...base, zoneId: second?.id ?? "", cleared: false, bestFloor: 3 },
     ]);
-    expect(rows.map((r) => r.open).slice(0, 3)).toEqual([true, true, false]);
-    expect(nextTowerZone(rows)).toBe(second?.id);
+    expect(frontier(rows)?.zoneId).toBe(second?.id);
     expect(towerTop(rows)).toBe(13);
+    const currencies = { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0, "thap-an": 10 };
+    expect(towerNodesToBuy({ towerTree: [], currencies })).toBe(1);
+    expect(
+      towerNodesToBuy({ towerTree: [{ nodeId: "thap-goc", level: 1 }], currencies }),
+    ).toBeGreaterThan(1);
   });
 });

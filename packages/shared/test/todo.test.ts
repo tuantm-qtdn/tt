@@ -19,7 +19,7 @@ const player = (over: Record<string, unknown> = {}, row: Record<string, unknown>
       name: "Vân Tiêu",
       pillToxicity: 0,
       version: 1,
-      currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
+      currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0, "thap-an": 0 },
       characters: [
         { id: "kiem-tu", unlocked: true, realmLevel: 8, cultivationExp: 0, masteryExp: 0, ...row },
         { id: "ma-tu", unlocked: false, realmLevel: 0, cultivationExp: 0, masteryExp: 0 },
@@ -57,7 +57,7 @@ describe("việc làm được ngay", () => {
 
   it("Linh mạch đếm nút đủ tiền; Đạo chủng đếm lần chọn còn nợ của tu sĩ đã mở", () => {
     expect(metaToBuy(player(), GAME_DATA)).toBe(0);
-    const rich = { "linh-thach": 1e9, "ngo-dao": 0, "tinh-thiet": 0 };
+    const rich = { "linh-thach": 1e9, "ngo-dao": 0, "tinh-thiet": 0, "thap-an": 0 };
     expect(metaToBuy(player({ currencies: rich }), GAME_DATA)).toBeGreaterThan(0);
     expect(daoSeedsToPick(player(), GAME_DATA)).toBe(0);
     expect(daoSeedsToPick(player({}, { realmLevel: 18 }), GAME_DATA)).toBe(2);
@@ -73,7 +73,9 @@ describe("việc làm được ngay", () => {
     });
     expect(todo(player({ ...learned, ...scroll("pham") })).learn).toBe(0);
     expect(todo(player({ ...learned, ...scroll("linh") })).learn).toBe(1);
-    const insight = { currencies: { "linh-thach": 0, "ngo-dao": 1e6, "tinh-thiet": 0 } };
+    const insight = {
+      currencies: { "linh-thach": 0, "ngo-dao": 1e6, "tinh-thiet": 0, "thap-an": 0 },
+    };
     expect(todo(player({ ...learned, ...insight }, { techniques: ["canh-kim-quyet"] }))).toEqual({
       empty: 0,
       learn: 0,

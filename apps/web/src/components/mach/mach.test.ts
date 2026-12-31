@@ -1,7 +1,8 @@
-import { CHARACTERS, META_NODES, meridianTree, GAME_DATA } from "@tt/shared";
+import { CHARACTERS, META_NODES, TOWER_NODES, meridianTree, GAME_DATA } from "@tt/shared";
 import { describe, expect, it } from "vitest";
 import { kinhMachMap, kinhMachName } from "./kinh-mach-map.ts";
 import { LINH_MACH_MAP } from "./linh-mach-map.ts";
+import { THAP_DO_MAP } from "./thap-do-map.ts";
 import {
   blockerOf,
   boxOf,
@@ -54,6 +55,9 @@ function checkMap(map: MachMap, nodes: readonly Bare[]) {
 describe("sơ đồ mạch", () => {
   it("Linh mạch đủ chỗ cho mọi nút, đường nối khớp dữ liệu", () =>
     checkMap(LINH_MACH_MAP, META_NODES));
+
+  it("Tháp đồ đủ chỗ cho mọi nút, đường nối khớp dữ liệu", () =>
+    checkMap(THAP_DO_MAP, TOWER_NODES));
 
   it.each(CHARACTERS.map((c) => c.id))("Kinh mạch %s đủ chỗ cho mọi huyệt", (id) =>
     checkMap(kinhMachMap(id), meridianTree(id, GAME_DATA)),

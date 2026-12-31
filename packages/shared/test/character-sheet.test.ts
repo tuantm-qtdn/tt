@@ -17,7 +17,7 @@ const player = GameState.parse({
     name: "Vân Tiêu",
     pillToxicity: 0,
     version: 1,
-    currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0 },
+    currencies: { "linh-thach": 0, "ngo-dao": 0, "tinh-thiet": 0, "thap-an": 0 },
     characters: GAME_DATA.characters.map((c) => ({
       id: c.id,
       unlocked: true,

@@ -20,10 +20,10 @@ export const RunResult = z.object({
   damageBySkill: z.record(Id, z.number().min(0)),
   /** Số đan hồi máu đã nhặt (Đạo tâm "không nhặt đan"). Client cũ không gửi thì coi như 0. */
   healsPicked: z.number().int().min(0).optional(),
-  /** Leo tháp: số tầng đã vượt trong trọng này (0..10). Chế độ khác không gửi. */
-  floorsCleared: z.number().int().min(0).max(10).optional(),
-  /** Leo tháp: mã các cửa đã chọn, từ cửa vào tầng 2. Client cũ không gửi. */
-  doors: z.array(Id).max(8).optional(),
+  /** Leo tháp: số tầng đã vượt tính từ chân tháp, gồm cả tầng nhảy qua. Chế độ khác không gửi. */
+  floorsCleared: z.number().int().min(0).max(200).optional(),
+  /** Leo tháp: mã các cửa đã chọn theo thứ tự. */
+  doors: z.array(Id).max(200).optional(),
 });
 export type RunResult = z.infer<typeof RunResult>;
 

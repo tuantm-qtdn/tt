@@ -177,7 +177,7 @@ export class WorldFx {
   private readonly items: Phaser.GameObjects.Image[];
   private readonly decor: Phaser.GameObjects.Image[];
   private readonly shrine: Phaser.GameObjects.Image;
-  private readonly look: readonly Decor[];
+  private look: readonly Decor[] = [];
   private hp: number;
   private nextHeart = 0;
   private nextWarn = 0;
@@ -202,10 +202,16 @@ export class WorldFx {
     this.items = pool(ITEM_CAPACITY, 7);
     this.decor = pool(DECOR_POOL, -4);
     this.shrine = scene.add.image(0, 0, atlas, "gem").setVisible(false).setDepth(5);
-    this.look = ZONE_DECOR[world.zone.id] ?? [];
+    this.dress();
     this.hp = world.hp;
     this.arrived = world.t > 1;
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  /** Đồ trang trí theo giới đang đánh; tháp gọi lại khi sang trọng mới. */
+  dress(): void {
+    this.look = ZONE_DECOR[this.world.zone.id] ?? [];
+    for (const s of this.decor) s.setVisible(false);
   }
 
   /** Hiện một khung của hiệu ứng lặp; chưa nạp xong thì ẩn. */

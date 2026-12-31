@@ -153,7 +153,7 @@ export class Fortunes {
 
   private appear(): void {
     const w = this.w;
-    if (w.floors || w.bossTime || w.clock < this.nextAt) return;
+    if (w.floor || w.bossTime || w.clock < this.nextAt) return;
     if (w.clock > w.zone.durationSec - F.quietBeforeBossSec) return;
     // Hết suất rương thưởng (chỉ Vô tận mới tới mức này): để phần còn lại cho linh đàn.
     if (w.encounters.bonusChests + F.cave.chests > w.data.runRules.maxBonusChests) return;

@@ -26,6 +26,7 @@ const LuyenDanPage = lazyPage(() =>
 const LinhMachPage = lazyPage(() =>
   import("../pages/LinhMachPage.tsx").then((m) => m.LinhMachPage),
 );
+const ThapDoPage = lazyPage(() => import("../pages/ThapDoPage.tsx").then((m) => m.ThapDoPage));
 const KinhMachPage = lazyPage(() =>
   import("../pages/KinhMachPage.tsx").then((m) => m.KinhMachPage),
 );
@@ -63,6 +64,7 @@ export function App() {
             <Route path="them/luyen-dan" element={<LuyenDanPage />} />
             <Route path="them/bao-cac" element={<BaoCacPage />} />
             <Route path="them/linh-mach" element={<LinhMachPage />} />
+            <Route path="them/thap-do" element={<ThapDoPage />} />
             <Route path="them/linh-sung" element={<LinhSungPage />} />
             <Route path="them/dao-chung" element={<DaoChungPage />} />
             <Route path="them/thanh-tuu" element={<ThanhTuuPage />} />

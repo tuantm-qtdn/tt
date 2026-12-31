@@ -102,6 +102,8 @@ export const GameState = z.object({
           }),
         )
         .default([]),
+      /** Tháp đồ đã nâng, chỉ có tác dụng trong Thông Thiên Tháp. */
+      towerTree: z.array(z.object({ nodeId: Id, level: z.number().int().min(1) })).default([]),
       /** Hào quang đã nhận, dùng chung cho mọi tu sĩ. */
       auras: z.array(Id).default([]),
       /** Tiến độ và số bậc đã nhận của mọi thành tựu, theo thứ tự ACHIEVEMENTS. */

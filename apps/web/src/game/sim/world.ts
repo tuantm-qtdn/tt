@@ -43,8 +43,10 @@ import {
   TOWER,
   towerDoors,
   type TowerDoor,
-  towerFloors,
   type TowerFloor,
+  towerFloorAt,
+  towerHeight,
+  towerZone,
   xpToNext,
   type Zone,
 } from "@tt/shared";
@@ -97,7 +99,8 @@ type Elemental = Parameters<typeof combatElement>[0];
  */
 export class World {
   readonly data: GameData;
-  readonly zone: Zone;
+  /** Giới đang đánh; leo tháp thì đổi khi sang trọng mới. */
+  zone: Zone;
   readonly rules: ModeRules;
   readonly monsterTypes: readonly Monster[];
   private readonly monsterById: ReadonlyMap<string, Monster>;
@@ -133,8 +136,8 @@ export class World {
   readonly procs: Procs;
   readonly awakening: Awakening;
   readonly pets: Pets;
-  readonly obstacles: Obstacles;
-  readonly hazards: Hazards;
+  obstacles: Obstacles;
+  hazards: Hazards;
   /** Lựa chọn đang hiện trên bảng lên cấp; null là không mở bảng. */
   levelUp: LevelUpChoice[] | null = null;
   readonly damageBySkill = new Map<string, number>();
@@ -185,23 +188,26 @@ export class World {
   /** Kết thúc trận; null là đang đánh. */
   status: RunResult["status"] | null = null;
 
-  // Leo tháp: các tầng của trọng này; null là chế độ khác.
-  floors: readonly TowerFloor[] | null;
+  /** Tầng tháp đang đánh, hoặc sắp vào khi đang nghỉ; null là chế độ khác. */
+  floor: TowerFloor | null = null;
   private readonly seed: string;
-  private readonly baseZone: Zone;
-  /** Mã các cửa đã chọn, từ cửa vào tầng 2. */
+  /** Mã các cửa đã chọn, theo thứ tự gặp. */
   doors: readonly string[] = [];
   /** Các cửa đang chờ chọn; null là không chờ. Đang chờ thì tầng kế chưa bắt đầu. */
   doorOffer: readonly TowerDoor[] | null = null;
-  /** Thưởng của các cửa đã qua (%), giữ tới hết trọng. */
+  /** Thưởng của các cửa đã qua (%), giữ tới hết lượt leo. */
   readonly doorGift = { might: 0, maxHp: 0, cooldown: 0, area: 0 };
   /** Giây thật đã đánh ở tầng này. */
   private floorPlaySec = 0;
   private stormIn = 0;
   /** Cửa Cấm Hồi: máu không được vượt mức này. */
   private hpCap = Infinity;
-  /** Số tầng đã vượt, cũng là chỉ số tầng đang đánh trong `floors`. */
+  /** Số tầng đã vượt tính từ chân tháp, gồm cả tầng bay qua. */
   floorsCleared = 0;
+  /** Tháp ấn đã nhận ở các tầng đã qua. */
+  seals = 0;
+  /** Giây còn lại của lúc bay lên tầng kế; màn trận vẽ hoạt ảnh theo số này. */
+  rising = 0;
   /** Yêu thú thường đã sinh ở tầng này. */
   floorSpawned = 0;
   /** Giây còn nghỉ trước khi tầng kế bắt đầu. */
@@ -298,11 +304,11 @@ export class World {
     if (!baseZone) throw new RangeError(`không có giới "${start.zoneId}"`);
     this.rules = start.rules ?? NORMAL_RULES;
     const zone = start.rules ? modeZone(baseZone, start.rules) : baseZone;
-    this.zone = zone;
     this.seed = start.seed;
-    this.baseZone = baseZone;
-    this.floors = this.rules.tower ? towerFloors(baseZone) : null;
-    this.obstacles = new Obstacles(zone.id, this.floors ? TOWER.roomRadius : undefined);
+    // Lượt leo nào cũng từ chân tháp, bất kể giới ghi trong trận.
+    this.zone = this.rules.tower ? modeZone(towerZone(data.zones, 1), this.rules) : zone;
+    if (this.rules.tower) this.floor = towerFloorAt(data.zones, 1, null, this.rules.perks);
+    this.obstacles = new Obstacles(this.zone.id, this.floor ? TOWER.roomRadius : undefined);
     this.monsterTypes = data.monsters;
     this.monsterById = new Map(data.monsters.map((m) => [m.id, m]));
     this.typeIndex = new Map(data.monsters.map((m, i) => [m.id, i]));
@@ -764,10 +770,7 @@ export class World {
     this.notice =
       !boss && this.dao.chestAgain() ? `${first} · ${this.chestText(this.openChest())}` : first;
     // Thiên kiếp vô tận không kết thúc khi hạ boss: sống tiếp tới khi chết hoặc rút lui.
-    if (boss && !this.rules.endless) {
-      if (this.floors) this.floorsCleared = this.floors.length;
-      this.status = "victory";
-    }
+    if (boss && !this.rules.endless && !this.floor) this.status = "victory";
   }
 
   private chestText(out: ChestOutcome): string {
@@ -781,14 +784,18 @@ export class World {
 
   /** Boss cuối đã ngã nên trận chắc thắng. Vô tận không có kết thúc thắng. */
   private get won(): boolean {
-    return this.bossKilled && !this.rules.endless;
+    return this.bossKilled && !this.rules.endless && !this.floor;
+  }
+
+  /** Boss tinh anh của tầng 10 vừa ngã; bước này xong là qua trọng nên không trúng đòn nữa. */
+  private get topped(): boolean {
+    return this.floor?.boss?.elite === true && this.floorBossOut && this.encounters.bossIndex < 0;
   }
 
   /** Boss vừa ngã: yêu thú còn lại tan hết, rương trên đất tự mở, trận thắng ngay. */
   private finishWin(): void {
-    // Hộ vệ của boss tháp vẫn tính là đã diệt; ở giới thường, con chưa đánh thì không tính.
-    if (this.floors) this.killWithin(Infinity);
-    else for (let i = 0; i < this.capacity; i++) this.dismissMonster(i);
+    // Con chưa đánh thì không tính là đã diệt.
+    for (let i = 0; i < this.capacity; i++) this.dismissMonster(i);
     this.encounters.openAllChests();
     this.collectChest(true);
   }
@@ -844,7 +851,7 @@ export class World {
       })),
       damageBySkill: Object.fromEntries(this.damageBySkill),
       healsPicked: this.healsPicked,
-      ...(this.floors ? { floorsCleared: this.floorsCleared, doors: [...this.doors] } : {}),
+      ...(this.floor ? { floorsCleared: this.floorsCleared, doors: [...this.doors] } : {}),
     };
   }
 
@@ -893,7 +900,7 @@ export class World {
       if (this.wardTimer <= 0) this.ward = 1;
     }
 
-    if (this.floors) this.climb(this.floors, dt);
+    if (this.floor) this.climb(this.floor, dt);
     else this.spawn();
     this.rebuildHash();
     this.moveMonsters(dt);
@@ -907,12 +914,13 @@ export class World {
     this.fortunes.update(dt);
     this.hazards.update(dt);
     if (!this.status && this.won) this.finishWin();
+    if (!this.status && this.topped) this.topOut();
     if (!this.status && this.clock > this.zone.durationSec + this.data.runRules.bossFightMaxSec)
       this.status = "retreat";
     const before = this.level;
     this.updateGems(dt);
     if (this.level !== before) this.applySkills();
-    if (this.floor?.door?.law.noHeal && this.floorBreak <= 0) {
+    if (this.floor?.door?.law.noHeal && !this.resting) {
       this.hp = Math.min(this.hp, this.hpCap);
       this.hpCap = this.hp;
     }
@@ -947,36 +955,47 @@ export class World {
     }
   }
 
-  /** Tầng đang đánh khi leo tháp. */
-  get floor(): TowerFloor | null {
-    return this.floors?.[this.floorsCleared] ?? null;
-  }
-
   /** Yêu thú còn phải diệt ở tầng này, gồm cả con chưa ra. */
   get floorLeft(): number {
     const f = this.floor;
     return f ? f.count - this.floorSpawned + this.alive : 0;
   }
 
-  /** Leo tháp: sinh đủ số yêu thú của tầng, diệt hết thì nghỉ một nhịp rồi lên tầng kế. */
-  private climb(floors: readonly TowerFloor[], dt: number): void {
-    const f = floors[this.floorsCleared];
-    if (!f) return;
+  /** Giữa hai tầng: đang nghỉ, đang chọn cửa hoặc đang bay lên. */
+  get resting(): boolean {
+    return this.floorBreak > 0 || this.rising > 0 || this.doorOffer !== null;
+  }
+
+  /** Leo tháp: sinh đủ số yêu thú của tầng, diệt hết thì nghỉ một nhịp, chọn cửa rồi bay lên. */
+  private climb(f: TowerFloor, dt: number): void {
     if (this.floorBreak > 0) {
       this.floorBreak -= dt * this.pace.rate;
       if (this.floorBreak > 0) return;
       // Nghỉ xong, linh khí đã về tay thì mới mở cửa.
-      const offer = towerDoors(this.seed, f.floor);
+      const offer = towerDoors(this.seed, f.no, this.rules.perks);
       if (offer.length > 0) this.doorOffer = offer;
+      else this.rising = TOWER.riseSec;
     }
     if (this.doorOffer) return;
+    if (this.rising > 0) {
+      const mid = TOWER.riseSec / 2;
+      const before = this.rising;
+      this.rising -= dt * this.pace.rate;
+      // Đổi phòng lúc màn hình đang bị che.
+      if (before > mid && this.rising <= mid) this.enterFloor(f);
+      if (this.rising > 0) return;
+    }
     if (!this.floorBossOut) {
       this.floorBossOut = true;
       this.encounters.spawnFloorBoss(f);
     }
+    const { afterSec } = TOWER.rage;
+    if (this.floorPlaySec < afterSec && this.floorPlaySec + dt >= afterSec)
+      this.notice = "Sát khí dâng trào: yêu thú nhanh và đau dần!";
     this.floorPlaySec += dt;
     if (f.door?.law.storm) this.storm(dt);
-    this.floorSec += dt * this.pace.rate;
+    const rush = this.alive < TOWER.rush.below ? TOWER.rush.mult : 1;
+    this.floorSec += dt * this.pace.rate * rush;
     const due = Math.min(f.count, Math.floor(this.floorSec * f.perSec + 1e-9));
     while (this.floorSpawned < due) {
       this.floorSpawned++;
@@ -989,27 +1008,85 @@ export class World {
       this.mspeed[i] = f.door?.law.speed ?? 1;
     }
     if (this.floorSpawned < f.count || this.alive > 0 || f.boss?.elite) return;
-    this.floorsCleared++;
-    this.floorSpawned = 0;
-    this.floorSec = 0;
+    this.clearFloor(f);
+  }
+
+  /** Boss tinh anh ngã: hộ vệ tan theo và vẫn tính là đã diệt, rương mở hết, sang trọng kế. */
+  private topOut(): void {
+    this.killWithin(Infinity);
+    for (let i = 0; i < this.capacity; i++) this.dismissMonster(i);
+    this.encounters.openAllChests();
+    this.collectChest(true);
+    if (this.floor) this.clearFloor(this.floor);
+  }
+
+  private clearFloor(f: TowerFloor): void {
+    this.floorsCleared = f.no;
+    this.seals += f.seals;
     if (f.door) this.passDoor(f.door);
-    this.floorPlaySec = 0;
-    this.floorBossOut = false;
-    this.floorBreak = TOWER.breakSec;
-    const heal = f.boss ? TOWER.bossHealPct : TOWER.healPct;
+    this.encounters.openAllChests();
+    this.encounters.clearTelegraphs();
+    const heal = (f.boss ? TOWER.bossHealPct : TOWER.healPct) + (this.rules.perks?.restPct ?? 0);
     this.hp = Math.min(this.maxHp, this.hp + (this.maxHp * heal) / 100);
     // Hết tầng thì gom hết, vì tầng sau không còn yêu thú cũ để quay lại.
     this.magnetize(Infinity);
+    if (f.no >= towerHeight(this.data.zones)) {
+      this.status = "victory";
+      return;
+    }
+    this.setFloor(f.no + 1, null);
+    this.floorBreak = TOWER.breakSec;
+  }
+
+  /** Nhân sát thương khi đánh một tầng quá lâu. */
+  private get rage(): number {
+    const { afterSec, everySec } = TOWER.rage;
+    return 1 + Math.max(0, this.floorPlaySec - afterSec) / everySec;
+  }
+
+  private setFloor(no: number, door: TowerDoor | null): void {
+    this.floor = towerFloorAt(this.data.zones, no, door, this.rules.perks);
+    this.floorSpawned = 0;
+    this.floorSec = 0;
+    this.floorPlaySec = 0;
+    this.floorBossOut = false;
+  }
+
+  /** Sang phòng của tầng `f`: đứng giữa phòng, dọn đồ cũ trên đất, trọng mới thì đổi giới. */
+  private enterFloor(f: TowerFloor): void {
+    this.encounters.clearGround();
+    this.px = 0;
+    this.py = 0;
+    if (f.zoneId === this.zone.id) return;
+    this.zone = modeZone(towerZone(this.data.zones, f.no), this.rules);
+    this.obstacles = new Obstacles(f.zoneId, TOWER.roomRadius);
+    this.hazards = new Hazards(this, Rng.fromSeed(this.seed).fork(`hazard-${f.zoneId}`));
+  }
+
+  /** Nhảy thẳng tới tầng `no` để thử nghiệm: coi như đã vượt mọi tầng dưới. */
+  jumpToFloor(no: number): void {
+    this.floorsCleared = no - 1;
+    this.setFloor(no, null);
+    this.floorBreak = 0;
+    this.rising = 0;
+    this.doorOffer = null;
+    if (this.floor) this.enterFloor(this.floor);
   }
 
   /** Chọn cửa vào tầng kế. */
   chooseDoor(index: number): boolean {
     const door = this.doorOffer?.[index];
-    if (!door || this.status) return false;
+    if (!door || this.status || !this.floor) return false;
     this.doorOffer = null;
     this.doors = [...this.doors, door.id];
-    this.floors = towerFloors(this.baseZone, this.doors);
-    this.hpCap = this.hp;
+    if (door.to !== undefined) {
+      // Bay qua: nhận lượt chọn ngay, vào thẳng tầng đích không có luật.
+      this.floorsCleared = door.to - 1;
+      this.pendingLevelUps += door.gift.picks ?? 0;
+      this.setFloor(door.to, null);
+    } else this.setFloor(this.floor.no, door);
+    this.rising = TOWER.riseSec;
+    this.hpCap = Infinity;
     this.stormIn = TOWER.storm.everySec;
     return true;
   }
@@ -1027,10 +1104,8 @@ export class World {
       return;
     }
     const g = door.gift;
-    this.doorGift.might += g.might ?? 0;
-    this.doorGift.maxHp += g.maxHp ?? 0;
-    this.doorGift.cooldown += g.cooldown ?? 0;
-    this.doorGift.area += g.area ?? 0;
+    for (const k of ["might", "maxHp", "cooldown", "area"] as const)
+      this.doorGift[k] = Math.min(TOWER.giftCap[k], this.doorGift[k] + (g[k] ?? 0));
     this.pendingLevelUps += g.picks ?? 0;
     this.applySkills();
     this.hp = Math.min(this.maxHp, this.hp + (this.maxHp * (g.healPct ?? 0)) / 100);
@@ -1139,6 +1214,7 @@ export class World {
           (this.mspeed[i] ?? 1) *
           this.rules.speedMult *
           this.pace.monsterSpeed *
+          Math.min(TOWER.rage.maxSpeed, 1 + (this.rage - 1) * TOWER.rage.speed) *
           this.hazards.monsterSpeed(x, y) *
           this.dao.monsterSpeed(d, m.tier === "boss") *
           this.pets.monsterSpeed(d, m.tier === "boss") *
@@ -1166,8 +1242,9 @@ export class World {
           y += oy * push;
         }
       }
-      // Yêu thú vòng qua vật cản như tu sĩ; boss to lớn nên giẫm qua.
-      if (m.tier !== "boss") {
+      // Yêu thú vòng qua vật cản như tu sĩ; boss to lớn nên giẫm qua. Tầng tháp đánh quá lâu thì con
+      // nào cũng giẫm qua, để không con nào kẹt sau đá làm trận đứng yên.
+      if (m.tier !== "boss" && this.rage <= 1) {
         this.obstacles.resolve(x, y, m.radius);
         x = this.obstacles.x;
         y = this.obstacles.y;
@@ -1192,7 +1269,7 @@ export class World {
    * `element` là hệ của yêu thú ra đòn; null với cơ chế giới, không tính khắc chế.
    */
   hurtPlayer(dmg: number, telegraphed = false, element: CombatElement | null = null): void {
-    if (this.status || this.won) return;
+    if (this.status || this.won || this.topped) return;
     if (!telegraphed && this.invuln > 0) return;
     this.invuln = this.data.runRules.player.invulnSec;
     if (this.dao.blocks()) return;
@@ -1206,7 +1283,12 @@ export class World {
     if (this.baseStats.dodge > 0 && this.rngCombat.chance(this.baseStats.dodge / 100)) return;
     const affinity = element ? AFFINITY[elementMatchup(this.element, element)].taken : 1;
     const taken = damageAfterArmor(
-      dmg * this.rules.damageMult * affinity * (element ? this.hazards.hurt() : 1),
+      dmg *
+        this.rules.damageMult *
+        this.rage *
+        (1 - (this.rules.perks?.guardPct ?? 0) / 100) *
+        affinity *
+        (element ? this.hazards.hurt() : 1),
       this.mods.armor,
     );
     const hurt = Math.max(1, this.dao.soften(taken * this.damageTakenMult, telegraphed));
@@ -1330,6 +1412,8 @@ export class World {
 
   /** Cơ chế giới hồi máu yêu thú, không vượt quá máu lúc sinh ra. */
   healMonster(i: number, fraction: number): void {
+    // Tầng tháp đánh quá lâu thì thôi hồi, không thì con cuối cứ đầy máu lại mãi.
+    if (this.rage > 1) return;
     const [hp, full] = [this.mhp[i] ?? 0, this.mfull[i] ?? 0];
     if (this.malive[i] && hp < full) this.mhp[i] = Math.min(full, hp + full * fraction);
   }
@@ -1360,7 +1444,11 @@ export class World {
     if (m.tier !== "boss" && m.radius >= 10)
       this.fx.push(this.fxIndex("poof"), this.mx[i] ?? 0, this.my[i] ?? 0, m.radius);
     if (m.xp > 0 && !minion)
-      this.dropGem(this.mx[i] ?? 0, this.my[i] ?? 0, m.xp * this.hazards.xpMult());
+      this.dropGem(
+        this.mx[i] ?? 0,
+        this.my[i] ?? 0,
+        m.xp * this.hazards.xpMult() * (this.floor?.xpMult ?? 1),
+      );
     if (m.tier === "normal" && !minion)
       this.hazards.maybeRevive(this.mtype[i] ?? 0, this.mx[i] ?? 0, this.my[i] ?? 0);
   }

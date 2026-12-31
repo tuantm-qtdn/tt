@@ -51,7 +51,7 @@ async function achievementStats(db: Db | Tx, playerId: string): Promise<Achievem
       select
         count(*) filter (where mode = 'thuong' and cleared) as "zonesCleared",
         count(*) filter (where mode = 'tam-ma' and cleared) as "heartDemonsCleared",
-        -- Tổng số tầng đã vượt; leo tuần tự từ trọng 1 thì cũng là tầng cao nhất.
+        -- Tổng số tầng đã vượt; leo từ chân tháp nên cũng là tầng cao nhất.
         coalesce(sum(best_floor), 0) as "towerFloor"
       from zone_progress where player_id = ${playerId}
     ), chars as (
@@ -67,7 +67,8 @@ async function achievementStats(db: Db | Tx, playerId: string): Promise<Achievem
     select fights.*, log.*, zones.*, chars.*, tech.*,
       (select coalesce(max(realm_level), 0) from characters
         where player_id = ${playerId} and unlocked) as "realm",
-      (select coalesce(sum(level), 0) from meta_upgrades where player_id = ${playerId})
+      (select coalesce(sum(level), 0) from meta_upgrades
+        where player_id = ${playerId} and node_id not like 'thap-%')
         as "metaLevels",
       (select coalesce(max(case it->>'quality' ${tiers} else 0 end), 0)
         from played, jsonb_array_elements(played.outcome->'items') it) as "itemTier"

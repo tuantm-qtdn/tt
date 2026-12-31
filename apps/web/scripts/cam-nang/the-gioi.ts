@@ -29,7 +29,9 @@ import {
   TECHNIQUES,
   TECHNIQUES_BY_ZONE,
   TEMPOS,
+  metaCost,
   TOWER,
+  TOWER_NODES,
   towerFirstClear,
   towerFloorNo,
   towerFloors,
@@ -40,6 +42,7 @@ import {
 } from "@tt/shared";
 import { FORTUNE_TEXT } from "../../src/game/sim/fortunes.ts";
 import { MODES, rulesText, tempoText } from "../../src/pages/mode-text.ts";
+import { towerEffectText } from "../../src/pages/tower-text.ts";
 import {
   bang,
   chiSo,
@@ -551,11 +554,15 @@ function thapChung(): string {
     phan(
       "Cách leo",
       danhSach([
-        `${ZONE_LADDER.length} trọng ứng với ${ZONE_LADDER.length} giới, mỗi trọng ${t.floors} tầng, tổng cộng ${ZONE_LADDER.length * t.floors} tầng. Trọng 1 mở sẵn, phá trọng dưới thì mở trọng trên, không xét cảnh giới.`,
-        `Mỗi lượt leo từ tầng đầu của trọng. Thua giữa chừng thì lượt sau leo lại từ tầng đầu trọng đó, nhưng thưởng của tầng đã vượt vẫn giữ.`,
-        `Diệt hết yêu thú mới lên tầng. Riêng tầng ${t.floors} chỉ cần hạ boss tinh anh.`,
-        `Lên tầng được nghỉ ${so(t.breakSec)} giây và hồi ${t.healPct}% sinh lực, qua tầng ${t.bossFloor} hồi ${t.bossHealPct}%.`,
-        `Từng tầng không giới hạn giờ, cả lượt quá ${Math.round((t.maxSec + RUN_RULES.bossFightMaxSec) / 60)} phút thì tính là rút lui.`,
+        `${ZONE_LADDER.length} trọng ứng với ${ZONE_LADDER.length} giới, mỗi trọng ${t.floors} tầng, tổng cộng ${ZONE_LADDER.length * t.floors} tầng. Ai cũng vào được ngay, không xét cảnh giới.`,
+        `Lượt nào cũng leo từ tầng 1 và đi liền một mạch qua các trọng, thua hoặc rút lui mới dừng. Thưởng của tầng đã vượt vẫn giữ.`,
+        `Trọng đã phá ở lượt trước thì qua nhanh: yêu thú còn ${so(t.known.count * 100)}%, linh khí vẫn đủ, chỉ có cửa trước tầng ${t.known.doorFloors.join(" và ")} của trọng.`,
+        `Diệt hết yêu thú mới lên tầng. Riêng tầng ${t.floors} mỗi trọng chỉ cần hạ boss tinh anh.`,
+        `Lên tầng được nghỉ ${so(t.breakSec)} giây và hồi ${t.healPct}% sinh lực, qua tầng có boss hồi ${t.bossHealPct}%.`,
+        `Cửa Phi Thăng có ${t.skip.chance}% hiện ra ở mỗi lần chọn cửa, bay thẳng qua ${t.skip.floors} tầng và chọn bù ngần đó thần thông. Không bay qua được tầng ${t.floors} của trọng.`,
+        `Đánh một tầng quá ${t.rage.afterSec} giây thì yêu thú nổi giận, càng lúc càng nhanh và đau.`,
+        `Cả lượt quá ${Math.round((t.maxSec + RUN_RULES.bossFightMaxSec) / 60)} phút thì tính là rút lui.`,
+        "Đồ rơi, tu vi và linh thạch cuối lượt tính theo trọng cao nhất đã phá trong lượt đó.",
         "Trong tháp không có linh đàn và kỳ ngộ.",
       ]),
     ) +
@@ -577,6 +584,25 @@ function thapChung(): string {
         ]),
       ) +
         `<p>Máu và sát thương là số nhân lên chỉ số gốc của yêu thú trong giới. Từ trọng 2, máu nhân thêm ${so(t.upperStages.hpMult)} và sát thương nhân ${so(t.upperStages.damageMult)}. Linh thạch thưởng nhân theo cấp giới.</p>`,
+    ) +
+    phan(
+      "Tháp đồ",
+      `<p>Cây sức mạnh chỉ có tác dụng trong tháp, mọi tu sĩ dùng chung, nâng bằng Tháp ấn. Mỗi tinh anh của tầng cho ${t.seals.guard} Tháp ấn, tầng có boss cho ${t.seals.boss}, tầng có boss tinh anh cho ${t.seals.eliteBoss}; mỗi trọng cao hơn thêm ${so(t.seals.perStage * 100)}%. Tẩy lúc nào cũng được, hoàn đủ.</p>` +
+        bang(
+          ["Nút", "Cần mở trước", "Số cấp", "Đầy cấp được", "Tổng Tháp ấn"],
+          TOWER_NODES.map((n) => [
+            esc(n.name),
+            esc(n.requires.map((r) => TOWER_NODES.find((x) => x.id === r)?.name ?? r).join(", ")),
+            `${n.maxLevel}`,
+            esc(towerEffectText(n, n.maxLevel)),
+            so(
+              Array.from({ length: n.maxLevel }, (_, l) => metaCost(n, l)).reduce(
+                (x, y) => x + y,
+                0,
+              ),
+            ),
+          ]),
+        ),
     ) +
     phan(
       "Mốc tầng",
