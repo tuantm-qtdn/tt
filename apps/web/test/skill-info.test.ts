@@ -40,7 +40,7 @@ describe("tác dụng trên thẻ lên cấp", () => {
       "Số lần giáng",
       "Phạm vi",
     ]);
-    expect(rows[0]?.from).toBe("135% Công");
+    expect(rows[0]?.from).toBe("95% Công");
     expect(rows[2]?.from).toBe("1");
   });
 

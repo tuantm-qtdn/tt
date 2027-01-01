@@ -1,10 +1,10 @@
-import { GAME_DATA, maxLevelOf } from "@tt/shared";
+import { ARTIFACT_POWER, GAME_DATA, maxLevelOf, QUALITIES, type QualityId } from "@tt/shared";
 import { levelSpan, riderText, skillStyle } from "../../game/skill-info.ts";
 import { ElementTag } from "./Affinity.tsx";
 import { SkillIcon } from "./SheetIcon.tsx";
 
 /** Chiêu riêng của pháp bảo trên thẻ món đồ: cách đánh, hiệu ứng kèm, trị số cấp 1 và cấp tối đa. */
-export function ArtifactSkill({ id }: { id: string }) {
+export function ArtifactSkill({ id, quality }: { id: string; quality: QualityId }) {
   const skill = GAME_DATA.activeSkills.find((s) => s.id === id);
   if (!skill) return null;
   const rider = riderText(skill);
@@ -35,7 +35,7 @@ export function ArtifactSkill({ id }: { id: string }) {
           </tr>
         </thead>
         <tbody>
-          {levelSpan(skill).map((l) => (
+          {levelSpan(skill, ARTIFACT_POWER[quality]).map((l) => (
             <tr key={l.label}>
               <th className="p-0 text-left font-normal text-muted">{l.label}</th>
               <td className="p-0 text-right">{l.from ?? "gốc"}</td>
@@ -44,8 +44,22 @@ export function ArtifactSkill({ id }: { id: string }) {
           ))}
         </tbody>
       </table>
+      <p className="m-0 flex flex-wrap gap-x-2.5 text-base">
+        <span className="text-muted">Sát thương theo phẩm:</span>
+        {QUALITIES.map((q) => (
+          <span
+            key={q.id}
+            className={`whitespace-nowrap ${q.id === quality ? "" : "opacity-60"}`}
+            style={{ color: q.color }}
+          >
+            {q.name.replace(" phẩm", "")}{" "}
+            {ARTIFACT_POWER[q.id] === 0 ? "gốc" : `+${ARTIFACT_POWER[q.id]}%`}
+          </span>
+        ))}
+      </p>
       <p className="m-0 text-base text-muted">
-        Có sẵn từ đầu trận ở ô Pháp bảo, lên cấp khi chọn thẻ, không hợp kích.
+        Mặc món này thì chiêu dễ hiện ra khi lên cấp trong trận. Có ô Pháp bảo riêng, không hợp
+        kích.
       </p>
     </section>
   );

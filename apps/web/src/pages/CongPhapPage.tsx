@@ -798,7 +798,7 @@ function Library({
   );
 }
 
-/** Dải nhỏ cuối màn: vào trận đã có sẵn những gì, kể cả chiêu của tu sĩ và pháp bảo. */
+/** Dải nhỏ cuối màn: vào trận đã có sẵn những gì, kể cả chiêu của tu sĩ. */
 function StartKit({ player, me }: { player: Player; me: CharacterRow }) {
   const { items } = useInventory();
   const [open, setOpen] = useState(false);
@@ -845,8 +845,8 @@ function StartKit({ player, me }: { player: Player; me: CharacterRow }) {
           ))}
           <p className="m-0 text-base text-muted">
             Trong trận còn chọn thêm {RUN_RULES.maxActiveSkills} thần thông,{" "}
-            {RUN_RULES.maxPassiveSkills - passives.length} bị động và một trong hai chiêu phụ đang
-            lắp.
+            {RUN_RULES.maxPassiveSkills - passives.length} bị động, một trong hai chiêu phụ đang lắp
+            và chiêu của pháp bảo đang mặc.
           </p>
         </div>
       </Modal>

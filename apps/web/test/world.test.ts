@@ -54,7 +54,7 @@ describe("World", () => {
       ...START,
       stats: {
         ...computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA),
-        extraSkills: ["lac-diep"],
+        startSkills: [{ id: "lac-diep", level: 1 }],
       },
     });
     const type = w.monsterTypes[0];
@@ -305,12 +305,13 @@ describe("chỉ số từ server", () => {
 describe("trang bị trong trận", () => {
   const base = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
 
-  it("pháp bảo cho thêm thần thông khởi đầu, chỉ số trận cộng vào", () => {
+  it("chiêu pháp bảo chờ ở lượt lên cấp, chỉ số trận cộng vào", () => {
     const w = new World({
       ...START,
-      stats: { ...base, extraSkills: ["hoa-cau"], mods: { magnet: 50, amount: 1 } },
+      stats: { ...base, extraSkills: ["ngu-loi-an"], mods: { magnet: 50, amount: 1 } },
     });
-    expect(w.skills.actives.map((s) => s.id)).toEqual(["that-tinh-kiem-tran", "hoa-cau"]);
+    expect(w.skills.actives.map((s) => s.id)).toEqual(["that-tinh-kiem-tran"]);
+    expect(w.skills.unlocked).toContain("ngu-loi-an");
     expect(w.mods.magnet).toBeGreaterThanOrEqual(50);
     expect(w.mods.amount).toBeGreaterThanOrEqual(1);
   });

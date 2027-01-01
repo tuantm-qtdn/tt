@@ -140,7 +140,13 @@ export function combatPower(v: SheetValues, s: PlayerRunStats): number {
     1 +
     (v.moveSpeed + v.area + v.lifesteal * 4 + v.luck / 2) / 200 +
     (v.duration + v.growth + v.magnet) / 500 +
-    (s.extraSkills.length + s.startSkills.length + s.talents.length) * 0.1;
+    (s.startSkills.length + s.talents.length) * 0.1 +
+    // Chiêu pháp bảo: Địa phẩm ngang một chiêu công pháp, phẩm thấp thì kém hơn.
+    s.extraSkills.reduce(
+      (sum, id) =>
+        sum + 0.07 * (1 + (s.skillBoosts?.find((b) => b.id === id)?.damagePct ?? 0) / 100),
+      0,
+    );
   const sets = s.procs.filter((p) => GEAR_SETS.some((x) => x.id === p.techniqueId)).length;
   const legendary = s.procs.some((p) => legendaryById(p.techniqueId)) ? LEGENDARY_POWER : 0;
   return Math.round(

@@ -1,12 +1,24 @@
 import { type Art, burn, slow, stun } from "./attack-arts-kit.ts";
 import { upgradesOf } from "./attack-arts.ts";
+import type { QualityId } from "./qualities.ts";
 import type { ActiveSkill, ElementId, SkillStats } from "./schema.ts";
 
 /**
- * Chiêu riêng của 8 pháp bảo: mặc món nào có chiêu món đó, nằm ở ô Pháp bảo, không roll ra khi
- * không mặc và không hợp kích. `damage` dò bằng `pnpm --filter @tt/web do-chieu --do <mã>`.
+ * Chiêu riêng của 8 pháp bảo: mặc món nào thì chiêu món đó vào lượt chọn khi lên cấp, nằm ở ô Pháp
+ * bảo và không hợp kích. `damage` là sức ở Phàm phẩm, phẩm cao hơn cộng thêm theo ARTIFACT_POWER.
  */
 type Relic = Omit<Art, "grade" | "book" | "rare"> & { readonly element: ElementId };
+
+/** % sát thương cộng thêm cho chiêu theo phẩm của pháp bảo; Địa phẩm ngang mức cân bằng gốc. */
+export const ARTIFACT_POWER: Readonly<Record<QualityId, number>> = {
+  pham: 0,
+  linh: 15,
+  huyen: 30,
+  dia: 45,
+  thien: 65,
+  tien: 85,
+  than: 115,
+};
 
 const LIST: readonly Relic[] = [
   // Phi Kiếm Hạp
@@ -19,7 +31,7 @@ const LIST: readonly Relic[] = [
     fx: "no-kiem-hap",
     body: "kiem-xuat-hap",
     cast: "mo-hap",
-    damage: 0.9,
+    damage: 0.63,
     cooldown: 1.3,
     area: 17,
     amount: 3,
@@ -36,7 +48,7 @@ const LIST: readonly Relic[] = [
     kind: "lightning",
     fx: "ngu-loi-an",
     rider: stun(15, 0.5),
-    damage: 1.35,
+    damage: 0.95,
     cooldown: 1.8,
     area: 66,
   },
@@ -49,7 +61,7 @@ const LIST: readonly Relic[] = [
     kind: "cone",
     fx: "lo-hoa",
     rider: burn(50, 2),
-    damage: 1.75,
+    damage: 1.22,
     cooldown: 1.4,
     area: 125,
   },
@@ -61,7 +73,7 @@ const LIST: readonly Relic[] = [
     desc: "Mở nắp hồ lô hút bầy yêu lại một chỗ rồi luyện bằng khí độc.",
     kind: "vortex",
     fx: "thu-yeu",
-    damage: 0.6,
+    damage: 0.42,
     cooldown: 4.2,
     area: 76,
     duration: 2.4,
@@ -77,7 +89,7 @@ const LIST: readonly Relic[] = [
     kind: "beam",
     fx: "chieu-yeu",
     rider: slow(30, 1.2),
-    damage: 2,
+    damage: 1.4,
     cooldown: 1.2,
     area: 210,
   },
@@ -90,7 +102,7 @@ const LIST: readonly Relic[] = [
     kind: "lightning",
     fx: "thap-tran",
     rider: stun(35, 0.9),
-    damage: 1.6,
+    damage: 1.12,
     cooldown: 2,
     area: 78,
   },
@@ -102,7 +114,7 @@ const LIST: readonly Relic[] = [
     desc: "Ấn lật úp giữa trời rồi nện xuống, mặt đất vỡ tung từng mảng lớn.",
     kind: "explosion",
     fx: "phien-thien",
-    damage: 2.9,
+    damage: 2.03,
     cooldown: 2.4,
     area: 82,
   },
@@ -116,7 +128,7 @@ const LIST: readonly Relic[] = [
     fx: "no-linh-ho",
     body: "linh-ho-chay",
     cast: "phat-ky",
-    damage: 0.9,
+    damage: 0.63,
     cooldown: 3.4,
     area: 84,
     amount: 2,

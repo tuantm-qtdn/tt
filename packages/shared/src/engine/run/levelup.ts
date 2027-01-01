@@ -42,9 +42,11 @@ export function levelUpCandidates(state: RunSkillState, cat: Catalog): LevelUpCh
     if (banned.has(s.id) || s.evolved || replaced.has(s.id)) continue;
     const lv = ownedActive.get(s.id);
     if (lv === undefined) {
-      const open = s.technique
-        ? unlocked.has(s.id) && supportOpen
-        : !s.innate && !s.artifact && poolOpen;
+      const open = s.artifact
+        ? unlocked.has(s.id)
+        : s.technique
+          ? unlocked.has(s.id) && supportOpen
+          : !s.innate && poolOpen;
       if (open) out.push({ kind: "active", id: s.id, level: 1 });
     } else if (lv < maxLevelOf(s)) {
       out.push({ kind: "active", id: s.id, level: lv + 1 });
@@ -85,16 +87,21 @@ export function rollLevelUpChoices(rng: Rng, state: RunSkillState, cat: Catalog)
     .map((x) => x.c);
 }
 
-/** Thần thông phụ tu, cùng hệ tâm pháp, hợp linh căn dễ gặp hơn; các phần nhân với nhau. */
+/** Chiêu pháp bảo chưa nhận, thần thông phụ tu, cùng hệ tâm pháp, hợp linh căn dễ gặp hơn; các phần nhân với nhau. */
 function offerWeight(state: RunSkillState, c: LevelUpChoice, cat: Catalog): number {
   if (c.kind !== "active") return 1;
   const w = TECHNIQUE_RULES.offerWeight;
-  const element = cat.actives.get(c.id)?.element;
+  const skill = cat.actives.get(c.id);
+  const element = skill?.element;
   const favored = state.favoredElement != null && element === state.favoredElement;
   const root = state.spiritRoot ?? [];
   const fits = element !== undefined && root.includes(element);
   return (
-    (state.unlocked?.includes(c.id) ? w.support : 1) *
+    (state.unlocked?.includes(c.id)
+      ? skill?.artifact && c.level === 1
+        ? w.relic
+        : w.support
+      : 1) *
     (favored ? w.favored : 1) *
     (fits ? 1 + ROOT_AWAKENING.offerBonus * rootShare(root) : 1)
   );

@@ -421,7 +421,7 @@ export class World {
     this.hazards = new Hazards(this, root.fork("hazard"));
     const rules = data.runRules;
     this.skills = {
-      // Thần thông khởi đầu của tu sĩ, của công pháp chủ tu và của pháp bảo đang mặc.
+      // Thần thông khởi đầu của tu sĩ, của công pháp chủ tu.
       actives: startingSkills(character.startSkill, this.baseStats)
         .filter((s) => this.cat.actives.has(s.id))
         .slice(0, MAX_SLOTS),
@@ -434,8 +434,8 @@ export class World {
       banishesLeft: rules.baseBanishes + this.baseStats.extraBanishes,
       luck: 0,
       extraChoices: this.baseStats.extraChoices,
-      // Công pháp phụ tu và tâm pháp ảnh hưởng thứ gặp khi lên cấp.
-      unlocked: this.baseStats.poolSkills,
+      // Công pháp phụ tu, pháp bảo và tâm pháp ảnh hưởng thứ gặp khi lên cấp.
+      unlocked: [...this.baseStats.poolSkills, ...this.baseStats.extraSkills],
       favoredElement: this.baseStats.favoredElement,
       spiritRoot: this.baseStats.spiritRoot ?? [],
     };

@@ -862,7 +862,7 @@ function ItemLines({
   return (
     <>
       <Section title="Dòng của món này" />
-      {t?.skill ? <ArtifactSkill id={t.skill} /> : null}
+      {t?.skill ? <ArtifactSkill id={t.skill} quality={item.quality} /> : null}
       {item.affixes.length > 0 ? (
         <div className="flex flex-col leading-tight text-[#93c5fd]">
           {item.affixes.map((a) => (

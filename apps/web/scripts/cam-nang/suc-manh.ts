@@ -258,7 +258,8 @@ const O_CHIEU = {
   tusi: "Tu sĩ, luôn có sẵn. Chỉ tu sĩ này dùng được, không hợp kích.",
   quyen:
     "Chính nếu lắp quyển ở ô Chiêu chính, Phụ nếu lắp ở ô Chiêu phụ và nhận khi lên cấp. Không hợp kích.",
-  phapbao: "Pháp bảo, có sẵn khi mặc món đó. Không hợp kích.",
+  phapbao:
+    "Pháp bảo, nhận khi lên cấp nếu đang mặc món đó. Phẩm càng cao càng mạnh. Không hợp kích.",
   chung: "Công kích, nhận khi lên cấp.",
   hop: "Giữ nguyên ô của thần thông gốc.",
 };

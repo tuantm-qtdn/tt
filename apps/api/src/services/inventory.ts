@@ -52,6 +52,7 @@ export async function equippedGear(
     const v = toItemView(r);
     return {
       templateId: v.templateId,
+      quality: v.quality,
       enhanceLevel: v.enhanceLevel,
       main: v.main,
       affixes: v.affixes,

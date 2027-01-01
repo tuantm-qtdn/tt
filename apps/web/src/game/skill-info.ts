@@ -144,10 +144,14 @@ export function activeLines(
   return out;
 }
 
-/** Trị số gốc lúc vào trận và khi đạt cấp tối đa; thứ chỉ tính theo phần tăng thêm thì cấp 1 để trống. */
-export function levelSpan(skill: ActiveSkill): SkillLine[] {
-  const first = skillStatsAt(skill, 1);
-  const last = skillStatsAt(skill, maxLevelOf(skill));
+/** Trị số ở cấp 1 và khi đạt cấp tối đa; thứ chỉ tính theo phần tăng thêm thì cấp 1 để trống. */
+export function levelSpan(skill: ActiveSkill, damagePct = 0): SkillLine[] {
+  const at = (level: number) => {
+    const st = skillStatsAt(skill, level);
+    return { ...st, damage: st.damage * (1 + damagePct / 100) };
+  };
+  const first = at(1);
+  const last = at(maxLevelOf(skill));
   const grown = activeLines(skill, first, last);
   const base = activeLines(skill, null, first).map((l) => ({
     label: l.label,

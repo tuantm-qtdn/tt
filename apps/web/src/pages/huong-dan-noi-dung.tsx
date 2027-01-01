@@ -148,7 +148,8 @@ function TrongTran() {
           Nhận quyển này rồi thì quyển kia không ra nữa.
         </li>
         <li>
-          <B>Pháp bảo:</B> chiêu của pháp bảo đang mặc, có sẵn nếu có pháp bảo.
+          <B>Pháp bảo:</B> chiêu của pháp bảo đang mặc, hiện ra khi lên cấp. Phẩm càng cao đánh càng
+          đau.
         </li>
         <li>
           <B>Công kích:</B> {r.maxActiveSkills} ô cho các thần thông hợp kích được.
@@ -437,7 +438,8 @@ function TrangBi() {
         giải hàng loạt.
       </P>
       <P>
-        <B>Pháp bảo</B> cho thêm một chiêu riêng có sẵn từ đầu trận, chỉ mặc món đó mới có.
+        <B>Pháp bảo</B> đang mặc thì chiêu riêng của nó hiện ra khi lên cấp trong trận. Phẩm càng
+        cao chiêu càng mạnh.
       </P>
       <P>
         <B>Đồ có hệ:</B> trang bị rơi ra hiếm khi mang một hệ ngũ hành, từ{" "}
