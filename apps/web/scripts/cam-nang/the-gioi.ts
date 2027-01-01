@@ -188,7 +188,7 @@ function theTinhAnh(m: Monster): The {
     loc: { he: heQuai(m), gioi: z.id, tinh },
     html:
       `<p class="mo">${lien("gioi", z.id, z.name)} ${canhGioi(z.id, "elite")}</p>` +
-      thongSo(m) +
+      thongSo({ ...m, damage: m.damage * (lan[0]?.dmgScale ?? 1) }) +
       khoi(
         "Lịch xuất hiện",
         danhSach(
