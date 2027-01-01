@@ -3,6 +3,7 @@ import {
   beastRealm,
   BOSS_MOVES,
   BOSSES,
+  bossElements,
   CHARACTERS,
   type BossAttack,
   combatElement,
@@ -34,6 +35,7 @@ import {
   TOWER_NODES,
   towerFirstClear,
   towerFloorNo,
+  TOWER_DOORS,
   towerFloors,
   type Zone,
   ZONE_LADDER,
@@ -210,6 +212,25 @@ function donText(a: BossAttack): string {
   }
 }
 
+/** Boss nhiều hệ: từng thanh máu một hệ, kèm hệ thêm ở độ khó cao. */
+function thanhHe(z: Zone): string {
+  const goc = bossElements(z);
+  if (goc.length < 2) return "";
+  const kho = DIFFICULTIES.filter((d) => (d.rules.bossExtraElements ?? 0) > 0);
+  const them = bossElements(z, 1);
+  const day = (l: readonly string[]) => l.map((e) => nhanHe(e)).join(" ");
+  return khoi(
+    `${goc.length} thanh máu, mỗi thanh một hệ`,
+    danhSach(
+      [
+        `Thứ tự lộ ra: ${day(goc)}`,
+        kho[0] && them.length > goc.length ? `Từ ${esc(kho[0].name)}: ${day(them)}` : "",
+        "Đánh hết một thanh thì boss đổi sang hệ kế, nên mang thần thông khác hệ.",
+      ].filter(Boolean),
+    ),
+  );
+}
+
 function theBoss(z: Zone): The {
   const m = quai(z.boss.id);
   const b = BOSSES.find((x) => x.id === m.id);
@@ -230,7 +251,7 @@ function theBoss(z: Zone): The {
       `<div class="canh" style="background-image:url(hinh/ground-${z.id}.webp)">${hinhTran(m.id, 4)}</div>` +
       `<p class="mo">${lien("gioi", z.id, `Giới ${z.tier}: ${z.name}`)} ${canhGioi(z.id, "boss")}</p>` +
       thongSo(m) +
-      `<p>${cachKhac(m)}.</p>` +
+      (thanhHe(z) || `<p>${cachKhac(m)}.</p>`) +
       `<div class="cot2">${khoi(
         "Hai đòn riêng",
         danhSach([
@@ -560,7 +581,7 @@ function thapChung(): string {
         `Diệt hết yêu thú mới lên tầng. Riêng tầng ${t.floors} mỗi trọng chỉ cần hạ boss tinh anh.`,
         `Lên tầng được nghỉ ${so(t.breakSec)} giây và hồi ${t.healPct}% sinh lực, qua tầng có boss hồi ${t.bossHealPct}%.`,
         `Cửa Phi Thăng có ${t.skip.chance}% hiện ra ở mỗi lần chọn cửa, bay thẳng qua ${t.skip.floors} tầng và chọn bù ngần đó thần thông. Không bay qua được tầng ${t.floors} của trọng.`,
-        `Đánh một tầng quá ${t.rage.afterSec} giây thì yêu thú nổi giận, càng lúc càng nhanh và đau.`,
+        `Đánh một tầng quá ${t.rage.afterSec} giây thì yêu thú nổi giận: cứ ${t.rage.everySec} giây đánh đau thêm 100% sát thương gốc và nhanh thêm ${pct(t.rage.speed)}, tới gấp ${so(t.rage.maxSpeed)} tốc độ.`,
         `Cả lượt quá ${Math.round((t.maxSec + RUN_RULES.bossFightMaxSec) / 60)} phút thì tính là rút lui.`,
         "Đồ rơi, tu vi và linh thạch cuối lượt tính theo trọng cao nhất đã phá trong lượt đó.",
         "Trong tháp không có linh đàn và kỳ ngộ.",
@@ -584,6 +605,18 @@ function thapChung(): string {
         ]),
       ) +
         `<p>Máu và sát thương là số nhân lên chỉ số gốc của yêu thú trong giới. Từ trọng 2, máu nhân thêm ${so(t.upperStages.hpMult)} và sát thương nhân ${so(t.upperStages.damageMult)}. Linh thạch thưởng nhân theo cấp giới.</p>`,
+    ) +
+    phan(
+      "Các cửa",
+      `<p>Trước tầng 2 tới tầng ${t.lastDoorFloor} của mỗi trọng có ${t.doors} cửa để chọn một. Luật của cửa chỉ áp cho tầng ngay sau nó.</p>` +
+        danhSach([
+          ...TOWER_DOORS.map(
+            (d) =>
+              `<b class="v">${esc(d.name)}:</b> ${esc(d.rule)} Thưởng: ${esc(d.reward)}${d.boss ? "" : ` Không có ở tầng ${t.bossFloor}.`}`,
+          ),
+          `<b class="v">Cửa Phi Thăng:</b> Bay qua ${t.skip.floors} tầng, không nhận linh khí và Tháp ấn của các tầng đó. Thưởng: chọn ngay ngần đó thần thông. Tháp đồ nâng thêm được.`,
+        ]) +
+        `<p>Thưởng cửa cộng dồn tới hết lượt, tối đa: sát thương +${t.giftCap.might}%, sinh lực +${t.giftCap.maxHp}%, hồi chiêu ${t.giftCap.cooldown}%, phạm vi +${t.giftCap.area}%.</p>`,
     ) +
     phan(
       "Tháp đồ",
@@ -646,6 +679,7 @@ function theTrong(z: Zone, i: number): The {
         `Máu tầng ${TOWER.floors} chưa tính Cương khí, bằng ${pct(RUN_RULES.eliteTraits.shieldFraction)} máu.`,
         `Hộ vệ tầng ${TOWER.floors}: ${(tang.at(-1)?.guards ?? []).map((g) => lien("tinhanh", g.id, quai(g.id).name)).join(" ")}`,
         `Đồ rơi cấp ${r.min} tới ${r.max}, không đổi theo tầng.`,
+        `Tháp ấn cả trọng: ${so(tang.reduce((s, f) => s + f.seals, 0))}, chưa tính cửa và Tháp đồ. Lượt nào đánh qua cũng nhận.`,
         `Thưởng lần đầu cả trọng: ${so(het.spiritStones)} linh thạch, ${het.insight} Ngộ đạo.`,
         `${cachKhac(m)}.`,
       ]),
