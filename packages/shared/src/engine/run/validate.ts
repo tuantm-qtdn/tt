@@ -116,7 +116,7 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
 
   // Kết quả không ghi chiêu nào ở ô nào, nên đếm theo loại: pháp bảo mang thần thông hợp kích hoặc
   // công pháp đều được. Bản cũ còn mở trên máy người chơi cho tới 6 bị động.
-  const count = { innate: 0, technique: 0, pool: 0, passive: 0 };
+  const count = { innate: 0, artifact: 0, technique: 0, pool: 0, passive: 0 };
   const seen = new Set<string>();
   for (const s of r.finalSkills) {
     if (seen.has(s.id)) issues.push(`thần thông "${s.id}" xuất hiện hai lần`);
@@ -129,15 +129,17 @@ export function validateRunResult(input: unknown, config: RunConfig, cat: Catalo
     const active = cat.actives.get(s.id);
     if (!active) count.passive++;
     else if (active.innate) count.innate++;
+    else if (active.artifact) count.artifact++;
     else if (active.technique) count.technique++;
     else count.pool++;
     if (s.level > maxLevelOf(def))
       issues.push(`"${s.id}" cấp ${s.level} vượt tối đa ${maxLevelOf(def)}`);
   }
-  const actives = count.innate + count.technique + count.pool;
+  const actives = count.innate + count.artifact + count.technique + count.pool;
   const maxActives = rules.maxActiveSkills + SINGLE_SLOTS.length;
   if (actives > maxActives) issues.push(`${actives} thần thông công kích, tối đa ${maxActives}`);
   if (count.innate > 1) issues.push(`${count.innate} chiêu tu sĩ, tối đa 1`);
+  if (count.artifact > 1) issues.push(`${count.artifact} chiêu pháp bảo, tối đa 1`);
   if (count.technique > 3) issues.push(`${count.technique} thần thông công pháp, tối đa 3`);
   if (count.pool > rules.maxActiveSkills + 1)
     issues.push(`${count.pool} thần thông hợp kích, tối đa ${rules.maxActiveSkills + 1}`);

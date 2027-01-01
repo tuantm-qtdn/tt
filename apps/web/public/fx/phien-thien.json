@@ -1,0 +1,304 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 164,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 328,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 492,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 656,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 0,
+    "y": 238,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 164,
+    "y": 238,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 328,
+    "y": 238,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 492,
+    "y": 238,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 656,
+    "y": 238,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 0,
+    "y": 476,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  },
+  {
+   "filename": "11",
+   "frame": {
+    "x": 164,
+    "y": 476,
+    "w": 164,
+    "h": 238
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 238
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 238
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "phien-thien.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 820,
+   "h": 714
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "phien-thien",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/phien-thien",
+   "name": "Phiên thiên phúc địa",
+   "fps": 12,
+   "loop": false,
+   "frames": 12,
+   "frameSize": [
+    164,
+    238
+   ],
+   "pivot": [
+    82,
+    156
+   ],
+   "columns": 5,
+   "reach": 78
+  }
+ }
+}

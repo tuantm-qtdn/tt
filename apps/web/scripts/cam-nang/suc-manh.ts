@@ -258,6 +258,7 @@ const O_CHIEU = {
   tusi: "Tu sĩ, luôn có sẵn. Chỉ tu sĩ này dùng được, không hợp kích.",
   quyen:
     "Chính nếu lắp quyển ở ô Chiêu chính, Phụ nếu lắp ở ô Chiêu phụ và nhận khi lên cấp. Không hợp kích.",
+  phapbao: "Pháp bảo, có sẵn khi mặc món đó. Không hợp kích.",
   chung: "Công kích, nhận khi lên cấp.",
   hop: "Giữ nguyên ô của thần thông gốc.",
 };
@@ -266,7 +267,15 @@ function theChieu(s: ActiveSkill): The {
   const hop = FUSIONS.find((f) => f.skill === s.id || f.result === s.id);
   const chu = GAME_DATA.characters.filter((c) => c.startSkill === s.id);
   const phapBao = GEAR_TEMPLATES.filter((t) => t.skill === s.id);
-  const loai = s.evolved ? "hop" : quyen ? "quyen" : s.innate ? "tusi" : "chung";
+  const loai = s.evolved
+    ? "hop"
+    : quyen
+      ? "quyen"
+      : s.innate
+        ? "tusi"
+        : s.artifact
+          ? "phapbao"
+          : "chung";
   const cap = s.evolved ? [1] : Array.from({ length: RUN_RULES.maxSkillLevel }, (_, i) => i + 1);
   const kem = riderText(s);
   const fx = [...new Set([s.body, s.cast, s.fx, s.hit])].filter((x): x is string => !!x);
@@ -278,11 +287,17 @@ function theChieu(s: ActiveSkill): The {
     nhan:
       nhanHe(heSkill(s)) +
       nhan(skillStyle(s)) +
-      (s.evolved ? nhan("Hợp kích", "#f3c969") : s.innate ? nhan("Chiêu tu sĩ", "#f3c969") : ""),
+      (s.evolved
+        ? nhan("Hợp kích", "#f3c969")
+        : s.innate
+          ? nhan("Chiêu tu sĩ", "#f3c969")
+          : s.artifact
+            ? nhan("Chiêu pháp bảo", "#f3c969")
+            : ""),
     loc: { he: heSkill(s), loai, kieu: skillStyle(s), kem: s.rider?.kind ?? "khong" },
     html:
       `<div class="fxben"><div class="fxhang">${s.kind === "summon" ? hinhTran(`linh-thu-${s.id}`, 2) : ""}${fx.map((k) => hinhFx(k)).join("")}</div><div><p>${esc(s.desc)}</p>${kem ? `<p><b class="v">Kèm theo:</b> ${esc(kem)}.</p>` : ""}</div></div>` +
-      `<p><b class="v">Ô trong trận:</b> ${O_CHIEU[loai]}${phapBao.length ? " Mặc pháp bảo có chiêu này thì nó sang ô Pháp bảo." : ""}</p>` +
+      `<p><b class="v">Ô trong trận:</b> ${O_CHIEU[loai]}</p>` +
       khoi(
         s.evolved ? "Chỉ số" : "Từng cấp trong trận",
         `<ol class="cap">${cap

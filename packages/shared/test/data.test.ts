@@ -20,7 +20,9 @@ describe("dữ liệu trận", () => {
   });
 
   it("mỗi thần thông thường có đúng một công thức dung hợp, bị động nào cũng dùng được", () => {
-    const basic = GAME_DATA.activeSkills.filter((s) => !s.evolved && !s.technique && !s.innate);
+    const basic = GAME_DATA.activeSkills.filter(
+      (s) => !s.evolved && !s.technique && !s.innate && !s.artifact,
+    );
     const ids = (list: readonly { id: string }[]) => list.map((x) => x.id).sort();
     expect(GAME_DATA.fusions.map((f) => f.skill).sort()).toEqual(ids(basic));
     const passives = new Set(GAME_DATA.fusions.map((f) => f.passive));
@@ -34,6 +36,12 @@ describe("dữ liệu trận", () => {
     const innate = GAME_DATA.activeSkills.filter((s) => s.innate).map((s) => s.id);
     expect(own).toEqual(innate.sort());
     expect(new Set(own).size).toBe(own.length);
+  });
+
+  it("mỗi pháp bảo có một chiêu riêng, không món nào trùng món nào", () => {
+    const worn = GAME_DATA.gearTemplates.flatMap((g) => g.skill ?? []).sort();
+    const relics = GAME_DATA.activeSkills.filter((s) => s.artifact).map((s) => s.id);
+    expect(worn).toEqual(relics.sort());
   });
 
   it("có giới Thanh Vân Sơn 15 phút và tu sĩ Kiếm tu dùng Thất Tinh Kiếm Trận", () => {

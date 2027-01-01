@@ -16,14 +16,14 @@ export type SkillSlot = (typeof SKILL_SLOTS)[number]["id"];
 /** Các ô chỉ chứa một chiêu. */
 export const SINGLE_SLOTS = SKILL_SLOTS.filter((s) => s.id !== "cong-kich");
 
-type SlotState = Pick<RunSkillState, "artifact" | "unlocked">;
+type SlotState = Pick<RunSkillState, "unlocked">;
 
 /** Thần thông này nằm ở ô nào; dung hợp rồi vẫn ở ô của thần thông gốc. */
 export function skillSlot(id: string, state: SlotState, cat: Catalog): SkillSlot {
   const base = cat.evolvesFrom.get(id) ?? id;
   const skill = cat.actives.get(base);
   if (skill?.innate) return "tu-si";
-  if (base === state.artifact) return "phap-bao";
+  if (skill?.artifact) return "phap-bao";
   if (skill?.technique) return state.unlocked?.includes(base) ? "phu" : "chinh";
   return "cong-kich";
 }

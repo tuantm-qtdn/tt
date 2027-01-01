@@ -34,7 +34,7 @@ export const OWN_FX: readonly FxEntry[] = [
   own("dan-sat", "dan-sat", "Linh đàn: diệt yêu thú, không dính đòn", ground),
 
   // Pháp bảo dạng ấn
-  own("son-an", "son-an", "Hậu Thổ Trấn Sơn, Phiên Thiên Ấn: ấn núi giáng xuống", ground),
+  own("son-an", "son-an", "Hậu Thổ Trấn Sơn: ấn núi giáng xuống", ground),
 
   // Đòn boss
   ...SLAMS.map(([el, he, kieu, what]) =>
@@ -175,6 +175,24 @@ export const SIGNATURE_FX: readonly FxEntry[] = [
   own("cuc-han", "bang-hoan", "Cực Hàn Băng Hoàn", ground),
   own("thai-so-tinh", "tinh-cau", "Thái Sơ Tinh Vẫn đang bay", facing),
   own("no-thai-so", "tinh-van", "Thái Sơ Tinh Vẫn nổ: tinh vân"),
+];
+
+/** Chiêu riêng của từng pháp bảo (artifact-arts.ts), vẽ đúng hình món đồ. */
+export const ARTIFACT_FX: readonly FxEntry[] = [
+  own("mo-hap", "hap-kiem", "Vạn Kiếm Xuất Hạp: hạp kiếm mở trên đầu"),
+  own("kiem-xuat-hap", "kiem-hap", "Vạn Kiếm Xuất Hạp đang bay", facing),
+  own("no-kiem-hap", "trung-dich", "Vạn Kiếm Xuất Hạp trúng đích", {
+    options: { he: "thep", kieu: "sao" },
+  }),
+  own("ngu-loi-an", "ngu-loi", "Ngũ Lôi Ấn: năm đạo sét từ đáy ấn", ground),
+  own("lo-hoa", "lo-hoa", "Lô Hỏa Thuần Thanh: lò nghiêng phun lửa xanh", facing),
+  own("thu-yeu", "thu-yeu", "Hồ Lô Thu Yêu: khí độc cuốn vào hồ lô"),
+  own("chieu-yeu", "chieu-yeu", "Chiếu Yêu Thần Quang: gương rọi luồng sáng", facing),
+  own("thap-tran", "thap-tran", "Linh Lung Trấn Yêu: tháp úp xuống", ground),
+  own("phien-thien", "phien-thien", "Phiên Thiên Phúc Địa: ấn lật úp nện đất", ground),
+  own("phat-ky", "trieu-ky", "Linh Hồ Nhiễu Thân: phất cờ triệu linh"),
+  own("linh-ho-chay", "linh-ho", "Linh Hồ Nhiễu Thân: linh hồ chạy quanh người", facing),
+  own("no-linh-ho", "ho-trao", "Linh Hồ Nhiễu Thân trúng đích: linh hồ cắn"),
 ];
 
 /** Thần thông của bí tịch vô cùng hiếm (rare-arts.ts). */

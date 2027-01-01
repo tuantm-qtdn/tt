@@ -1,4 +1,5 @@
 import { ATTACK_ART_SKILLS } from "./attack-arts.ts";
+import { ARTIFACT_SKILLS } from "./artifact-arts.ts";
 import { SIGNATURE_SKILLS } from "./signature-arts.ts";
 import type { ActiveSkill, PassiveSkill } from "./schema.ts";
 
@@ -407,6 +408,7 @@ export const ACTIVE_SKILLS: readonly ActiveSkill[] = [
 
   ...ATTACK_ART_SKILLS,
   ...SIGNATURE_SKILLS,
+  ...ARTIFACT_SKILLS,
 
   // Thần thông dung hợp: không xuất hiện trong bảng lên cấp, chỉ có qua FUSIONS.
   {

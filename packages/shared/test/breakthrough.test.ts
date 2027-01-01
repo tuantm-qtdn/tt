@@ -189,7 +189,7 @@ describe("computeStats với trang bị", () => {
       },
       GAME_DATA,
     );
-    expect(s.extraSkills).toEqual(["hoa-cau"]);
+    expect(s.extraSkills).toEqual(["lo-hoa-thuan-thanh"]);
     expect(s.talents).toEqual(["than-hanh-bach-bien"]);
     expect(s.mods.moveSpeed).toBe(15);
   });

@@ -1,0 +1,282 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 107,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 214,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 321,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 123,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 107,
+    "y": 123,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 214,
+    "y": 123,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 321,
+    "y": 123,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 246,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "9",
+   "frame": {
+    "x": 107,
+    "y": 246,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  },
+  {
+   "filename": "10",
+   "frame": {
+    "x": 214,
+    "y": 246,
+    "w": 107,
+    "h": 123
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 107,
+    "h": 123
+   },
+   "sourceSize": {
+    "w": 107,
+    "h": 123
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "lo-hoa.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 428,
+   "h": 369
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "lo-hoa",
+    "from": 0,
+    "to": 10,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/lo-hoa",
+   "name": "Lô hỏa thuần thanh",
+   "fps": 12,
+   "loop": false,
+   "frames": 11,
+   "frameSize": [
+    107,
+    123
+   ],
+   "pivot": [
+    -12,
+    59
+   ],
+   "columns": 4,
+   "reach": 120
+  }
+ }
+}

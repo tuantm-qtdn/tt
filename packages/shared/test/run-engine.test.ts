@@ -80,13 +80,13 @@ describe("rollLevelUpChoices", () => {
   it("bốn ô riêng không chiếm ô công kích, và ngược lại", () => {
     const arts = GAME_DATA.activeSkills.filter((s) => s.technique).map((s) => s.id);
     const [main = "", a = "", b = ""] = arts;
-    const pool = normalIds.filter((id) => id !== "hoa-cau");
+    const pool = normalIds;
     const own = [
       { id: "that-tinh-kiem-tran", level: 1 },
       { id: main, level: 1 },
-      { id: "hoa-cau", level: 1 },
+      { id: "ngu-loi-an", level: 1 },
     ];
-    const extra = { artifact: "hoa-cau", unlocked: [a, b] };
+    const extra = { unlocked: [a, b] };
     const four = [...own, ...pool.slice(0, 4).map((id) => ({ id, level: 1 }))];
     const open = start({ ...extra, actives: four });
     expect(open.actives.map((s) => skillSlot(s.id, open, cat)).slice(0, 4)).toEqual([
@@ -109,9 +109,12 @@ describe("rollLevelUpChoices", () => {
     expect(ids.has(b)).toBe(false);
   });
 
-  it("chiêu pháp bảo hợp kích rồi vẫn ở ô Pháp bảo", () => {
-    const s = start({ artifact: "ngu-kiem", actives: [{ id: "van-kiem-quy-tong", level: 1 }] });
-    expect(skillSlot("van-kiem-quy-tong", s, cat)).toBe("phap-bao");
+  it("không mặc thì chiêu pháp bảo không ra, mặc rồi thì nâng được", () => {
+    const relics = GAME_DATA.activeSkills.filter((s) => s.artifact).map((s) => s.id);
+    const bare = offeredIds(start());
+    for (const id of relics) expect(bare.has(id)).toBe(false);
+    const worn = offeredIds(start({ actives: [{ id: "ngu-loi-an", level: 1 }] }));
+    expect(relics.filter((id) => worn.has(id))).toEqual(["ngu-loi-an"]);
   });
 
   it("không bao giờ đưa ra thần thông dung hợp", () => {

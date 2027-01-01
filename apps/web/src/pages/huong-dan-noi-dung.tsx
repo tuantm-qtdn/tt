@@ -437,7 +437,7 @@ function TrangBi() {
         giải hàng loạt.
       </P>
       <P>
-        <B>Pháp bảo</B> cho thêm một thần thông có sẵn từ đầu trận.
+        <B>Pháp bảo</B> cho thêm một chiêu riêng có sẵn từ đầu trận, chỉ mặc món đó mới có.
       </P>
       <P>
         <B>Đồ có hệ:</B> trang bị rơi ra hiếm khi mang một hệ ngũ hành, từ{" "}

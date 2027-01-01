@@ -216,7 +216,7 @@ export class Arsenal {
             );
             if (p >= 0) {
               // Hỏa Cầu Thuật vẫn nổ sau 0,2 giây, đúng như lúc cân bằng 15 giới; chiêu công pháp và chiêu tu sĩ bay tới nơi.
-              if (skill.technique || skill.innate) this.plife[p] = FLY_SEC;
+              if (skill.technique || skill.innate || skill.artifact) this.plife[p] = FLY_SEC;
               this.ptx[p] = w.mx[t] ?? w.px;
               this.pty[p] = w.my[t] ?? w.py;
             }
