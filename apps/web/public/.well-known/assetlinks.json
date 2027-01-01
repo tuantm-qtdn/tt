@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.tutien.game",
+      "sha256_cert_fingerprints": [
+        "D9:33:1F:54:34:C9:60:25:5F:91:53:8B:BD:81:6B:5A:09:16:9B:7B:25:0B:A0:06:AD:E5:14:50:AD:50:22:3B"
+      ]
+    }
+  }
+]
