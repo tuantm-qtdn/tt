@@ -7,7 +7,7 @@ const bare = computeStats({ realmLevel: 0, buffs: [] }, GAME_DATA);
 const R = ELITE_MOVES.resist;
 
 /** Tầng tháp có một tinh anh đứng cách tu sĩ `gap` pixel, tu sĩ không có thần thông. */
-function duel(gap = 250, mode: "leo-thap" | "thuong" = "leo-thap"): { w: World; i: number } {
+function duel(gap = 250, id = "thu-linh"): { w: World; i: number } {
   const w = new World({
     seed: "tinh-anh",
     zoneId: "thanh-van-son",
@@ -15,12 +15,12 @@ function duel(gap = 250, mode: "leo-thap" | "thuong" = "leo-thap"): { w: World; 
     viewW: 400,
     viewH: 800,
     stats: { ...bare, maxHp: 1e6 },
-    rules: modeRules(mode),
+    rules: modeRules("leo-thap"),
   });
   w.skills = { ...w.skills, actives: [], passives: [] };
   w.refreshStats();
-  const m = GAME_DATA.monsters.find((x) => x.id === "thu-linh");
-  if (!m) throw new Error("thiếu tinh anh");
+  const m = GAME_DATA.monsters.find((x) => x.id === id);
+  if (!m) throw new Error(id);
   return { w, i: w.addMonster(m, w.px + gap, w.py) };
 }
 /** Chạy `sec` giây, dọn yêu thú thường mỗi bước. */
@@ -70,20 +70,7 @@ describe("đòn chủ động của tinh anh", () => {
     expect(w.eliteMoves.charging(i)).toBe(true);
     w.stunMonster(i, 2);
     expect(w.mstun[i]).toBe(0);
-    expect(w.eliteMoves.pullTaken(i, 1)).toBe(0);
-  });
-
-  it("ngoài tháp: không ra đòn, choáng và chậm trọn vẹn, hút như cũ", () => {
-    const { w, i } = duel(300, "thuong");
-    w.stunMonster(i, 9);
-    expect(w.mstun[i]).toBe(9);
-    expect(w.eliteMoves.slowTaken(i, 0.1)).toBe(0.1);
-    expect(w.eliteMoves.pullTaken(i, 0.4)).toBe(0.4);
-    w.mstun[i] = 0;
-    for (let k = 0; k < 6 / DT; k++) {
-      run(w, DT);
-      expect(w.eliteMoves.acting(i)).toBe(false);
-    }
+    expect(w.eliteMoves.pullTaken(i)).toBe(0);
   });
 
   it("boss lao tới khi người chơi đứng xa, không lao khi ở gần", () => {

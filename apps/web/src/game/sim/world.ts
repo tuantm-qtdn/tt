@@ -575,8 +575,7 @@ export class World {
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
     if (this.lifesteal > 0) this.steal((damage * this.lifesteal) / 100);
     if (this.stun && m.tier !== "boss" && this.rngCombat.chance(this.stun.chance))
-      if (this.floor) this.stunMonster(i, this.stun.sec);
-      else this.mstun[i] = this.stun.sec;
+      this.stunMonster(i, this.stun.sec);
     this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
     const x = this.mx[i] ?? 0;
     const y = this.my[i] ?? 0;
