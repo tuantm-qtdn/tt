@@ -1,5 +1,5 @@
 /**
- * Đòn chủ động của tinh anh và sức kháng khống chế của tinh anh, boss. Không có những thứ này thì chúng
+ * Chỉ dùng khi leo tháp. Đòn chủ động của tinh anh và sức kháng khống chế của tinh anh, boss. Không có những thứ này thì chúng
  * chỉ biết đi bộ tới chạm người: bị chậm, hút, choáng liên tục là đứng chịu chết.
  * Sát thương tính theo số lần sát thương chạm của con ra đòn.
  */
@@ -7,11 +7,6 @@ export const ELITE_MOVES = {
   /** Giây trước đòn đầu, và giữa hai đòn. Hai đòn thay phiên nhau. */
   firstSec: 2,
   everySec: 3.2,
-  /**
-   * Ngoài tháp luôn có bầy yêu thú vây nên đứng yên đã bị phạt sẵn, và tinh anh còn mạnh theo phút:
-   * ra đòn thưa hơn, nhẹ hơn.
-   */
-  outside: { wait: 2.5, damage: 0.55, bossWait: 1.75, bossDamage: 0.67, eliteSpeed: 0.5 },
   /** Chỉ ra đòn khi người chơi trong tầm này. */
   range: 380,
   /** Giáng đòn xuống chỗ người chơi đang đứng. */

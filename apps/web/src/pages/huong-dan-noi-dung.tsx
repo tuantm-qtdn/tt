@@ -165,10 +165,10 @@ function TrongTran() {
       </P>
       <P>
         <B>Tinh anh</B> rơi rương và mạnh hơn hẳn yêu thú thường. Có con chạy nhanh, có khiên, tách
-        thành {r.eliteTraits.splitCount} con hoặc nổ khi chết. Cứ {vn(ELITE_MOVES.everySec)} giây ở
-        tháp ({vn(ELITE_MOVES.everySec * ELITE_MOVES.outside.wait)} giây ở chế độ khác) chúng ra một
-        đòn: giáng xuống chỗ bạn đứng hoặc lao thẳng tới. Thấy vòng đỏ, dải đỏ thì chạy ra; đứng yên
-        là trúng. Tinh anh và boss kháng bớt choáng, chậm và hút. Bạn đứng xa thì boss cũng lao tới.
+        thành {r.eliteTraits.splitCount} con hoặc nổ khi chết. Trong tháp, cứ{" "}
+        {vn(ELITE_MOVES.everySec)} giây chúng ra một đòn: giáng xuống chỗ bạn đứng hoặc lao thẳng
+        tới. Thấy vùng đỏ thì chạy ra, đứng yên là trúng. Tinh anh và boss tháp cũng kháng bớt
+        choáng, chậm và hút; bạn đứng xa thì boss lao tới.
       </P>
       <P>
         <B>Yêu thú mạnh dần theo phút:</B> so với phút đầu, tới cuối trận chúng ra dày gấp{" "}

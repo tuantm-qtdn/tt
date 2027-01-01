@@ -3,10 +3,10 @@ import type { World } from "./world.ts";
 
 const Act = { None: 0, Strike: 1, Aim: 2, Dash: 3 } as const;
 const R = ELITE_MOVES.resist;
-const OUT = ELITE_MOVES.outside;
 
 /**
- * Đòn chủ động của tinh anh (giáng đòn, lao tới) và cú lao của boss; kèm sức kháng khống chế.
+ * Đòn chủ động của tinh anh (giáng đòn, lao tới) và cú lao của boss; kèm sức kháng khống chế. Chỉ có
+ * trong tháp; chế độ khác mọi hàm ở đây trả về như không có gì.
  * Đòn nào cũng báo trước: chạy thì né được, đứng yên thì trúng. Không dùng RNG.
  */
 export class EliteMoves {
@@ -60,7 +60,7 @@ export class EliteMoves {
 
   /** Giây choáng thật sự phải chịu; 0 là kháng hết. */
   stunTaken(i: number, sec: number): number {
-    if (!this.w.isElite(i)) return sec;
+    if (!this.w.floor || !this.w.isElite(i)) return sec;
     if (this.acting(i) || (this.guard[i] ?? 0) > 0) return 0;
     const taken = sec * R.stun;
     this.guard[i] = taken + R.stunGuardSec;
@@ -69,19 +69,22 @@ export class EliteMoves {
 
   /** Phần tốc độ còn lại sau mọi nguồn chậm. */
   slowTaken(i: number, mult: number): number {
-    if (this.w.isElite(i)) return Math.max(this.w.floor ? R.eliteSpeed : OUT.eliteSpeed, mult);
+    if (!this.w.floor) return mult;
+    if (this.w.isElite(i)) return Math.max(R.eliteSpeed, mult);
     return this.w.isBoss(i) ? Math.max(R.bossSpeed, mult) : mult;
   }
 
-  /** Phần lực hút, đẩy lùi yêu thú i phải chịu. */
-  pullTaken(i: number): number {
+  /** Phần lực hút, đẩy lùi yêu thú i phải chịu; `elite` là phần của tinh anh ngoài tháp. */
+  pullTaken(i: number, elite: number): number {
     if (this.acting(i) || this.w.isBoss(i)) return 0;
-    return this.w.isElite(i) ? R.pull : 1;
+    if (!this.w.isElite(i)) return 1;
+    return this.w.floor ? R.pull : elite;
   }
 
   /** Một bước của yêu thú i, gọi khi World di chuyển nó. */
   step(i: number, dt: number): void {
     const w = this.w;
+    if (!w.floor) return;
     if ((this.guard[i] ?? 0) > 0) this.guard[i] = (this.guard[i] ?? 0) - dt;
     if (i === w.encounters.bossIndex && this.bossWait > 0) this.bossWait -= dt;
     if (this.acting(i)) {
@@ -94,7 +97,7 @@ export class EliteMoves {
     if ((this.wait[i] ?? 0) > 0 || (w.mstun[i] ?? 0) > 0) return;
     const d = Math.hypot(w.px - (w.mx[i] ?? 0), w.py - (w.my[i] ?? 0));
     if (d > ELITE_MOVES.range) return;
-    this.wait[i] = ELITE_MOVES.everySec * (w.floor ? 1 : OUT.wait);
+    this.wait[i] = ELITE_MOVES.everySec;
     this.turn[i] = 1 - (this.turn[i] ?? 0);
     if (this.turn[i]) this.aim(i, ELITE_MOVES.charge.warnSec, ELITE_MOVES.charge.over);
     else this.strike(i);
@@ -105,8 +108,15 @@ export class EliteMoves {
     const w = this.w;
     const c = ELITE_MOVES.bossCharge;
     const d = Math.hypot(w.px - (w.mx[i] ?? 0), w.py - (w.my[i] ?? 0));
-    if (this.bossWait > 0 || d < c.far || this.acting(i) || !w.encounters.moves.bossFree) return 0;
-    this.bossWait = c.everySec * (w.floor ? 1 : OUT.bossWait);
+    if (
+      !w.floor ||
+      this.bossWait > 0 ||
+      d < c.far ||
+      this.acting(i) ||
+      !w.encounters.moves.bossFree
+    )
+      return 0;
+    this.bossWait = c.everySec;
     this.aim(i, c.warnSec, 0);
     return c.warnSec + c.sec;
   }
@@ -123,7 +133,7 @@ export class EliteMoves {
       w.py,
       s.radius,
       s.warnSec,
-      m.damage * (w.mdmg[i] ?? 1) * s.damage * (w.floor ? 1 : OUT.damage),
+      m.damage * (w.mdmg[i] ?? 1) * s.damage,
       false,
       combatElement(m),
     );
@@ -168,8 +178,7 @@ export class EliteMoves {
     this.hit[i] = 1;
     const c = w.isBoss(i) ? ELITE_MOVES.bossCharge : ELITE_MOVES.charge;
     const m = w.monsterTypes[w.mtype[i] ?? 0];
-    const soft = w.floor ? 1 : w.isBoss(i) ? OUT.bossDamage : OUT.damage;
-    if (m) w.hurtPlayer(m.damage * (w.mdmg[i] ?? 1) * c.damage * soft, true, w.elementOf(i));
+    if (m) w.hurtPlayer(m.damage * (w.mdmg[i] ?? 1) * c.damage, true, w.elementOf(i));
   }
 
   /** Các đường lao đang báo trước, để vẽ và để bot né: gốc, hướng, chiều dài, nửa bề rộng, tiến độ 0..1. */
