@@ -1,10 +1,12 @@
 import {
   type ActiveSkill,
   effectiveSkillStats,
+  maxLevelOf,
   type PassiveSkill,
   type RunStat,
   type SkillKind,
   type SkillStats,
+  skillStatsAt,
 } from "@tt/shared";
 import { AURA_LINGER_SEC, LINGER_TICK_SEC } from "./sim/arsenal.ts";
 import type { World } from "./sim/world.ts";
@@ -140,6 +142,19 @@ export function activeLines(
   grow(areaLabel(skill), "area");
   grow(skill.kind === "summon" ? "Linh thú chạy" : orbits(skill) ? "Xoay" : "Đạn bay", "speed");
   return out;
+}
+
+/** Trị số gốc lúc vào trận và khi đạt cấp tối đa; thứ chỉ tính theo phần tăng thêm thì cấp 1 để trống. */
+export function levelSpan(skill: ActiveSkill): SkillLine[] {
+  const first = skillStatsAt(skill, 1);
+  const last = skillStatsAt(skill, maxLevelOf(skill));
+  const grown = activeLines(skill, first, last);
+  const base = activeLines(skill, null, first).map((l) => ({
+    label: l.label,
+    from: l.to,
+    to: grown.find((g) => g.label === l.label)?.to ?? l.to,
+  }));
+  return [...base, ...grown.filter((g) => !base.some((b) => b.label === g.label))];
 }
 
 /** Hiệu ứng kèm khi trúng đòn. */

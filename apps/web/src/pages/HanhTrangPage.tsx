@@ -52,6 +52,7 @@ import { PagedGrid } from "../components/ui/PagedGrid.tsx";
 import { Screen } from "../components/ui/Screen.tsx";
 import { TabRow } from "../components/ui/TabRow.tsx";
 import { Segmented } from "../components/ui/Segmented.tsx";
+import { ArtifactSkill } from "../components/ui/ArtifactSkill.tsx";
 import { ItemIcon, SmallIcon } from "../components/ui/SheetIcon.tsx";
 import { Shine } from "../components/ui/Shine.tsx";
 import { DanDuocList } from "./DanDuocList.tsx";
@@ -861,11 +862,7 @@ function ItemLines({
   return (
     <>
       <Section title="Dòng của món này" />
-      {t?.skill ? (
-        <p className="m-0 text-jade">
-          Thần thông: {GAME_DATA.activeSkills.find((s) => s.id === t.skill)?.name}
-        </p>
-      ) : null}
+      {t?.skill ? <ArtifactSkill id={t.skill} /> : null}
       {item.affixes.length > 0 ? (
         <div className="flex flex-col leading-tight text-[#93c5fd]">
           {item.affixes.map((a) => (
