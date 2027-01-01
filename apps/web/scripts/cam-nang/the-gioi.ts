@@ -11,6 +11,7 @@ import {
   dropLevelRange,
   ENDLESS_BOSS_SEC,
   type EliteTrait,
+  ELITE_MOVES as E,
   FORTUNE_RULES as F,
   FURNACES,
   GAME_DATA,
@@ -776,6 +777,15 @@ export function mucTheGioi(): Muc[] {
       dau: `<div class="cot2">${khoi(
         "Bốn đặc tính",
         danhSach(Object.values(DAC_TINH).map((d) => `<b class="v">${d.ten}:</b> ${d.ta}`)),
+      )}${khoi(
+        "Đòn và sức kháng",
+        danhSach([
+          `Cứ ${so(E.everySec)} giây ra một đòn, hai đòn thay phiên, đều có vùng đỏ báo trước.`,
+          `<b class="v">Giáng đòn:</b> đánh xuống chỗ bạn đứng sau ${so(E.strike.warnSec)} giây, gây ${pct(E.strike.damage)} sát thương của nó.`,
+          `<b class="v">Lao tới:</b> ngắm ${so(E.charge.warnSec)} giây rồi lao thẳng, gây ${pct(E.charge.damage)} sát thương.`,
+          `Choáng chỉ còn ${pct(E.resist.stun)} thời gian, xong thì miễn choáng ${so(E.resist.stunGuardSec)} giây. Chậm mấy cũng còn ${pct(E.resist.eliteSpeed)} tốc độ.`,
+          `Boss cũng lao tới khi bạn đứng xa, gây ${pct(E.bossCharge.damage)} sát thương, và chậm mấy cũng còn ${pct(E.resist.bossSpeed)} tốc độ.`,
+        ]),
       )}${khoi("Hạ một tinh anh được gì", thuongTinhAnh())}</div>`,
       the: cua("elite").map(theTinhAnh),
       loc: [

@@ -292,8 +292,9 @@ export class Encounters {
     this.bossCd -= dt;
     if (this.bossCd > 0) return;
     this.bossCd = ph.cooldown * this.bossCooldown * w.rules.bossCooldownMult;
-    const busy = this.specialNext ? this.moves.use(phase) : 0;
+    let busy = this.specialNext ? this.moves.use(phase) : 0;
     this.specialNext = !this.specialNext;
+    if (busy === 0) busy = w.eliteMoves.bossCharge(b);
     if (busy > 0) {
       this.bossCd = Math.max(this.bossCd, busy);
       return;

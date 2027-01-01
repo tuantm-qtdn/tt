@@ -2080,6 +2080,23 @@ export class RunScene extends Phaser.Scene {
       warn.lineStyle(1, 0xf87171, 0.9).strokeCircle(enc.tx[k] ?? 0, enc.ty[k] ?? 0, r);
     }
 
+    // Đường lao của tinh anh và boss: dải đỏ đầy dần, đầy là lao.
+    w.eliteMoves.eachLane((x, y, angle, length, half, p) => {
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      const strip = (to: number) =>
+        [
+          [0, -half],
+          [to, -half],
+          [to, half],
+          [0, half],
+        ].map(
+          ([a = 0, b = 0]) => new Phaser.Math.Vector2(x + a * cos - b * sin, y + a * sin + b * cos),
+        );
+      warn.fillStyle(0xf87171, 0.14).fillPoints(strip(length), true);
+      warn.fillStyle(0xf87171, 0.24).fillPoints(strip(length * p), true);
+      warn.lineStyle(1, 0xf87171, 0.9).strokePoints(strip(length), true, true);
+    });
+
     if (enc.special && enc.special !== this.bossLoaded) {
       this.bossLoaded = enc.special;
       this.needFx(bossFxKeys(w));

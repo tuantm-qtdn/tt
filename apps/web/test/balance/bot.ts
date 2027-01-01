@@ -100,6 +100,13 @@ function choose(w: World, skill: BotSkill): [number, number] {
           if (d < 8) score -= 12 * (1 - d / Math.max(1, enc.tr[k] ?? 1));
         }
       if (skill !== "kem")
+        w.eliteMoves.eachLane((lx, ly, angle, length, half) => {
+          const along = (x - lx) * Math.cos(angle) + (y - ly) * Math.sin(angle);
+          const across = Math.abs((y - ly) * Math.cos(angle) - (x - lx) * Math.sin(angle));
+          const inside = half + w.playerRadius + 6 - across;
+          if (inside > 0 && along > 0 && along < length + 20) score -= 6 + inside / 8;
+        });
+      if (skill !== "kem")
         for (const z of enc.moves.shapes) {
           if (!z.on || z.wait > 0 || (z.leech > 0 && !z.fired && z.warn > 1.2)) continue;
           // Vật bay: xét chỗ nó sẽ tới lúc đó.

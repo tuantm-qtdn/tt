@@ -27,6 +27,7 @@ export * from "./data/tower.ts";
 export * from "./data/tower-tree.ts";
 export * from "./engine/tower-tree.ts";
 export * from "./data/tempo.ts";
+export * from "./data/elite-moves.ts";
 export * from "./data/fortunes.ts";
 export * from "./data/spirit-roots.ts";
 export * from "./contracts/dev.ts";

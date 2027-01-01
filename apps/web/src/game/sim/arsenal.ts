@@ -30,7 +30,6 @@ export const LINK_CAPACITY = 48;
 export const LINK_SEC = 0.18;
 /** Tốc độ xoáy kéo yêu thú vào tâm, pixel mỗi giây; tinh anh bị kéo chậm hơn, boss đứng yên. */
 const VORTEX_PULL = 90;
-const VORTEX_ELITE = 0.4;
 /** Tối đa bấy nhiêu tia trúng đòn mỗi bước, để hàng đợi hiệu ứng không tràn. */
 const HIT_FX_PER_STEP = 4;
 
@@ -687,7 +686,7 @@ export class Arsenal {
       const dy = y - (w.my[i] ?? 0);
       const d = Math.hypot(dx, dy);
       if (d < 12 || d > r) continue;
-      const step = Math.min(d - 12, VORTEX_PULL * (w.isElite(i) ? VORTEX_ELITE : 1) * dt);
+      const step = Math.min(d - 12, VORTEX_PULL * w.eliteMoves.pullTaken(i) * dt);
       w.mx[i] = (w.mx[i] ?? 0) + (dx / d) * step;
       w.my[i] = (w.my[i] ?? 0) + (dy / d) * step;
     }
