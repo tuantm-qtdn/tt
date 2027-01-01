@@ -780,11 +780,10 @@ export function mucTheGioi(): Muc[] {
       )}${khoi(
         "Đòn và sức kháng",
         danhSach([
-          `Cứ ${so(E.everySec)} giây ra một đòn khi leo tháp, ${so(E.everySec * E.outside.wait)} giây ở chế độ khác. Hai đòn thay phiên, đều có vùng đỏ báo trước.`,
-          `Số dưới đây tính ở tháp. Ở chế độ khác đòn tinh anh chỉ còn ${pct(E.outside.damage)}, cú lao của boss còn ${pct(E.outside.bossDamage)} sức đó.`,
+          `Cứ ${so(E.everySec)} giây ra một đòn, hai đòn thay phiên, đều có vùng đỏ báo trước.`,
           `<b class="v">Giáng đòn:</b> đánh xuống chỗ bạn đứng sau ${so(E.strike.warnSec)} giây, gây ${pct(E.strike.damage)} sát thương của nó.`,
           `<b class="v">Lao tới:</b> ngắm ${so(E.charge.warnSec)} giây rồi lao thẳng, gây ${pct(E.charge.damage)} sát thương.`,
-          `Choáng chỉ còn ${pct(E.resist.stun)} thời gian, xong thì miễn choáng ${so(E.resist.stunGuardSec)} giây. Chậm mấy cũng còn ${pct(E.resist.eliteSpeed)} tốc độ (ngoài tháp ${pct(E.outside.eliteSpeed)}).`,
+          `Choáng chỉ còn ${pct(E.resist.stun)} thời gian, xong thì miễn choáng ${so(E.resist.stunGuardSec)} giây. Chậm mấy cũng còn ${pct(E.resist.eliteSpeed)} tốc độ.`,
           `Boss cũng lao tới khi bạn đứng xa, gây ${pct(E.bossCharge.damage)} sát thương, và chậm mấy cũng còn ${pct(E.resist.bossSpeed)} tốc độ.`,
         ]),
       )}${khoi("Hạ một tinh anh được gì", thuongTinhAnh())}</div>`,

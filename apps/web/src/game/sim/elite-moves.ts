@@ -3,7 +3,6 @@ import type { World } from "./world.ts";
 
 const Act = { None: 0, Strike: 1, Aim: 2, Dash: 3 } as const;
 const R = ELITE_MOVES.resist;
-const OUT = ELITE_MOVES.outside;
 
 /**
  * Đòn chủ động của tinh anh (giáng đòn, lao tới) và cú lao của boss; kèm sức kháng khống chế.
@@ -69,7 +68,7 @@ export class EliteMoves {
 
   /** Phần tốc độ còn lại sau mọi nguồn chậm. */
   slowTaken(i: number, mult: number): number {
-    if (this.w.isElite(i)) return Math.max(this.w.floor ? R.eliteSpeed : OUT.eliteSpeed, mult);
+    if (this.w.isElite(i)) return Math.max(R.eliteSpeed, mult);
     return this.w.isBoss(i) ? Math.max(R.bossSpeed, mult) : mult;
   }
 
@@ -94,7 +93,7 @@ export class EliteMoves {
     if ((this.wait[i] ?? 0) > 0 || (w.mstun[i] ?? 0) > 0) return;
     const d = Math.hypot(w.px - (w.mx[i] ?? 0), w.py - (w.my[i] ?? 0));
     if (d > ELITE_MOVES.range) return;
-    this.wait[i] = ELITE_MOVES.everySec * (w.floor ? 1 : OUT.wait);
+    this.wait[i] = ELITE_MOVES.everySec;
     this.turn[i] = 1 - (this.turn[i] ?? 0);
     if (this.turn[i]) this.aim(i, ELITE_MOVES.charge.warnSec, ELITE_MOVES.charge.over);
     else this.strike(i);
@@ -106,7 +105,7 @@ export class EliteMoves {
     const c = ELITE_MOVES.bossCharge;
     const d = Math.hypot(w.px - (w.mx[i] ?? 0), w.py - (w.my[i] ?? 0));
     if (this.bossWait > 0 || d < c.far || this.acting(i) || !w.encounters.moves.bossFree) return 0;
-    this.bossWait = c.everySec * (w.floor ? 1 : OUT.bossWait);
+    this.bossWait = c.everySec;
     this.aim(i, c.warnSec, 0);
     return c.warnSec + c.sec;
   }
@@ -123,7 +122,7 @@ export class EliteMoves {
       w.py,
       s.radius,
       s.warnSec,
-      m.damage * (w.mdmg[i] ?? 1) * s.damage * (w.floor ? 1 : OUT.damage),
+      m.damage * (w.mdmg[i] ?? 1) * s.damage,
       false,
       combatElement(m),
     );
@@ -168,8 +167,7 @@ export class EliteMoves {
     this.hit[i] = 1;
     const c = w.isBoss(i) ? ELITE_MOVES.bossCharge : ELITE_MOVES.charge;
     const m = w.monsterTypes[w.mtype[i] ?? 0];
-    const soft = w.floor ? 1 : w.isBoss(i) ? OUT.bossDamage : OUT.damage;
-    if (m) w.hurtPlayer(m.damage * (w.mdmg[i] ?? 1) * c.damage * soft, true, w.elementOf(i));
+    if (m) w.hurtPlayer(m.damage * (w.mdmg[i] ?? 1) * c.damage, true, w.elementOf(i));
   }
 
   /** Các đường lao đang báo trước, để vẽ và để bot né: gốc, hướng, chiều dài, nửa bề rộng, tiến độ 0..1. */

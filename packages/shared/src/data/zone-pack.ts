@@ -46,6 +46,8 @@ interface Spec {
   monsters: [string, string, ElementId?][];
   elites: [[string, string], [string, string]];
   eliteTraits: [EliteTrait[], EliteTrait[], EliteTrait[]];
+  /** Nhân sát thương riêng của tinh anh giới này; bỏ trống là 1. */
+  eliteDamage?: number;
   boss: [string, string];
   branch?: true;
 }
@@ -694,6 +696,7 @@ const SPECS: Spec[] = [
       ["thien-mon-ve", "Thiên Môn Vệ Tướng"],
       ["cu-linh-than", "Cự Linh Thần"],
     ],
+    eliteDamage: 0.8,
     eliteTraits: [
       ["fast", "explode"],
       ["shield", "split"],
@@ -824,7 +827,7 @@ export const ZONE_PACK: readonly Zone[] = SPECS.map((s) => {
       { atSec: Math.round(600 * k), id: eb, count: 1, traits: s.eliteTraits[1] },
       { atSec: Math.round(600 * k), id: ea, count: 2, traits: s.eliteTraits[2] },
       { atSec: Math.round(750 * k), id: eb, count: 1, traits: s.eliteTraits[1] },
-    ],
+    ].map((e) => ({ ...e, ...(s.eliteDamage ? { dmgScale: s.eliteDamage } : {}) })),
     boss: { atSec: s.durationSec, id: s.boss[0] },
     mechanicDesc: s.mechanicDesc,
     mechanic: s.mechanic,
