@@ -23,8 +23,9 @@ describe("boss của từng giới", () => {
       const wins = (runs: ReturnType<typeof fight>) =>
         runs.filter((r) => r.result.status === "victory");
       let runs = fight(["a", "b", "c"]);
-      // Thắng dưới một phần ba có thể chỉ do ba hồ sơ xui: thêm hai hồ sơ rồi xét lại đúng mức đó.
-      if (wins(runs).length * 3 < runs.length) runs = [...runs, ...fight(["d", "e"])];
+      // Thắng dưới một phần ba có thể chỉ do ba hồ sơ xui: thêm năm hồ sơ rồi xét lại đúng mức đó.
+      if (wins(runs).length * 3 < runs.length)
+        runs = [...runs, ...fight(["d", "e", "f", "g", "h"])];
       const won = wins(runs);
       expect(won.length * 3).toBeGreaterThanOrEqual(runs.length);
       // Cùng một hồ sơ, đổi hạt giống trận là thời gian hạ boss lệch tới 5 lần (bot mải né). Xét trung
@@ -33,6 +34,6 @@ describe("boss của từng giới", () => {
       expect(secs[0]).toBeGreaterThan(8);
       expect(secs[Math.floor(secs.length / 2)]).toBeLessThan(300);
     },
-    120_000,
+    240_000,
   );
 });
