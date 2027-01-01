@@ -1,5 +1,6 @@
 import {
   ACTIVE_SKILLS,
+  ARTIFACT_POWER,
   type ActiveSkill,
   AFFIXES,
   ALCHEMY_RULES,
@@ -134,7 +135,18 @@ function theDo(t: GearTemplate): The {
         ? ""
         : "<p>Pháp bảo không có chỉ số chính, sức mạnh nằm ở thần thông và dòng phụ.</p>") +
       (chieu
-        ? `<p>Có sẵn từ đầu trận: ${lien("thanthong", chieu.id, chieu.name, hinhChieu(chieu.id))}</p>`
+        ? `<p>Chiêu riêng, nhận khi lên cấp: ${lien("thanthong", chieu.id, chieu.name, hinhChieu(chieu.id))}</p>` +
+          khoi(
+            "Sát thương chiêu theo phẩm",
+            hangHinh(
+              QUALITIES.map((q) =>
+                nhan(
+                  `${q.name} ${ARTIFACT_POWER[q.id] ? `+${ARTIFACT_POWER[q.id]}%` : "mức gốc"}`,
+                  q.color,
+                ),
+              ),
+            ),
+          )
         : "") +
       khoi("Rơi ở", hangHinh(noi.map((z) => lien("gioi", z.id, `${z.tier}. ${z.name}`)))),
   };
@@ -614,6 +626,7 @@ export function mucSucManh(): Muc[] {
       loc: [
         chon("loai", "Loại", {
           tusi: "Chiêu tu sĩ",
+          phapbao: "Chiêu pháp bảo",
           chung: "Ai cũng gặp",
           quyen: "Theo công pháp",
           hop: "Hợp kích",
