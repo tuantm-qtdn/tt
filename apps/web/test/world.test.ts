@@ -744,13 +744,13 @@ describe("cơ chế riêng của giới (T28)", () => {
     const hz = w.hazards;
     const m = GAME_DATA.monsters.find((x) => x.id === "thanh-ngoc-tuong");
     if (!m || hz.mech?.kind !== "seasons") throw new Error("thiếu dữ liệu");
-    const { seasonSec } = hz.mech;
+    const { seasonSec, monsterHeal } = hz.mech;
     const i = w.addMonster(m, w.px + 300, w.py);
     const full = w.mhp[i] ?? 0;
     w.mhp[i] = full * 0.5;
     w.hp = w.maxHp * 0.5;
     for (let k = 0; k < 1 / DT; k++) w.step(DT, 0, 0);
-    expect(w.mhp[i]).toBeGreaterThan(full * 0.52);
+    expect(w.mhp[i]).toBeGreaterThan(full * (0.5 + monsterHeal * 0.9));
     expect(w.hp).toBeGreaterThan(w.maxHp * 0.505);
     const at = (season: number) => {
       w.t = (season + 0.5) * seasonSec;
@@ -781,8 +781,10 @@ describe("cơ chế riêng của giới (T28)", () => {
     };
     const life = open(0);
     life.hp = life.maxHp * 0.4;
+    const gates = life.hazards.mech;
+    if (gates?.kind !== "gates") throw new Error("sai cơ chế");
     life.step(DT, 0, 0);
-    expect(life.hp).toBeCloseTo(life.maxHp * 0.7, 1);
+    expect(life.hp).toBeCloseTo(life.maxHp * (0.4 + gates.heal), 1);
     expect(life.hazards.monsterSpeed(0, 0)).toBeGreaterThan(1);
 
     const wound = open(1);

@@ -54,6 +54,7 @@ import { Arsenal, MAX_SLOTS } from "./arsenal.ts";
 import { Awakening } from "./awakening.ts";
 import { Procs } from "./procs.ts";
 import { DaoSeeds } from "./dao-seeds.ts";
+import { EliteMoves } from "./elite-moves.ts";
 import { Encounters, TRAIT_BIT } from "./encounters.ts";
 import { Fortunes } from "./fortunes.ts";
 import { Pets } from "./pets.ts";
@@ -131,6 +132,7 @@ export class World {
   mods: RunModifiers;
   readonly arsenal: Arsenal;
   readonly encounters: Encounters;
+  readonly eliteMoves: EliteMoves;
   readonly fortunes: Fortunes;
   readonly dao: DaoSeeds;
   readonly procs: Procs;
@@ -411,6 +413,7 @@ export class World {
     this.hash = new SpatialHash(cap, Math.max(32, this.maxMonsterRadius * 2));
 
     this.arsenal = new Arsenal(this);
+    this.eliteMoves = new EliteMoves(this, cap);
     this.encounters = new Encounters(this, root.fork("boss"));
     this.fortunes = new Fortunes(this, root.fork("fortune"));
     this.dao = new DaoSeeds(this, this.baseStats.daoSeeds);
@@ -572,7 +575,7 @@ export class World {
     this.mhp[i] = (this.mhp[i] ?? 0) - damage;
     if (this.lifesteal > 0) this.steal((damage * this.lifesteal) / 100);
     if (this.stun && m.tier !== "boss" && this.rngCombat.chance(this.stun.chance))
-      this.mstun[i] = this.stun.sec;
+      this.stunMonster(i, this.stun.sec);
     this.damageBySkill.set(skill.id, (this.damageBySkill.get(skill.id) ?? 0) + damage);
     const x = this.mx[i] ?? 0;
     const y = this.my[i] ?? 0;
@@ -589,7 +592,7 @@ export class World {
       if (this.arsenal.takeHitFx()) this.fx.push(this.fxIndex(skill.hit), x, y, 18);
     } else if (skill.kind === "homing" && skill.fx)
       this.fx.push(this.fxIndex(skill.fx), x, y, Math.max(st.area, skill.technique ? 16 : 0));
-    if (knockback > 0) {
+    if (knockback > 0 && !this.eliteMoves.acting(i)) {
       const dx = x - this.px;
       const dy = y - this.py;
       const d = Math.hypot(dx, dy) || 1;
@@ -619,7 +622,7 @@ export class World {
       }
       case "stun":
         if (!boss && this.rngCombat.chance(r.chance / 100)) {
-          this.mstun[i] = Math.max(this.mstun[i] ?? 0, r.sec);
+          this.stunMonster(i, r.sec);
           this.mmark[i] = skill.id;
         }
         break;
@@ -1154,6 +1157,7 @@ export class World {
     this.mdmg[i] = dmgScale;
     this.mshield[i] = 0;
     this.mminion[i] = 0;
+    this.eliteMoves.born(i);
     this.mstun[i] = 0;
     this.mslowSec[i] = 0;
     this.mburnSec[i] = 0;
@@ -1188,6 +1192,8 @@ export class World {
       if (!this.malive[i]) continue;
       const m = types[this.mtype[i] ?? 0];
       if (!m) continue;
+      const moves = this.eliteMoves;
+      if (m.tier !== "normal") moves.step(i, dt);
       let x = this.mx[i] ?? 0;
       let y = this.my[i] ?? 0;
       let dx = this.px - x;
@@ -1205,20 +1211,23 @@ export class World {
       }
       const stunned = (this.mstun[i] ?? 0) > 0;
       if (stunned) this.mstun[i] = (this.mstun[i] ?? 0) - dt;
-      if (d > 0.001 && !stunned) {
+      if (d > 0.001 && !stunned && !moves.charging(i)) {
         const slowed = this.mslowSec[i] ?? 0;
         if (slowed > 0) this.mslowSec[i] = slowed - dt;
         const sp =
           m.speed *
-          (slowed > 0 ? 1 - (this.mslow[i] ?? 0) : 1) *
+          moves.slowTaken(
+            i,
+            (slowed > 0 ? 1 - (this.mslow[i] ?? 0) : 1) *
+              this.dao.monsterSpeed(d, m.tier === "boss") *
+              this.pets.monsterSpeed(d, m.tier === "boss") *
+              this.awakening.monsterSpeed(d, m.tier === "boss"),
+          ) *
           (this.mspeed[i] ?? 1) *
           this.rules.speedMult *
           this.pace.monsterSpeed *
           Math.min(TOWER.rage.maxSpeed, 1 + (this.rage - 1) * TOWER.rage.speed) *
-          this.hazards.monsterSpeed(x, y) *
-          this.dao.monsterSpeed(d, m.tier === "boss") *
-          this.pets.monsterSpeed(d, m.tier === "boss") *
-          this.awakening.monsterSpeed(d, m.tier === "boss");
+          this.hazards.monsterSpeed(x, y);
         x += (dx / d) * sp * dt;
         y += (dy / d) * sp * dt;
         this.mflip[i] = dx < 0 ? 1 : 0;
@@ -1254,7 +1263,7 @@ export class World {
 
       // Chạm người chơi.
       const enc = this.encounters;
-      if (this.invuln <= 0 && !(enc.moves.hidden && i === enc.bossIndex)) {
+      if (this.invuln <= 0 && !moves.dashing(i) && !(enc.moves.hidden && i === enc.bossIndex)) {
         const cx = this.px - x;
         const cy = this.py - y;
         const r = pr + m.radius;
@@ -1392,9 +1401,10 @@ export class World {
     return (this.mslowSec[i] ?? 0) > 0;
   }
 
-  /** Cơ chế giới làm choáng yêu thú; boss không bị. */
+  /** Làm choáng yêu thú; boss không bị, tinh anh kháng bớt. */
   stunMonster(i: number, sec: number): void {
-    if (!this.isBoss(i)) this.mstun[i] = Math.max(this.mstun[i] ?? 0, sec);
+    if (this.isBoss(i)) return;
+    this.mstun[i] = Math.max(this.mstun[i] ?? 0, this.eliteMoves.stunTaken(i, sec));
   }
 
   /**

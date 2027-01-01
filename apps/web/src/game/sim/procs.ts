@@ -266,7 +266,7 @@ export class Procs {
       const dy = (w.my[i] ?? 0) - y;
       const d = Math.hypot(dx, dy);
       if (d < 1 || d > r) continue;
-      const to = Math.max(0, d + by) / d;
+      const to = Math.max(0, d + by * w.eliteMoves.pullTaken(i)) / d;
       w.mx[i] = x + dx * to;
       w.my[i] = y + dy * to;
     }
