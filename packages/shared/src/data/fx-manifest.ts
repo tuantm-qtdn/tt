@@ -1,4 +1,4 @@
-import { OWN_FX, RARE_ART_FX, SIGNATURE_FX } from "./own-fx.ts";
+import { ARTIFACT_FX, OWN_FX, RARE_ART_FX, SIGNATURE_FX } from "./own-fx.ts";
 import { PROC_ART_FX } from "./proc-arts-fx.ts";
 import { ATTACK_ART_FX } from "./attack-arts-fx.ts";
 import { UI_FX } from "./ui-fx.ts";
@@ -230,4 +230,5 @@ export const FX_MANIFEST: readonly FxEntry[] = [
   ...OWN_FX,
   ...RARE_ART_FX,
   ...SIGNATURE_FX,
+  ...ARTIFACT_FX,
 ];

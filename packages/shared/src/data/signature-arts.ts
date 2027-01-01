@@ -18,7 +18,7 @@ const LIST: readonly Signature[] = [
     kind: "aura",
     fx: "no-that-tinh",
     body: "that-tinh-kiem",
-    damage: 1.1,
+    damage: 0.95,
     cooldown: 3,
     area: 74,
     amount: 2,

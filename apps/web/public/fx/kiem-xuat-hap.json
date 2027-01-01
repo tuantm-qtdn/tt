@@ -1,0 +1,150 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 79,
+    "y": 0,
+    "w": 79,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 22,
+    "w": 79,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 79,
+    "y": 22,
+    "w": 79,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 44,
+    "w": 79,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 22
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "kiem-xuat-hap.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 158,
+   "h": 66
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "kiem-xuat-hap",
+    "from": 0,
+    "to": 4,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/kiem-hap",
+   "name": "Phi kiếm xuất hạp",
+   "fps": 12,
+   "loop": true,
+   "frames": 5,
+   "frameSize": [
+    79,
+    22
+   ],
+   "pivot": [
+    47,
+    11
+   ],
+   "columns": 2,
+   "reach": 32
+  }
+ }
+}

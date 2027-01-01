@@ -118,6 +118,8 @@ export const ActiveSkill = z
     technique: z.boolean().optional(),
     /** Chiêu bản mệnh: chỉ tu sĩ khởi đầu bằng thần thông này mới có, không hợp kích. */
     innate: z.boolean().optional(),
+    /** Chiêu riêng của một pháp bảo: chỉ có khi mặc món đó, không hợp kích. */
+    artifact: z.boolean().optional(),
   })
   .refine((s) => s.upgrades.length === (s.evolved ? 0 : 7), {
     message: "thần thông thường có đúng 7 lần nâng (cấp 1 đến 8), thần thông dung hợp không có",

@@ -967,6 +967,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/canh-kim-kiem-khi.png
 - tu-ve/than-thong/cau-hon-liem.png
 - tu-ve/than-thong/chan-son.png
+- tu-ve/than-thong/chieu-yeu-than-quang.png
 - tu-ve/than-thong/chu-tuoc-vu.png
 - tu-ve/than-thong/chuong-tam-loi.png
 - tu-ve/than-thong/co-doc-chu.png
@@ -1000,6 +1001,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/han-khi.png
 - tu-ve/than-thong/hap-nguyen.png
 - tu-ve/than-thong/hau-tho-tran-son.png
+- tu-ve/than-thong/ho-lo-thu-yeu.png
 - tu-ve/than-thong/hoa-buc.png
 - tu-ve/than-thong/hoa-cau.png
 - tu-ve/than-thong/hoa-hoan.png
@@ -1032,8 +1034,11 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/liet-diem-dan.png
 - tu-ve/than-thong/liet-diem-phan-thien.png
 - tu-ve/than-thong/linh-hai.png
+- tu-ve/than-thong/linh-ho-nhieu-than.png
+- tu-ve/than-thong/linh-lung-tran-yeu.png
 - tu-ve/than-thong/linh-ngu-tran.png
 - tu-ve/than-thong/linh-xa.png
+- tu-ve/than-thong/lo-hoa-thuan-thanh.png
 - tu-ve/than-thong/loan-vu.png
 - tu-ve/than-thong/loi-cau.png
 - tu-ve/than-thong/loi-thap.png
@@ -1045,6 +1050,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/minh-ha-vuc.png
 - tu-ve/than-thong/ngo-tinh.png
 - tu-ve/than-thong/ngu-kiem.png
+- tu-ve/than-thong/ngu-loi-an.png
 - tu-ve/than-thong/ngung-than.png
 - tu-ve/than-thong/nhu-lai-chuong.png
 - tu-ve/than-thong/nhuoc-thuy-than-tien.png
@@ -1053,6 +1059,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/phe-huyet-tram.png
 - tu-ve/than-thong/phi-hoa-tien.png
 - tu-ve/than-thong/phi-luan.png
+- tu-ve/than-thong/phien-thien-phuc-dia.png
 - tu-ve/than-thong/quang-minh-than-kiem.png
 - tu-ve/than-thong/quy-khu.png
 - tu-ve/than-thong/quy-thu.png
@@ -1105,6 +1112,7 @@ apps/web/art/tu-ve/
 - tu-ve/than-thong/van-diep-bo-de.png
 - tu-ve/than-thong/van-doc-vuc.png
 - tu-ve/than-thong/van-kiem-quy-tong.png
+- tu-ve/than-thong/van-kiem-xuat-hap.png
 - tu-ve/than-thong/van-phat-kim-quang.png
 - tu-ve/than-thong/van-phu-oanh-thien.png
 - tu-ve/than-thong/vinh-da-toan-phong.png

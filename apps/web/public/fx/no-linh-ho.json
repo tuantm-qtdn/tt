@@ -1,0 +1,172 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 55
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 57,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 55
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 114,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 55
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 0,
+    "y": 55,
+    "w": 57,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 55
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 57,
+    "y": 55,
+    "w": 57,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 55
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 114,
+    "y": 55,
+    "w": 57,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 57,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 57,
+    "h": 55
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "no-linh-ho.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 171,
+   "h": 110
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "no-linh-ho",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/ho-trao",
+   "name": "Linh hồ vồ",
+   "fps": 12,
+   "loop": false,
+   "frames": 6,
+   "frameSize": [
+    57,
+    55
+   ],
+   "pivot": [
+    29,
+    30
+   ],
+   "columns": 3,
+   "reach": 30
+  }
+ }
+}

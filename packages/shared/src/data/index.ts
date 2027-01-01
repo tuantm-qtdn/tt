@@ -231,6 +231,7 @@ export function checkGameData(data: GameData): string[] {
     if (!result) errors.push(`fusion ${f.id}: không có kết quả "${f.result}"`);
     else if (!result.evolved)
       errors.push(`fusion ${f.id}: kết quả "${f.result}" phải có evolved = true`);
+    if (base?.artifact) errors.push(`fusion ${f.id}: chiêu pháp bảo "${f.skill}" không hợp kích`);
     if (base?.innate) errors.push(`fusion ${f.id}: chiêu tu sĩ "${f.skill}" không hợp kích`);
     if (fusedFrom.has(f.skill)) errors.push(`fusion ${f.id}: "${f.skill}" có hai công thức`);
     if (results.has(f.result))
@@ -372,7 +373,7 @@ export function checkGameData(data: GameData): string[] {
       if (g.skill) {
         const s = skills.get(g.skill);
         if (!s) errors.push(`${g.id}: không có thần thông "${g.skill}"`);
-        else if (s.evolved) errors.push(`${g.id}: pháp bảo không mang thần thông dung hợp`);
+        else if (!s.artifact) errors.push(`${g.id}: "${g.skill}" phải có artifact = true`);
       }
     }
   }

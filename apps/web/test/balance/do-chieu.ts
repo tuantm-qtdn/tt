@@ -1,6 +1,6 @@
 /**
  * Đo sức từng thần thông: `pnpm --filter @tt/web do-chieu [mã...]`. Thêm `--do` để dò hệ số nhân vào
- * `damage` cho chiêu công pháp về đúng mức mạnh của quyển, chiêu tu sĩ về mức "manh". Mỗi chiêu đánh một mình ở cấp tối đa, tu sĩ đi vòng
+ * `damage` cho chiêu công pháp về đúng mức mạnh của quyển, chiêu tu sĩ và pháp bảo về mức "manh". Mỗi chiêu đánh một mình ở cấp tối đa, tu sĩ đi vòng
  * tròn và không chết; số quái còn sống trung bình càng ít thì chiêu càng mạnh.
  */
 import { spawn } from "node:child_process";
@@ -116,7 +116,9 @@ function main(argv: readonly string[]): void {
   const tune = argv.includes("--do");
   const ids = argv.filter((a) => !a.startsWith("--"));
   const list = GAME_DATA.activeSkills.filter((s) =>
-    ids.length > 0 ? ids.includes(s.id) : !tune || s.technique === true || s.innate === true,
+    ids.length > 0
+      ? ids.includes(s.id)
+      : !tune || s.technique === true || s.innate === true || s.artifact === true,
   );
   if (!argv.includes("--phan")) {
     // Chia cho mỗi nhân CPU một phần rồi gom lại.
@@ -129,7 +131,8 @@ function main(argv: readonly string[]): void {
     return;
   }
   for (const s of list) {
-    const grade = s.innate ? "manh" : GAME_DATA.techniques.find((t) => t.skill === s.id)?.grade;
+    const grade =
+      s.innate || s.artifact ? "manh" : GAME_DATA.techniques.find((t) => t.skill === s.id)?.grade;
     const kind = grade ?? (s.evolved ? "dung hợp" : "thường");
     if (tune && grade) {
       const k = fitScale(s.id, GRADE_TARGET[grade]);

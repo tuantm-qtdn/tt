@@ -1,0 +1,238 @@
+{
+ "frames": [
+  {
+   "filename": "0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "1",
+   "frame": {
+    "x": 200,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "2",
+   "frame": {
+    "x": 0,
+    "y": 46,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "3",
+   "frame": {
+    "x": 200,
+    "y": 46,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "4",
+   "frame": {
+    "x": 0,
+    "y": 92,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "5",
+   "frame": {
+    "x": 200,
+    "y": 92,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "6",
+   "frame": {
+    "x": 0,
+    "y": 138,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "7",
+   "frame": {
+    "x": 200,
+    "y": 138,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "8",
+   "frame": {
+    "x": 0,
+    "y": 184,
+    "w": 200,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 46
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "chieu-yeu.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 400,
+   "h": 230
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "chieu-yeu",
+    "from": 0,
+    "to": 8,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "tt/chieu-yeu",
+   "name": "Chiếu yêu thần quang",
+   "fps": 12,
+   "loop": false,
+   "frames": 9,
+   "frameSize": [
+    200,
+    46
+   ],
+   "pivot": [
+    -11,
+    22
+   ],
+   "columns": 2,
+   "reach": 200
+  }
+ }
+}
