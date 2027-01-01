@@ -1,6 +1,6 @@
 import { computeStats, GAME_DATA, maxLevelOf } from "@tt/shared";
 import { describe, expect, it } from "vitest";
-import { skillEffect } from "../src/game/skill-info.ts";
+import { levelSpan, skillEffect } from "../src/game/skill-info.ts";
 import { World } from "../src/game/sim/world.ts";
 
 const world = (realmLevel = 0) =>
@@ -29,6 +29,19 @@ describe("tác dụng trên thẻ lên cấp", () => {
           expect(l.from, `${s.id} cấp ${lv}`).not.toBe(l.to);
         }
       }
+  });
+
+  it("chiêu pháp bảo ghi đủ trị số cấp 1 và cấp tối đa", () => {
+    const skill = GAME_DATA.activeSkills.find((s) => s.id === "ngu-loi-an")!;
+    const rows = levelSpan(skill);
+    expect(rows.map((r) => r.label)).toEqual([
+      "Sát thương",
+      "Hồi chiêu",
+      "Số lần giáng",
+      "Phạm vi",
+    ]);
+    expect(rows[0]?.from).toBe("95% Công");
+    expect(rows[2]?.from).toBe("1");
   });
 
   it("nhận mới ghi trị số chính, nâng cấp chỉ ghi thứ thay đổi", () => {

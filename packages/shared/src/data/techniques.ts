@@ -37,8 +37,11 @@ export const TECHNIQUE_RULES = {
     /** Một Ngộ đạo bù được ngần này điểm. */
     perInsight: 10,
   },
-  /** Trọng số khi rút lựa chọn lên cấp: thần thông phụ tu, thần thông cùng hệ tâm pháp. */
-  offerWeight: { support: 2, favored: 2 },
+  /**
+   * Trọng số khi rút lựa chọn lên cấp: thần thông phụ tu, chiêu pháp bảo chưa nhận, thần thông
+   * cùng hệ tâm pháp.
+   */
+  offerWeight: { support: 2, relic: 4, favored: 2 },
   /** Bí thuật `passive`: cấp bị động lúc vào trận theo tầng (tầng 1..9). */
   passiveLevelByLayer: [1, 1, 2, 2, 3, 3, 4, 4, 5],
 } as const;

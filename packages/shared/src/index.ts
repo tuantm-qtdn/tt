@@ -1,5 +1,6 @@
 export * from "./data/index.ts";
 export * from "./data/fx-manifest.ts";
+export { ARTIFACT_POWER } from "./data/artifact-arts.ts";
 export * from "./engine/rng.ts";
 export * from "./engine/skill-stats.ts";
 export * from "./engine/spirit-root.ts";

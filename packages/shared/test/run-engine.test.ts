@@ -109,12 +109,15 @@ describe("rollLevelUpChoices", () => {
     expect(ids.has(b)).toBe(false);
   });
 
-  it("không mặc thì chiêu pháp bảo không ra, mặc rồi thì nâng được", () => {
+  it("không mặc thì chiêu pháp bảo không ra, mặc thì ra và nâng được", () => {
     const relics = GAME_DATA.activeSkills.filter((s) => s.artifact).map((s) => s.id);
     const bare = offeredIds(start());
     for (const id of relics) expect(bare.has(id)).toBe(false);
-    const worn = offeredIds(start({ actives: [{ id: "ngu-loi-an", level: 1 }] }));
-    expect(relics.filter((id) => worn.has(id))).toEqual(["ngu-loi-an"]);
+    const unlocked = ["ngu-loi-an"];
+    for (const actives of [[], [{ id: "ngu-loi-an", level: 1 }]]) {
+      const worn = offeredIds(start({ unlocked, actives }));
+      expect(relics.filter((id) => worn.has(id))).toEqual(unlocked);
+    }
   });
 
   it("không bao giờ đưa ra thần thông dung hợp", () => {

@@ -1,3 +1,4 @@
+import { QUALITIES } from "../src/data/qualities.ts";
 import { describe, expect, it } from "vitest";
 import {
   GAME_DATA,
@@ -190,7 +191,27 @@ describe("computeStats với trang bị", () => {
       GAME_DATA,
     );
     expect(s.extraSkills).toEqual(["lo-hoa-thuan-thanh"]);
+    expect(s.skillBoosts).toEqual([]);
     expect(s.talents).toEqual(["than-hanh-bach-bien"]);
     expect(s.mods.moveSpeed).toBe(15);
+  });
+
+  it("phẩm pháp bảo càng cao thì chiêu càng mạnh", () => {
+    const boosts = QUALITIES.map((q) => {
+      const gear = [
+        {
+          templateId: "hong-lo",
+          quality: q.id,
+          enhanceLevel: 0,
+          main: [],
+          affixes: [],
+          talent: null,
+        },
+      ];
+      const s = computeStats({ realmLevel: 0, buffs: [], gear }, GAME_DATA);
+      return s.skillBoosts?.find((b) => b.id === "lo-hoa-thuan-thanh")?.damagePct ?? 0;
+    });
+    expect(boosts[0]).toBe(0);
+    for (let i = 1; i < boosts.length; i++) expect(boosts[i]).toBeGreaterThan(boosts[i - 1] ?? 0);
   });
 });

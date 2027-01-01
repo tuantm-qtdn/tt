@@ -1,6 +1,8 @@
 import type { RunPet } from "../contracts/pets.ts";
 import { CHARACTER_TIERS } from "../data/characters.ts";
 import type { GameData } from "../data/index.ts";
+import { ARTIFACT_POWER } from "../data/artifact-arts.ts";
+import type { QualityId } from "../data/qualities.ts";
 import { realmPower } from "../data/realms.ts";
 import type { ElementId, GearStat, RunStat } from "../data/schema.ts";
 import { PETS } from "../data/pets.ts";
@@ -36,7 +38,7 @@ export interface PlayerRunStats {
   readonly lifesteal: number;
   /** Cộng vào chỉ số trận giống tâm pháp bị động. */
   readonly mods: Partial<Record<RunStat, number>>;
-  /** Thần thông có sẵn từ pháp bảo, ngoài thần thông khởi đầu của tu sĩ. */
+  /** Chiêu của pháp bảo đang mặc, vào bảng lên cấp; sức theo phẩm nằm ở `skillBoosts`. */
   readonly extraSkills: readonly string[];
   /** Thiên phú Thần phẩm đang mặc. */
   readonly talents: readonly string[];
@@ -54,7 +56,7 @@ export interface PlayerRunStats {
   readonly secrets: readonly ResolvedSecret[];
   /** Công pháp và hiệu ứng bộ 4 món, tự kích hoạt trong trận. */
   readonly procs: readonly ResolvedProc[];
-  /** Nhánh đột phá của công pháp công kích, đổi riêng thần thông của quyển. */
+  /** Nhánh đột phá của công pháp công kích và phẩm của pháp bảo, đổi riêng một chiêu. */
   readonly skillBoosts?: readonly SkillBoost[] | undefined;
   /** Linh mạch: thêm lượt làm mới, cấm trong trận. */
   readonly extraRerolls: number;
@@ -83,6 +85,8 @@ export interface PlayerRunStats {
 /** Một món đang mặc, đủ để tính chỉ số. */
 export interface EquippedGear {
   readonly templateId: string;
+  /** Phẩm của món, quyết định sức chiêu pháp bảo; thiếu thì coi là Phàm phẩm. */
+  readonly quality?: QualityId;
   readonly enhanceLevel: number;
   readonly main: readonly { stat: GearStat; value: number }[];
   readonly affixes: readonly { stat: GearStat; value: number }[];
@@ -172,13 +176,19 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
   const sum: Partial<Record<GearStat, number>> = {};
   const add = (stat: GearStat, v: number) => (sum[stat] = (sum[stat] ?? 0) + v);
   const extraSkills: string[] = [];
+  const relicBoosts: SkillBoost[] = [];
   const talents: string[] = [];
   for (const g of input.gear ?? []) {
     const mult = 1 + ENHANCE_MAIN_PER_LEVEL * g.enhanceLevel;
     for (const m of g.main) add(m.stat, m.value * mult);
     for (const a of g.affixes) add(a.stat, a.value);
     const tpl = data.gearTemplates.find((t) => t.id === g.templateId);
-    if (tpl?.skill && !extraSkills.includes(tpl.skill)) extraSkills.push(tpl.skill);
+    if (tpl?.skill && !extraSkills.includes(tpl.skill)) {
+      extraSkills.push(tpl.skill);
+      const damagePct = ARTIFACT_POWER[g.quality ?? "pham"];
+      if (damagePct > 0)
+        relicBoosts.push({ id: tpl.skill, areaPct: 0, amount: 0, damagePct, bossPct: 0 });
+    }
     if (g.talent) talents.push(g.talent);
   }
   if (input.meridians)
@@ -305,7 +315,7 @@ export function computeStats(input: StatsInput, data: GameData): PlayerRunStats 
         ? [{ ...legendary.proc, techniqueId: legendary.id, element: own ?? ("kim" as const) }]
         : []),
     ],
-    skillBoosts: tech.skillBoosts,
+    skillBoosts: [...tech.skillBoosts, ...relicBoosts],
     extraRerolls: meta.rerolls + dao.rerolls,
     extraBanishes: meta.banishes + dao.banishes,
     extraChoices: meta.choices + dao.choices,
@@ -333,13 +343,13 @@ function addElements(
   return out;
 }
 
-/** Thần thông có sẵn lúc vào trận; trùng nhau thì giữ cấp cao nhất. */
+/** Chiêu có sẵn lúc vào trận: của tu sĩ và của công pháp chính; trùng nhau thì giữ cấp cao nhất. */
 export function startingSkills(
   characterSkill: string,
-  stats: Pick<PlayerRunStats, "startSkills" | "extraSkills">,
+  stats: Pick<PlayerRunStats, "startSkills">,
 ): { id: string; level: number }[] {
   const out: { id: string; level: number }[] = [{ id: characterSkill, level: 1 }];
-  for (const s of [...stats.startSkills, ...stats.extraSkills.map((id) => ({ id, level: 1 }))]) {
+  for (const s of stats.startSkills) {
     const have = out.find((x) => x.id === s.id);
     if (have) have.level = Math.max(have.level, s.level);
     else out.push({ id: s.id, level: s.level });
